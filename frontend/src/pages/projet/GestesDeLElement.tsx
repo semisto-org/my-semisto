@@ -56,19 +56,21 @@ type Props = {
   nom: string;
   // La page où l'on tombe après un déplacement hors du projet.
   apresDeplacement?: (projetCibleId: number) => string;
+  // Le signet vit ailleurs sur la page (l'icône à côté du titre d'une liste).
+  sansSignet?: boolean;
 };
 
-export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement }: Props) {
+export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet }: Props) {
   const requete = useGestesDuRecording(recordingId, hubId);
   const gestes = requete.data;
   // Les écrans voisins (ou une réponse inattendue) ne doivent rien casser.
   if (!gestes || typeof gestes.writable !== "boolean") return null;
-  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} />;
+  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} />;
 }
 
 type Panneau = "deplacer" | "copier" | "lien" | "historique" | null;
 
-function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: Props & { gestes: GestesDuRecording }) {
+function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet }: Props & { gestes: GestesDuRecording }) {
   const geste = useGesteDuRecording(recordingId);
   const navigate = useNavigate();
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -136,11 +138,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   return (
     <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2 print:hidden">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
-        <li>
-          <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
-            {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
-          </button>
-        </li>
+        {!sansSignet && (
+          <li>
+            <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
+              {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
+            </button>
+          </li>
+        )}
         {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>
             <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={bouton}>

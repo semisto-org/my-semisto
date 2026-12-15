@@ -9,8 +9,11 @@ import { useArchiveTodolist, useMettreLaListeALaCorbeille, useProjectTodolist, u
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Corps, boutonSecondaire, champ, etiquette } from "./ecriture";
-import { Abonnes, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
-import { OutilTaches } from "./Taches";
+import { Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
+import { OutilTaches, TitreEnEdition } from "./Taches";
+import { MenuContextuel, itemMenuContextuel } from "./MenuContextuel";
+import { useGesteDuRecording, useGestesDuRecording } from "../../api/gestesDuRecording";
+import { Icon } from "../../ui/Icon";
 import { TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useMigrerVersLesTaches } from "../../api/hubTasks";
@@ -128,6 +131,10 @@ type PropsPage = {
 function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcademy }: PropsPage) {
   const { liste, projet, fraction } = donnees;
   const [edition, setEdition] = useState(false);
+  const [renommage, setRenommage] = useState(false);
+  const [suppression, setSuppression] = useState(false);
+  const renommer = useUpdateTodolist(projetId, liste.id);
+  // « Modifier la liste » vit dans le menu ··· : le focus y revient après l'édition.
   const modifier = useRef<HTMLButtonElement>(null);
   // Le focus revient à « Modifier la liste » APRÈS le rendu qui le fait réapparaître.
   const [retourAuBouton, setRetourAuBouton] = useState(0);
@@ -173,25 +180,71 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
           </>
         ) : (
           <>
-            <h1
-              ref={titre}
-              tabIndex={-1}
-              className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
-            >
-              {liste.title}
-            </h1>
+            <div className="mt-2 flex items-start gap-2">
+              {renommage ? (
+                <>
+                  <h1 ref={titre} tabIndex={-1} className="sr-only">
+                    {liste.title}
+                  </h1>
+                  <TitreEnEdition
+                    valeur={liste.title}
+                    libelle="Nom de la liste"
+                    className="text-[clamp(1.5rem,4.5vw,2rem)] font-black"
+                    onFermer={() => {
+                      setRenommage(false);
+                      window.setTimeout(() => titre.current?.focus());
+                    }}
+                    enregistrer={(title, fin) =>
+                      renommer.mutate(
+                        { hubId: projet.hub_id, title },
+                        { onSuccess: () => annoncer(`Liste renommée « ${title} ».`), onError: () => annoncer("La liste n'a pas pu être renommée."), onSettled: fin },
+                      )
+                    }
+                  />
+                </>
+              ) : (
+                <h1
+                  ref={titre}
+                  tabIndex={-1}
+                  title={donnees.edit ? "Double clic pour renommer" : undefined}
+                  onDoubleClick={donnees.edit ? () => setRenommage(true) : undefined}
+                  className="m-0 min-w-0 flex-1 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
+                >
+                  {liste.title}
+                </h1>
+              )}
+              <div className="ml-auto flex flex-none items-center gap-1">
+                <BoutonSignet recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} />
+                {projet.writable && (
+                  <MenuDeLaListe
+                    donnees={donnees}
+                    projetId={projetId}
+                    titre={titre}
+                    annoncer={annoncer}
+                    declencheur={modifier}
+                    onModifier={() => setEdition(true)}
+                    onSupprimer={() => setSuppression(true)}
+                  />
+                )}
+              </div>
+            </div>
             <Fraction done={fraction.done} total={fraction.total} />
             {liste.description_html && <div className={`${corpsRiche} mt-3`} dangerouslySetInnerHTML={{ __html: liste.description_html }} />}
-            {donnees.edit && (
-              <p className="m-0 mt-3">
-                <button ref={modifier} type="button" onClick={() => setEdition(true)} className={boutonSecondaire}>
-                  Modifier la liste
-                </button>
-              </p>
+            {suppression && (
+              <SupprimerLaListe
+                donnees={donnees}
+                projetId={projetId}
+                titre={titre}
+                annoncer={annoncer}
+                depuisAcademy={depuisAcademy}
+                onFermer={() => {
+                  setSuppression(false);
+                  window.setTimeout(() => modifier.current?.focus());
+                }}
+              />
             )}
           </>
         )}
-        <Abonnes cible={cible} annoncer={annoncer} />
       </article>
 
       <section aria-label="Tâches de la liste" className="rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
@@ -200,9 +253,9 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
 
       {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} depuisAcademy={depuisAcademy} />}
 
-      <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" />
+      <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" sansSignet />
 
-      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} gesteDuFil="suivre" />
     </>
   );
 }
@@ -340,14 +393,201 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
   );
 }
 
-// Le menu ••• de la page de liste v1 : archiver ou restaurer, et mettre à la
-// corbeille (déplacer, copier et l'historique viennent de `GestesDeLElement`).
-// La liste mise à la corbeille se restaure depuis la corbeille du projet.
-function Gestes({
+// Le signet de la liste : une icône à côté de son titre (posé ou retiré, même route que « Signets »).
+function BoutonSignet({ recordingId, hubId, annoncer }: { recordingId: number; hubId: number; annoncer: Annoncer }) {
+  const gestes = useGestesDuRecording(recordingId, hubId).data;
+  const geste = useGesteDuRecording(recordingId);
+  if (!gestes || typeof gestes.writable !== "boolean") return null;
+  const pose = gestes.bookmarked ?? false;
+  return (
+    <button
+      type="button"
+      aria-pressed={pose}
+      aria-label="Signet"
+      title={pose ? "Retirer le signet" : "Mettre un signet"}
+      aria-disabled={geste.isPending || undefined}
+      onClick={() => {
+        if (geste.isPending) return;
+        geste.mutate(
+          { hubId, chemin: "bookmark", method: pose ? "DELETE" : "POST" },
+          { onSuccess: () => annoncer(pose ? "Signet retiré." : "Signet posé."), onError: () => annoncer("Le signet n'a pas pu être enregistré.") },
+        );
+      }}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60 ${pose ? "text-prune [&_path]:fill-current" : "text-texte-discret hover:text-encre"}`}
+    >
+      <Icon name="signets" size={20} />
+    </button>
+  );
+}
+
+// Le menu ··· de la liste, à droite de son titre : modifier, archiver, supprimer (une liste vide seulement).
+function MenuDeLaListe({
   donnees,
   projetId,
   titre,
   annoncer,
+  declencheur,
+  onModifier,
+  onSupprimer,
+}: {
+  donnees: ProjectTodolist;
+  projetId: string;
+  titre: React.RefObject<HTMLHeadingElement | null>;
+  annoncer: Annoncer;
+  declencheur: React.RefObject<HTMLButtonElement | null>;
+  onModifier: () => void;
+  onSupprimer: () => void;
+}) {
+  const { liste, projet, fraction } = donnees;
+  const [ouvert, setOuvert] = useState(false);
+  const idMenu = useId();
+  const archiver = useArchiveTodolist(projetId, liste.id);
+  const archivee = liste.status === "archived";
+  const vide = fraction.total === 0;
+  const fermer = (rendre: boolean) => {
+    setOuvert(false);
+    if (rendre) window.setTimeout(() => declencheur.current?.focus());
+  };
+  const libelle = `Actions de la liste ${liste.title}`;
+  return (
+    <div className="relative">
+      <button
+        ref={declencheur}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label={libelle}
+        title={libelle}
+        onClick={() => setOuvert((o) => !o)}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
+      >
+        <span aria-hidden="true">···</span>
+      </button>
+      <MenuContextuel id={idMenu} ouvert={ouvert} libelle={libelle} declencheurRef={declencheur} onFermer={fermer}>
+        {donnees.edit && (
+          <button
+            type="button"
+            role="menuitem"
+            className={itemMenuContextuel}
+            onClick={() => {
+              fermer(false);
+              onModifier();
+            }}
+          >
+            Modifier la liste
+          </button>
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={archiver.isPending || undefined}
+          className={itemMenuContextuel}
+          onClick={() => {
+            if (archiver.isPending) return;
+            fermer(true);
+            archiver.mutate(
+              { hubId: projet.hub_id, archiver: !archivee },
+              {
+                onSuccess: () => annoncer(archivee ? "Liste restaurée." : "Liste archivée."),
+                onError: (e) => {
+                  annoncer(
+                    e instanceof ApiError && e.code === "read_only_project"
+                      ? READ_ONLY
+                      : archivee
+                        ? "La liste n'a pas pu être restaurée."
+                        : "La liste n'a pas pu être archivée.",
+                  );
+                  window.setTimeout(() => titre.current?.focus());
+                },
+              },
+            );
+          }}
+        >
+          {archivee ? "Restaurer" : "Archiver"}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={!vide || undefined}
+          aria-describedby={vide ? undefined : `${idMenu}-vide`}
+          title={vide ? undefined : "Une liste se supprime quand elle n'a plus aucune tâche."}
+          className={itemMenuContextuel.replace("text-encre", "text-alerte")}
+          onClick={() => {
+            if (!vide) return;
+            fermer(false);
+            onSupprimer();
+          }}
+        >
+          Supprimer
+        </button>
+        {!vide && (
+          <p id={`${idMenu}-vide`} className="m-0 px-3 pb-2 text-xs text-texte-discret">
+            Possible quand la liste n'a plus aucune tâche.
+          </p>
+        )}
+      </MenuContextuel>
+    </div>
+  );
+}
+
+// « Supprimer » une liste vide : elle part à la corbeille, après confirmation.
+function SupprimerLaListe({
+  donnees,
+  projetId,
+  titre,
+  annoncer,
+  depuisAcademy,
+  onFermer,
+}: {
+  donnees: ProjectTodolist;
+  projetId: string;
+  titre: React.RefObject<HTMLHeadingElement | null>;
+  annoncer: Annoncer;
+  depuisAcademy: boolean;
+  onFermer: () => void;
+}) {
+  const { liste, projet } = donnees;
+  const navigate = useNavigate();
+  const corbeille = useMettreLaListeALaCorbeille(projetId, liste.id);
+  const [erreur, setErreur] = useState<string | null>(null);
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <ConfirmationEnLigne
+        texte={`Supprimer la liste « ${liste.title} » ?`}
+        libelle="Supprimer"
+        nommeeParLaQuestion
+        danger
+        envoi={corbeille.isPending}
+        onConfirmer={() => {
+          if (corbeille.isPending) return;
+          corbeille.mutate(projet.hub_id, {
+            onSuccess: () => navigate(depuisAcademy ? TACHES_ACADEMY : ecranDesTaches(projetId), { state: { annonce: `Liste « ${liste.title} » supprimée.` } }),
+            onError: (e) => {
+              if (e instanceof ApiError && e.code === "read_only_project") {
+                annoncer(READ_ONLY);
+                window.setTimeout(() => titre.current?.focus());
+                return;
+              }
+              setErreur("La liste n'a pas pu être supprimée.");
+            },
+          });
+        }}
+        onAnnuler={onFermer}
+      />
+      {erreur && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// « Déplacer vers Tâches » : la liste d'un projet rejoint la section du collectif (hors projet).
+function Gestes({
+  donnees,
+  projetId,
   depuisAcademy,
 }: {
   donnees: ProjectTodolist;
@@ -358,80 +598,29 @@ function Gestes({
 }) {
   const { liste, projet } = donnees;
   const navigate = useNavigate();
-  const archiver = useArchiveTodolist(projetId, liste.id);
-  const corbeille = useMettreLaListeALaCorbeille(projetId, liste.id);
-  const [confirmer, setConfirmer] = useState(false);
-  const declencheur = useRef<HTMLButtonElement>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
-  const archivee = liste.status === "archived";
-  // La liste d'un projet peut rejoindre la section « Tâches » du collectif (hors projet).
   const migrable = !estCollectif(projetId) && !depuisAcademy;
   const migrer = useMigrerVersLesTaches(projetId);
   const [confirmerMigration, setConfirmerMigration] = useState(false);
   const declencheurMigration = useRef<HTMLButtonElement>(null);
-  const collectif = estCollectif(projetId);
+  if (!migrable) return null;
 
   return (
     <div className="flex flex-col gap-2">
       <ul aria-label="Gestes sur la liste" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button
+            id="deplacer-vers-taches"
+            ref={declencheurMigration}
             type="button"
-            aria-disabled={archiver.isPending || undefined}
-            onClick={() => {
-              if (archiver.isPending) return;
-              archiver.mutate(
-                { hubId: projet.hub_id, archiver: !archivee },
-                {
-                  onSuccess: () => {
-                    setErreur(null);
-                    annoncer(archivee ? "Liste restaurée." : "Liste archivée.");
-                  },
-                  onError: (e) => {
-                    if (e instanceof ApiError && e.code === "read_only_project") {
-                      annoncer(READ_ONLY);
-                      window.setTimeout(() => titre.current?.focus());
-                      return;
-                    }
-                    setErreur(archivee ? "La liste n'a pas pu être restaurée." : "La liste n'a pas pu être archivée.");
-                    setNErreur((n) => n + 1);
-                  },
-                },
-              );
-            }}
-            className={`${boutonSecondaire} aria-disabled:opacity-60`}
+            aria-expanded={confirmerMigration}
+            onClick={() => setConfirmerMigration(true)}
+            className={boutonSecondaire}
           >
-            {archivee ? "Restaurer" : "Archiver"}
+            Déplacer vers Tâches
           </button>
         </li>
-        {migrable && (
-          <li>
-            <button
-              id="deplacer-vers-taches"
-              ref={declencheurMigration}
-              type="button"
-              aria-expanded={confirmerMigration}
-              onClick={() => setConfirmerMigration(true)}
-              className={boutonSecondaire}
-            >
-              Déplacer vers Tâches
-            </button>
-          </li>
-        )}
-        {!collectif && (
-        <li>
-          <button
-            ref={declencheur}
-            type="button"
-            aria-expanded={confirmer}
-            onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
-          >
-            Mettre à la corbeille
-          </button>
-        </li>
-        )}
       </ul>
       {confirmerMigration && (
         <ConfirmationEnLigne
@@ -457,36 +646,6 @@ function Gestes({
           onAnnuler={() => {
             setConfirmerMigration(false);
             window.setTimeout(() => declencheurMigration.current?.focus());
-          }}
-        />
-      )}
-      {confirmer && (
-        <ConfirmationEnLigne
-          texte="Mettre cette liste à la corbeille ? Ses tâches partent avec elle ; tu pourras la restaurer depuis la corbeille du projet."
-          libelle="Mettre à la corbeille"
-          nommeeParLaQuestion
-          danger
-          envoi={corbeille.isPending}
-          onConfirmer={() => {
-            if (corbeille.isPending) return;
-            corbeille.mutate(projet.hub_id, {
-              onSuccess: () => navigate(depuisAcademy ? TACHES_ACADEMY : `/projets/${projetId}/taches`, { state: { annonce: "Liste mise à la corbeille. Elle se restaure depuis la corbeille du projet." } }),
-              onError: (e) => {
-                setConfirmer(false);
-                if (e instanceof ApiError && e.code === "read_only_project") {
-                  annoncer(READ_ONLY);
-                  window.setTimeout(() => titre.current?.focus());
-                  return;
-                }
-                setErreur("La liste n'a pas pu être mise à la corbeille.");
-                setNErreur((n) => n + 1);
-                window.setTimeout(() => declencheur.current?.focus());
-              },
-            });
-          }}
-          onAnnuler={() => {
-            setConfirmer(false);
-            window.setTimeout(() => declencheur.current?.focus());
           }}
         />
       )}

@@ -80,7 +80,13 @@ function stub() {
           shareable: false, minutes_only: false, public_link: null, destinations: [], events: [], notified: [],
         });
       }
-      if (url.match(/\/recordings\/\d+$/) && method === "PATCH") return repondre({});
+      if (url.match(/\/recordings\/\d+$/) && (method === "PATCH" || method === "DELETE")) return repondre({});
+      if (url.match(/\/recordings\/\d+\/archive$/)) return repondre({});
+      if (url.match(/\/todos\/\d+$/) && method === "PATCH") return repondre({});
+      if (url.match(/\/todolists\/\d+$/) && method === "PATCH") return repondre({});
+      if (url.endsWith("/my/hub_tasks/todos/601/destinations"))
+        return repondre({ destinations: { move: [{ project: { id: 3, name: "Tâches", collectif: true }, entries: [{ id: 610, label: "Achats" }] }], copy: [] } });
+      if (url.endsWith("/recordings/601/move") && method === "PATCH") return repondre({ id: 601 });
       return repondre({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -134,5 +140,83 @@ describe("Tâches du collectif", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/tasks/todolists/200"));
     const envoi = appels.find((a) => a.url.endsWith("/my/hub_tasks/import"));
     expect(envoi?.body).toEqual({ recording_id: 200 });
+  });
+
+  it("la poignée d'une tâche ouvre son menu : modifier, déplacer dans une autre liste, archiver, supprimer", async () => {
+    stub();
+    renderPage("/tasks");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
+    const menu = screen.getByRole("menu", { name: "Actions de la tâche Trier les outils" });
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier", "Déplacer dans une autre liste", "Archiver", "Supprimer"]);
+    expect(document.activeElement).toBe(within(menu).getByRole("menuitem", { name: "Modifier" }));
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("« Insérer une tâche en tête » n'existe plus", async () => {
+    stub();
+    renderPage("/tasks");
+    await screen.findByRole("region", { name: "Rangement de la grange" });
+    expect(screen.queryByRole("button", { name: /Insérer une tâche en tête/ })).toBeNull();
+  });
+
+  it("double clic sur le titre d'une tâche : on le change sur place, Entrée enregistre", async () => {
+    const appels = stub();
+    renderPage("/tasks");
+    fireEvent.doubleClick(await screen.findByRole("link", { name: "Trier les outils" }));
+    const champ = screen.getByRole("textbox", { name: "Titre de la tâche Trier les outils" });
+    expect(document.activeElement).toBe(champ);
+    fireEvent.change(champ, { target: { value: "Trier et affûter les outils" } });
+    fireEvent.keyDown(champ, { key: "Enter" });
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todos/601") && a.method === "PATCH")?.body).toEqual({ title: "Trier et affûter les outils" }));
+  });
+
+  it("double clic sur le nom d'une liste : on le change sur place, Échap renonce", async () => {
+    const appels = stub();
+    renderPage("/tasks");
+    fireEvent.doubleClick(await screen.findByRole("link", { name: "Rangement de la grange" }));
+    const champ = screen.getByRole("textbox", { name: "Nom de la liste Rangement de la grange" });
+    fireEvent.change(champ, { target: { value: "Autre nom" } });
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(screen.getByRole("link", { name: "Rangement de la grange" })).toBeInTheDocument();
+    expect(appels.some((a) => a.url.endsWith("/todolists/600") && a.method === "PATCH")).toBe(false);
+  });
+
+  it("« Modifier » du menu met le titre en édition ; « Supprimer » demande confirmation puis met à la corbeille", async () => {
+    const appels = stub();
+    renderPage("/tasks");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier" }));
+    const champ = screen.getByRole("textbox", { name: "Titre de la tâche Trier les outils" });
+    fireEvent.keyDown(champ, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Actions de la tâche Trier les outils" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer" }));
+    const groupe = screen.getByRole("group", { name: /Supprimer la tâche « Trier les outils »/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/601") && a.method === "DELETE")).toBe(true));
+  });
+
+  it("« Déplacer dans une autre liste » : les listes se cherchent, puis la tâche part", async () => {
+    const appels = stub();
+    renderPage("/tasks");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Déplacer dans une autre liste" }));
+    const formulaire = await screen.findByRole("form", { name: "Déplacer « Trier les outils » dans une autre liste" });
+    const champ = await within(formulaire).findByRole("combobox");
+    fireEvent.focus(champ);
+    fireEvent.change(champ, { target: { value: "Ach" } });
+    fireEvent.click(await within(formulaire).findByRole("option", { name: "Achats" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Déplacer" }));
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/601/move"))?.body).toEqual({ destination_parent_id: 610 }));
+  });
+
+  it("la page d'une liste : « Suivre cette liste » est avec les commentaires, plus de « Clore »", async () => {
+    stub();
+    renderPage("/tasks/todolists/200");
+    const fil = await screen.findByRole("region", { name: "Commentaires" });
+    expect(within(fil).getByRole("button", { name: "Suivre cette liste" })).toBeInTheDocument();
+    expect(within(fil).getByRole("button", { name: "Que veut dire suivre cette liste ?" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clore les commentaires" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Signet" })).toHaveAttribute("aria-pressed", "false");
   });
 });

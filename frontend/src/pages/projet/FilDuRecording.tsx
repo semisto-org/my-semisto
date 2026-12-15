@@ -1,3 +1,4 @@
+import { AideContextuelle } from "../../ui/AideContextuelle";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { useEffect, useRef, useState } from "react";
@@ -183,6 +184,48 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
   );
 }
 
+// « Suivre cette liste » au niveau des commentaires, avec son aide : suivre, c'est être prévenu à chaque commentaire.
+function SuivreLeFil({ cible, annoncer }: { cible: Cible; annoncer: Annoncer }) {
+  const suivre = useSuivreRecording(cible.recordingId, cible.cles);
+  const [erreur, setErreur] = useState<string | null>(null);
+  if (!cible.projet.writable) return null;
+  const basculer = () => {
+    if (suivre.isPending) return;
+    setErreur(null);
+    const voulu = !cible.abonne;
+    suivre.mutate(
+      { hubId: cible.projet.hub_id, suivre: voulu },
+      {
+        onSuccess: () => annoncer(voulu ? `Tu suis ${ceGenre(cible.genre)}.` : `Tu ne suis plus ${ceGenre(cible.genre)}.`),
+        onError: (e) => setErreur(refus(e, "Le changement n'a pas pu être enregistré.")),
+      },
+    );
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 print:hidden">
+      <button
+        type="button"
+        data-suivre
+        aria-pressed={cible.abonne}
+        aria-disabled={suivre.isPending || undefined}
+        onClick={basculer}
+        className={`${bouton} gap-2 ${cible.abonne ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"} aria-disabled:opacity-60`}
+      >
+        {cible.abonne && <span aria-hidden="true">✓</span>}
+        Suivre {ceGenre(cible.genre)}
+      </button>
+      <AideContextuelle label={`Que veut dire suivre ${ceGenre(cible.genre)} ?`}>
+        Suivre {ceGenre(cible.genre)}, c'est être prévenu à chaque nouveau commentaire publié.
+      </AideContextuelle>
+      {erreur && (
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export { idDuCommentaireDuLien } from "../../lib/atteindreLeCommentaire";
 
 type PropsCommentaires = {
@@ -193,6 +236,9 @@ type PropsCommentaires = {
   // Sous un e-mail transféré dont l'expéditeur est connu : le commentaire peut
   // aussi lui partir en réponse (v1 `inbox_forwards/_comment_kind_fields`).
   reponseA?: string | null;
+  // « suivre » : à la place de « Clore les commentaires », le bouton pour suivre l'élément
+  // et son aide (la page d'une liste de tâches).
+  gesteDuFil?: "clore" | "suivre";
 };
 
 // « Référencé dans » (v1 `shared/_recording_references`) : chaque endroit qui lie cet
@@ -223,7 +269,7 @@ export function References({ references }: { references: ReferenceDuRecording[] 
   );
 }
 
-export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: PropsCommentaires) {
+export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, gesteDuFil = "clore" }: PropsCommentaires) {
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
   // envoyée tout de suite, elle part avec le texte, ou seule.
@@ -310,7 +356,11 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
         <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Commentaires
         </h2>
-        {ecrire && <CloreLesCommentaires cible={cible} clos={cible.commentaires_clos} annoncer={annoncer} />}
+        {gesteDuFil === "suivre" ? (
+          <SuivreLeFil cible={cible} annoncer={annoncer} />
+        ) : (
+          ecrire && <CloreLesCommentaires cible={cible} clos={cible.commentaires_clos} annoncer={annoncer} />
+        )}
       </div>
       {cible.commentaires.length === 0 ? (
         <p className="m-0 text-texte-discret">Aucun commentaire.</p>

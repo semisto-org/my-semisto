@@ -169,6 +169,14 @@ export function useOrdonnerGroupes(projetId: string) {
   );
 }
 
+// Le glisser-déposer des tâches (ISC-613) : l'ordre COMPLET des tâches à faire du
+// conteneur d'arrivée (liste ou groupe) ; une tâche venue d'ailleurs y est d'abord déménagée.
+export function useOrdonnerTaches(projetId: string) {
+  return useGeste(projetId, (a: { conteneurId: number; ids: number[]; hubId: number }) =>
+    api(`/todolists/${a.conteneurId}/todos/reorder`, { method: "PATCH", body: { order: ordre(a.ids) }, hubId: a.hubId }),
+  );
+}
+
 export function useDeplacerOutil(projetId: string) {
   return useGeste(projetId, (a: { todosetId: number; cible: number; hubId: number }) =>
     api<{ moved: boolean; target_project_id: number; todoset_id: number | null }>(`/todosets/${a.todosetId}/move`, {

@@ -188,7 +188,8 @@ describe("Page d'une liste de tâches", () => {
   it("modifier la liste : nom et description, puis le focus revient au bouton", async () => {
     const { appels } = stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier la liste" }));
     const formulaire = screen.getByRole("form", { name: "Modifier la liste" });
     const nom = within(formulaire).getByRole("textbox", { name: "Nom de la liste" });
     expect(document.activeElement).toBe(nom);
@@ -201,7 +202,7 @@ describe("Page d'une liste de tâches", () => {
 
     fireEvent.change(nom, { target: { value: "Printemps 2027" } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
-    await attendreFocus("button", { name: "Modifier la liste" });
+    await attendreFocus("button", { name: "Actions de la liste Printemps 2027" });
     const patch = appels.find((a) => a.url.endsWith("/todolists/200") && a.method === "PATCH");
     expect(patch).toMatchObject({ hub: "2", body: { title: "Printemps 2027" } });
     expect(String(patch?.body?.description)).toContain("végétation");
@@ -212,7 +213,8 @@ describe("Page d'une liste de tâches", () => {
   it("un fichier encore en cours d'envoi : rien ne part, le message est sur l'éditeur", async () => {
     const { appels } = stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier la liste" }));
     const formulaire = screen.getByRole("form", { name: "Modifier la liste" });
     fireEvent.change(within(formulaire).getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
@@ -225,7 +227,8 @@ describe("Page d'une liste de tâches", () => {
   it("une description au contenu que l'éditeur ne garde pas ne se reprend pas : seul le nom part", async () => {
     const { appels } = stub({ donnees: { ...BASE, edit: { description_editable: false, description_source_html: null } } });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier la liste" }));
     expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Nom de la liste" }), { target: { value: "Printemps bis" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -236,45 +239,61 @@ describe("Page d'une liste de tâches", () => {
   it("Échap ferme l'édition et rend le focus au bouton", async () => {
     stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier la liste" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Nom de la liste" }), { key: "Escape" });
-    await attendreFocus("button", { name: "Modifier la liste" });
+    await attendreFocus("button", { name: "Actions de la liste Printemps" });
   });
 
   it("archiver puis restaurer : la pastille, l'annonce", async () => {
     const { appels } = stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Archiver" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archiver" }));
     await waitFor(() => expect(screen.getByText("Archivée")).toBeInTheDocument());
     expect(appels.some((a) => a.url.endsWith("/recordings/200/archive") && a.method === "POST" && a.hub === "2")).toBe(true);
     expect(await screen.findByText("Liste archivée.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Restaurer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Restaurer" }));
     await waitFor(() => expect(screen.queryByText("Archivée")).not.toBeInTheDocument());
   });
 
-  it("mettre à la corbeille : confirmation, DELETE avec le hub du projet, retour aux tâches avec l'annonce", async () => {
+  it("supprimer n'est offert qu'à une liste vide", async () => {
     const { appels } = stub();
-    const router = renderPage();
-    const declencheur = await screen.findByRole("button", { name: "Mettre à la corbeille" });
-    fireEvent.click(declencheur);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    const supprimer = screen.getByRole("menuitem", { name: "Supprimer" });
+    expect(supprimer).toHaveAttribute("aria-disabled", "true");
+    expect(supprimer).toHaveAccessibleDescription("Possible quand la liste n'a plus aucune tâche.");
+    fireEvent.click(supprimer);
+    expect(screen.queryByRole("group", { name: /Supprimer la liste/ })).not.toBeInTheDocument();
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
-    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
-    fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
+  });
+
+  it("supprimer une liste vide : confirmation, DELETE avec le hub du projet, retour aux tâches", async () => {
+    const { appels } = stub({ donnees: { ...BASE, fraction: { done: 0, total: 0 } } });
+    const router = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer" }));
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    const groupe = await screen.findByRole("group", { name: /Supprimer la liste « Printemps »/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Supprimer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
     expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE" && a.hub === "2")).toBe(true);
   });
 
   it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil et la corbeille y reviennent, les tâches gardent l'origine", async () => {
-    const { appels } = stub();
+    const { appels } = stub({ donnees: { ...BASE, fraction: { done: 0, total: 0 } } });
     const router = renderPage("/projets/7/todolists/200?depuis=academy");
     await attendreFocus("heading", { level: 1, name: "Printemps" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/taches");
     const taches = screen.getByRole("region", { name: "Tâches de la liste" });
     expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21?depuis=academy");
-    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
-    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
-    fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
+    fireEvent.click(screen.getByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer" }));
+    const groupe = await screen.findByRole("group", { name: /Supprimer la liste « Printemps »/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Supprimer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/taches"));
     expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE")).toBe(true);
   });
@@ -288,13 +307,14 @@ describe("Page d'une liste de tâches", () => {
     expect(screen.getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
   });
 
-  it("mettre à la corbeille puis annuler : rien ne part et le focus revient au bouton", async () => {
-    const { appels } = stub();
+  it("supprimer puis annuler : rien ne part et le focus revient au menu", async () => {
+    const { appels } = stub({ donnees: { ...BASE, fraction: { done: 0, total: 0 } } });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
-    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer" }));
+    const groupe = await screen.findByRole("group", { name: /Supprimer la liste « Printemps »/ });
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
-    await attendreFocus("button", { name: "Mettre à la corbeille" });
+    await attendreFocus("button", { name: "Actions de la liste Printemps" });
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
   });
 
@@ -302,9 +322,8 @@ describe("Page d'une liste de tâches", () => {
     stub({ donnees: { ...BASE, projet: { ...BASE.projet, read_only: true, writable: false }, edit: null } });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Printemps" });
-    expect(screen.queryByRole("button", { name: "Modifier la liste" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Archiver" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mettre à la corbeille" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Actions de la liste Printemps" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Suivre cette liste" })).not.toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Ajouter une tâche/ })).not.toBeInTheDocument();
   });

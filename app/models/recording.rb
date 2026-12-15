@@ -1769,6 +1769,8 @@ class Recording < ApplicationRecord
   # grant, ne met pas en avant.
   def spotlight_manageable_by?(user)
     return false if user.blank? || bucket.nil?
+    # Hors projet (la bibliothèque, les tâches du collectif) : pas de page de projet où mettre en avant.
+    return false unless bucket.is_a?(Project)
     bucket.member_ids.include?(user.id) ||
       Membership.exists?(user_id: user.id, hub_id: bucket.hub_id, role: "admin")
   end

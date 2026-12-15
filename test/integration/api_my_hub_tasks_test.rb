@@ -74,6 +74,31 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert Recording.find(tache_id).recordable.completed?
   end
 
+  test "a list of the section answers its gestures (bookmark), without spotlight" do
+    liste_id = creer_liste
+    get "/api/v1/recordings/#{liste_id}/gestures", headers: @headers
+    assert_response :success
+    corps = JSON.parse(response.body)
+    assert_equal false, corps["spotlightable"]
+    assert_equal false, corps["movable"]
+    assert_equal false, corps["bookmarked"]
+  end
+
+  test "drag and drop: a to-do changes place within its list and moves to another list" do
+    liste_a = creer_liste
+    liste_b = creer_liste
+    t1 = creer_tache(liste_a, "Un")
+    t2 = creer_tache(liste_a, "Deux")
+
+    patch "/api/v1/todolists/#{liste_a}/todos/reorder", params: { order: [ { id: t2, position: 0 }, { id: t1, position: 1 } ] }, headers: @headers, as: :json
+    assert_response :no_content
+    assert_operator Recording.find(t2).position, :<, Recording.find(t1).position
+
+    patch "/api/v1/todolists/#{liste_b}/todos/reorder", params: { order: [ { id: t1, position: 0 } ] }, headers: @headers, as: :json
+    assert_response :no_content
+    assert_equal liste_b, Recording.find(t1).parent_id
+  end
+
   test "a to-do is assigned to any active member, never to someone who left" do
     tache_id = creer_tache(creer_liste)
 

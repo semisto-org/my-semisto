@@ -23,7 +23,8 @@ module Api
 
           bucket = recording.bucket
           writable = bucket.present? && bucket.writable_by?(Current.user)
-          movable = writable && recording.status == "active" && recording.movable?
+          # Hors projet (bibliothèque, tâches du collectif), « Déplacer vers un autre projet » n'est pas offert.
+          movable = writable && bucket.is_a?(Project) && recording.status == "active" && recording.movable?
           link = writable ? recording.public_link : nil
           render json: {
             recording_id: recording.id,

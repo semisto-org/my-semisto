@@ -471,45 +471,6 @@ describe("Tâches d'un projet", () => {
 
 
   describe("gestes de la v1 portés (insérer, archiver un groupe, retenir les listes terminées)", () => {
-    it("insérer une tâche en tête de liste : le formulaire s'ouvre en tête, envoie en_tete, annonce et rend le focus à la nouvelle tâche", async () => {
-      const { appels } = stub();
-      renderPage();
-      const printemps = await screen.findByRole("region", { name: "Printemps" });
-      const declencheur = within(printemps).getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" });
-      expect(declencheur.className).toContain("min-h-11");
-      fireEvent.click(declencheur);
-      const champ = screen.getByRole("textbox", { name: /Nouvelle tâche dans en tête de la liste/ });
-      expect(document.activeElement).toBe(champ);
-      fireEvent.change(champ, { target: { value: "Passer en premier" } });
-      fireEvent.submit(champ);
-      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))?.body).toEqual({ title: "Passer en premier", en_tete: true }));
-      expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))).toMatchObject({ method: "POST", hub: "2" });
-      const lien = await within(region("Printemps")).findByRole("link", { name: "Passer en premier" });
-      // En tête : avant « Tailler les pommiers ».
-      const cases = within(region("Printemps")).getAllByRole("checkbox", { name: (n) => !n.startsWith("Sélectionner") }).map((c) => c.getAttribute("aria-label"));
-      expect(cases.slice(0, 2)).toEqual(["Passer en premier", "Tailler les pommiers"]);
-      expect(lien).toBeInTheDocument();
-      await waitFor(() => expect(document.activeElement).toBe(within(region("Printemps")).getByRole("checkbox", { name: "Passer en premier" })));
-      expect(screen.queryByRole("textbox", { name: /en tête/ })).toBeNull();
-    });
-
-    it("insérer une tâche en tête : Échap referme et rend le focus au bouton ; un échec garde le formulaire et le dit", async () => {
-      stub({ echecEcriture: true });
-      renderPage();
-      const printemps = await screen.findByRole("region", { name: "Printemps" });
-      const declencheur = within(printemps).getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" });
-      fireEvent.click(declencheur);
-      const champ = screen.getByRole("textbox", { name: /en tête de la liste/ });
-      fireEvent.change(champ, { target: { value: "Refusée" } });
-      fireEvent.submit(champ);
-      const erreur = await screen.findByText("La tâche n'a pas pu être ajoutée. Réessaie.");
-      expect(champ).toHaveAttribute("aria-invalid", "true");
-      expect(champ.getAttribute("aria-describedby")).toBe(erreur.id);
-      expect(document.activeElement).toBe(champ);
-      fireEvent.keyDown(champ, { key: "Escape" });
-      await waitFor(() => expect(document.activeElement).toBe(declencheur));
-    });
-
     it("insérer une tâche sous une tâche : le formulaire s'ouvre sous la ligne, envoie apres, la nouvelle prend sa place et le focus", async () => {
       const { appels } = stub();
       renderPage();
@@ -628,7 +589,7 @@ describe("Tâches d'un projet", () => {
       expect(screen.queryByRole("link", { name: "ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Déplacer les listes vers un autre projet" })).toBeInTheDocument();
       // Chrome always-visible: insert task stays; list management lives in ···.
-      expect(screen.getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /Déplacer ou copier/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Ajouter un groupe/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: /Monter la liste/ })).not.toBeInTheDocument();
