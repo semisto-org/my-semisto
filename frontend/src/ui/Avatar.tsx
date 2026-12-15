@@ -1,3 +1,5 @@
+import { createContext, useContext } from "react";
+
 // Deux initiales tirées du nom complet (comme la v1) : « Léa Martin » → « LM ».
 export function initials(name: string | null | undefined): string {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -18,6 +20,10 @@ export function couleurDe(name: string): string {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return COULEURS[h % COULEURS.length] ?? "var(--color-avatar-1)";
 }
+
+// Name → photo path, provided by the team app (app/Visages.tsx). Outside it
+// (tests, the design system page) nobody has a photo.
+export const VisagesContext = createContext<(name: string) => string | undefined>(() => undefined);
 
 // Initials on the person's colour, never square. With `src`, the photo covers
 // the disc (v1 `shared/avatar`); on load error the initials stay underneath.
@@ -42,6 +48,10 @@ export function Avatar({
   annoncer?: boolean;
   outline?: boolean;
 }) {
+  // An explicit `src` wins (null: known to have no photo); without one, the
+  // photo is looked up by name among the hub's faces.
+  const trouver = useContext(VisagesContext);
+  const photo = src === undefined ? trouver(name) : src;
   return (
     <span
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-black tracking-normal text-white"
@@ -56,9 +66,9 @@ export function Avatar({
       title={name}
     >
       {initials(name)}
-      {src ? (
+      {photo ? (
         <img
-          src={src}
+          src={photo}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
           onError={(e) => {

@@ -35,11 +35,15 @@ class PersonCard
 
   # L'avatar envoyé (comme `shared/_avatar` de la v1), sinon nil : l'écran
   # retombe sur les initiales.
-  def avatar_url
-    return nil unless person.avatar.attached?
-    return CHEMINS.rails_blob_path(person.avatar, only_path: true) unless person.avatar.variable?
+  def avatar_url = self.class.avatar_path(person)
 
-    CHEMINS.rails_representation_path(person.avatar_variant, only_path: true)
+  # Shared with GET /people/faces: the 160 px variant when the image can be
+  # resized, else the original.
+  def self.avatar_path(user)
+    return nil unless user.avatar.attached?
+    return CHEMINS.rails_blob_path(user.avatar, only_path: true) unless user.avatar.variable?
+
+    CHEMINS.rails_representation_path(user.avatar_variant, only_path: true)
   end
 
   def local_time
