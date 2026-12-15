@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { useAcceptProposal, usePostponeProposal, usePropose, useRemoveProposal, type MeetingPage, type MeetingProposals as Proposals } from "../../api/meetings";
+import {
+  useAcceptProposal,
+  usePostponeProposal,
+  usePropose,
+  useRefusalNote,
+  useRefuseProposal,
+  useRemoveProposal,
+  useSupportProposal,
+  type MeetingPage,
+  type MeetingProposals as Proposals,
+} from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
@@ -15,6 +25,10 @@ import { EtatVide, refusal, useRefocus, type Feedback } from "./Common";
 // with the meeting; the organizers keep their gestures on those left.
 // Layout mirrors v1 `_proposal`: dotted circle, author avatar, and the same
 // prune text/icon gestures for Ajouter / Reporter / Supprimer.
+//
+// Michael, 2026-12-15: an organizer may REFUSE a point with a note saying why
+// (the proposal stays listed, marked « Refusé », the author is notified), then
+// edit or delete that note; the other participants SUPPORT a point (thumbs up).
 
 const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
@@ -36,6 +50,10 @@ function proposalRefusal(error: unknown): string {
       return "La réunion est annulée : la proposition ne peut plus rejoindre son ordre du jour.";
     case "no_next_meeting":
       return "Aucune prochaine réunion du même type n'est planifiée : planifie-la d'abord pour y reporter ce point.";
+    case "supporters_only":
+      return "Seuls les participants soutiennent un point, et jamais le leur.";
+    case "not_refused":
+      return "Ce point n'est pas refusé : il n'a pas de note de refus.";
     case "not_found":
       return "Cette proposition n'existe plus : la page vient d'être relue.";
     case "invalid":
@@ -46,6 +64,8 @@ function proposalRefusal(error: unknown): string {
 }
 
 type Confirmation = { id: number; kind: "postpone" | "remove" } | null;
+// The note form under a proposal: refusing it, or editing the note of a refusal.
+type NoteForm = { id: number; kind: "refuse" | "edit" } | null;
 
 function CerclePointille() {
   return (
@@ -80,6 +100,62 @@ function IconePoubelle() {
   );
 }
 
+function IconeRefuser() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M6 18L18 6" />
+    </svg>
+  );
+}
+
+function IconePouce() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 11v9H4v-9h3zM7 11l4-7.5c1.4 0 2.3 1.1 2 2.5L12.3 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7" />
+    </svg>
+  );
+}
+
+const soutienBouton = `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
+
+function noms(liste: string[]): string {
+  if (liste.length <= 1) return liste.join("");
+  return `${liste.slice(0, -1).join(", ")} et ${liste.at(-1)}`;
+}
+
+// The thumbs up: a toggle for who may support, the count and names for all.
+function Soutien({ it, occupe, onToggle }: { it: Proposals["items"][number]; occupe: boolean; onToggle: () => void }) {
+  const n = it.supporters.length;
+  const qui = n > 0 ? `Soutenu par ${noms(it.supporters)}` : "Personne ne soutient encore ce point";
+  if (!it.can_support) {
+    if (n === 0) return null;
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-encre-douce" title={qui} data-testid="proposal-supports">
+        <IconePouce />
+        <span>{n}</span>
+        <span className="sr-only">{qui}</span>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={it.supported}
+      aria-disabled={occupe || undefined}
+      onClick={onToggle}
+      title={qui}
+      data-focus={`support-${it.id}`}
+      data-testid="proposal-support"
+      aria-label={`${it.supported ? "Retirer mon soutien" : "Soutenir ce point"} : ${it.title}. ${qui}.`}
+      className={`${soutienBouton} ${it.supported ? "border-prune bg-prune text-white" : "border-encre/14 bg-white text-encre-douce hover:bg-survol-liste"}`}
+    >
+      <IconePouce />
+      <span aria-hidden="true">{n > 0 ? n : "Soutenir"}</span>
+    </button>
+  );
+}
+
 function IconeRetirer() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -94,10 +170,14 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
   const accept = useAcceptProposal(m.id);
   const postpone = usePostponeProposal(m.id);
   const remove = useRemoveProposal(m.id);
+  const refuse = useRefuseProposal(m.id);
+  const noteGeste = useRefusalNote(m.id);
+  const support = useSupportProposal(m.id);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+  const [noteForm, setNoteForm] = useState<NoteForm>(null);
   const [form, setForm] = useState(false);
   if (!p || (p.items.length === 0 && !p.can_propose)) return null;
-  const occupe = accept.isPending || postpone.isPending || remove.isPending;
+  const occupe = accept.isPending || postpone.isPending || remove.isPending || refuse.isPending || noteGeste.isPending;
 
   const apres = (texte: string) => {
     setConfirmation(null);
@@ -124,6 +204,35 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
       onSuccess: () => apres(mienne && !p.can_decide ? "Ta proposition est retirée." : "La proposition est supprimée."),
       onError: (e) => feedback.refuse(proposalRefusal(e)),
     });
+  };
+  const soutenir = (id: number, on: boolean) => {
+    if (support.isPending) return;
+    support.mutate(
+      { pid: id, on },
+      { onSuccess: () => feedback.announce(on ? "Ton soutien est ajouté." : "Ton soutien est retiré."), onError: (e) => feedback.refuse(proposalRefusal(e)) },
+    );
+  };
+  const enregistrerNote = (id: number, kind: "refuse" | "edit", note: string, onError: (e: unknown) => void) => {
+    if (occupe) return;
+    const geste = kind === "refuse" ? refuse : noteGeste;
+    geste.mutate(
+      { pid: id, note },
+      {
+        onSuccess: () => {
+          setNoteForm(null);
+          feedback.announce(kind === "refuse" ? "Le point est refusé : son auteur est prévenu." : "La note de refus est enregistrée.");
+          refocus("proposals-title");
+        },
+        onError,
+      },
+    );
+  };
+  const supprimerNote = (id: number) => {
+    if (occupe) return;
+    noteGeste.mutate(
+      { pid: id, note: "" },
+      { onSuccess: () => apres("La note de refus est supprimée."), onError: (e) => feedback.refuse(proposalRefusal(e)) },
+    );
   };
   const annuler = (id: number, gesteFocus: string) => {
     setConfirmation(null);
@@ -161,10 +270,42 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                         </>
                       )}
                     </p>
+                    {it.refused && (
+                      <div className="mt-2 rounded-lg border-l-[3px] border-alerte/60 bg-alerte/5 px-3 py-2" data-testid="proposal-refusal">
+                        <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-xs text-encre-douce">
+                          <span className="rounded-full bg-alerte/10 px-2 py-0.5 font-bold text-alerte">Refusé</span>
+                          {it.refused_by && <span>par {it.refused_by}</span>}
+                        </p>
+                        {it.refusal_note ? (
+                          <p className="m-0 mt-1 whitespace-pre-line break-words text-sm text-encre">{it.refusal_note}</p>
+                        ) : (
+                          <p className="m-0 mt-1 text-sm italic text-texte-discret">Sans note.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="shrink-0 pt-0.5">
+                    <Soutien it={it} occupe={support.isPending} onToggle={() => soutenir(it.id, !it.supported)} />
                   </div>
                 </div>
 
-                {confirme ? (
+                {noteForm?.id === it.id ? (
+                  <div className="pb-2.5 pl-10 pr-1">
+                    <RefusalForm
+                      id={it.id}
+                      kind={noteForm.kind}
+                      initial={noteForm.kind === "edit" ? (it.refusal_note ?? "") : ""}
+                      max={p.refusal_note_max}
+                      occupe={occupe}
+                      onSave={(note, onError) => enregistrerNote(it.id, noteForm.kind, note, onError)}
+                      onClose={() => {
+                        const k = noteForm.kind;
+                        setNoteForm(null);
+                        refocus(`${k}-${it.id}`);
+                      }}
+                    />
+                  </div>
+                ) : confirme ? (
                   <div className="pb-2.5 pl-10 pr-1">
                     <Confirm
                       id={it.id}
@@ -191,6 +332,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                           type="button"
                           data-focus={`postpone-${it.id}`}
                           onClick={() => {
+                            setNoteForm(null);
                             setConfirmation({ id: it.id, kind: "postpone" });
                             refocus(`confirm-${it.id}`);
                           }}
@@ -201,10 +343,53 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                           <span aria-hidden="true">Reporter</span>
                         </button>
                       )}
+                      {p.can_decide && !it.refused && (
+                        <button
+                          type="button"
+                          data-focus={`refuse-${it.id}`}
+                          onClick={() => {
+                            setConfirmation(null);
+                            setNoteForm({ id: it.id, kind: "refuse" });
+                            refocus(`refusal-note-${it.id}`);
+                          }}
+                          className={geste}
+                          aria-label={`Refuser : ${it.title}`}
+                        >
+                          <IconeRefuser />
+                          <span aria-hidden="true">Refuser</span>
+                        </button>
+                      )}
+                      {p.can_decide && it.refused && (
+                        <button
+                          type="button"
+                          data-focus={`edit-${it.id}`}
+                          onClick={() => {
+                            setConfirmation(null);
+                            setNoteForm({ id: it.id, kind: "edit" });
+                            refocus(`refusal-note-${it.id}`);
+                          }}
+                          className={geste}
+                          aria-label={`${it.refusal_note ? "Modifier la note de refus" : "Ajouter une note de refus"} : ${it.title}`}
+                        >
+                          <span aria-hidden="true">{it.refusal_note ? "Modifier la note" : "Ajouter une note"}</span>
+                        </button>
+                      )}
+                      {p.can_decide && it.refused && it.refusal_note && (
+                        <button
+                          type="button"
+                          aria-disabled={occupe || undefined}
+                          onClick={() => supprimerNote(it.id)}
+                          className={geste}
+                          aria-label={`Supprimer la note de refus : ${it.title}`}
+                        >
+                          <span aria-hidden="true">Supprimer la note</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         data-focus={`remove-${it.id}`}
                         onClick={() => {
+                          setNoteForm(null);
                           setConfirmation({ id: it.id, kind: "remove" });
                           refocus(`confirm-${it.id}`);
                         }}
@@ -297,6 +482,74 @@ function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals;
         </button>
       </div>
     </div>
+  );
+}
+
+// Refusing a point (the note is optional, the author is notified either way),
+// or editing the note of a refused point. Escape is « Annuler ».
+function RefusalForm(props: {
+  id: number;
+  kind: "refuse" | "edit";
+  initial: string;
+  max: number;
+  occupe: boolean;
+  onSave: (note: string, onError: (e: unknown) => void) => void;
+  onClose: () => void;
+}) {
+  const { id, kind, initial, max, occupe, onSave, onClose } = props;
+  const [note, setNote] = useState(initial);
+  const [erreur, setErreur, cle] = useAlertText();
+  const champId = `refusal-note-${id}`;
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
+      data-testid="refusal-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(note.trim(), (x) => setErreur(proposalRefusal(x)));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <label htmlFor={champId} className="text-sm font-bold text-encre">
+        {kind === "refuse" ? "Pourquoi ce point n'est-il pas retenu ?" : "La note de refus"}{" "}
+        {kind === "refuse" && <span className="font-normal text-texte-discret">(facultatif)</span>}
+      </label>
+      <textarea
+        id={champId}
+        data-focus={champId}
+        rows={3}
+        value={note}
+        maxLength={max}
+        onChange={(e) => {
+          setNote(e.target.value);
+          if (erreur) setErreur(null);
+        }}
+        aria-describedby={`${champId}-aide${erreur ? ` ${champId}-erreur` : ""}`}
+        className={`${champ} py-2`}
+      />
+      <p id={`${champId}-aide`} className="m-0 text-xs text-texte-discret">
+        {kind === "refuse" ? "La personne qui l'a proposé est prévenue et lit cette note sur la page de la réunion." : "Laisse vide pour supprimer la note. Le point reste refusé."}
+      </p>
+      {erreur && (
+        <p id={`${champId}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={occupe || undefined} className={primaire}>
+          {kind === "refuse" ? "Refuser le point" : "Enregistrer"}
+        </button>
+        <button type="button" onClick={onClose} className={neutre}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 

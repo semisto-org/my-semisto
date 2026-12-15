@@ -146,4 +146,43 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     assert_equal false, json["can_propose"]
     assert_equal true, json["proposals_closed"]
   end
+
+  # ── Michael, 2026-12-15 — refus motivé et soutiens (« 👍 ») ────────────────
+
+  test "refuser avec une note, la modifier, la supprimer ; soutenir et retirer son soutien" do
+    post base, headers: @auth_participant, params: { title: "Budget pépinière" }
+    id = json.dig("agenda_proposal", "id")
+
+    post "#{base}/#{id}/refuse", headers: @auth_participant, params: { note: "Non" }
+    assert_response :forbidden
+    assert_equal "organizers_only", json.dig("error", "code")
+
+    patch "#{base}/#{id}/refusal_note", headers: @auth_orga, params: { note: "Trop tôt" }
+    assert_response :conflict
+    assert_equal "not_refused", json.dig("error", "code")
+
+    post "#{base}/#{id}/refuse", headers: @auth_orga, params: { note: "Déjà tranché en octobre." }
+    assert_response :success
+    assert_equal "Déjà tranché en octobre.", json.dig("agenda_proposal", "refusal_note")
+    assert_equal @orga.id, json.dig("agenda_proposal", "refused_by", "id")
+    assert json.dig("agenda_proposal", "refused_at")
+    assert Notification.exists?(recipient: @participant, kind: "agenda_proposal_refused")
+
+    patch "#{base}/#{id}/refusal_note", headers: @auth_orga, params: { note: "" }
+    assert_response :success
+    assert_nil json.dig("agenda_proposal", "refusal_note")
+    assert json.dig("agenda_proposal", "refused_at")
+
+    post "#{base}/#{id}/support", headers: @auth_participant
+    assert_response :forbidden
+    assert_equal "supporters_only", json.dig("error", "code")
+
+    post "#{base}/#{id}/support", headers: @auth_orga
+    assert_response :success
+    assert_equal [ @orga.id ], json.dig("agenda_proposal", "supporters").map { |u| u["id"] }
+
+    delete "#{base}/#{id}/support", headers: @auth_orga
+    assert_response :success
+    assert_empty json.dig("agenda_proposal", "supporters")
+  end
 end

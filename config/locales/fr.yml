@@ -3070,6 +3070,8 @@ fr:
       agenda_proposal_accepted: "a ajouté ton point à l'ordre du jour de"
       agenda_proposal_postponed: "a reporté ton point à"
       agenda_proposal_discarded: "a supprimé ta proposition de point pour"
+      # Michael, 2026-12-15 — refus motivé : la note se lit sur la page de la réunion.
+      agenda_proposal_refused: "n'a pas retenu ton point pour"
       # #1112 (ISC-1031) — LA FIN D'UNE TRANSCRIPTION. Sans acteur : c'est le
       # serveur qui a fini de calculer, comme pour `hub_export_ready`, donc la
       # phrase se suffit à elle-même et le titre de la réunion la complète —
