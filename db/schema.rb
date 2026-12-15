@@ -4739,8 +4739,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
   add_foreign_key "memberships", "users"
   add_foreign_key "mentions", "users", column: "mentioned_user_id"
   add_foreign_key "mentions", "users", column: "mentioner_id"
-  add_foreign_key "message_group_grants", "groups"
-  add_foreign_key "message_group_grants", "recordings"
+  add_foreign_key "message_group_grants", "groups", on_delete: :cascade
+  add_foreign_key "message_group_grants", "recordings", on_delete: :cascade
   add_foreign_key "messages", "message_categories"
   add_foreign_key "mileage_claims", "expenses"
   add_foreign_key "mileage_claims", "hubs"

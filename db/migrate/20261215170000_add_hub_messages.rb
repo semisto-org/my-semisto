@@ -20,8 +20,8 @@ class AddHubMessages < ActiveRecord::Migration[8.1]
     add_index :message_categories, %i[bucket_type bucket_id name], unique: true, name: "index_message_categories_on_bucket_and_name"
 
     create_table :message_group_grants do |t|
-      t.references :recording, null: false, foreign_key: true
-      t.references :group, null: false, foreign_key: true
+      t.references :recording, null: false, foreign_key: { on_delete: :cascade }
+      t.references :group, null: false, foreign_key: { on_delete: :cascade }
       t.timestamps
     end
     add_index :message_group_grants, %i[recording_id group_id], unique: true, name: "index_message_group_grants_uniqueness"
