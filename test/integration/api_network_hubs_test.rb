@@ -93,17 +93,6 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert Hub.exists?(hub.id)
   end
 
-  test "the hubs list says whether the GitHub token is set and which repo, never the token" do
-    ENV["BUILDER_GITHUB_TOKEN"], avant = "ghp_jeton_de_test", ENV["BUILDER_GITHUB_TOKEN"]
-    get "/api/v1/hubs", headers: @auth
-    assert_response :success
-    body = JSON.parse(response.body)
-    assert_equal({ "configured" => true, "repo" => GithubClient.repo }, body["github"])
-    assert_no_match(/ghp_jeton_de_test/, response.body)
-  ensure
-    ENV["BUILDER_GITHUB_TOKEN"] = avant
-  end
-
   # Un hub provisionné garde son admin initial : l'adhésion refuse d'être
   # retirée (sans message), et le refus doit se dire au lieu d'une erreur 500.
   test "a hub that cannot be deleted says so: 422 hub_not_destroyable with the reasons" do

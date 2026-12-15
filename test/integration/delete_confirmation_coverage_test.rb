@@ -59,13 +59,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
       "se déconnecter du portail",
     "app/views/my_semisto/shared/_sidebar.html.erb → my_semisto_path" =>
       "se déconnecter du portail",
-    # ISC-1150 (#1183) — retirer une ÉTIQUETTE d'une demande du Builder. Le
-    # DELETE détache un MOT, il ne supprime rien : la demande ne bouge pas,
-    # l'étiquette continue d'exister dans le hub produit, et on la repose d'un
-    # clic. La suppression qui a un prix, c'est celle du TAG lui-même dans
-    # `/builder/tags` — et elle, elle passe par la modale à décompte serveur.
-    "app/views/builder/requests/_tags.html.erb → builder_request_tag_path" =>
-      "détacher une étiquette d'une demande : le mot reste, la demande reste, et on la repose d'un clic",
     "app/views/shared/_boost_bar.html.erb → boost_path" =>
       "retirer SON boost",
     "app/views/shared/_comment_line.html.erb → boost_path" =>

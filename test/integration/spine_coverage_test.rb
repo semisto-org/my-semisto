@@ -21,7 +21,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   # attraper, et son exception disait « a déjà son fil » — ce qui était vrai de
   # la lettre et faux de l'esprit (ni abonnés, ni références, ni édition).
   DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload CloudLink
-                    BuilderRequest InboxForward Retrospective].freeze
+                    InboxForward Retrospective].freeze
 
   # Types SANS page de détail (ils vivent dans l'écran de leur outil) ou dont
   # l'absence de commentaires est un choix. Chaque entrée porte sa raison.
@@ -143,14 +143,6 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       board = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
       rec = Retrospective.start!(board, creator: @user, title: "R")
       [ rec, retrospective_path(rec) ]
-    when "BuilderRequest"
-      # ISC-1136 — la demande vit dans le projet singleton du hub produit, pas
-      # dans `@project` : c'est tout l'intérêt de l'exception d'accès, et la
-      # probe doit la traverser comme un lecteur ordinaire.
-      rec = Recording.compose!(bucket: Project.builder, creator: @user,
-                               recordable: BuilderRequest.new(kind: "bug"), title: "Demande")
-      rec.recordable.update!(body: "<div>corps</div>")
-      [ rec, builder_request_path(rec) ]
     when "Document", "Upload", "CloudLink"
       # La page v1 d'un document, d'un fichier et d'un lien cloud redirige vers l'app React
       # (`RedirectionReact`), sauf pour une session Academy, dont les écrans React sont clés par la

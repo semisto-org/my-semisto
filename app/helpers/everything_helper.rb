@@ -11,12 +11,6 @@ module EverythingHelper
   # la probe : tout type doit figurer dans l'une des deux tables, ce qui force à
   # décider — et à écrire pourquoi quand la réponse est « non ».
   DEEP_LINKED_TYPES = {
-    # ISC-1136 — une demande du Terranova Builder mène à SA fiche, depuis
-    # l'activité, la recherche, « Hey ! » et La totale. Sa page vit sous la
-    # lentille (`/builder/requests/:id`) et non à la racine : c'est la première
-    # entrée de cette table dans ce cas, et la probe de complétude lit désormais
-    # la ROUTE du helper plutôt que le nom du contrôleur.
-    "BuilderRequest"    => :builder_request_path,
     "Campfire"          => :campfire_path,
     "Card"              => :card_path,
     "CardColumn"        => :card_column_path,

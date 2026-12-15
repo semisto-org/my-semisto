@@ -111,14 +111,6 @@ class EverythingController < ApplicationController
     "PlantRecord" => "ligne du registre des plantes, lisible dans le suivi de son design",
     "Intervention" => "geste d'entretien, lisible dans le journal de suivi",
     "FollowUpVisit" => "visite de suivi, lisible dans le journal de suivi",
-    # ISC-1136 — une demande du Terranova Builder ne parle pas du hub qu'on
-    # regarde : elle parle du produit. Les quatre cartes agrègent le travail
-    # d'un collectif (messages, fichiers, tâches, commentaires) ; une demande
-    # d'évolution n'est aucun des quatre, et sa lentille EST son écran — avec
-    # ses onglets et, dès B3, ses tris. Ses COMMENTAIRES, eux, entrent
-    # normalement dans la carte « Commentaires », comme ceux de tout recording
-    # visible.
-    "BuilderRequest" => "la lentille Terranova Builder EST son écran ; une demande parle du produit, pas du hub qu'on regarde",
     # 2026-10-24 — le Playbook est un manuel qu'on LIT dans son écran, chapitre
     # par chapitre, avec ses brouillons gardés par ses propres droits ; ses
     # commentaires entrent dans la carte « Commentaires » comme les autres.

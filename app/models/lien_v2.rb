@@ -84,7 +84,6 @@ module LienV2
   # cette table, « pas encore » et « oublié » seraient indiscernables : le test
   # `LiensProfondsTest` exige que chaque type soit dans l'une des deux tables.
   SANS_ECRAN = {
-    "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
     "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
     "Palette"           => "Design (palette) : hors périmètre de la v2",
     "Quote"             => "Design (devis) : hors périmètre de la v2",
@@ -106,7 +105,7 @@ module LienV2
   def self.page_de_participants(recording)
     racine = recording.root_recording
     projet = recording.bucket
-    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.builder? && !projet.is_template? && outil_affiche?(recording)
+    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.is_template? && outil_affiche?(recording)
 
     "/projets/#{projet.id}/participants/#{racine.id}"
   end

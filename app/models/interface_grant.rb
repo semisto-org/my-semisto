@@ -7,13 +7,7 @@
 # attribué par un admin de hub et tracé (granted_by + source_hub).
 class InterfaceGrant < ApplicationRecord
   HUB_INTERFACES = %w[financio administratio contacto conceptio academio in_situ nurserio].freeze
-  # ISC-1134 (#1181) — `builder` rejoint `planto` : le Terranova Builder gouverne
-  # un produit UNIQUE, qu'aucun hub ne possède. Un grant par hub y ferait de la
-  # même personne une bâtisseuse en Wallonie et une visiteuse en Catalogne, sur
-  # la même demande. La contrainte DB `interface_grants_hub_presence` dit la même
-  # chose (migration `AllowGlobalBuilderGrants`), et `ApiToken::SCOPES` en dérive
-  # par construction.
-  GLOBAL_INTERFACES = %w[planto builder].freeze
+  GLOBAL_INTERFACES = %w[planto].freeze
   INTERFACES = (HUB_INTERFACES + GLOBAL_INTERFACES).freeze
 
   # Hub requis par-interface (ci-dessous), null pour planto — d'où optional.
@@ -32,7 +26,7 @@ class InterfaceGrant < ApplicationRecord
 
   # ISC-205 / décision 2026-07-02 c : les lentilles qu'un admin attribue depuis
   # « Personnes et rôles ». Projecto n'y est pas (simple Membership, ISC-203).
-  # 2026-10-27 : In Situ, Nurserio, Planto et le Builder ne s'attribuent plus
+  # 2026-10-27 : In Situ, Nurserio et Planto ne s'attribuent plus
   # d'ici ; leurs grants existants restent en base.
   GERABLES_DEPUIS_LE_HUB = %w[financio administratio contacto conceptio academio].freeze
 
@@ -42,9 +36,8 @@ class InterfaceGrant < ApplicationRecord
   # et un `Event` auditable. Rend le grant, enregistré ou porteur de ses erreurs
   # (déjà accordé, régime de hub) ; l'appelant choisit comment le dire.
   #
-  # Seules les lentilles GÉRABLES d'ici s'attribuent : Planto, le Builder, In
-  # Situ et Nurserio sont gelés (2026-10-27), et un admin de hub ne se fait pas
-  # bâtisseur du réseau par l'API. Lève `LentilleInconnue` pour tout le reste.
+  # Seules les lentilles GÉRABLES d'ici s'attribuent : Planto, In Situ et
+  # Nurserio sont gelés (2026-10-27). Lève `LentilleInconnue` pour tout le reste.
   class LentilleInconnue < StandardError; end
 
   def self.accorder_depuis_hub(hub:, user:, interface:, par:)

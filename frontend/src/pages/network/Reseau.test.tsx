@@ -30,7 +30,7 @@ const WALLONIE: HubDuReseau = {
   created_at: "2026-01-01T10:00:00Z",
   stats: { active_members: 1234, active_projects: 12, recordings_last_30d: 87, nova_tokens: 15000, storage_bytes: 5 * 1024 * 1024 },
 };
-const RESEAU: Reseau = { hubs: [WALLONIE], github: { configured: false, repo: "semisto-org/exemple" } };
+const RESEAU: Reseau = { hubs: [WALLONIE] };
 
 type Appel = { url: string; method: string; body: unknown };
 type Reponse = { status: number; json?: unknown };
@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("Le réseau des hubs", () => {
-  it("la table : un hub par ligne et ses agrégats, l'état GitHub, et les entrées du réseau", async () => {
+  it("la table : un hub par ligne et ses agrégats, et les entrées du réseau", async () => {
     stub();
     renderPage("/network/hubs");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Réseau des hubs"));
@@ -82,8 +82,6 @@ describe("Le réseau des hubs", () => {
     expect(within(ligne).getByRole("link", { name: "Semisto Wallonie" }).getAttribute("href")).toBe("/network/hubs/1");
     expect(within(ligne).getByTestId("stat-active-members").textContent).toBe(new Intl.NumberFormat("fr-BE").format(1234));
     expect(within(ligne).getByTestId("stat-storage").textContent).toBe("5 Mo");
-    expect(screen.getByTestId("github-state").textContent).toBe("GitHub : non configuré");
-    expect(screen.getByTestId("github-repo").textContent).toBe("semisto-org/exemple");
     expect(screen.getByRole("link", { name: "Savoirs de Nova" }).getAttribute("href")).toBe("/network/nova");
     expect(screen.getByRole("link", { name: "Prendre l'identité d'un utilisateur" }).getAttribute("href")).toBe("/network/impersonations");
     expect(screen.getByRole("link", { name: "Nouveau hub" }).getAttribute("href")).toBe("/network/hubs/new");

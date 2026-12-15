@@ -85,9 +85,6 @@ production:
   transcription_reaper: # #1092 — un transcript « en cours » dont le worker est mort redevient actionnable
     class: TranscriptionReaperJob
     schedule: every 5 minutes
-  builder_github_sync: # ISC-1175 (#1186) — l'œil sur les issues du Builder : En cours, puis Livré quand c'est déployé
-    class: BuilderGithubSyncJob
-    schedule: every hour at minute 40
   heroes_weekly: # Food Forest Heroes, étape 8 : l'e-mail du lundi (le fil de la semaine, le défi du mois)
     class: HeroesWeeklyJob
     schedule: every monday at 8am Europe/Brussels
@@ -173,9 +170,6 @@ development:
   # tel quel, le job rembourserait d'un coup tous les km importés depuis février,
   # dont une partie l'a déjà été. `test/jobs/mileage_claims_not_scheduled_test.rb`
   # le garde hors d'ici.
-  builder_github_sync: # ISC-1175 (#1186) — l'œil sur les issues du Builder : En cours, puis Livré quand c'est déployé
-    class: BuilderGithubSyncJob
-    schedule: every hour at minute 40
   heroes_weekly: # Food Forest Heroes, étape 8 : l'e-mail du lundi (le fil de la semaine, le défi du mois)
     class: HeroesWeeklyJob
     schedule: every monday at 8am Europe/Brussels

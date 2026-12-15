@@ -25,7 +25,6 @@ module RecordingRouting
     "CloudLink" => :cloud_link_path,
     "ScheduleEntry" => :schedule_entry_path, # ISC-449 — l'événement hérite du fil
     "Annotation" => :annotation_path, # T7a (ISC-501) — le fil ancré au plan
-    "BuilderRequest" => :builder_request_path, # ISC-1136 — la fiche d'une demande
     "PlaybookPage" => :playbook_page_path, # 2026-10-24 — une page du Playbook
     "Retrospective" => :retrospective_path # 2026-10-27 — une rétrospective de projet
   }.freeze

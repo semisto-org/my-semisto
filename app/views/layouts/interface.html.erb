@@ -24,11 +24,11 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&display=swap">
 
     <%# #1240 — LA FEUILLE DE LEXXY, qui manquait ici. Les lentilles rendent le
-        MÊME `shared/rich_editor` que le layout `application` (notes internes du
-        Builder, fil de commentaires de n'importe quel recording) : la MÉCANIQUE
+        MÊME `shared/rich_editor` que le layout `application` (fil de
+        commentaires de n'importe quel recording) : la MÉCANIQUE
         de l'éditeur — barre en flex, boutons dimensionnés, placeholder — vit
         dans la feuille du gem et n'est injectée par aucun JS. Sans elle, mesuré
-        sur la fiche Builder : `lexxy-toolbar` retombait en `display: inline`,
+        sur une lentille : `lexxy-toolbar` retombait en `display: inline`,
         hauteur 21 px au lieu de 49, padding 0 au lieu de 6 — une rangée d'icônes
         tassées, un filet large comme elles, et un champ qui ne se lit plus comme
         un champ. AVANT nos feuilles, comme dans `application` : à spécificité
@@ -47,8 +47,7 @@
   <%# Administratif façon Stripe, PR 1 — Administratif a SA barre, qui remplace
       celle du cadre, et un contenu pleine largeur sur fond blanc. %>
   <% coquille = cadre && administratio_coquille? %>
-  <body class="min-h-screen <%= coquille ? "adm-coquille bg-white" : (cadre ? "bg-white" : "bg-canvas") %> <%= coquille ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-avec-cadre" if cadre %>" data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
-        <%= tag.attributes(data: builder_shell_data) %>>
+  <body class="min-h-screen <%= coquille ? "adm-coquille bg-white" : (cadre ? "bg-white" : "bg-canvas") %> <%= coquille ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-avec-cadre" if cadre %>" data-controller="keyboard<%= " cadre-tiroir" if cadre %>">
     <%# #131 — bandeau permanent d'impersonation (présent aussi sur les shells). %>
     <%= render "shared/impersonation_banner" %>
     <%# Refonte, étape 3 — le cadre unique (même partial que le layout `application`). %>

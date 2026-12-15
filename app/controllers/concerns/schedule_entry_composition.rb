@@ -154,7 +154,7 @@ module ScheduleEntryComposition
     return nil if id.nil? || id.to_i == recording.bucket_id
 
     Project.accessible_to(Current.user, current_hub)
-           .active.where(is_template: false).where.not(kind: "builder")
+           .active.where(is_template: false)
            .find(id)
   end
 

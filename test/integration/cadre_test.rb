@@ -62,7 +62,7 @@ class CadreTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=cadre-#{cle}]", 0, cle
     end
     # Le droit, lui, n'a pas bougé : une adresse directe ouvre toujours l'app.
-    assert Interface.accessible?("builder", @equipier)
+    assert Interface.accessible?("planto", @equipier)
   end
 
   test "les sections suivent les droits : travail pour l'équipe, apps selon les grants" do

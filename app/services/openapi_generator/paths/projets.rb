@@ -41,7 +41,7 @@ class OpenapiGenerator
           },
           "/projects/{project_id}/trash" => {
             "post" => { "summary" => "Move the project to the hub's trash (#807). Hub ADMIN only (403 forbidden); " \
-                                     "never the HQ (422 hq_protected) nor the Builder project (422 builder_protected). " \
+                                     "never the HQ (422 hq_protected). " \
                                      "Restorable from Adminland. 204.",
                         "parameters" => [ pid ] }
           },
@@ -51,7 +51,7 @@ class OpenapiGenerator
                                      "lacks moves whole); chat lines, timesheets, activity, message categories, direct " \
                                      "members, linked groups and finance allocations follow. dry_run=true plays it and " \
                                      "rolls back (the inventory). 422 same_project | target_not_active | hq_protected | " \
-                                     "builder_protected | leftovers. Returns the per-type counts moved.",
+                                     "leftovers. Returns the per-type counts moved.",
                         "parameters" => [ pid, body("target_project_id", "integer"), body("dry_run", "boolean"),
                                           body("archive", "boolean", "default true") ] }
           },

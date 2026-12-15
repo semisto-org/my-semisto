@@ -31,11 +31,10 @@ module PermaToolbarHelper
   end
 
   # Les onglets du projet en tête de la page d'un de ses outils. Pas sur un
-  # projet Academy (une session a son propre espace, sans page de projet), ni
-  # sur le Builder (sa lentille est son écran).
+  # projet Academy (une session a son propre espace, sans page de projet).
   def project_tabs_header(tool)
     projet = tool&.project
-    return "".html_safe unless projet && !projet.academy? && !projet.builder?
+    return "".html_safe unless projet && !projet.academy?
 
     render("projects/header", project: projet, current: tool, read_only: lecture_seule?(projet))
   end

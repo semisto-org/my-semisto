@@ -36,7 +36,7 @@ class CarnetsMembre
 
   # Les hubs associatifs où le membre adhère : là où il peut proposer un
   # carnet ou demander un sujet (`set_hubs` des écrans v1).
-  def hubs = Hub.where(id: member.member_enrollments.associatives.select(:hub_id)).order(:name)
+  def hubs = Hub.where(id: member.member_enrollments.select(:hub_id)).order(:name)
 
   def hubs_json = hubs.map { { id: _1.id, nom: _1.name } }
 

@@ -18,7 +18,7 @@ module MySemisto
     private
 
     def accessible_assembly(id)
-      current_member.member_enrollments.associatives.includes(:hub, :membership_type_changes).each do |enrollment|
+      current_member.member_enrollments.includes(:hub, :membership_type_changes).each do |enrollment|
         assembly = enrollment.hub.general_assemblies.with_attached_documents.find_by(id: id)
         return assembly if assembly && enrollment.effectif_on?(assembly.held_on)
       end

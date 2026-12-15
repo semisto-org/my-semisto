@@ -27,7 +27,7 @@
 
    `grid-template-rows: 1fr → 0fr` plutôt qu'une hauteur en dur : on n'a pas à
    connaître la hauteur d'une ligne pour l'animer, et un enrichissement (brief
-   de réunion, indice de transcription, note du Builder) ne la casse pas. C'est
+   de réunion, indice de transcription) ne la casse pas. C'est
    pour ça que le `<li>` n'a qu'UN enfant dans le flux — `.tn-notif-corps` —,
    les deux autres (le filet de non-lu, les actions) étant en `absolute`. */
 .tn-notif-line {

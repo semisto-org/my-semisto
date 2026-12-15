@@ -21,12 +21,6 @@ class NovaApiTest < ActiveSupport::TestCase
     assert_includes noms, "create_todo"
   end
 
-  test "pas d'API pendant le triage du Builder" do
-    triage = NovaTools.new(hub: @hub, actor: @nova, builder_request: Object.new)
-    assert_empty triage.definitions.map { |d| d[:name] } & NovaApi::NAMES
-    assert_match "Outil inconnu", triage.execute("api_read", { "path" => "/projects" })
-  end
-
   test "api_operations lit le catalogue OpenAPI" do
     assert_match "opérations, par section", @tools.execute("api_operations", {})
     assert_match "POST /recordings/{id}/comments", @tools.execute("api_operations", { "query" => "comments" })

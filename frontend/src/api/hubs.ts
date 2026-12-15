@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // Le réseau des hubs (v1 /network/hubs), superadmins seulement : un hub par
-// ligne et ses agrégats (jamais le contenu d'un hub), l'état de la boucle de
-// fabrication du Builder, la fiche d'un hub, et le provisioning d'un hub neuf
+// ligne et ses agrégats (jamais le contenu d'un hub), la fiche d'un hub, et le provisioning d'un hub neuf
 // par le même `Hub.provision!` que la v1.
 
 export type StatsDuHub = {
@@ -25,7 +24,7 @@ export type HubDuReseau = {
   stats: StatsDuHub;
 };
 
-export type Reseau = { hubs: HubDuReseau[]; github: { configured: boolean; repo: string } };
+export type Reseau = { hubs: HubDuReseau[] };
 
 export type NouveauHub = {
   name: string;

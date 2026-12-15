@@ -102,9 +102,11 @@ class ApiMySemosGuideTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "not_found", body.dig("error", "code")
 
-    product = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    product = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
     outsider = User.create!(email_address: "ali.produit@exemple.org", password: "password")
     Membership.create!(user: outsider, hub: product, role: "member")
+    outsider.member.member_enrollments.destroy_all
     sign_in_as outsider
     get "/api/v1/my/semos/guide"
     assert_response :forbidden

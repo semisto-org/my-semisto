@@ -144,8 +144,11 @@ class ApiMySemosCharterTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     open_semos!
-    product = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
-    sign_in_as person("ali.produit@exemple.org", "Ali Produit", product)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    product = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
+    outsider = person("ali.produit@exemple.org", "Ali Produit", product)
+    outsider.member.member_enrollments.destroy_all
+    sign_in_as outsider
     get "/api/v1/my/semos/charter"
     assert_response :forbidden
     assert_equal "asbl_members_only", body.dig("error", "code")

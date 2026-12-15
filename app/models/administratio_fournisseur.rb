@@ -155,7 +155,7 @@ class AdministratioFournisseur
     ids = membre_de.values.compact.uniq
     return if ids.empty?
 
-    adhesions = hub.member_enrollments.associatives.where(member_id: ids)
+    adhesions = hub.member_enrollments.where(member_id: ids)
                    .where("member_enrollments.left_on IS NULL OR member_enrollments.left_on > ?", Date.current)
     adhesions = adhesions.where(structure_id: structure.id) if structure
     adherents = adhesions.distinct.pluck(:member_id).to_set

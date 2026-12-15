@@ -176,8 +176,10 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
   end
 
   test "réservé aux membres de l'association, comme le portail" do
-    produit = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    produit = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
     dehors = personne("ali.produit@exemple.org", "Ali Produit", produit)
+    dehors.member.member_enrollments.destroy_all
     assert_not dehors.member.asbl_member?
     sign_in_as dehors
     get "/api/v1/my/semos/wallet"

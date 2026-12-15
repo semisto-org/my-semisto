@@ -27,14 +27,9 @@ class MemberEnrollment < ApplicationRecord
   validates :leave_reason, presence: true, if: -> { left_on && will_save_change_to_left_on? }
   normalizes :leave_reason, with: ->(reason) { reason.presence }
 
-  # Les adhésions à une VRAIE association : jamais celles du hub produit
-  # (`Hub#product?`), qui n'est pas une ASBL.
-  scope :associatives, -> { joins(:hub).where.not(hubs: { slug: Hub::PRODUCT_SLUG }) }
-
   # Adhésion implicite qu'ouvre un accès à un hub (Membership, staff, backfill).
-  # Idempotent ; ne fait rien sur le hub produit.
+  # Idempotent.
   def self.ensure_for!(member, hub_id)
-    return if Hub.where(id: hub_id, slug: Hub::PRODUCT_SLUG).exists?
     find_or_create_by!(member: member, hub_id: hub_id) { |e| e.status = "active" }
   end
 

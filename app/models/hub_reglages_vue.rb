@@ -252,7 +252,7 @@ class HubReglagesVue
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
       mis_en_avant: p.hq? ? nil : p.featured,
-      archivable: !(p.hq? || p.builder?)
+      archivable: !p.hq?
     }
   end
 

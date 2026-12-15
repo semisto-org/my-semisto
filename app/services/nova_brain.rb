@@ -199,28 +199,26 @@ class NovaBrain
   # ISC-1166 — `model:` nomme une TÂCHE (`:default`, `:drafting`) ; `max_tokens`,
   # `effort` et `read_timeout` sont les réglages que cette tâche demande. Tous
   # nuls par défaut : un appel écrit avant B5 part exactement comme avant.
-  # `tools:` permet à un appelant d'apporter SES outils (le triage du Builder
-  # ajoute `report_duplicates` au catalogue) plutôt que de subir ceux d'ici.
+  # `tools:` permet à un appelant d'apporter SES outils plutôt que de subir
+  # ceux d'ici.
   def self.respond(prompt:, context: "", hub: nil, project: nil, actor: nil, files: [],
                    ping_conversation: nil, triggered_by: nil, addressed: true,
                    tools: nil, model: nil, max_tokens: nil, effort: nil, read_timeout: nil,
-                   extra_system: nil, source: nil, task: nil)
+                   extra_system: nil, task: nil)
     key = api_key
     return PLACEHOLDER if key.blank?
     modele = model_for(model)
-    # ISC-1171 — `triggered_by` EST la personne qui parle : c'est elle qui
-    # déposera une demande si on dit « @nova, note ça ». `source` dit d'où part
-    # la conversation, pour que la demande garde son contexte de capture.
+    # ISC-1171 — `triggered_by` EST la personne qui parle : c'est à son nom
+    # qu'un savoir est proposé.
     tools ||= hub ? NovaTools.new(hub: hub, project: project, actor: actor || User.nova,
-                                  human: triggered_by, source: source) : nil
+                                  human: triggered_by) : nil
     system = SYSTEM.dup
     if project
       system << "\n\nContexte courant : tu es dans le projet « #{project.name} » (id #{project.id})" \
                 "#{hub ? " du hub « #{hub.name} »" : ""}. Quand on dit « ce projet », c'est celui-ci (utilise son id)."
     end
     system << NovaSkills.load(hub) if hub
-    # ISC-1170 — une consigne propre à CE contexte (le ton du Builder, quand
-    # Nova suit une demande). Elle vit au système et non dans le message :
+    # Une consigne propre à CE contexte. Elle vit au système et non dans le message :
     # c'est une règle d'écriture, pas quelque chose qu'on lui dit.
     system << "\n\n#{extra_system}" if extra_system.present?
     usage = new_usage

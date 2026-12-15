@@ -25,7 +25,6 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
     "conceptio" => "Design Labs Dashboard",
     "academio" => "Academy",
     "nurserio" => "Nurserio",
-    "builder" => "Terranova Builder",
     "network" => "Réseau",
     "in_situ" => "In Situ"
   }.freeze

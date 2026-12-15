@@ -50,7 +50,7 @@ module Api
 
         # #807 — jeter un projet emporte tout ce qu'il contient hors de la vue de
         # toute l'équipe : un geste d'ADMIN du hub, comme à l'écran. Il reste
-        # restaurable depuis l'Adminland. La garde « jamais le QG / le Builder »
+        # restaurable depuis l'Adminland. La garde « jamais le QG »
         # vit au modèle (`Project#trash!`) ; on la nomme ici.
         def trash
           require_api_admin!
@@ -60,8 +60,6 @@ module Api
           head :no_content
         rescue Project::HqProtege
           render_error("hq_protected", :unprocessable_content)
-        rescue Project::BuilderProtege
-          render_error("builder_protected", :unprocessable_content)
         end
 
         # 2026-10-28 — fusionner un projet en double. `dry_run` joue toute la
@@ -77,8 +75,6 @@ module Api
           render json: result.as_json
         rescue Project::HqProtege
           render_error("hq_protected", :unprocessable_content)
-        rescue Project::BuilderProtege
-          render_error("builder_protected", :unprocessable_content)
         rescue ProjectMerge::Error => e
           render_error(e.message.split(":").first, :unprocessable_content)
         end

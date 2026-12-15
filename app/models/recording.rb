@@ -28,7 +28,6 @@ class Recording < ApplicationRecord
     Timesheet
     Contact
     HillChartSnapshot
-    BuilderRequest
     PlaybookChapter PlaybookPage
   ].freeze
 
@@ -183,7 +182,7 @@ class Recording < ApplicationRecord
   # d'écriture, et l'entrant n'a de sens nulle part ailleurs.
   validate :inbound_comment_under_forward, on: :create, if: -> { recordable_type == "Comment" && recordable&.kind == "inbound" }
   # ISC-26 — un marqueur de plan ne pointe qu'un item de la palette de SON
-  # projet : l'id vient du client (web ET builder API), la spine le borne.
+  # projet : l'id vient du client (web ET API), la spine le borne.
   validate :marker_item_in_project, on: :create, if: -> { recordable_type == "PlantMarker" && recordable&.palette_item_id }
   # 7b.4-V1 — une ligne de composition ne pointe qu'un item de la palette de SON
   # projet, et un item n'apparaît qu'une fois par patch. Sur la SPINE : l'API
@@ -233,15 +232,6 @@ class Recording < ApplicationRecord
   # forgé. Une garde écrite dans la vue est une garde que l'API contourne : ce
   # projet l'a déjà payé deux fois (#731, #771), et le relevé du pin de message
   # (« cap au modèle, l'UI peut mentir, pas la validation ») dit la même chose.
-  # ISC-1132 — le TITRE d'une demande du Builder vit sur le Recording, comme
-  # celui de tout recordable : c'est donc ici, et pas sur `BuilderRequest`, que
-  # sa présence et sa longueur se vérifient. Bornée à 140 caractères — un titre
-  # est une phrase qu'on lit d'un coup d'œil dans la liste ; au-delà, c'est la
-  # description qui parle.
-  BUILDER_TITLE_MAX = 140
-  validates :title, presence: true, length: { maximum: BUILDER_TITLE_MAX },
-            if: -> { recordable_type == "BuilderRequest" }
-
   validate :spotlight_cap_per_project, if: :spotlight_being_raised?
   validate :spotlight_target_is_deep_linked, if: :spotlight_being_raised?
   validate :spotlight_actor_is_project_member, if: :spotlight_being_raised?
@@ -474,27 +464,6 @@ class Recording < ApplicationRecord
   # the hub AND (the project is all_access, OR the user is a project member, OR
   # the user is a hub admin). Enforced entirely in SQL — never by post-filtering
   # Ruby — so no other-hub row can ever leak (ISC-4/40/180).
-  #
-  # ── ISC-1133 (#1181) — LA SECONDE EXCEPTION GOUVERNÉE, APRÈS NOVA ──────────
-  #
-  # Le Terranova Builder est un produit UNIQUE : sa feuille de route ne peut pas
-  # être scindée par hub — un membre catalan doit pouvoir lire et commenter la
-  # demande d'un wallon (décision Michael 2026-09-09, D1). L'exception est écrite
-  # ICI, au modèle, et JAMAIS dans un contrôleur : `visible_recording!` (web),
-  # son miroir d'API, la recherche, La totale, les rapports et les gestes de la
-  # spine passent tous par ce scope — l'écrire ailleurs obligerait à le réécrire
-  # partout, et le premier oubli serait un 404 sur sa propre demande.
-  #
-  # Elle est EN SQL, dans la même relation (`OR` sur le bucket du projet
-  # builder), jamais par un post-filtrage Ruby : c'est ce qui garantit que la
-  # pagination, les compteurs et les jointures disent la même chose que la liste.
-  #
-  # Ce qu'elle N'ÉLARGIT PAS, et c'est le point dur : `Project.accessible_to`
-  # (donc l'isolation inter-hubs de tout le reste) ne bouge pas d'un iota. Seuls
-  # les recordings DU projet builder entrent — pas le QG du hub produit, pas un
-  # autre de ses projets, rien d'un autre hub. Un test anti-fuite le prouve
-  # (`test/models/builder_visibility_test.rb`).
-  #
   # `user` nul (visiteur non connecté, jeton sans porteur) n'ouvre rien.
   scope :visible_to, ->(user, hub) {
     dans_projets = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
@@ -502,33 +471,7 @@ class Recording < ApplicationRecord
     # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
     # Les dossiers restreints se filtrent ensuite (`Bibliotheque.peut_voir?`).
     dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
-    dans_le_hub = dans_projets.or(dans_bibliotheque)
-    next dans_le_hub unless user
-
-    dans_le_hub.or(exception_builder(user))
-  }
-
-  # ISC-1137 — L'EXCEPTION BUILDER, ÉCRITE UNE FOIS. Elle vaut pour TOUT scope de
-  # lecture de la spine, et elle est donc nommée plutôt que recopiée : `visible_to`
-  # (les listes) et `openable_by` (la résolution d'un élément, #1170) s'y adossent
-  # tous les deux. La recopier aurait suffi à ce que le premier scope neuf l'oublie
-  # — et l'oublier rend 404 sur sa propre demande, hors du hub produit.
-  #
-  # Ce qu'elle N'OUVRE PAS : la corbeille. Le projet builder étant ouvert à tout le
-  # réseau, une demande jetée y resterait lisible de tous — or on la jette
-  # précisément pour qu'elle cesse d'être là. Les bâtisseurs, eux, gardent la vue
-  # complète : ce sont eux qui restaurent.
-  #
-  # Le projet et le grant sont des SOUS-REQUÊTES, jamais deux `pick` : ces scopes
-  # sont sur le chemin de rendu de presque chaque écran, et deux allers-retours de
-  # plus par appel s'y mesurent (le banc ISC-884 compte les requêtes du résumé de
-  # pointage, et les a vus).
-  scope :exception_builder, ->(user) {
-    next none if user.nil?
-
-    grant = InterfaceGrant.where(user_id: user.id, interface: "builder", hub_id: nil).select(1).to_sql
-    where(bucket_type: "Project", bucket_id: Project.where(kind: "builder").select(:id))
-      .where("recordings.status = 'active' OR EXISTS (#{grant})")
+    dans_projets.or(dans_bibliotheque)
   }
 
   # #1059 (ISC-948/949) — LA LECTURE DES ÉCRANS DU DESIGN.
@@ -558,19 +501,10 @@ class Recording < ApplicationRecord
   # demande explicite de Michael — ISC-1073/1074).
   #
   # L'écriture, elle, ne passe pas par ici : elle bute sur `ProjectWriteGuarded`.
-  #
-  # ISC-1137 — et il ÉLARGIT `visible_to` sans jamais le rétrécir : l'exception
-  # builder y est reprise telle quelle. Sans elle, ce scope — devenu le défaut de
-  # `visible_recording!` — rendait 404 sur la fiche d'une demande du Builder dès
-  # qu'on la lisait depuis un autre hub que le hub produit, le projet singleton
-  # étant par construction hors `in_hub(hub)`.
   scope :openable_by, ->(user, hub) {
     dans_projets = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
     dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
-    dans_le_hub = dans_projets.or(dans_bibliotheque)
-    next dans_le_hub if user.nil?
-
-    dans_le_hub.or(exception_builder(user))
+    dans_projets.or(dans_bibliotheque)
   }
 
   # Le CALENDRIER GLOBAL lit ce qu'on peut ouvrir, PLUS la vitrine Academy
@@ -586,31 +520,12 @@ class Recording < ApplicationRecord
   # accents (personne ne tape « Grèce » dans un champ de recherche), pas
   # d'opérateurs booléens ni de jokers (ISC-181). LEFT JOIN on ActionText so
   # title-only matches still hit.
-  # ISC-1152 (#1183) — LA JOINTURE EXCLUT `builder_notes`, ET C'EST LE POINT DUR.
-  #
-  # Elle joignait TOUS les corps riches d'un recordable, sans regarder leur nom.
-  # C'était juste tant qu'aucun champ riche n'était réservé — depuis le Terranova
-  # Builder, il en existe un : `builder_notes`, la seule zone que les bâtisseurs
-  # se gardent. Sans ce filtre, un membre ordinaire cherchant « pamplemousse »
-  # voyait remonter une demande dont SEULE la note interne porte le mot : le
-  # contenu ne s'affichait pas, mais son existence sur ce sujet, si.
-  #
-  # Exclure PAR NOM plutôt que restreindre à `name = 'body'` : une carte cherche
-  # dans `content`, une tâche dans ses `notes`, une liste dans sa `description` —
-  # les borner à `body` aurait silencieusement rétréci la recherche de la moitié
-  # de la spine pour fermer la fuite d'un seul champ.
-  # Le nom est écrit EN CLAIR dans la jointure, pas interpolé depuis une
-  # constante : une clause `IN (#{…})` construite en Ruby fait rougir Brakeman —
-  # à raison, puisque rien dans la forme ne dit que la liste est littérale — et
-  # une exception d'analyse statique se périme le jour où quelqu'un y passe un
-  # paramètre. Un littéral ne peut pas se périmer.
   scope :search, ->(query) {
     q = query.to_s.strip
     next none if q.blank?
     joins(
       "LEFT JOIN action_text_rich_texts ON action_text_rich_texts.record_type = recordings.recordable_type " \
-      "AND action_text_rich_texts.record_id = recordings.recordable_id " \
-      "AND action_text_rich_texts.name <> 'builder_notes'"
+      "AND action_text_rich_texts.record_id = recordings.recordable_id"
     ).where(*ilike_unaccent([ "recordings.title", "action_text_rich_texts.body" ], q)).distinct
   }
 
@@ -846,8 +761,7 @@ class Recording < ApplicationRecord
   # ISC-1172 (#1185) — `summon:` ferme la porte de Nova pour les commentaires
   # ÉCRITS PAR LE SYSTÈME au nom d'une personne : la note qui accompagne un
   # changement de statut, le renvoi posé par une fusion. Ce ne sont pas des
-  # messages adressés à quelqu'un, et depuis que Nova suit chaque demande du
-  # Builder, chacun d'eux la réveillait pour rien. Le défaut reste `true` : un
+  # messages adressés à quelqu'un, et chacun d'eux la réveillait pour rien. Le défaut reste `true` : un
   # commentaire est un message, et un message peut l'appeler.
   def comment!(creator:, body:, mentioned: [], kind: "internal", summon: true)
     comment = Recording.compose!(bucket: bucket, creator: creator, parent: self, recordable: Comment.new(kind: kind))
@@ -867,8 +781,7 @@ class Recording < ApplicationRecord
     notify!(kind: "mention", actor: creator, recipients: mentioned_users - [ creator ])
     summon_nova(comment, body: body, mentioned: mentioned_users) if summon
     # ISC-1179 (#1186) — LE SEUL CROCHET DE LA SPINE VERS UN RECORDABLE. Un
-    # recordable qui a quelque chose à faire d'un commentaire le dit ici (le
-    # Builder y renvoie la réponse de l'auteur vers l'issue GitHub). Écrit en
+    # recordable qui a quelque chose à faire d'un commentaire le dit ici. Écrit en
     # `respond_to?` plutôt qu'en `if recordable_type == …` : la spine n'a pas à
     # connaître la liste de ses recordables, et le prochain qui en aura besoin
     # n'aura pas à modifier ce fichier.
@@ -975,12 +888,7 @@ class Recording < ApplicationRecord
     # Cas limite assumé : le chemin regex (`@nova` sans chip) ne l'abonne PAS au
     # moment de la mention ; elle ne le devient qu'en répondant. L'activation
     # vaut donc « elle a réagi une première fois » — la sémantique voulue.
-    #
-    # Sauf sur une demande du Builder : Nova n'y parle QUE si on l'appelle
-    # (Michael, 2026-10-11 — « elle ne doit pas intervenir à cet endroit sauf si
-    # elle est sollicitée »). Une demande où elle a été citée une fois ne la
-    # laisse pas se mêler des échanges suivants entre la personne et l'équipe.
-    suivi = !interpellee && recordable_type != "BuilderRequest" &&
+    suivi = !interpellee &&
             subscriptions.joins(:user).exists?(users: { kind: "ai" })
     return unless interpellee || suivi
 
@@ -1311,13 +1219,7 @@ class Recording < ApplicationRecord
   REFERENCE_SEGMENTS = EverythingHelper::DEEP_LINKED_TYPES.values
     .map { |helper| helper.to_s.delete_suffix("_path").pluralize }
     .push("recordings").uniq.freeze
-  # ISC-1136 — une page rangée sous une LENTILLE ne se devine pas depuis le nom
-  # de son helper : `builder_request_path` sert `/builder/requests/:id`, pas
-  # `/builder_requests/:id`. Les chemins à namespace s'écrivent donc ici, en
-  # clair — c'est la seule entrée à la main de toute la dérivation, et elle est
-  # tenue par la probe de couverture de la spine.
-  REFERENCE_NAMESPACED_SEGMENTS = %w[builder/requests].freeze
-  REFERENCE_PATH = %r{/(?:#{(REFERENCE_SEGMENTS + REFERENCE_NAMESPACED_SEGMENTS).join('|')})/(\d+)}
+  REFERENCE_PATH = %r{/(?:#{REFERENCE_SEGMENTS.join('|')})/(\d+)}
 
   # #651 — RÉCONCILIE, là où l'ancienne version ne faisait qu'ajouter : retirer
   # un lien d'un corps laissait la référence en place, et la page de la cible
@@ -1333,29 +1235,12 @@ class Recording < ApplicationRecord
     ids = text.scan(REFERENCE_PATH).flatten.map(&:to_i).uniq - [ id ]
     # Jamais hors du hub : une référence est une lecture, et l'isolation vaut
     # aussi pour ce qu'on RACONTE d'un recording (ISC-4/40/180).
-    #
-    # ISC-1133 — sauf le Terranova Builder, pour la même raison que
-    # `Recording.visible_to` : une demande est lisible de tout le réseau, donc
-    # pouvoir dire « voir la demande #12 » depuis un message de projet n'ouvre
-    # rien de plus. Le SENS INVERSE reste fermé (une demande ne référence pas un
-    # recording de hub), et l'AFFICHAGE des références entrantes reste filtré par
-    # `visible_references_for`.
-    cibles = ids.any? ? cibles_de_reference(ids) : []
+    cibles = ids.any? ? Recording.in_hub(bucket.hub).where(id: ids).pluck(:id) : []
 
     outgoing_references.where.not(target_recording_id: cibles).delete_all
     (cibles - outgoing_references.pluck(:target_recording_id)).each do |cible|
       RecordingReference.find_or_create_by!(source_recording_id: id, target_recording_id: cible)
     end
-  end
-
-  # Les cibles légitimes d'une référence : celles du hub, plus les demandes du
-  # Terranova Builder (ISC-1133).
-  def cibles_de_reference(ids)
-    dans_le_hub = Recording.in_hub(bucket.hub).where(id: ids).pluck(:id)
-    builder_id = Project.builder_id
-    return dans_le_hub if builder_id.nil? || bucket_id == builder_id
-
-    dans_le_hub | Recording.where(id: ids, bucket_id: builder_id).pluck(:id)
   end
 
   # #651 — les références ENTRANTES qu'un lecteur donné a le droit de voir.

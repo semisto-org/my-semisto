@@ -193,18 +193,4 @@ class MissionsTest < ActionDispatch::IntegrationTest
     get "/my/missions"
     assert_select "a[href='/missions']", text: /Food Forest Heroes/
   end
-  test "le hub produit Terranova n'est pas un hub de missions, et pas de « Voter » sans candidat" do
-    product = Hub.product!
-    product.memberships.find_or_create_by!(user: @admin.user) { _1.role = "admin" }.update!(role: "admin")
-    assert_includes CarnetTeamMember.admin_hub_ids(@admin), product.id
-    assert_not_includes Mission.hub_ids_for(@admin), product.id
-    assert_includes Mission.hub_ids_for(@admin), @hub.id
-    travel_to Date.new(2026, 11, 3) do
-      sign_in_portal(@admin)
-      get "/my/missions"
-      assert_response :success
-      assert_no_match(/#{product.name}/, css_select("[data-testid=hero-of-month]").map(&:text).join)
-      assert_select "[data-testid=hero-month-vote-link]", { count: 0 }, "personne n'a semé : rien à voter"
-    end
-  end
 end

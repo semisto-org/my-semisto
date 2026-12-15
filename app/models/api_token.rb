@@ -21,7 +21,7 @@ class ApiToken < ApplicationRecord
   SCOPES = (%w[projecto network] + InterfaceGrant::INTERFACES + SERVICE_SCOPES).freeze
   # Lentilles retirées du formulaire de création (et de l'émission OAuth MCP) :
   # les jetons déjà en base qui les portent restent valides (`SCOPES` / `grantable?`).
-  OBSOLETE_SCOPES = %w[conceptio in_situ nurserio planto builder].freeze
+  OBSOLETE_SCOPES = %w[conceptio in_situ nurserio planto].freeze
   # Catalogue proposé à la création d'un jeton personnel : connu, hors `network`
   # (superadmin) et hors lentilles obsolètes.
   ISSUABLE_SCOPES = (SCOPES - %w[network] - OBSOLETE_SCOPES).freeze

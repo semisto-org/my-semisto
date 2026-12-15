@@ -20,7 +20,7 @@ class SpineManagementCompletenessTest < ActionDispatch::IntegrationTest
   ].freeze
 
   # Items dont la page porte le bloc partagé.
-  MANAGED = %w[BuilderRequest Card CloudLink Document InboxForward Message Retrospective ScheduleEntry Todo Todolist Upload].freeze
+  MANAGED = %w[Card CloudLink Document InboxForward Message Retrospective ScheduleEntry Todo Todolist Upload].freeze
 
   # Items qui ne le portent PAS, et pourquoi. Ce sont des décisions, pas des
   # dettes : chacune dit ce qui tient lieu de gestion pour ce type.
@@ -54,7 +54,7 @@ class SpineManagementCompletenessTest < ActionDispatch::IntegrationTest
 
   # ISC-1136 — voir `PermaToolbarCompletenessTest::VIEW_DIRS` : une lentille
   # range ses vues sous son namespace, pas sous `app/views/<type>s`.
-  VIEW_DIRS = { "BuilderRequest" => "builder/requests" }.freeze
+  VIEW_DIRS = {}.freeze
 
   def view_sources_for(type)
     dir = Rails.root.join("app/views", VIEW_DIRS.fetch(type) { type.underscore.pluralize })

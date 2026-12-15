@@ -196,9 +196,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     jete.update_columns(status: "trashed")
     gabarit = creer_projet("Gabarit")
     gabarit.update_columns(is_template: true)
-    builder = creer_projet("Builder")
-    builder.update_columns(kind: "builder")
-    [ jete, gabarit, builder ].each do |p|
+    [ jete, gabarit ].each do |p|
       get "/api/v1/my/projects/#{p.id}/essentiel"
       assert_response :not_found, p.name
     end

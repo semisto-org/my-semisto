@@ -13,10 +13,8 @@ class NovaMemoireEquipeTest < ActiveSupport::TestCase
     @tools.execute("propose_knowledge", { "title" => titre, "body" => corps })
   end
 
-  test "l'outil est offert, sauf pendant le triage du Builder" do
+  test "l'outil est offert" do
     assert_includes @tools.definitions.map { |d| d[:name] }, "propose_knowledge"
-    triage = NovaTools.new(hub: @hub, actor: User.nova, builder_request: Object.new)
-    assert_not_includes triage.definitions.map { |d| d[:name] }, "propose_knowledge"
   end
 
   test "un savoir proposé naît en attente, coupé, rattaché au hub et à la personne" do

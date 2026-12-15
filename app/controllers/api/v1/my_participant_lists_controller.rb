@@ -31,7 +31,7 @@ module Api
       def outil_list!
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
         projet = list.bucket
-        raise ActiveRecord::RecordNotFound unless projet.is_a?(Project) && !projet.academy? && !projet.is_template? && !projet.builder?
+        raise ActiveRecord::RecordNotFound unless projet.is_a?(Project) && !projet.academy? && !projet.is_template?
         raise ActiveRecord::RecordNotFound unless LienV2.outil_affiche?(list)
 
         list

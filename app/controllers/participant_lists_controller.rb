@@ -25,7 +25,7 @@ class ParticipantListsController < ApplicationController
     # porte tous les gestes (`donnees` le dit à la table `RedirectionReact`). Restent servis : `?ancienne=1`, la prise
     # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
     # React y répondrait 404).
-    if !@activity.is_template? && !@activity.builder? && !turbo_frame_request?
+    if !@activity.is_template? && !turbo_frame_request?
       vide = @list.children.active.none?
       if vide || LienV2.page_de_participants(@list)
         # `collect` (le lien « Encaisser » d'une ligne) ne voyage que s'il est un identifiant.

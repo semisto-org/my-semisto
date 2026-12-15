@@ -111,11 +111,7 @@ projet_de_demarrage.call(hub, admin, nom: "Jardin-forêt démo", kind: "design",
 
 # Epic #355 — barème de cotisation par hub (adhérent 20 €, effectif 60 €), valide
 # 2026-01-01 → 2027-12-31. Idempotent (clé : hub + type + valid_from).
-# ISC-1130 — le hub PRODUIT en est exclu : il ne porte ni collectif, ni ASBL, ni
-# cotisations, seulement le Terranova Builder. Sans cette exclusion, un second
-# `db:seed` lui poserait un barème (il n'existait pas au premier passage) et
-# l'idempotence du seed, que le banc de #1098 mesure, cesserait d'être vraie.
-Hub.where.not(slug: Hub::PRODUCT_SLUG).find_each do |h|
+Hub.find_each do |h|
   { "adherent" => 2000, "effectif" => 6000 }.each do |type, cents|
     MembershipFeeRate.find_or_create_by!(hub: h, membership_type: type, valid_from: Date.new(2026, 1, 1)) do |r|
       r.amount_cents = cents
@@ -178,19 +174,6 @@ if Rails.env.local?
     salon.lines.create!(creator: admin, body: texte)
   end
 end
-
-# ── LE HUB PRODUIT (ISC-1130) ────────────────────────────────────────────────
-# Terranova Builder a besoin d'un bucket pour vivre : le hub produit
-# « terranova » et son projet singleton. Idempotent — un second `db:seed` ne
-# crée rien. La migration de données `CreateProductHub` appelle exactement les
-# mêmes méthodes : une base fraîche et une base déployée arrivent au même état.
-Project.builder
-
-# ── LA VOIX DE NOVA DANS LE BUILDER (ISC-1170) ───────────────────────────────
-# Le savoir de ton, global et ÉDITABLE dans Network → Savoirs de Nova. Semé ici
-# pour une base fraîche et par la migration de données `SeedBuilderVoiceSkill`
-# pour une base déployée ; ni l'un ni l'autre n'écrase un corps retouché.
-NovaBuilderVoice.ensure_skill!
 
 # ── LE RELEVÉ ────────────────────────────────────────────────────────────────
 # Ce que la base porte, et ce que CE passage y a ajouté. Un second `db:seed`

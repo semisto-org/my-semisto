@@ -13,9 +13,9 @@ class Library < ApplicationRecord
 
   validates :hub_id, uniqueness: true
 
-  # Une bibliothèque par hub (hors hub produit). Idempotent.
+  # Une bibliothèque par hub. Idempotent.
   def self.ensure_for!(hub, creator:)
-    return nil if hub.nil? || hub.product?
+    return nil if hub.nil?
 
     find_or_create_by!(hub: hub) do |_library|
       # root created after insert — see ensure_root!

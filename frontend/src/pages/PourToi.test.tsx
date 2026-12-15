@@ -105,9 +105,9 @@ describe("Pour toi (contenu du panneau)", () => {
   });
 
   it("le complément suit le titre", async () => {
-    stub({ ...DONNEES, du_nouveau: [ligne(9, "Le calendrier saute", { kind: "builder_status", phrase: "a passé", complement: "à « Planifié »" })] });
+    stub({ ...DONNEES, du_nouveau: [ligne(9, "Atelier taille", { kind: "cancelled", phrase: "a annulé", complement: "(pluie annoncée)" })] });
     renderContenu();
-    expect(await screen.findByRole("link", { name: /a passé «\sLe calendrier saute\s» à « Planifié »/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /a annulé «\sAtelier taille\s» \(pluie annoncée\)/ })).toBeInTheDocument();
   });
 
   it("ouvrir une ligne de nouveau la marque lue, même en quittant la page", async () => {

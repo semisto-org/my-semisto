@@ -16,7 +16,6 @@ require "test_helper"
 class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   # Écrans qui portent la barre aujourd'hui.
   WITH_TOOLBAR = %w[
-    BuilderRequest
     Card CardColumn CardTable CloudLink Document HillChartSnapshot Inbox
     InboxForward Message MessageBoard Palette ParticipantList Concept
     Todo Todolist Todoset Upload Vault
@@ -55,7 +54,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   # `app/views/<type>s` : une LENTILLE range les siennes sous son namespace. La
   # table dit où regarder ; sans elle, la probe conclurait « pas de barre » pour
   # un écran qui la porte.
-  VIEW_DIRS = { "BuilderRequest" => "builder/requests" }.freeze
+  VIEW_DIRS = {}.freeze
 
   def view_sources_for(type)
     dir = Rails.root.join("app/views", VIEW_DIRS.fetch(type) { type.underscore.pluralize })

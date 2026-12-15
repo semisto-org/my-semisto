@@ -15,8 +15,7 @@ class NovaReplyJob < ApplicationJob
     Current.hub = hub if hub
     reply = NovaBrain.respond(prompt: line.body, context: context,
                               hub: hub, project: project, actor: User.nova,
-                              triggered_by: line.creator, # ISC-106 (source = projet)
-                              source: source_du_chat(campfire, project))
+                              triggered_by: line.creator) # ISC-106 (source = projet)
     # Nova écrit en markdown léger ; la ligne se rend en RICHE (NovaHtml, la même
     # grammaire que ses commentaires) plutôt qu'en texte où « **gras** » restait
     # littéral dans les pings. Le miroir `body` garde le texte plat pour ceux qui
@@ -24,17 +23,5 @@ class NovaReplyJob < ApplicationJob
     campfire.lines.create!(creator: User.nova, rich_body: NovaHtml.format(reply))
   ensure
     Current.hub = nil
-  end
-
-  private
-
-  # ISC-1171 — d'où part la conversation, pour qu'une demande notée ici garde
-  # son contexte de capture (même donnée que celle captée par la modale, B2).
-  def source_du_chat(campfire, project)
-    recording = campfire.recording or return nil
-
-    NovaTools::Source.new(
-      label: "le chat du projet « #{project&.name} »", route: "messagerie#salon",
-      path: Messagerie::Liens.salon(recording))
   end
 end
