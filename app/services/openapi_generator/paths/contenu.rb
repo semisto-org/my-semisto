@@ -346,6 +346,13 @@ class OpenapiGenerator
           "/todo_groups/{id}" => {
             "patch" => op("Rename a to-do group", path("id"), query("title", "string", nil, required: true))
           },
+          "/todolists/{id}/demote" => {
+            "post" => op("Turn a to-do list into a group of another list of the same tool", path("id"),
+                         query("target_todolist_id", "integer", nil, required: true))
+          },
+          "/todo_groups/{id}/promote" => {
+            "post" => op("Turn a to-do group into a list of its tool", path("id"))
+          },
           "/todosets/{id}/move" => {
             "post" => op("Move all lists (and loose to-dos) of a To-dos tool to another project", path("id"),
                          query("target_project_id", "integer", nil, required: true))

@@ -124,6 +124,27 @@ function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcritur
         for (const l of etat.todoset!.listes) for (const g of l.groupes) if (g.id === Number(renomme[1])) g.title = body.title;
         return repondre({});
       }
+      const assigne = url.match(/\/todos\/(\d+)$/);
+      if (assigne && method === "PATCH") {
+        return repondre({});
+      }
+      const promu = url.match(/\/todo_groups\/(\d+)\/promote$/);
+      if (promu && method === "POST") {
+        for (const l of [...etat.todoset!.listes]) {
+          const g = l.groupes.find((x) => x.id === Number(promu[1]));
+          if (!g) continue;
+          l.groupes = l.groupes.filter((x) => x !== g);
+          etat.todoset!.listes.push({ id: g.id, title: g.title, description: null, terminee: false, taches: g.taches, groupes: [], terminees: [] });
+        }
+        return repondre({ recording: { id: Number(promu[1]), recordable_type: "Todolist" } });
+      }
+      const demote = url.match(/\/todolists\/(\d+)\/demote$/);
+      if (demote && method === "POST") {
+        const l = etat.todoset!.listes.find((x) => x.id === Number(demote[1]))!;
+        etat.todoset!.listes = etat.todoset!.listes.filter((x) => x !== l);
+        etat.todoset!.listes.find((x) => x.id === body.target_todolist_id)!.groupes.push({ id: l.id, title: l.title, taches: l.taches }, ...l.groupes);
+        return repondre({ recording: { id: l.id, recordable_type: "TodoGroup" } });
+      }
       const ordreGroupes = url.match(/\/todolists\/(\d+)\/todo_groups\/reorder$/);
       if (ordreGroupes && method === "PATCH") {
         const l = etat.todoset!.listes.find((x) => x.id === Number(ordreGroupes[1]))!;
@@ -509,28 +530,23 @@ describe("Tâches d'un projet", () => {
       expect(screen.queryByRole("button", { name: /Insérer une tâche/ })).toBeNull();
     });
 
-    it("archiver un groupe : POST /recordings/:id/archive, annoncé, le groupe part et le focus va au titre de la liste", async () => {
+    it("archiver un groupe, depuis son menu : POST /recordings/:id/archive, annoncé, le focus va au titre de la liste", async () => {
       const { appels } = stub();
       renderPage();
-      const archiver = await screen.findByRole("button", { name: "Archiver le groupe Semis" });
-      expect(archiver.className).toContain("min-h-11");
-      fireEvent.click(archiver);
+      fireEvent.click(await screen.findByRole("button", { name: "Actions du groupe Semis" }));
+      fireEvent.click(within(screen.getByRole("menu", { name: "Actions du groupe Semis" })).getByRole("menuitem", { name: "Archiver le groupe" }));
       await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/210/archive"))).toMatchObject({ method: "POST", hub: "2" }));
       await waitFor(() => expect(screen.queryByRole("heading", { name: "Semis" })).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(document.getElementById("liste-200")));
       await waitFor(() => expect(screen.getAllByRole("status").some((r) => r.textContent === "Groupe « Semis » archivé.")).toBe(true));
     });
 
-    it("archiver un groupe refusé : l'erreur est attachée au bouton, le groupe reste", async () => {
+    it("archiver un groupe refusé : annoncé, le groupe reste", async () => {
       stub({ echecEcriture: true });
       renderPage();
-      const archiver = await screen.findByRole("button", { name: "Archiver le groupe Semis" });
-      archiver.focus();
-      fireEvent.click(archiver);
-      const alerte = await screen.findByText("Tu lis ce projet sans pouvoir y écrire.");
-      expect(alerte).toHaveAttribute("role", "alert");
-      expect(archiver.getAttribute("aria-describedby")).toBe(alerte.id);
-      expect(document.activeElement).toBe(archiver);
+      fireEvent.click(await screen.findByRole("button", { name: "Actions du groupe Semis" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Archiver le groupe" }));
+      await waitFor(() => expect(screen.getAllByRole("status").some((r) => r.textContent === "Le groupe « Semis » n'a pas pu être archivé.")).toBe(true));
       expect(screen.getByRole("heading", { name: "Semis" })).toBeInTheDocument();
     });
 
@@ -660,23 +676,71 @@ describe("Tâches d'un projet", () => {
       expect(appel.hub).toBe("2");
     });
 
-    it("renommer un groupe : le focus revient sur son titre, Échap annule", async () => {
+    it("renommer un groupe : depuis son menu ou au double clic, Échap annule", async () => {
       const { appels } = stub();
       renderPage();
       await screen.findByRole("heading", { level: 3, name: "Semis" });
-      fireEvent.click(screen.getByRole("button", { name: "Renommer le groupe Semis" }));
-      const formulaire = screen.getByRole("form", { name: "Renommer le groupe Semis" });
-      const champ = within(formulaire).getByLabelText("Nouveau nom du groupe");
+      fireEvent.click(screen.getByRole("button", { name: "Actions du groupe Semis" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Renommer le groupe" }));
+      const champ = screen.getByRole("textbox", { name: "Nom du groupe Semis" });
       await waitFor(() => expect(champ).toHaveFocus());
       fireEvent.keyDown(champ, { key: "Escape" });
-      await waitFor(() => expect(screen.getByRole("button", { name: "Renommer le groupe Semis" })).toHaveFocus());
-      fireEvent.click(screen.getByRole("button", { name: "Renommer le groupe Semis" }));
-      const champ2 = screen.getByLabelText("Nouveau nom du groupe");
+      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Nom du groupe Semis" })).toBeNull());
+      fireEvent.doubleClick(screen.getByText("Semis", { selector: "h3 span" }));
+      const champ2 = screen.getByRole("textbox", { name: "Nom du groupe Semis" });
       fireEvent.change(champ2, { target: { value: "Semis sous abri" } });
-      fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
+      fireEvent.keyDown(champ2, { key: "Enter" });
       await screen.findByRole("heading", { level: 3, name: "Semis sous abri" });
-      await attendreFocus("heading", { name: "Semis sous abri" });
       expect(appels.find((a) => a.url.endsWith("/todo_groups/210") && a.method === "PATCH")?.body).toEqual({ title: "Semis sous abri" });
+    });
+
+    it("transformer un groupe en liste : POST /todo_groups/:id/promote, la liste apparaît", async () => {
+      const { appels } = stub();
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Actions du groupe Semis" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Transformer en liste" }));
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todo_groups/210/promote"))).toMatchObject({ method: "POST", hub: "2" }));
+      expect(await screen.findByRole("heading", { level: 2, name: "Semis" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getAllByRole("status").some((r) => r.textContent === "Le groupe « Semis » est maintenant une liste.")).toBe(true));
+    });
+
+    it("transformer une liste en groupe d'une autre liste : on choisit la liste, elle devient un groupe", async () => {
+      const donnees = structuredClone(BASE);
+      donnees.todoset!.listes[1]!.terminee = false;
+      donnees.todoset!.listes[1]!.taches = [tache(32, "Tailler les arbres nus")];
+      const { appels } = stub({ donnees });
+      renderPage();
+      const hiver = await menuListe("Hiver");
+      fireEvent.click(within(hiver.menu).getByRole("menuitem", { name: "Transformer en groupe d'une autre liste" }));
+      const formulaire = screen.getByRole("form", { name: "Transformer la liste « Hiver » en groupe d'une autre liste" });
+      fireEvent.click(within(formulaire).getByRole("button", { name: "Transformer en groupe" }));
+      expect(await within(formulaire).findByRole("alert")).toHaveTextContent("Choisis la liste qui va accueillir ce groupe.");
+      const champ = within(formulaire).getByRole("combobox", { name: "Devenir un groupe de la liste" });
+      fireEvent.focus(champ);
+      fireEvent.change(champ, { target: { value: "Print" } });
+      fireEvent.click(await screen.findByRole("option", { name: "Printemps" }));
+      fireEvent.click(within(formulaire).getByRole("button", { name: "Transformer en groupe" }));
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/300/demote"))?.body).toEqual({ target_todolist_id: 200 }));
+      expect(await screen.findByRole("heading", { level: 3, name: "Hiver" })).toBeInTheDocument();
+    });
+
+    it("assigner depuis la ligne : le bouton ouvre le choix des personnes, Enregistrer envoie PATCH /todos/:id", async () => {
+      const donnees = structuredClone(BASE);
+      donnees.todoset!.personnes = [
+        { id: 41, name: "Alice Martin" },
+        { id: 42, name: "Bruno Leroy" },
+      ];
+      const { appels } = stub({ donnees });
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Assigner « Pailler les buttes »" }));
+      const formulaire = screen.getByRole("form", { name: "Assigner « Pailler les buttes »" });
+      const champ = within(formulaire).getByRole("searchbox");
+      await waitFor(() => expect(champ).toHaveFocus());
+      fireEvent.change(champ, { target: { value: "bru" } });
+      fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter Bruno Leroy" }));
+      fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todos/22") && a.method === "PATCH")?.body).toMatchObject({ assignee_ids: [42] }));
+      await waitFor(() => expect(screen.queryByRole("form", { name: "Assigner « Pailler les buttes »" })).toBeNull());
     });
 
     it("monter et descendre : l'ordre complet est envoyé, annoncé, et le focus reste sur le bouton", async () => {
@@ -712,7 +776,8 @@ describe("Tâches d'un projet", () => {
       const { appels } = stub({ donnees });
       renderPage();
       await screen.findByRole("heading", { level: 3, name: "Plantations" });
-      fireEvent.click(screen.getByRole("button", { name: "Monter le groupe Plantations" }));
+      fireEvent.click(screen.getByRole("button", { name: "Actions du groupe Plantations" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Monter" }));
       await waitFor(() => expect(appels.some((a) => a.url.endsWith("/todolists/200/todo_groups/reorder"))).toBe(true));
       expect(appels.find((a) => a.url.endsWith("/todo_groups/reorder"))?.body).toEqual({
         order: [

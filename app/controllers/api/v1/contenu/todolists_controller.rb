@@ -84,6 +84,24 @@ module Api
           head :no_content
         end
 
+        # POST /todolists/{id}/demote — the list becomes a group of
+        # `target_todolist_id` (same To-dos tool), with its to-dos and comments.
+        def demote
+          list = recording_of!("Todolist", params[:id])
+          target = recording_of!("Todolist", params.require(:target_todolist_id))
+          render_recording(TodoRegrouping.demote!(list, into: target, actor: Current.user).reload)
+        rescue TodoRegrouping::Refused => e
+          render_error("not_regroupable", :unprocessable_content, message: e.message)
+        end
+
+        # POST /todo_groups/{id}/promote — the group becomes a list of its tool.
+        def promote
+          group = recording_of!("TodoGroup", params[:id])
+          render_recording(TodoRegrouping.promote!(group, actor: Current.user).reload)
+        rescue TodoRegrouping::Refused => e
+          render_error("not_regroupable", :unprocessable_content, message: e.message)
+        end
+
         # POST /todosets/{id}/move — ISC-889 : toutes les listes (et les tâches
         # libres) de l'outil vers un autre projet (`move_tool_contents_to!`).
         # La cible se résout dans ce que le jeton peut ouvrir ; l'écriture y est

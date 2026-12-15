@@ -80,6 +80,8 @@ delete "todolists/:id/hill",                          to: "contenu/todolists#unt
 patch  "todolists/:todolist_id/todo_groups/reorder",  to: "contenu/todolists#reorder_groups"
 post   "todolists/:todolist_id/todo_groups",          to: "contenu/todolists#create_group"
 patch  "todo_groups/:id",                             to: "contenu/todolists#update_group"
+post   "todolists/:id/demote",                        to: "contenu/todolists#demote"
+post   "todo_groups/:id/promote",                     to: "contenu/todolists#promote"
 post   "todosets/:id/move",                           to: "contenu/todolists#move_todoset"
 get    "todolist_templates",                          to: "contenu/todolists#templates"
 post   "todosets/:todoset_id/template_copies",        to: "contenu/todolists#copy_template"

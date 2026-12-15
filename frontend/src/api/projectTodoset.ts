@@ -50,6 +50,8 @@ export type TodosetProjet = {
   // Les gestes groupés (v1 #791), vides en lecture seule : les personnes à assigner, les listes et groupes où ranger un lot.
   personnes?: { id: number; name: string }[];
   cibles?: { id: number; title: string; liste: string | null }[];
+  // La page d'une liste : les autres listes de l'outil dont elle peut devenir un groupe.
+  autres_listes?: { id: number; title: string }[];
 };
 
 export type EnTeteProjet = {
@@ -153,6 +155,19 @@ export function useRenommerGroupe(projetId: string) {
   return useGeste(projetId, (a: { groupeId: number; title: string; hubId: number }) =>
     api(`/todo_groups/${a.groupeId}`, { method: "PATCH", body: { title: a.title }, hubId: a.hubId }),
   );
+}
+
+// Une liste devient un groupe d'une autre liste de l'outil (POST /todolists/:id/demote),
+// un groupe devient une liste (POST /todo_groups/:id/promote). Même recording : tâches,
+// commentaires et historique suivent.
+export function useTransformerEnGroupe(projetId: string) {
+  return useGeste(projetId, (a: { listeId: number; cibleId: number; hubId: number }) =>
+    api(`/todolists/${a.listeId}/demote`, { method: "POST", body: { target_todolist_id: a.cibleId }, hubId: a.hubId }),
+  );
+}
+
+export function usePromouvoirGroupe(projetId: string) {
+  return useGeste(projetId, (a: { groupeId: number; hubId: number }) => api(`/todo_groups/${a.groupeId}/promote`, { method: "POST", hubId: a.hubId }));
 }
 
 const ordre = (ids: number[]) => ids.map((id, position) => ({ id, position }));

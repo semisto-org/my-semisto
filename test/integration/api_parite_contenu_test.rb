@@ -568,6 +568,47 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
     assert_equal 3, group.reload.position
   end
 
+  test "une liste devient un groupe d'une autre liste, puis redevient une liste : même recording, tâches et commentaires suivent" do
+    autre = Todolist.add_to!(@todoset, creator: @user, title: "Été")
+    tache = Recording.compose!(bucket: @project, creator: @user, parent: autre, recordable: Todo.new, title: "Arroser")
+    ancien_groupe = TodoGroup.add_to!(autre, creator: @user, title: "Bacs")
+    sous_groupe = Recording.compose!(bucket: @project, creator: @user, parent: ancien_groupe, recordable: Todo.new, title: "Vider les bacs")
+    commentaire = Recording.compose!(bucket: @project, creator: @user, parent: autre, recordable: Comment.new(body: "Bien vu"), title: "Comment")
+
+    post "/api/v1/todolists/#{autre.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth, as: :json
+    assert_response :success
+    autre.reload
+    assert_equal "TodoGroup", autre.recordable_type
+    assert_equal @list.id, autre.parent_id
+    assert_equal "Été", autre.title
+    assert_equal autre.id, tache.reload.parent_id
+    assert_equal autre.id, commentaire.reload.parent_id
+    # A group holds no groups: the list's own groups join the destination.
+    assert_equal @list.id, ancien_groupe.reload.parent_id
+    assert_equal ancien_groupe.id, sous_groupe.reload.parent_id
+
+    post "/api/v1/todo_groups/#{autre.id}/promote", headers: @auth, as: :json
+    assert_response :success
+    autre.reload
+    assert_equal "Todolist", autre.recordable_type
+    assert_equal @todoset.id, autre.parent_id
+    assert_equal autre.id, tache.reload.parent_id
+  end
+
+  test "une liste ne devient pas un groupe d'elle-même, ni d'une liste d'un autre outil" do
+    post "/api/v1/todolists/#{@list.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_regroupable", json.dig("error", "code")
+    assert_equal "Todolist", @list.reload.recordable_type
+  end
+
+  test "transformer une liste en groupe dans un projet en lecture seule : refusé" do
+    autre = Todolist.add_to!(@todoset, creator: @user, title: "Été")
+    post "/api/v1/todolists/#{autre.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth_autre, as: :json
+    assert_includes [ 403, 404 ], response.status
+    assert_equal "Todolist", autre.reload.recordable_type
+  end
+
   test "créer un groupe dans un projet en lecture seule : refusé" do
     post "/api/v1/todolists/#{@list.id}/todo_groups", params: { title: "Intrus" }, headers: @auth_autre, as: :json
     assert_includes [ 403, 404 ], response.status

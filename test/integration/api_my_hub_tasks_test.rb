@@ -131,6 +131,29 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert_includes corps["people"].map { _1["id"] }, @autre.id
   end
 
+  test "groups: a list of the section becomes a group of another one and back; the list page offers people and other lists" do
+    grange = creer_liste
+    verger = creer_liste("Verger")
+    tache = creer_tache(verger, "Tailler")
+
+    get "/api/v1/my/hub_tasks/todolists/#{grange}", headers: @headers
+    assert_response :success
+    todoset = JSON.parse(response.body).dig("project_todolist", "todoset")
+    assert_equal [ verger ], todoset["autres_listes"].map { _1["id"] }
+    assert_includes todoset["personnes"].map { _1["id"] }, @autre.id
+
+    post "/api/v1/todolists/#{verger}/demote", params: { target_todolist_id: grange }, headers: @headers, as: :json
+    assert_response :success
+    groupe = Recording.find(verger)
+    assert_equal [ "TodoGroup", grange, "Library" ], [ groupe.recordable_type, groupe.parent_id, groupe.bucket_type ]
+    assert_equal verger, Recording.find(tache).parent_id
+
+    post "/api/v1/todo_groups/#{verger}/promote", headers: @headers, as: :json
+    assert_response :success
+    assert_equal "Todolist", groupe.reload.recordable_type
+    assert_equal Library.find_by!(hub: @hub).todoset_recording_id, groupe.parent_id
+  end
+
   test "a project list is not reachable through the section's pages" do
     _project, liste, tache = projet_avec_liste
     get "/api/v1/my/hub_tasks/todolists/#{liste.id}", headers: @headers

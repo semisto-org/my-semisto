@@ -18,7 +18,8 @@ import type { FilDuRecording, Personne } from "./recordingThread";
 export type ProjectTodolist = FilDuRecording & {
   date: string;
   projet: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
-  todoset: { id: number; title: string };
+  // Pour qui écrit : à qui assigner une tâche, et les autres listes dont celle-ci peut devenir un groupe.
+  todoset: { id: number; title: string; personnes?: { id: number; name: string }[]; autres_listes?: { id: number; title: string }[] };
   liste: ListeTaches & {
     status: "active" | "archived";
     auteur: Personne | null;
