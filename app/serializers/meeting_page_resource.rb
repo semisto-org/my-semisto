@@ -308,6 +308,7 @@ class MeetingPageResource
 
       {
         meeting_point: entry.meeting_point.presence,
+        day_program_html: (entry.day_program.to_s if entry.day_program.body.present?),
         accommodation_html: (entry.accommodation_info.to_s if entry.accommodation_info.body.present?),
         meals_html: (entry.meals_info.to_s if entry.meals_info.body.present?),
         packing_list: entry.packing_list,

@@ -136,6 +136,7 @@ export type MeetingEvent = {
   // La logistique d'une activité Academy (v1 `_details`), null ailleurs.
   logistics: {
     meeting_point: string | null;
+    day_program_html?: string | null;
     accommodation_html: string | null;
     meals_html: string | null;
     packing_list: string[];

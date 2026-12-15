@@ -33,6 +33,8 @@ class ScheduleEntry < ApplicationRecord
   has_rich_text :notes
   has_rich_text :accommodation_info
   has_rich_text :meals_info
+  # Le déroulé de la journée (heure par heure) d'une séance : demande de Mohammad, 2026-12-15.
+  has_rich_text :day_program
   # ISC-445 — le COMPTE-RENDU de l'événement (demande Michael, 2026-07-31) : la
   # prise de notes complète d'une réunion ou d'une séance, saisie à la main ou
   # collée depuis une retranscription IA. Distinct de `notes`, qui se remplit
@@ -1512,7 +1514,7 @@ class ScheduleEntry < ApplicationRecord
   end
 
   # Y a-t-il de la logistique renseignée (pour n'afficher le bloc que si utile) ?
-  def logistics? = meeting_point.present? || accommodation_info.present? || meals_info.present? || packing_list.any? || facilitator_ids.any?
+  def logistics? = meeting_point.present? || day_program.present? || accommodation_info.present? || meals_info.present? || packing_list.any? || facilitator_ids.any?
 
   # First http(s) URL in the location/notes → drives the "Join" button on
   # My Events (ISC-57/168), mirroring Basecamp's meeting-link Join affordance.

@@ -22,7 +22,7 @@ class OpenapiGenerator
                            "public_registrations (opens/closes EventRegistrationForm#enabled; creates the form when checked), " \
                            "recurrence (none|daily|weekly|monthly|yearly…), recurrence_until, " \
                            "interval, monthday, weekdays[], participant_ids[], organizer_ids[], facilitator_ids[] (contact ids), " \
-                           "meeting_point, accommodation_info, meals_info, packing_list }. Participants and organizers " \
+                           "meeting_point, day_program, accommodation_info, meals_info, packing_list }. Participants and organizers " \
                            "are filtered to humans of the hub; new organizers are notified and subscribed; a series " \
                            "materializes its occurrences in a job. 201 with the recording.",
               "parameters" => [ RECORDING_ID ]
