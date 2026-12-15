@@ -273,8 +273,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde. L'annuaire est la vue « Tous les projets ».
       [ "projects#new", new_project_path(kind: "design"), "/app/projets/nouveau?hub=#{@hub.id}&type=design" ],
       [ "projects#directory", projects_directory_path, "/app/projets?vue=tous" ],
-      # L'accueil des projets : la racine. `/projects` (même action) mène au même endroit, voir le test dédié.
-      [ "projects#index", root_path, "/app/projets" ]
+      # L'accueil des projets : `/projects`. La racine (même action) ouvre l'accueil de l'app, voir le test dédié.
+      [ "projects#index", projects_path, "/app/projets" ]
     ]
   end
 
@@ -389,10 +389,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[training_type_id]']", 0
   end
 
-  test "Projets : l'accueil de la v1 (la racine et /projects) mène à l'accueil React, sans emporter ce que la requête forge" do
-    [ root_path, projects_path, root_path(hub: @other_hub.id, vue: "tous", q: "x") ].each do |chemin|
+  test "Projets : /projects mène à l'accueil React des projets, sans emporter ce que la requête forge" do
+    [ projects_path, projects_path(hub: @other_hub.id, vue: "tous", q: "x", racine: "1") ].each do |chemin|
       get chemin
       assert_redirected_to "/app/projets", chemin
+    end
+  end
+
+  test "La racine (my.semisto.org) ouvre l'accueil de l'app, pas la page des projets" do
+    [ root_path, root_path(hub: @other_hub.id, vue: "tous", q: "x") ].each do |chemin|
+      get chemin
+      assert_redirected_to "/app", chemin
     end
   end
 
@@ -429,7 +436,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     message = flash[:notice]
     assert_predicate message, :present?
     follow_redirect!
-    assert_redirected_to "/app/projets"
+    assert_redirected_to "/app"
     follow_redirect!
     assert_response :success
     assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
