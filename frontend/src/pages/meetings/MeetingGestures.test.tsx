@@ -153,13 +153,12 @@ describe("Meeting gestures", () => {
   it("an organizer starts then ends the meeting, the focus follows the control that replaces the one pressed", async () => {
     const calls = serve();
     renderPage();
-    const titre = await screen.findByRole("heading", { name: "Ordre du jour" });
-    const actions = screen.getByTestId("agenda-actions");
-    const ajouter = within(actions).getByTestId("agenda-add-toggle");
-    const demarrer = within(actions).getByTestId("meeting-start-primary");
-    expect(titre.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(titre.parentElement).toBe(actions.parentElement?.parentElement);
-    expect(ajouter.compareDocumentPosition(demarrer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByRole("heading", { name: "Ordre du jour" });
+    // In the header beside ···, like « Terminer », never down in the agenda.
+    const demarrer = await screen.findByTestId("meeting-start-primary");
+    expect(within(screen.getByTestId("agenda-actions")).queryByTestId("meeting-start-primary")).toBeNull();
+    expect(demarrer.closest("header")).not.toBeNull();
+    expect(demarrer.compareDocumentPosition(screen.getByTestId("meeting-organisation-trigger")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     press(demarrer);
     await waitFor(() => expect(said()).toHaveTextContent("La réunion a démarré."));
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Terminer la réunion"));
