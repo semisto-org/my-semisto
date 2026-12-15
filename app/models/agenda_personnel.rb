@@ -47,7 +47,8 @@ class AgendaPersonnel
     @visio_notes = visio_notes
     @debut = debut
     @fin = [ fin, debut + MAX_JOURS ].min
-    @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events")
+    # Default without a remembered preference: events and dated tasks together (Agenda bascule).
+    @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks")
     # Une personne choisie remplace « moi » : un seul filtre, deux portes (v1 #821).
     @person_id = person_id.presence && personnes.map(&:id).include?(person_id.to_i) ? person_id.to_i : nil
     @scope = @person_id ? "tout" : (SCOPES.include?(scope) ? scope : "tout")
@@ -286,11 +287,17 @@ class AgendaPersonnel
       # Organisateurs et participants sont deux listes : les personnes distinctes, pour le « +N » des avatars (#381).
       people_count: (organisateurs.map(&:id) | e.participants.map(&:id)).size,
       en_cours: e.ongoing?,
+      # Started and not finished (`meeting_running?`). Distinct from `en_cours`,
+      # which is the clock window and is never true for an all-day event: a
+      # meeting started before its planned days still reads as live.
+      reunion_en_cours: e.meeting_running? && !e.cancelled?,
       # Marked over before its planned end (« Terminer la réunion »).
       ended: e.meeting_ended?,
       mine: e.participants.any? { _1.id == user.id },
       organizes: organisateurs.any? { _1.id == user.id },
       openable: ouvrable, website_url: (ouvrable ? nil : site),
+      # Same door as « Modifier » on the event: the week grid is draggable only then.
+      can_write: projet.writable_by?(user),
       # The video link of the meeting page (`MeetingPageResource#video_url`): only
       # while the meeting can still be joined, and only for an event whose page
       # the reader may open. Read in the notes only for a projecto reader.

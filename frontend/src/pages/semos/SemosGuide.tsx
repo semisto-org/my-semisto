@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useSemosGuide, useSemosGuideChapter, type GuideChapterLink, type SemosGuideChapter as Chapitre } from "../../api/mySemosGuide";
 import { montant } from "../../lib/semos";
 import { Echec, echecInitial, type RequeteRelancable } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Articles } from "./SemosCharter";
 
@@ -75,11 +76,7 @@ export function SemosGuide() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/semos" className={lien}>
-          ‹ Mes Semos
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Mes Semos", to: "/semos" }, { libelle: "Le guide des Semos" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Le guide des Semos
@@ -186,11 +183,13 @@ export function SemosGuideChapter() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/semos/guide" className={lien}>
-          ‹ Le guide des Semos
-        </Link>
-      </p>
+      <Breadcrumb
+        items={[
+          { libelle: "Mes Semos", to: "/semos" },
+          { libelle: "Le guide des Semos", to: "/semos/guide" },
+          { libelle: c?.title ?? (code === "not_found" ? "Chapitre introuvable" : "Chapitre") },
+        ]}
+      />
       {!c && !echec ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du chapitre…

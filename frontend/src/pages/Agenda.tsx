@@ -23,24 +23,22 @@ import { useEcranLarge } from "../lib/ecranLarge";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
 import { GrilleSemaine } from "./agenda/GrilleSemaine";
+import { PanneauNouvelEvenement, type OuvertureComposer } from "./agenda/PanneauNouvelEvenement";
 import { FournisseurPanneau, PanneauEvenement, useClicPanneau } from "./agenda/PanneauEvenement";
 import { messageSemaineVide, semaineVide } from "./agenda/vide";
-import { ChoixDeProjets, projetsConnus } from "./agenda/Filtres";
+import { projetsConnus } from "./agenda/Filtres";
+import { Breadcrumb } from "../ui/Navigation";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 import "../styles/espace-membre.css";
 
-// L'Agenda v2, d'après la maquette : tous les hubs réunis, deux vues (semaine
-// et mois), « Tout le collectif » (le défaut) ou « Ce qui me concerne », les
-// congés scolaires et les anniversaires. Il porte tout ce que le calendrier v1
-// savait faire, sauf « Voir l'agenda de… » et le filtre texte (retirés à la
-// demande) : la couche des tâches datées, les projets et les favoris, les pastilles de pôle
-// avec leur compteur, le bandeau « Vue filtrée », « À venir » avec l'abonnement
-// iCal, l'événement en cours mis en avant, « + Ajouter » sur chaque jour, et la
-// phrase de saison (« Carnet de saison »). Les pôles et les hubs se
-// filtrent à l'écran ; tout le reste est dit au serveur, qui ne donne jamais plus
-// que ce que la personne lit.
-// La vue, la portée, les filtres et le jour visé vivent dans l'adresse (on peut
-// partager « la semaine du 14 décembre, la semaine de Louis »).
+// L'Agenda v2 : tous les hubs réunis, deux vues (semaine et mois), les congés
+// scolaires et les anniversaires. La barre de filtres (portée, hubs, pôles,
+// projets) n'est pas affichée. Un lien peut encore arriver filtré (`?scope=`,
+// `?poles=`, `?hub=`, `?projets=`, `?favoris=`, `?personne=`, `?q=`) : le bandeau
+// « Vue filtrée » le dit, et « Tout afficher » l'enlève. L'adresse porte la vue
+// (`?vue=mois`) et le jour (`?date=`). « Aujourd'hui » et « Semaine » ôtent le
+// paramètre : c'est le défaut. Sans `?show=`, l'API sert « Événements et tâches »
+// (ou la préférence retenue) ; un choix de la bascule écrit `?show=` et se retient.
 
 type Scope = "tout" | "moi";
 
@@ -68,6 +66,19 @@ export function Agenda() {
   // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
   const [ouvert, setOuvert] = useState<{ e: Evenement; origine: HTMLElement | null } | null>(null);
   const ouvrirPanneau = (e: Evenement, origine: HTMLElement | null) => setOuvert({ e, origine });
+  const [composer, setComposer] = useState<OuvertureComposer | null>(null);
+  const ouvrirComposer = (date: string | null, origine: HTMLElement | null, extra?: Pick<OuvertureComposer, "hubId" | "targetProjectId" | "nextFrom" | "retour">) => {
+    setOuvert(null);
+    setComposer({
+      date,
+      hubId: extra?.hubId ?? null,
+      targetProjectId: extra?.targetProjectId ?? null,
+      nextFrom: extra?.nextFrom ?? null,
+      retour: extra?.retour ?? null,
+      origine,
+    });
+  };
+  const fermerComposer = () => setComposer(null);
   const ecranLarge = useEcranLarge();
 
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
@@ -85,7 +96,7 @@ export function Agenda() {
 
   const donnees = agenda.data;
   // #376: « Agenda » on a hub page opens the agenda on THAT hub (`?hub=`). The other hubs are switched off once, on
-  // arrival, and switch back on as usual; a hub that is not mine is ignored.
+  // arrival; a hub that is not mine is ignored. « Tout afficher » les rallume.
   const requestedHub = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
   const requestedHubApplied = useRef(false);
   useEffect(() => {
@@ -94,15 +105,25 @@ export function Agenda() {
     if (donnees.hubs.length > 1 && donnees.hubs.some((h) => h.id === requestedHub))
       setHubsEteints(new Set(donnees.hubs.filter((h) => h.id !== requestedHub).map((h) => h.id)));
   }, [donnees, requestedHub]);
-  const toutesLesCles = useMemo(() => (donnees?.poles ?? []).map((p) => p.key), [donnees]);
-  const estLit = (cle: string) => polesLits === null || polesLits.includes(cle);
-  const basculerPole = (cle: string) => {
-    const lits = polesLits ?? toutesLesCles;
-    const suivants = estLit(cle) ? lits.filter((k) => k !== cle) : [...lits, cle];
-    // Aucune pastille éteinte, ou toutes éteintes : « tous les pôles ».
-    const tous = suivants.length === 0 || toutesLesCles.every((k) => suivants.includes(k));
-    changer({ poles: tous ? null : suivants.join(",") });
-  };
+  // `/events/new` et les anciens liens arrivent ici avec `nouveau=1`.
+  useEffect(() => {
+    if (params.get("nouveau") !== "1") return;
+    const dateP = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : null;
+    const hubP = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
+    const target = params.get("target_project_id");
+    const nextFrom = /^\d+$/.test(params.get("next_from") ?? "") ? params.get("next_from") : null;
+    ouvrirComposer(dateP, null, {
+      hubId: hubP,
+      targetProjectId: target,
+      nextFrom,
+      retour: params.get("retour"),
+    });
+    const suivant = new URLSearchParams(params);
+    suivant.delete("nouveau");
+    suivant.delete("target_project_id");
+    suivant.delete("next_from");
+    setParams(suivant, { replace: true });
+  }, [params, setParams]);
   const visibles = useMemo(
     () => (donnees?.evenements ?? []).filter((e) => (polesLits === null || polesLits.includes(e.pole)) && !hubsEteints.has(e.hub_id)),
     [donnees, polesLits, hubsEteints],
@@ -114,21 +135,7 @@ export function Agenda() {
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const aujourdhui = donnees?.date ?? jourDe(new Date());
-  const afficheEvenements = (donnees?.show ?? "events") !== "tasks";
-
-  // Le compteur de chaque pastille : les événements de la période affichée (le mois, ou la semaine), sous tous les
-  // filtres sauf celui des pôles.
-  const [debutCompte, finCompte] = vue === "mois" ? [premierDuMois(ancre), dernierDuMois(ancre)] : [debut, fin];
-  const compteurs = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const e of donnees?.evenements ?? []) {
-      if (hubsEteints.has(e.hub_id)) continue;
-      const [du, au] = joursDe(e);
-      if (au < debutCompte || du > finCompte) continue;
-      n.set(e.pole, (n.get(e.pole) ?? 0) + 1);
-    }
-    return n;
-  }, [donnees, hubsEteints, debutCompte, finCompte]);
+  const afficheEvenements = (donnees?.show ?? "events_tasks") !== "tasks";
 
   // Les filtres qui RETIRENT des événements, dits en clair : « Vue filtrée ».
   const filtresActifs: string[] = [];
@@ -159,14 +166,19 @@ export function Agenda() {
     h1.current?.focus();
   };
 
-  const choisirProjets = (projets: number[], favoris: boolean) => changer({ projets: projets.length > 0 ? projets.join(",") : null, favoris: favoris ? "1" : null });
-
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
+
+  const apresCreation = (jour: string) => {
+    fermerComposer();
+    if (jour < debut || jour > fin) changer({ date: jour });
+    annoncer("Événement ajouté.");
+  };
 
   // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
   return (
     <FournisseurPanneau value={ouvrirPanneau}>
       <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
+        <Breadcrumb items={[{ libelle: "Agenda" }]} />
         <header className="flex flex-wrap items-end justify-between gap-4">
           {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
           <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
@@ -176,73 +188,55 @@ export function Agenda() {
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
               Types de réunions
             </Link>
-            <Link to="/events/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white no-underline hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]">
+            <button
+              type="button"
+              onClick={(e) => ouvrirComposer(ancre, e.currentTarget)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]"
+            >
               <span aria-hidden="true">+</span>Nouvel événement
-            </Link>
+            </button>
           </div>
         </header>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              <Bascule
-                nom="Vue"
-                options={[
-                  ["semaine", "Semaine"],
-                  ["mois", "Mois"],
-                ]}
-                valeur={vue}
-                surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
-              />
-              <Bascule<Affiche>
-                nom="Afficher"
-                options={[
-                  ["events", "Événements"],
-                  ["tasks", "Tâches"],
-                  ["events_tasks", "Événements et tâches"],
-                ]}
-                valeur={donnees?.show ?? filtres.show ?? "events"}
-                surChoix={(v) => changer({ show: v })}
-              />
-              <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
-                <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                  <span aria-hidden="true">‹</span>
-                </button>
-                <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
-                  Aujourd'hui
-                </button>
-                <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                  <span aria-hidden="true">›</span>
-                </button>
-                <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
-              </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Bascule
+              nom="Vue"
+              options={[
+                ["semaine", "Semaine"],
+                ["mois", "Mois"],
+              ]}
+              valeur={vue}
+              surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
+            />
+            <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
+              <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
+                Aujourd'hui
+              </button>
+              <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                <span aria-hidden="true">›</span>
+              </button>
+              <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
             </div>
+          </div>
+          <div className="ml-auto">
+            <Bascule<Affiche>
+              nom="Afficher"
+              options={[
+                ["events", "Événements"],
+                ["tasks", "Tâches"],
+                ["events_tasks", "Événements et tâches"],
+              ]}
+              // Default matches the API (AgendaPersonnel) when the URL omits `show`.
+              valeur={donnees?.show ?? filtres.show ?? "events_tasks"}
+              surChoix={(v) => changer({ show: v })}
+            />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres de l'agenda">
-          <Bascule
-            nom="Portée"
-            options={[
-              ["tout", "Tout le collectif"],
-              ["moi", "Ce qui me concerne"],
-            ]}
-            valeur={filtres.personne ? (null as unknown as Scope) : scope}
-            surChoix={(v) => changer({ scope: v === "tout" ? null : v, personne: null })}
-          />
-          {donnees && (
-            <Legende
-              donnees={donnees}
-              plusieursHubs={plusieursHubs}
-              estLit={estLit}
-              compteurs={compteurs}
-              hubsEteints={hubsEteints}
-              basculerPole={basculerPole}
-              basculerHub={(id) => setHubsEteints((s) => bascule(s, id))}
-            />
-          )}
-          <ChoixDeProjets choix={choix.data} donnees={donnees} filtres={filtres} plusieursHubs={plusieursHubs} nomDuHub={nomDuHub} surChoix={choisirProjets} />
-        </div>
         <p role="status" className="sr-only">
           {annonce}
         </p>
@@ -259,13 +253,6 @@ export function Agenda() {
           </p>
         )}
 
-        {donnees?.conges.map((c) => (
-          <p key={`${c.hub_id}-${c.du}`} className="m-0 rounded-xl bg-tuile-lavande px-4 py-2 text-sm font-bold text-prune">
-            {c.label ?? "Congé scolaire"}, {c.du === c.au ? `le ${dateLongue(c.du).toLowerCase()}` : `du ${plage(c.du, c.au)}`}
-            {nomDuHub(c.hub_id) && <span className="font-normal"> ({nomDuHub(c.hub_id)})</span>}
-          </p>
-        ))}
-
         {agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…
@@ -278,11 +265,11 @@ export function Agenda() {
             </button>
           </div>
         ) : vue === "semaine" && ecranLarge ? (
-          <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+          <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={(jour, origine) => ouvrirComposer(jour, origine)} />
         ) : vue === "semaine" ? (
-          <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+          <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={ouvrirComposer} />
         ) : (
-          <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+          <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={ouvrirComposer} />
         )}
 
         {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
@@ -300,86 +287,23 @@ export function Agenda() {
             }}
           />
         )}
+        {composer && (
+          <PanneauNouvelEvenement
+            key={`${composer.hubId ?? "h"}-${composer.date ?? "d"}-${composer.targetProjectId ?? "t"}-${composer.nextFrom ?? "n"}`}
+            ouverture={composer}
+            onFermer={fermerComposer}
+            onCree={apresCreation}
+            onHubChange={(hubId) => setComposer((c) => (c ? { ...c, hubId } : c))}
+          />
+        )}
       </div>
     </FournisseurPanneau>
   );
 }
 
-function bascule<T>(s: Set<T>, v: T): Set<T> {
-  const n = new Set(s);
-  if (n.has(v)) n.delete(v);
-  else n.add(v);
-  return n;
-}
-
-// A view or scope switch: the kit's segmented control. `valeur` may be null (a person's agenda is shown): no segment is pressed.
+// A view switch: the kit's segmented control. `valeur` may be null (a person's agenda is shown): no segment is pressed.
 function Bascule<T extends string>({ nom, options, valeur, surChoix }: { nom: string; options: [T, string][]; valeur: T | null; surChoix: (v: T) => void }) {
   return <SegmentedControl label={nom} valeur={valeur as T} onChange={surChoix} choix={options.map(([v, libelle]) => ({ valeur: v, libelle }))} />;
-}
-
-// Hubs et pôles : des pastilles qui filtrent. Pleine = allumée, pointillée = éteinte ; le compteur d'un pôle dit
-// ses événements de la période (une pastille éteinte garde son compteur : c'est ce qu'on rallumerait).
-function Legende({
-  donnees,
-  plusieursHubs,
-  estLit,
-  compteurs,
-  hubsEteints,
-  basculerPole,
-  basculerHub,
-}: {
-  donnees: AgendaData;
-  plusieursHubs: boolean;
-  estLit: (cle: string) => boolean;
-  compteurs: Map<string, number>;
-  hubsEteints: Set<number>;
-  basculerPole: (k: string) => void;
-  basculerHub: (id: number) => void;
-}) {
-  if (donnees.poles.length === 0 && !plusieursHubs) return null;
-  const pastille = (allumee: boolean) =>
-    `inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-pastille font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[26px] ${allumee ? "bg-surface text-encre ring-1 ring-inset ring-encre/14" : "border border-dashed border-filet-champ bg-transparent text-texte-discret line-through"}`;
-  // A lit pole is tinted with its own colour, as in the mockup; the label stays in ink (pole colours such as the
-  // orange of the nursery would fail contrast as text), and the pill keeps 26 px for a 24 px minimum target.
-  const teinte = (couleur: string, allumee: boolean) => (allumee ? { background: `color-mix(in srgb, ${couleur} 16%, white)`, boxShadow: "none" } : undefined);
-  return (
-    <>
-      {plusieursHubs && (
-        <div role="group" aria-label="Hubs affichés" className="flex flex-wrap items-center gap-2">
-          <span className="text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">Hubs</span>
-          {donnees.hubs.map((h) => (
-            <button key={h.id} type="button" aria-pressed={!hubsEteints.has(h.id)} onClick={() => basculerHub(h.id)} className={pastille(!hubsEteints.has(h.id))}>
-              {h.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {donnees.poles.length > 0 && (
-        <div role="group" aria-label="Pôles affichés" className="flex flex-wrap items-center gap-2" data-testid="agenda-poles">
-          {donnees.poles.map((p) => {
-            const n = compteurs.get(p.key) ?? 0;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                aria-pressed={estLit(p.key)}
-                onClick={() => basculerPole(p.key)}
-                title={`${p.label} : ${n} événement${n > 1 ? "s" : ""}`}
-                className={pastille(estLit(p.key))}
-                style={teinte(p.color, estLit(p.key))}
-              >
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />
-                {p.label}
-                <span className="font-normal text-texte-discret" data-testid="agenda-pole-compte">
-                  {n}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
 }
 
 type NomDuHub = (id: number) => string | null;
@@ -418,7 +342,9 @@ function congeDu(donnees: AgendaData, jour: string) {
 
 type Couche = { donnees: AgendaData; evenements: Evenement[]; taches: TacheDatee[]; aujourdhui: string; nomDuHub: NomDuHub };
 
-function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: { jours: string[] } & Couche) {
+type AjouterEvenement = (date: string | null, origine: HTMLElement | null) => void;
+
+function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub, onAjouter }: { jours: string[]; onAjouter: AjouterEvenement } & Couche) {
   const map = parJour(evenements, jours);
   const parTache = tachesParJour(taches, jours);
   const vide = semaineVide(donnees, evenements, taches);
@@ -426,7 +352,7 @@ function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: {
     <div className="flex flex-col gap-3">
       {vide && <p className={`${carte} m-0 bg-surface px-6 py-5 text-texte-discret`}>{messageSemaineVide(donnees)}</p>}
       {jours.map((j) => (
-        <Jour key={j} jour={j} evenements={map.get(j)!} taches={parTache.get(j)!} donnees={donnees} aujourdhui={aujourdhui} nomDuHub={nomDuHub} masquerVide={vide} />
+        <Jour key={j} jour={j} evenements={map.get(j)!} taches={parTache.get(j)!} donnees={donnees} aujourdhui={aujourdhui} nomDuHub={nomDuHub} masquerVide={vide} onAjouter={onAjouter} />
       ))}
     </div>
   );
@@ -440,6 +366,7 @@ function Jour({
   aujourdhui,
   nomDuHub,
   masquerVide = false,
+  onAjouter,
 }: {
   jour: string;
   evenements: Evenement[];
@@ -448,6 +375,7 @@ function Jour({
   aujourdhui: string;
   nomDuHub: NomDuHub;
   masquerVide?: boolean;
+  onAjouter: AjouterEvenement;
 }) {
   const anniversaires = donnees.anniversaires.filter((a) => a.date === jour);
   const conge = congeDu(donnees, jour);
@@ -462,9 +390,13 @@ function Jour({
           {estAujourdhui && <span className="rounded-full bg-prune px-2 py-px text-pastille font-bold text-white">Aujourd'hui</span>}
           {conge && <span className="text-xs font-bold text-prune">{conge.label ? `Congé scolaire : ${conge.label}` : "Congé scolaire"}</span>}
         </h3>
-        <Link to={`/events/new?date=${jour}`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
+        <button
+          type="button"
+          onClick={(e) => onAjouter(jour, e.currentTarget)}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune"
+        >
           <span aria-hidden="true">+&nbsp;</span>Ajouter<span className="sr-only"> un événement le {dateLongue(jour).toLowerCase()}</span>
-        </Link>
+        </button>
       </div>
       {anniversaires.map((a) => (
         <p key={a.name} className={`${discret} pt-1`}>
@@ -563,9 +495,29 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
 
 const MAX_PAR_CASE = 3;
 
+// One event inside a month cell. The title wraps in full (no ellipsis). A plain click opens the same side
+// panel as the week and the list; empty space and the day number stay on the day button underneath.
+function LigneMois({ e, jour, passe, couleur }: { e: Evenement; jour: string; passe: boolean; couleur: string }) {
+  const cliquable = e.openable || Boolean(e.website_url);
+  return (
+    <LienEvenement
+      e={e}
+      className={`${cliquable ? "pointer-events-auto " : ""}flex min-w-0 items-start gap-1.5 rounded-md px-1 py-[3px] text-left text-[12.5px] no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune ${e.cancelled ? "line-through opacity-60" : ""} ${e.en_cours && !e.cancelled ? "ring-1 ring-vert-action" : ""}`}
+    >
+      {/* A past event dims its dot only: DESIGN.md never dims text. */}
+      <span className={`mt-1 h-2 w-2 flex-none rounded-full ${passe ? "opacity-50" : ""}`} style={{ background: couleur }} />
+      <span className="min-w-0">
+        {!e.all_day && jourDe(e.starts_at) === jour && <span className="block text-[11.5px] leading-tight text-texte-discret">{heure(e.starts_at)}</span>}
+        <span className="block whitespace-normal font-bold leading-tight text-encre [overflow-wrap:anywhere]">{e.title}</span>
+      </span>
+    </LienEvenement>
+  );
+}
+
 // La vue mois, « Carnet de saison » : des tuiles sur un fond doux, le chiffre du jour en Garamond, la tuile du
 // jour foncée, une pastille de la couleur du pôle devant chaque ligne, les congés en bande avec leur libellé.
-// Un clic sur une tuile détaille le jour ; « + » (visible au survol et au clavier) y crée un événement.
+// A click on the day (its number or empty space) selects it. A click on an event opens the side panel.
+// "+" (visible on hover and from the keyboard) creates an event.
 const NOMS_DES_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 // Deux listes (mois, année) plutôt qu'un champ « month » : Safari et Firefox
@@ -578,13 +530,17 @@ function AllerAuMois({ ancre, surChoix }: { ancre: string; surChoix: (date: stri
   const annees = Array.from({ length: 11 }, (_, i) => courante - 5 + i);
   if (!annees.includes(annee)) annees.push(annee);
   annees.sort((x, y) => x - y);
-  const classe = "min-h-11 rounded-full border border-filet-champ bg-surface px-2.5 text-secondaire font-bold text-encre md:min-h-[30px] focus-visible:outline-2 focus-visible:outline-prune";
+  // macOS paints the native caret on the pill curve. Hide it and draw one inset from the edge.
+  const caret =
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1.1 5 4.9 9 1.1' stroke='%232b2840' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+  const classe =
+    "min-h-11 appearance-none rounded-full border border-filet-champ bg-surface bg-[length:10px_6px] bg-[position:right_10px_center] bg-no-repeat pl-2.5 pr-7 text-secondaire font-bold text-encre md:min-h-[30px] focus-visible:outline-2 focus-visible:outline-prune";
   const aller = (a: number, m: number) => surChoix(`${String(a).padStart(4, "0")}-${String(m).padStart(2, "0")}-01`);
   return (
     <div role="group" aria-label="Aller au mois" className="flex items-center gap-1.5 text-sm text-texte-discret">
       <label className="flex items-center gap-1.5">
         <span className="sr-only">Mois</span>
-        <select value={mois} onChange={(e) => aller(annee, Number(e.target.value))} className={classe}>
+        <select value={mois} onChange={(e) => aller(annee, Number(e.target.value))} className={classe} style={{ backgroundImage: caret }}>
           {NOMS_DES_MOIS.map((nom, i) => (
             <option key={nom} value={i + 1}>
               {nom}
@@ -594,7 +550,7 @@ function AllerAuMois({ ancre, surChoix }: { ancre: string; surChoix: (date: stri
       </label>
       <label className="flex items-center gap-1.5">
         <span className="sr-only">Année</span>
-        <select value={annee} onChange={(e) => aller(Number(e.target.value), mois)} className={classe}>
+        <select value={annee} onChange={(e) => aller(Number(e.target.value), mois)} className={classe} style={{ backgroundImage: caret }}>
           {annees.map((a) => (
             <option key={a} value={a}>
               {a}
@@ -606,7 +562,7 @@ function AllerAuMois({ ancre, surChoix }: { ancre: string; surChoix: (date: stri
   );
 }
 
-function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub }: { ancre: string; jours: string[] } & Couche) {
+function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub, onAjouter }: { ancre: string; jours: string[]; onAjouter: AjouterEvenement } & Couche) {
   const map = parJour(evenements, jours);
   const parTache = tachesParJour(taches, jours);
   const mois = ancre.slice(0, 7);
@@ -651,8 +607,9 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                   aria-pressed={j === jourChoisi}
                   aria-label={nom}
                   aria-current={estAujourdhui ? "date" : undefined}
-                  className="flex h-full min-h-16 w-full flex-col items-stretch gap-1 p-1 text-left align-top hover:bg-canevas/60 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-point-miel sm:min-h-[147px] sm:p-1.5"
-                >
+                  className="absolute inset-0 z-0 hover:bg-canevas/60 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-point-miel"
+                />
+                <div className="pointer-events-none relative z-[1] flex min-h-16 w-full flex-col items-stretch gap-1 p-1 text-left sm:min-h-[147px] sm:p-1.5">
                   <span className="flex h-6 items-center gap-1.5">
                     <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-black leading-none tabular-nums sm:text-[15px] ${estAujourdhui ? "bg-encre text-white" : horsMois ? "text-texte-discret" : "text-encre"}`}>{numeroDuJour(j)}</span>
                   </span>
@@ -661,23 +618,16 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                       {debutDeBande && <span className="truncate">{conge.label ?? "Congé scolaire"}</span>}
                     </span>
                   )}
-                  {/* Mobile : des points ; plus large : les lignes. */}
+                  {/* Mobile: dots. Wider screens: the lines, above the day button so an event can be opened. */}
                   <span aria-hidden="true" className="flex flex-wrap gap-0.5 sm:hidden">
                     {lignes.slice(0, 4).map((l) => (
                       <span key={l.cle} className="h-1.5 w-1.5 rounded-full" style={{ background: l.e ? couleurDe(donnees, l.e) : "#3d7d42" }} />
                     ))}
                   </span>
-                  <span aria-hidden="true" className="hidden flex-col gap-0.5 sm:flex">
+                  <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
                     {lignes.slice(0, MAX_PAR_CASE).map((l) =>
                       l.e ? (
-                        <span key={l.cle} className={`flex items-start gap-1.5 rounded-md px-1 py-[3px] text-[12.5px] ${l.e.cancelled ? "line-through opacity-60" : ""} ${l.e.en_cours && !l.e.cancelled ? "ring-1 ring-vert-action" : ""}`}>
-                          {/* A past event dims its dot only: DESIGN.md never dims text. */}
-                          <span className={`mt-1 h-2 w-2 flex-none rounded-full ${passe ? "opacity-50" : ""}`} style={{ background: couleurDe(donnees, l.e) }} />
-                          <span className="min-w-0">
-                            {!l.e.all_day && jourDe(l.e.starts_at) === j && <span className="block text-[11.5px] leading-tight text-texte-discret">{heure(l.e.starts_at)}</span>}
-                            <span className="block truncate font-bold leading-tight text-encre">{l.e.title}</span>
-                          </span>
-                        </span>
+                        <LigneMois key={l.cle} e={l.e} jour={j} passe={passe} couleur={couleurDe(donnees, l.e)} />
                       ) : (
                         <span key={l.cle} className="truncate rounded px-1 text-xs bg-tuile-pousse text-ton-succes">
                           ✓ {l.t!.title}
@@ -686,20 +636,21 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                     )}
                     {lignes.length > MAX_PAR_CASE && <span className="px-1 text-xs font-bold text-texte-discret">+{lignes.length - MAX_PAR_CASE}</span>}
                   </span>
-                </button>
-                <Link
-                  to={`/events/new?date=${j}`}
-                  className="absolute bottom-1 right-1 hidden min-h-11 min-w-11 items-center justify-center rounded-full bg-surface px-1.5 text-xs font-bold text-prune no-underline opacity-0 ring-1 ring-encre/14 transition focus:opacity-100 group-hover:opacity-100 sm:inline-flex"
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => onAjouter(j, e.currentTarget)}
+                  className="absolute bottom-1 right-1 z-[2] hidden min-h-11 min-w-11 items-center justify-center rounded-full bg-surface px-1.5 text-xs font-bold text-prune opacity-0 ring-1 ring-encre/14 transition focus:opacity-100 group-hover:opacity-100 sm:inline-flex"
                 >
                   <span aria-hidden="true">+</span>
                   <span className="sr-only">Ajouter un événement le {dateJour(j).toLowerCase()}</span>
-                </Link>
+                </button>
               </div>
             );
           })}
         </div>
       </div>
-      <Jour jour={jourChoisi} evenements={map.get(jourChoisi) ?? []} taches={parTache.get(jourChoisi) ?? []} donnees={donnees} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+      <Jour jour={jourChoisi} evenements={map.get(jourChoisi) ?? []} taches={parTache.get(jourChoisi) ?? []} donnees={donnees} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={onAjouter} />
     </div>
   );
 }

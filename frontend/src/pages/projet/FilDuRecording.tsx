@@ -1,13 +1,11 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
-  useBoosterRecording,
   useClorreCommentaires,
   useCommenterRecording,
-  useRetirerBoost,
   useSuivreRecording,
   type CommentaireDuRecording,
   type FilDuRecording,
@@ -19,12 +17,14 @@ import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { FUSEAU } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { NomDePersonne } from "../../components/NomDePersonne";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { texteDe } from "../messagerie/riche";
 
-// Le fil d'une page v2 (un message, un document) : les boosts, les abonnés et
-// « Suivre », le fil de commentaires et son composeur. Les gestes passent par
-// la spine, dans le hub du projet ; `cles` dit quelles requêtes recharger.
+// Le fil d'une page v2 (un message, un document) : les abonnés et « Suivre »,
+// le fil de commentaires et son composeur. Les gestes passent par la spine,
+// dans le hub du projet ; `cles` dit quelles requêtes recharger.
 
-// Ce qu'il faut pour un geste sur le fil d'un élément (booster, clore les commentaires).
+// Ce qu'il faut pour un geste sur le fil d'un élément (clore les commentaires).
 export type CibleDuFil = {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
@@ -69,22 +69,6 @@ const refus = (e: unknown, defaut: string) =>
 
 export type Annoncer = (t: string) => void;
 
-// Les réactions rapides de la v1 (`Boost::QUICK`) et la longueur maximale d'un boost.
-const RAPIDES = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉", "💪", "🔥"];
-const BOOST_MAX = 16;
-
-const refusBoost = (e: unknown) =>
-  e instanceof ApiError && e.code === "read_only_project"
-    ? "Tu lis ce projet sans pouvoir y écrire."
-    : e instanceof ApiError && e.code === "boost_not_found"
-      ? "Ce boost n'est plus là : la page vient d'être relue."
-      : e instanceof ApiError && e.status === 422
-        ? `Un boost tient en ${BOOST_MAX} caractères au plus.`
-        : "Le boost n'a pas pu être enregistré.";
-
-// Les boosts d'un élément : les pastilles (avec le geste de retirer SON boost) et
-// « Booster » (quelques emojis, ou un mot court), pour qui écrit dans le projet,
-// comme la barre de boosts de la v1. Sans `cible`, les boosts se lisent seulement.
 // Clore le fil d'un élément (il reste lisible, plus personne n'y ajoute) ou le
 // rouvrir, pour qui écrit dans le projet, comme le menu ••• de la v1.
 export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDuFil; clos: boolean; annoncer: Annoncer }) {
@@ -128,177 +112,6 @@ export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDu
         </p>
       )}
     </>
-  );
-}
-
-export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["boosts"]; cible?: CibleDuFil; annoncer?: Annoncer }) {
-  const ecrire = Boolean(cible?.projet.writable && annoncer);
-  const poser = useBoosterRecording(cible?.recordingId ?? 0, cible?.cles ?? []);
-  const retirer = useRetirerBoost(cible?.recordingId ?? 0, cible?.cles ?? []);
-  const ids = useId();
-  const [ouvert, setOuvert] = useState(false);
-  const [texte, setTexte] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [nErreur, setNErreur] = useState(0);
-  const ouvrir = useRef<HTMLButtonElement>(null);
-  const champ = useRef<HTMLInputElement>(null);
-  const premier = useRef<HTMLButtonElement>(null);
-  const occupe = poser.isPending || retirer.isPending;
-  if (boosts.length === 0 && !ecrire) return null;
-
-  const dire = (t: string) => {
-    setErreur(t);
-    setNErreur((n) => n + 1);
-  };
-  const fermer = () => {
-    setOuvert(false);
-    setTexte("");
-    setErreur(null);
-    window.setTimeout(() => ouvrir.current?.focus());
-  };
-  const booster = (contenu: string) => {
-    if (occupe || !cible || !annoncer) return;
-    const c = contenu.trim();
-    if (!c) {
-      dire("Écris ton boost, ou choisis un emoji.");
-      champ.current?.focus();
-      return;
-    }
-    setErreur(null);
-    poser.mutate(
-      { hubId: cible.projet.hub_id, content: c },
-      {
-        onSuccess: () => {
-          annoncer(`Ton boost ${c} est posé.`);
-          fermer();
-        },
-        onError: (e) => dire(refusBoost(e)),
-      },
-    );
-  };
-  const enlever = (id: number, contenu: string) => {
-    if (occupe || !cible || !annoncer) return;
-    retirer.mutate(
-      { hubId: cible.projet.hub_id, boostId: id },
-      {
-        onSuccess: () => {
-          annoncer(`Ton boost ${contenu} est retiré.`);
-          // La pastille a disparu : le focus va au bouton « Booster » (ou, composeur ouvert, à son premier emoji).
-          window.setTimeout(() => (ouvrir.current ?? premier.current)?.focus());
-        },
-        onError: (e) => dire(refusBoost(e)),
-      },
-    );
-  };
-
-  return (
-    <div className="mt-5 flex flex-col gap-2" data-testid="boosts">
-      <div className="flex flex-wrap items-center gap-2">
-        {boosts.length > 0 && (
-          <ul aria-label="Boosts" className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {boosts.map((b) => (
-              <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-fond-vide px-2.5 py-1 text-sm ring-1 ring-inset ring-encre/10">
-                <span>{b.content}</span>
-                <span className="text-xs text-encre-douce [overflow-wrap:anywhere]">
-                  <span className="sr-only">Boost de </span>
-                  {b.auteur?.name ?? "Quelqu'un"}
-                </span>
-                {ecrire && b.mine && (
-                  <button
-                    type="button"
-                    aria-disabled={occupe || undefined}
-                    onClick={() => enlever(b.id, b.content)}
-                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 print:hidden items-center justify-center rounded-full text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune"
-                  >
-                    <span aria-hidden="true">✕</span>
-                    <span className="sr-only">Retirer ton boost {b.content}</span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {ecrire && !ouvert && (
-          <button
-            ref={ouvrir}
-            type="button"
-            onClick={() => {
-              setOuvert(true);
-              window.setTimeout(() => premier.current?.focus());
-            }}
-            className={`${bouton} gap-1 bg-white text-encre ring-1 ring-inset ring-encre/14 print:hidden`}
-          >
-            <span aria-hidden="true">🚀</span>Booster
-          </button>
-        )}
-      </div>
-      {ecrire && ouvert && (
-        <form
-          role="group"
-          aria-label={`Booster ${cible ? ceGenre(cible.genre) : "cet élément"}`}
-          noValidate
-          className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3 print:hidden"
-          onSubmit={(e) => {
-            e.preventDefault();
-            booster(texte);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              fermer();
-            }
-          }}
-        >
-          <div className="flex flex-wrap gap-1">
-            {RAPIDES.map((emoji, i) => (
-              <button
-                key={emoji}
-                ref={i === 0 ? premier : undefined}
-                type="button"
-                aria-disabled={occupe || undefined}
-                onClick={() => booster(emoji)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-encre/10 hover:bg-tuile-ble focus-visible:outline-2 focus-visible:outline-prune"
-              >
-                <span aria-hidden="true">{emoji}</span>
-                <span className="sr-only">Booster avec {emoji}</span>
-              </button>
-            ))}
-          </div>
-          <label htmlFor={`${ids}-texte`} className="text-sm font-bold text-encre-douce">
-            Ou écris un boost court
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              ref={champ}
-              id={`${ids}-texte`}
-              value={texte}
-              maxLength={BOOST_MAX}
-              onChange={(e) => {
-                setTexte(e.target.value);
-                if (erreur) setErreur(null);
-              }}
-              aria-invalid={erreur ? true : undefined}
-              aria-describedby={erreur ? `${ids}-aide ${ids}-erreur` : `${ids}-aide`}
-              className="min-h-11 w-40 min-w-0 rounded-lg border border-filet-champ bg-white px-3 focus-visible:outline-2 focus-visible:outline-prune"
-            />
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-              {poser.isPending ? "Envoi…" : "Booster"}
-            </button>
-            <button type="button" onClick={fermer} className={`${bouton} bg-white text-encre-douce ring-1 ring-inset ring-encre/14`}>
-              Annuler
-            </button>
-          </div>
-          <p id={`${ids}-aide`} className="m-0 text-xs text-texte-discret">
-            {BOOST_MAX} caractères au plus.
-          </p>
-        </form>
-      )}
-      {erreur && (
-        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {erreur}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -418,7 +231,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   const [erreur, setErreur] = useState<string | null>(null);
   // Change à chaque refus : la même phrase deux fois de suite est redite.
   const [nErreur, setNErreur] = useState(0);
-  const champ = useRef<HTMLTextAreaElement>(null);
+  const editeur = useRef<EditeurHandle>(null);
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -436,6 +249,13 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
     setFocusDernier(false);
   }, [focusDernier, cible.commentaires.length]);
 
+  // The parent keeps the draft so a failed reload can put it back. The editor
+  // applies `initial` only on mount, so an external wipe still has to clear it.
+  useEffect(() => {
+    if (texte !== "") return;
+    if (texteDe(editeur.current?.html() ?? "")) editeur.current?.vider();
+  }, [texte]);
+
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();
     if (commenter.isPending) return;
@@ -445,19 +265,21 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
       setNErreur((n) => n + 1);
       return;
     }
-    if (!texte.trim() && !note.signedId) {
+    const html = editeur.current?.html() ?? "";
+    if (!texteDe(html) && !note.signedId) {
       // Le focus sur le champ fait entendre aria-invalid et la phrase liée.
       setErreur("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
       setNErreur((n) => n + 1);
-      champ.current?.focus();
+      editeur.current?.focus();
       return;
     }
     setErreur(null);
     commenter.mutate(
-      { hubId: cible.projet.hub_id, texte, noteVocale: note.signedId, ...(reponseA ? { kind: nature } : {}) },
+      { hubId: cible.projet.hub_id, html: texteDe(html) ? html : "", noteVocale: note.signedId, ...(reponseA ? { kind: nature } : {}) },
       {
         onSuccess: () => {
           setTexte("");
+          editeur.current?.vider();
           note.vider();
           annoncer(reponseA && nature === "reply" ? `Réponse envoyée à ${reponseA}.` : "Commentaire publié.");
           setNature("internal");
@@ -517,23 +339,23 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
         </p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-2 print:hidden" noValidate>
-          <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-encre">
+          <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
             Ajouter un commentaire
-          </label>
-          <textarea
-            ref={champ}
-            id="nouveau-commentaire"
-            value={texte}
-            onChange={(e) => setTexte(e.target.value)}
-            readOnly={commenter.isPending}
-            rows={4}
-            aria-describedby={erreur ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
-            aria-invalid={erreur ? true : undefined}
-            className="w-full rounded-lg border border-filet-champ bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
-          />
+          </span>
+          <div className="min-w-0">
+            <EditeurDocument
+              ref={editeur}
+              id="nouveau-commentaire"
+              label="Ajouter un commentaire"
+              labelledBy="nouveau-commentaire-libelle"
+              invalid={erreur ? true : undefined}
+              describedBy={erreur ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
+              initial={texte}
+              onChange={setTexte}
+            />
+          </div>
           <p id="aide-commentaire" className="m-0 text-xs text-texte-discret">
-            Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de
-            son e-mail, avant le @).
+            La barre met en forme le commentaire. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de son e-mail, avant le @).
           </p>
           {reponseA && (
             <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-encre">

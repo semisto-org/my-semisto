@@ -31,7 +31,7 @@ const BASE: MeetingPage = {
   agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -110,7 +110,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Meeting thread and boosts", () => {
+describe("Meeting thread", () => {
   it("reads the thread with its « Pendant / Après » separators, and posts a comment that takes the focus", async () => {
     const calls = serve({ ...BASE, status: "ended", can_comment: true, comments: COMMENTS, thread_separators: SEPARATORS });
     renderPage();
@@ -176,67 +176,10 @@ describe("Meeting thread and boosts", () => {
     expect(screen.getByText("Aucun commentaire pour l'instant.")).toBeInTheDocument();
   });
 
-  it("boosting: a quick reaction or a short text, Escape closes, and removing one's own boost", async () => {
-    const calls = serve({ ...BASE, can_boost: true, boosts: [{ id: 5, content: "👍", author: "Tom Exemple", mine: false }] });
+  it("a server refusal on a comment is said without marking the field invalid", async () => {
+    serve({ ...BASE, can_comment: true }, { "POST /recordings/40/comments": [500, ""] });
     renderPage();
-    const boosts = await screen.findByRole("list", { name: "Boosts" });
-    expect(within(boosts).getByText("Tom Exemple")).toBeInTheDocument();
-    expect(within(boosts).queryByRole("button")).not.toBeInTheDocument();
-
-    press(screen.getByRole("button", { name: "Booster" }));
-    const groupe = await screen.findByRole("group", { name: "Booster la réunion" });
-    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Booster avec 🙌" })));
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Booster"));
-
-    press(screen.getByRole("button", { name: "Booster" }));
-    press(await screen.findByRole("button", { name: "Booster avec 🎉" }));
-    await waitFor(() => expect(said()).toHaveTextContent("Ton boost 🎉 est posé."));
-    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/boost", body: { content: "🎉" } });
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Booster"));
-
-    press(screen.getByRole("button", { name: "Booster" }));
-    const champ = await screen.findByRole("textbox", { name: "Ou écris un boost court" });
-    expect(champ).toHaveAttribute("maxLength", "16");
-    press(within(screen.getByRole("group", { name: "Booster la réunion" })).getByRole("button", { name: "Booster" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton boost, ou choisis un emoji.");
-    expect(champ).toHaveAttribute("aria-invalid", "true");
-    fireEvent.change(champ, { target: { value: "Bravo" } });
-    expect(champ).not.toHaveAttribute("aria-invalid");
-    fireEvent.submit(champ.closest("form")!);
-    await waitFor(() => expect(said()).toHaveTextContent("Ton boost Bravo est posé."));
-
-    const retirer = await screen.findByRole("button", { name: "Retirer ton boost 🎉" });
-    press(retirer);
-    await waitFor(() => expect(said()).toHaveTextContent("Ton boost 🎉 est retiré."));
-    expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/40/boost", body: { boost_id: 100 } });
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Booster"));
-  });
-
-  it("removing one's boost while the composer is open keeps the focus in the composer", async () => {
-    serve({ ...BASE, can_boost: true, boosts: [{ id: 7, content: "🎉", author: "Léa Martin", mine: true }] });
-    renderPage();
-    press(await screen.findByRole("button", { name: "Booster" }));
-    const groupe = await screen.findByRole("group", { name: "Booster la réunion" });
-    press(screen.getByRole("button", { name: "Retirer ton boost 🎉" }));
-    await waitFor(() => expect(said()).toHaveTextContent("Ton boost 🎉 est retiré."));
-    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Booster avec 🙌" })));
-    expect(document.activeElement).not.toBe(document.body);
-  });
-
-  it("a server refusal is said next to the field without marking it invalid", async () => {
-    serve({ ...BASE, can_boost: true, can_comment: true }, { "POST /recordings/40/boost": [500, ""], "POST /recordings/40/comments": [500, ""] });
-    renderPage();
-    press(await screen.findByRole("button", { name: "Booster" }));
-    const champ = await screen.findByRole("textbox", { name: "Ou écris un boost court" });
-    fireEvent.change(champ, { target: { value: "Bravo" } });
-    fireEvent.submit(champ.closest("form")!);
-    const alerte = await screen.findByRole("alert");
-    expect(champ).not.toHaveAttribute("aria-invalid");
-    await waitFor(() => expect(document.activeElement).toBe(alerte));
-    fireEvent.keyDown(champ, { key: "Escape" });
-
-    const fil = within(screen.getByRole("region", { name: "Commentaires" }));
+    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
     const editeur = fil.getByRole("textbox", { name: "Ajouter un commentaire" });
     editeur.innerHTML = "<p>Bonjour</p>";
     fireEvent.input(editeur);
@@ -246,10 +189,32 @@ describe("Meeting thread and boosts", () => {
     expect(editeur).toHaveTextContent("Bonjour");
   });
 
-  it("a reader of the project reads the boosts without a gesture", async () => {
-    serve({ ...BASE, can_boost: false, boosts: [{ id: 5, content: "👍", author: "Léa Martin", mine: true }] });
+  it("a meeting shows who is notified without opt-out or people manager", async () => {
+    serve({
+      ...BASE,
+      can_comment: true,
+      can_write: true,
+      subscription: {
+        sentence: "2 personnes seront prévenues quand quelqu'un commentera.",
+        subscribers: [
+          { id: 1, name: "Léa Martin" },
+          { id: 2, name: "Tom Exemple" },
+        ],
+        subscribed: true,
+        can_subscribe: true,
+        can_opt_out: false,
+        can_manage_people: false,
+        candidates: [
+          { id: 1, name: "Léa Martin", subscribed: true, locked: true },
+          { id: 2, name: "Tom Exemple", subscribed: true, locked: true },
+        ],
+      },
+    });
     renderPage();
-    await screen.findByRole("list", { name: "Boosts" });
-    expect(screen.queryByRole("button", { name: /Booster|Retirer/ })).not.toBeInTheDocument();
+    const abonnes = within(await screen.findByRole("region", { name: "Abonnés" }));
+    expect(abonnes.getByText("2 personnes seront prévenues quand quelqu'un commentera.")).toBeInTheDocument();
+    expect(abonnes.getByRole("list")).toHaveTextContent("Léa Martin");
+    expect(abonnes.queryByRole("button", { name: "Ne pas me notifier" })).not.toBeInTheDocument();
+    expect(abonnes.queryByRole("button", { name: "Ajouter/retirer des personnes…" })).not.toBeInTheDocument();
   });
 });

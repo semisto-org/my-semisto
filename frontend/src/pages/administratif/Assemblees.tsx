@@ -27,12 +27,12 @@ import { Tiroir } from "../../ui/Tiroir";
 const BASE = "/administratif/assemblees";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
+// French: weekdays and months stay lowercase.
 const longue = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
-  const texte = new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)),
   );
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
 };
 const compteARebours = (jours: number) => (jours === 0 ? "c'est aujourd'hui" : jours === 1 ? "c'est demain" : `dans ${jours} jours`);
 const titreDe = (a: Assemblee) => a.title || `AG du ${jour(a.held_on)}`;

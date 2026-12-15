@@ -17,7 +17,7 @@ import { createPortal } from "react-dom";
 import { ApiError } from "../../api/client";
 import { envoyerFichier, tailleLisible, TAILLE_MAX } from "../../api/envoiDirect";
 import type { Fichier, NoteVocale } from "../../api/messagerie";
-import type { EditeurHandle } from "./EditeurRiche";
+import type { EditeurHandle, FormeComposer } from "./EditeurRiche";
 
 // Les pièces jointes et les notes vocales de la Messagerie, comme le composer
 // v1 (`_composer_fil`, `chat_drop`, `attachment_preview`, `voice_recorder`,
@@ -449,11 +449,29 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
   );
 }
 
-// ── Les outils du composer : Joindre, note vocale, emoji ───────────────────
-export function OutilsComposer({ pj, note, editeur }: { pj: Pieces; note: Note; editeur: RefObject<EditeurHandle | null> }) {
+// ── Les outils du composer : Joindre, mise en forme, emoji, mention, micro ─
+function Trait({ children }: { children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+export function OutilsComposer({
+  pj,
+  note,
+  editeur,
+  forme = null,
+}: {
+  pj: Pieces;
+  note: Note;
+  editeur: RefObject<EditeurHandle | null>;
+  forme?: FormeComposer | null;
+}) {
   const champ = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
       <input
         ref={champ}
         type="file"
@@ -467,15 +485,70 @@ export function OutilsComposer({ pj, note, editeur }: { pj: Pieces; note: Note; 
         }}
       />
       <button ref={pj.joindre} type="button" onClick={() => champ.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier" className={outil}>
-        <span aria-hidden="true">📎</span>
+        <Trait>
+          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+        </Trait>
       </button>
-      {note.possible && note.etat === "repos" && (
-        <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={outil}>
-          <span aria-hidden="true">🎙</span>
+      {forme && (
+        <button
+          type="button"
+          aria-label="Mise en forme"
+          title="Mise en forme"
+          aria-pressed={forme.ouverte}
+          aria-expanded={forme.ouverte}
+          aria-controls={forme.ouverte ? forme.idBarre : undefined}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={forme.basculer}
+          className={`${outil} font-bold tracking-tight aria-pressed:bg-tuile-lavande aria-pressed:text-encre`}
+        >
+          <span aria-hidden="true">Aa</span>
         </button>
       )}
       <ChoixEmoji editeur={editeur} />
+      <button
+        type="button"
+        aria-label="Citer quelqu'un"
+        title="Citer quelqu'un"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => editeur.current?.citer()}
+        className={`${outil} text-base font-bold`}
+      >
+        <span aria-hidden="true">@</span>
+      </button>
+      {note.possible && note.etat === "repos" && (
+        <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={outil}>
+          <Trait>
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <path d="M12 19v3" />
+          </Trait>
+        </button>
+      )}
     </div>
+  );
+}
+
+// Send control: a paper-plane icon. The accessible name stays « Envoyer ».
+export function BoutonEnvoyer({ inactif, envoi }: { inactif: boolean; envoi: boolean }) {
+  return (
+    <button
+      type="submit"
+      aria-label={envoi ? "Envoi…" : "Envoyer"}
+      title={envoi ? "Envoi…" : "Envoyer"}
+      aria-disabled={inactif || undefined}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-tuile-lavande text-prune hover:bg-prune hover:text-white aria-disabled:bg-transparent aria-disabled:text-texte-discret aria-disabled:hover:bg-transparent aria-disabled:hover:text-texte-discret ${focus}`}
+    >
+      {envoi ? (
+        <span aria-hidden="true" className="text-sm font-bold">
+          …
+        </span>
+      ) : (
+        <Trait>
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </Trait>
+      )}
+    </button>
   );
 }
 
@@ -567,7 +640,12 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
         }}
         className={outil}
       >
-        <span aria-hidden="true">☺</span>
+        <Trait>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+          <path d="M9 9h.01" />
+          <path d="M15 9h.01" />
+        </Trait>
       </button>
       {ouvert &&
         createPortal(

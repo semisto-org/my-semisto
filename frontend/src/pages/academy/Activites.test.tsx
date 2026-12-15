@@ -26,14 +26,14 @@ const ACCUEIL: AccueilAcademy = {
     onglet("ideas", "Idées", "/academio/ideas"),
     onglet("reporting", "Reporting", "/academio/finances"),
     onglet("documents", "Documents", "/academio/documents"),
-    onglet("settings", "Réglages", "/academio/locations"),
+    onglet("settings", "Réglages", "/app/academy/reglages/codes-promo"),
   ],
-  sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/academio/types"), onglet("experience", "Experience", "/academio/experience")],
+  sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/academio/types"), onglet("experience", "Experience", "/academio/experience")],
   actions: { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/app/academy/types/new" },
   a_venir: [
     {
       id: 10, nom: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
-      du: "2027-01-15", au: "2027-01-15", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16,
+      du: "2027-01-15", au: "2027-01-16", statut: "confirmed", annulee: false, lieu: "Les 4 Sources · Jardins d'ici", inscrits: 14, capacite: 16,
       workflow: { etat: "en_cours", phase: "before", phase_libelle: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
     },
     {
@@ -66,7 +66,7 @@ const ACCUEIL: AccueilAcademy = {
           id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", couleur: "#EF4444",
           du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
           session_du: null, session_au: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacite: 16,
-          workflow: null, conflits: ["Congés scolaires : Carnaval"],
+          workflow: null, conflits: [],
         }],
       },
     ],
@@ -108,21 +108,20 @@ describe("Academy, Activités", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le fil d'Ariane, les onglets de la lentille, et les gestes qui restent en v1", async () => {
+  it("pas de fil d'Ariane à la racine, les onglets de la lentille, et les gestes qui restent en v1", async () => {
     stub();
     renderPage("/academy");
     await screen.findAllByTestId("session");
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByText("Activités")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Academy" })).toBeInTheDocument();
 
     const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
     expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("aria-current", "page");
     expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("href", "/academy");
     expect(within(sections).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/academio/tasks");
+    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/reglages/codes-promo");
     const sous = screen.getByRole("navigation", { name: "Activités" });
-    expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Activités", "Types d'activité", "Experience"]);
+    expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Prochainement", "Types d'activité", "Experience"]);
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
 
     expect(screen.getByRole("link", { name: "Ajouter une activité" })).toHaveAttribute("href", "/academy/nouvelle");
@@ -131,16 +130,19 @@ describe("Academy, Activités", () => {
     expect(screen.queryByText(/Bienvenue|Retrouve ici/)).toBeNull();
   });
 
-  it("les sessions : à venir, avec places, lieu et workflow ; les passées repliées", async () => {
+  it("les sessions : à venir, avec places, lieux multiples et workflow ; les passées repliées", async () => {
     stub();
     renderPage("/academy");
     const lignes = await screen.findAllByTestId("session");
     expect(lignes).toHaveLength(3);
     const taille = lignes[0]!;
     expect(taille).toHaveAttribute("href", "/academy/sessions/3");
-    expect(taille).toHaveTextContent(plageCourte("2027-01-15", "2027-01-15")!);
+    expect(taille).toHaveTextContent(plageCourte("2027-01-15", "2027-01-16")!);
     expect(taille).toHaveTextContent("14 / 16");
-    expect(taille).toHaveTextContent("Les 4 Sources");
+    const lieu = within(taille).getByTestId("session-lieu");
+    expect(within(lieu).getByText("Les 4 Sources")).toBeInTheDocument();
+    expect(within(lieu).getByText("Jardins d'ici")).toBeInTheDocument();
+    expect(lieu.querySelectorAll(":scope > span")).toHaveLength(2);
     expect(taille).toHaveTextContent("Avant");
     expect(taille).toHaveTextContent("Envoyer le programme");
     expect(taille).toHaveTextContent("2 à traiter");
@@ -168,15 +170,15 @@ describe("Academy, Activités", () => {
     expect(aRelire).toHaveTextContent("À relire");
   });
 
-  it("la frise : la période, une ligne par type, la séance, son infobulle et son conflit, les congés", async () => {
+  it("la frise : la période, une ligne par type, la séance, son infobulle, les congés sans conflit", async () => {
     stub();
     renderPage("/academy");
     expect(await screen.findByRole("heading", { level: 2, name: "Janvier à octobre 2027" })).toBeInTheDocument();
     const ligne = screen.getByTestId("frise-ligne");
     expect(within(ligne).getByRole("link", { name: "Taille" })).toHaveAttribute("href", "/academy/types/1/sessions");
     const seance = within(ligne).getByTestId("frise-seance");
-    expect(seance).toHaveAccessibleName(`Taille productive des fruitiers, ${plageCourte("2027-01-15", "2027-01-15")}, en conflit`);
-    expect(seance).toHaveAttribute("data-conflit", "true");
+    expect(seance).toHaveAccessibleName(`Taille productive des fruitiers, ${plageCourte("2027-01-15", "2027-01-15")}`);
+    expect(seance).not.toHaveAttribute("data-conflit");
 
     act(() => seance.focus());
     const bulle = screen.getByRole("tooltip");
@@ -184,9 +186,10 @@ describe("Academy, Activités", () => {
     expect(bulle).toHaveTextContent("Les 4 Sources");
     expect(bulle).toHaveTextContent("Fanny Exemple");
     expect(bulle).toHaveTextContent("14 / 16");
-    expect(bulle).toHaveTextContent("Congés scolaires : Carnaval");
-    // Au doigt, la bulle ne s'ouvre pas : le conflit est aussi écrit sous la frise.
-    expect(within(screen.getByTestId("frise-conflits")).getByText("Congés scolaires : Carnaval")).toBeInTheDocument();
+    expect(bulle).not.toHaveTextContent("Congés scolaires");
+    // Les congés scolaires restent sur la frise ; ils ne remplissent plus le bloc Conflits.
+    expect(screen.queryByTestId("frise-conflits")).toBeNull();
+    expect(within(screen.getByTestId("frise-conges")).getByText(/Carnaval/)).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     // Le défilement que provoque le focus (téléphone) ne ferme pas la bulle,
@@ -206,7 +209,17 @@ describe("Academy, Activités", () => {
     fireEvent.mouseLeave(screen.getByRole("tooltip"));
     await act(() => new Promise((r) => setTimeout(r, 250)));
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 
+  it("la frise : un vrai conflit (même lieu) apparaît sous la frise", async () => {
+    const accueil = structuredClone(ACCUEIL);
+    accueil.frise.lignes[0]!.seances[0]!.conflits = ["Même lieu que Greffe"];
+    stub({ accueil });
+    renderPage("/academy");
+    const seance = await screen.findByTestId("frise-seance");
+    expect(seance).toHaveAttribute("data-conflit", "true");
+    expect(seance).toHaveAccessibleName(`Taille productive des fruitiers, ${plageCourte("2027-01-15", "2027-01-15")}, en conflit`);
+    expect(within(screen.getByTestId("frise-conflits")).getByText("Même lieu que Greffe")).toBeInTheDocument();
     expect(within(screen.getByTestId("frise-conges")).getByText(/Carnaval/)).toBeInTheDocument();
   });
 

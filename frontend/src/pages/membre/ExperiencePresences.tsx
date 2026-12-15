@@ -1,9 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEnregistrerPresences, usePresencesExperience, type PresencesExperience } from "../../api/memberExperience";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/herbier.css";
@@ -27,15 +28,16 @@ export function ExperiencePresences() {
 
   if (refus?.status === 404 && refus.code !== "no_member" && !p) return <Introuvable />;
 
+  const sessionTo = p ? p.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`;
   const retour = (
-    <nav aria-label="Fil d'Ariane" className="text-sm">
-      <Link
-        to={p ? p.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`}
-        className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}
-      >
-        ← {p ? p.back.label : "Retour à la session"}
-      </Link>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Accueil", to: "/" },
+        { libelle: "Semisto Experience", to: "/member/experience" },
+        { libelle: p?.back.label ?? "Session", to: sessionTo },
+        { libelle: "Présences" },
+      ]}
+    />
   );
 
   if (!p)

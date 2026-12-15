@@ -7,6 +7,7 @@ import { refusCarnet } from "../../api/notebooks";
 import { RichText } from "../../components/RichText";
 import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { Accomplir, EcrireUneNouvelle, Ecusson, GestesDuHero, SupprimerUneNouvelle, VieDuHero, ZoneDAnnonce, useAnnonceVie } from "./VieMission";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -39,12 +40,16 @@ export function MissionMembre() {
 
   const corps = (
     <>
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-2 text-sm">
-        <Link to="/member/missions" className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-encre ${focus}`}>
-          ← Toutes les missions
-        </Link>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Breadcrumb
+          items={[
+            { libelle: "Accueil", to: "/" },
+            { libelle: "Missions", to: "/member/missions" },
+            { libelle: m?.title ?? "Mission" },
+          ]}
+        />
         {m?.admin && (
-          <span className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <Link to={`/member/missions/${m.id}/edit`} className={piluleClaire} data-testid="mission-modifier">
               Modifier la mission
             </Link>
@@ -54,7 +59,7 @@ export function MissionMembre() {
             </Link>
           </span>
         )}
-      </nav>
+      </div>
 
       {echec ? (
         <>

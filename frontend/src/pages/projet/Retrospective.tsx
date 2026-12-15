@@ -13,14 +13,14 @@ import { Decisions, Follow, Observations } from "./RetrospectiveClosing";
 import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { ArchiverEtCorbeille } from "./ArchiverEtCorbeille";
 import { GestesDeLElement } from "./GestesDeLElement";
-import { MeetingBoosts, MeetingComments } from "../meetings/MeetingThread";
+import { MeetingComments } from "../meetings/MeetingThread";
 import { retrospectiveKey, retrospectivesKey } from "../../api/projectRetrospectives";
 
 // One retrospective, after v1 `retrospectives#show`: the guided session, one
 // screen per step (`?step=`), the steps strip saying where we are and
 // « Précédent / Suivant » moving the session along. Every field saves itself
 // as it is written (v1 `retro-autosave`), through PATCH /recordings/:id.
-// Under the session, as under every recording: the boosts, the comment thread
+// Under the session, as under every recording: the comment thread
 // and who is notified (the meeting's thread, on the retro's own page).
 
 export const STEP_LABELS: Record<RetroStep, string> = {
@@ -264,7 +264,6 @@ function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedbac
   const place = { queryKey: retrospectiveKey(data.project.id, r.id), hubId: data.project.hub_id };
   return (
     <>
-      <MeetingBoosts m={r} feedback={feedback} place={place} subject="la rétro" />
       <ArchiverEtCorbeille
         recordingId={r.id}
         hubId={data.project.hub_id}

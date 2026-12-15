@@ -5,7 +5,7 @@ import { useAjouterCarte, useTableauDeCartes, type NouvelleCarte } from "../../a
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { ChoixPersonnes } from "../academy/Reglages";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { bouton, champ, etiquette, focus, principal, refus, secondaire } from "./cartes";
 
@@ -182,9 +182,7 @@ function Formulaire({
         <span id={`${id}-notes`} className={etiquette}>
           Notes
         </span>
-        <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche key={n} ref={editeur} id={`${id}-notes-zone`} label="Notes de la carte" labelledBy={`${id}-notes`} placeholder="Ajouter des détails…" initial="" />
-        </div>
+        <EditeurDocument key={n} ref={editeur} id={`${id}-notes-zone`} label="Notes de la carte" labelledBy={`${id}-notes`} placeholder="Ajouter des détails…" initial="" />
       </div>
 
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">

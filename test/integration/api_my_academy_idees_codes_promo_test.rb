@@ -84,7 +84,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "etat_libelle")
     assert_nil v["validite"]
     assert_equal "Jamais utilisé", v["utilisations_libelle"]
-    assert_equal %w[locations promo_codes gift_vouchers], a["sous_onglets"].map { |o| o["cle"] }
+    assert_equal %w[promo_codes gift_vouchers], a["sous_onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy/reglages/codes-promo", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
     assert_equal "/app/academy/reglages/codes-promo/nouveau", a["actions"]["nouveau"]
   end
@@ -178,7 +178,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_nil f["code"]
     assert_equal [ { "id" => seance.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
     assert_equal "/app/academy/reglages/codes-promo", f["retour"]
-    assert_equal %w[locations promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
+    assert_equal %w[promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
   end
 
   test "formulaire de code : les trois façons de réduire se relisent dans leur champ, en euros saisissables" do

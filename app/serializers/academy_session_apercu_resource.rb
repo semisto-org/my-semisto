@@ -50,6 +50,7 @@ class AcademySessionApercuResource
         annulee: s.cancelled? ? true : false,
         logistique: !s.cancelled? && s.logistics? ? true : false,
         debut: s.starts_at.iso8601,
+        fin: s.ends_at&.iso8601,
         journee: s.all_day ? true : false,
         url: p.lecture ? Academio::LiensReact.evenement(rec.id) : Academio::LiensReact.seance(p.list.id, rec.id)
       }

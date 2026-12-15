@@ -72,7 +72,7 @@ module Academio
 
     def liste_inscription
       @liste_inscription ||= list.recordable.tap do |rl|
-        rl.ensure_registration_token! if activity.registration_mode == "open"
+        rl.ensure_registration_token! if rl.registration_open?
       end
     end
   end

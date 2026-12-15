@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { Echec, type RequeteRelancable } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 
 // Ce que partagent les écrans des carnets (proposer, sujets demandés, atelier) :
 // les boutons, le retour vers la liste et ce qu'on dit quand l'écran est fermé.
@@ -38,20 +38,10 @@ export function useFocusApresRendu<K extends string>() {
   return { lier, focaliser, refs };
 }
 
-export function RetourAuxCarnets() {
-  return (
-    <Link
-      to="/member/notebooks"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
-    >
-      <span aria-hidden="true">‹</span> Tous les carnets
-    </Link>
-  );
-}
-
 export function TitreDeCarnets({ titre, h1, intro }: { titre: string; h1: RefObject<HTMLHeadingElement | null>; intro?: string }) {
   return (
     <header className="mt-2 flex flex-col gap-1">
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Carnets", to: "/member/notebooks" }, { libelle: titre }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>

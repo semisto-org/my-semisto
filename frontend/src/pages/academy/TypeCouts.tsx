@@ -97,18 +97,18 @@ function Contenu({ id, couts }: { id: number; couts: CoutsDuType }) {
           Modèle de coûts
         </h1>
         <p className="m-0 max-w-2xl text-encre-douce">
-          Les coûts habituels d'une session de « {t.nom} ». Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.
+          Les coûts habituels d'une session de « <span className="font-bold">{t.nom}</span> ». Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.
         </p>
       </header>
       <ul aria-label="Autour du modèle de coûts" className="m-0 -mt-3 flex list-none flex-wrap gap-x-5 p-0 text-sm">
         <li>
           <Lien url={couts.liens.fiche} className={lien}>
-            Fiche du type
+            Fiche du type d'activités
           </Lien>
         </li>
         <li>
           <Lien url={couts.liens.activite} className={lien}>
-            Voir les sessions
+            Voir les sessions de ce type d'activités
           </Lien>
         </li>
       </ul>

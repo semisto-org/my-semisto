@@ -70,6 +70,26 @@ module Academio
     def workflow = @workflow ||= WorkflowGlance.lines(sessions)
     def cette_semaine = @cette_semaine ||= WorkflowGlance.this_week(sessions)
 
+    # { session_id => [[location, meeting_point], …] } — place of each dated,
+    # non-cancelled séance, in chronological order. A multi-day session can
+    # change place. Blank strings stay: the serializer falls through to the
+    # meeting point, then to the project's training location.
+    def lieux_seances
+      @lieux_seances ||= begin
+        ids = sessions.map(&:id)
+        return {} if ids.empty?
+
+        Recording.active.without_cancelled_events
+                 .where(recordable_type: "ScheduleEntry", bucket_id: ids)
+                 .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
+                 .where.not(se: { starts_at: nil })
+                 .order(Arel.sql("se.starts_at ASC"))
+                 .pluck("recordings.bucket_id", "se.location", "se.meeting_point")
+                 .group_by(&:first)
+                 .transform_values { |rows| rows.map { |row| row.drop(1) } }
+      end
+    end
+
     def capacite(session, quota = quotas[session.id])
       places = session.max_participants.to_i
       return places if places.positive?
@@ -82,7 +102,7 @@ module Academio
         fin = (debut >> (FRISE_MOIS - 1)).end_of_month
         seances = seances_entre(debut, fin)
         conges = hub.training_holidays.where(date: debut..fin).to_a
-        conflits = SeasonConflicts.for(seances, hub: hub, holidays: conges)
+        conflits = SeasonConflicts.for(seances, hub: hub)
         lignes = seances.group_by { |rec| rec.bucket.training_type || rec.bucket }
                         .sort_by { |prop, recs| [ recs.map { |r| r.recordable.starts_at }.min, prop.name ] }
                         .map { |prop, recs| Ligne.new(prop, recs.map { |r| [ r, conflits[r.id] ] }) }

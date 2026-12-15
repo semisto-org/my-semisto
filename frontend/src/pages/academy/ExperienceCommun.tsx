@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { Onglet } from "../../api/academy";
 import type { Choix, DateEcrite } from "../../api/academyExperience";
+import { Breadcrumb, SectionTabs, StackedSectionTabs } from "../../ui/Navigation";
 
 // Ce que partagent le calendrier Semisto Experience et la page d'une date :
 // les classes, le fil d'Ariane, les états d'accès, et le formulaire d'une date
@@ -34,73 +35,25 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
 
 // Les onglets de l'Academy, puis les volets de Semisto Experience (`actif` : le volet de la page).
 export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; sous: Onglet[]; volets: Onglet[]; actif: string }) {
-  const ligne = (liste: Onglet[], actif: string, petit: boolean) =>
-    liste.map((o) => {
-      const courant = o.cle === actif;
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={courant ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${petit ? "text-sm" : "text-[15px]"} ${
-              courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
-            }`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
+  const vers = (liste: Onglet[], cle: string) =>
+    liste.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === cle }));
   return (
-    <div className="flex flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "activities", false)}</ul>
-      </nav>
-      <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, "experience", true)}</ul>
-      </nav>
-      <nav aria-label="Semisto Experience" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
-          {volets.map((v) => (
-            <li key={v.cle}>
-              <Lien
-                url={v.url}
-                aria-current={v.cle === actif ? "page" : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-bold ${focus} ${
-                  v.cle === actif ? "text-prune underline decoration-2 underline-offset-[6px]" : "text-texte-discret no-underline hover:text-encre"
-                }`}
-              >
-                {v.libelle}
-              </Lien>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div className="flex flex-col gap-3">
+      <StackedSectionTabs
+        primary={{ label: "Sections de l'Academy", items: vers(onglets, "activities") }}
+        secondary={{ label: "Activités", items: vers(sous, "experience") }}
+      />
+      <SectionTabs
+        label="Semisto Experience"
+        size="sm"
+        items={volets.map((v) => ({ key: v.cle, label: v.libelle, url: v.url, current: v.cle === actif }))}
+      />
     </div>
   );
 }
 
 export function Ariane({ miettes }: { miettes: { libelle: string; vers?: string }[] }) {
-  return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        {miettes.map((m, i) => (
-          <li key={m.libelle} className="flex min-w-0 items-center gap-x-2">
-            {i > 0 && <span aria-hidden="true">›</span>}
-            {m.vers ? (
-              <Link to={m.vers} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                {m.libelle}
-              </Link>
-            ) : (
-              <span aria-current="page" className="break-words">
-                {m.libelle}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
+  return <Breadcrumb items={miettes.map((m) => ({ libelle: m.libelle, to: m.vers }))} />;
 }
 
 export function AccesReserve() {

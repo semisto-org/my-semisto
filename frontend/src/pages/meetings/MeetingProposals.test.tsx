@@ -31,7 +31,7 @@ const BASE: MeetingPage = {
   agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -118,12 +118,16 @@ describe("Meeting proposals", () => {
     const calls = serve({ ...BASE, proposals: structuredClone(PROPS) });
     renderPage();
     const s = await section();
-    expect(s.getByText("2 en attente")).toBeInTheDocument();
+    expect(s.getByRole("heading", { level: 3, name: "Propositions" })).toBeInTheDocument();
+    expect(s.queryByText(/en attente/)).not.toBeInTheDocument();
     expect(s.getByText("Proposé par Tom Exemple")).toBeInTheDocument();
     expect(s.getByText(/reporté du 3 novembre 2026/)).toBeInTheDocument();
     expect(s.queryByRole("button", { name: /Ajouter à l'ordre du jour|Reporter|Supprimer/ })).not.toBeInTheDocument();
 
-    press(s.getByRole("button", { name: "Proposer un point" }));
+    const proposer = s.getByRole("button", { name: "Proposer un point" });
+    expect(proposer).toHaveClass("bg-encre", "rounded-full");
+    expect(proposer.querySelector(".bg-bourgeon")?.getAttribute("aria-hidden")).toBe("true");
+    press(proposer);
     const titre = await s.findByRole("textbox", { name: "Le point que tu proposes" });
     await waitFor(() => expect(document.activeElement).toBe(titre));
     press(s.getByRole("button", { name: "Proposer" }));

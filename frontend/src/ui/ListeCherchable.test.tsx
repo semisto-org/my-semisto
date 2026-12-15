@@ -47,4 +47,22 @@ describe("ListeCherchable", () => {
     expect(champ).toHaveValue("Léa Martin");
     await waitFor(() => expect([champ.selectionStart, champ.selectionEnd]).toEqual([0, "Léa Martin".length]));
   });
+
+  it("montre les titres de groupe et ne les rend pas sélectionnables", () => {
+    const options = [
+      { valeur: "", libelle: "Toutes" },
+      { valeur: "1", libelle: "Prochaine", groupe: "À venir" },
+      { valeur: "2", libelle: "Ancienne", groupe: "Passées" },
+    ];
+    function AvecGroupes() {
+      const [v, setV] = useState("");
+      return <ListeCherchable etiquette="Session" options={options} valeur={v} onChoisir={setV} />;
+    }
+    render(<AvecGroupes />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Session" }));
+    expect(screen.getByRole("group", { name: "À venir" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Passées" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Prochaine" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "À venir" })).toBeNull();
+  });
 });

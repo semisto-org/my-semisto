@@ -103,9 +103,6 @@ function Onglets({ donnees }: { donnees: ReportingDuProjet }) {
       <Link to={base} className={autre}>
         Accueil du projet
       </Link>
-      <Link to={`${base}/activite`} className={autre}>
-        Activité
-      </Link>
       {donnees.onglets.messages && (
         <Link to={`${base}/messages`} className={autre}>
           Messages

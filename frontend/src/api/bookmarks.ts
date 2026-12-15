@@ -5,7 +5,16 @@ import { api, ApiError } from "./client";
 // posés (le plus récent d'abord), et le retrait d'un signet. Les mêmes routes
 // que l'API (GET /my/bookmarks, DELETE /recordings/:id/bookmark).
 
-export type Bookmark = { id: number; type: string; type_label: string; title: string | null; project: string | null; project_id: number | null };
+export type Bookmark = {
+  id: number;
+  type: string;
+  type_label: string;
+  title: string | null;
+  project: string | null;
+  project_id: number | null;
+  // React path relative to `/app` when LienV2 knows one; otherwise open via /ouvrir.
+  lien?: string | null;
+};
 
 const KEY = ["my", "bookmarks"] as const;
 

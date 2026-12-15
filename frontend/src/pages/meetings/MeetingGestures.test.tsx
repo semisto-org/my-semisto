@@ -40,7 +40,7 @@ const BASE: MeetingPage = {
   organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
   agenda: [point(1, "Budget"), point(2, "Verger"), { ...point(3, "Pause"), kind: "pause", state: "pause" }],
   meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -69,6 +69,7 @@ function serve(refuse: Record<string, [number, string]> = {}) {
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
       if (path === "/recordings/40/meeting_start") {
         state.status = "running";
+        state.started_at = "2026-12-01T09:00:00+01:00";
         return ok({});
       }
       if (path === "/recordings/40/meeting_end") {
@@ -130,34 +131,62 @@ afterEach(() => {
 });
 
 describe("Meeting gestures", () => {
-  it("whoever writes in the project finds « Modifier », which opens the v2 composer", async () => {
+  it("the agenda card opens contextual help about organisers; point titles are bold", async () => {
     serve();
     renderPage();
-    expect(await screen.findByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/events/40/edit");
+    const carte = await screen.findByTestId("meeting-agenda-card");
+    const aide = within(carte).getByRole("button", { name: "À propos de l'ordre du jour" });
+    fireEvent.click(aide);
+    expect(screen.getByTestId("aide-contextuelle-contenu")).toHaveTextContent(
+      "L'ordre du jour est aux mains des organisateurs : il se met à jour en direct chez tout le monde. Un sujet à proposer ? Juste en dessous, « Propositions ».",
+    );
+    expect(within(screen.getByTestId("meeting-agenda")).getByRole("heading", { name: "Budget", level: 3 })).toHaveClass("font-bold");
+  });
+
+  it("whoever writes in the project finds « Modifier » in ···, which opens the v2 composer", async () => {
+    serve();
+    renderPage();
+    press(await screen.findByTestId("meeting-organisation-trigger"));
+    expect(await screen.findByRole("menuitem", { name: "Modifier" })).toHaveAttribute("href", "/events/40/edit");
   });
 
   it("an organizer starts then ends the meeting, the focus follows the control that replaces the one pressed", async () => {
     const calls = serve();
     renderPage();
-    press(await screen.findByRole("button", { name: "Démarrer la réunion" }));
+    const titre = await screen.findByRole("heading", { name: "Ordre du jour" });
+    const actions = screen.getByTestId("agenda-actions");
+    const ajouter = within(actions).getByTestId("agenda-add-toggle");
+    const demarrer = within(actions).getByTestId("meeting-start-primary");
+    expect(titre.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(titre.parentElement).toBe(actions.parentElement?.parentElement);
+    expect(ajouter.compareDocumentPosition(demarrer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    press(demarrer);
     await waitFor(() => expect(said()).toHaveTextContent("La réunion a démarré."));
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
-    expect(screen.getByText("En cours")).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Terminer la réunion"));
+    expect(screen.getByTestId("meeting-columns")).toBeInTheDocument();
+    expect(screen.getByTestId("meeting-running-since")).toBeInTheDocument();
+    expect(screen.queryByTestId("meeting-start-primary")).toBeNull();
+    expect(screen.getByTestId("meeting-end-primary")).toBeInTheDocument();
 
-    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    press(screen.getByTestId("meeting-organisation-trigger"));
+    expect(screen.queryByTestId("meeting-end")).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Terminer la réunion" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    press(screen.getByTestId("meeting-end-primary"));
     const confirm = within(screen.getByTestId("meeting-end-confirm"));
     await waitFor(() => expect(document.activeElement).toBe(confirm.getByRole("button", { name: "Oui, terminer" })));
     press(confirm.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Terminer la réunion"));
 
     // Escape in the confirmation is « Annuler ».
-    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    press(screen.getByTestId("meeting-end-primary"));
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Oui, terminer"));
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(screen.queryByTestId("meeting-end-confirm")).not.toBeInTheDocument());
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Terminer la réunion"));
 
-    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    press(screen.getByTestId("meeting-end-primary"));
     press(await screen.findByRole("button", { name: "Oui, terminer" }));
     await waitFor(() => expect(said()).toHaveTextContent("La réunion est terminée"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })));
@@ -168,7 +197,13 @@ describe("Meeting gestures", () => {
   it("adding a point: a missing title is an alert on the field, read again on a repeat; each add is announced and the form stays open", async () => {
     const calls = serve();
     renderPage();
-    press(await screen.findByRole("button", { name: "Ajouter un point ou une pause" }));
+    const ajouter = await screen.findByRole("button", { name: "Ajouter un point ou une pause" });
+    expect(ajouter).toHaveClass("bg-vert-action", "rounded-icone", "h-[29px]");
+    expect(screen.getByTestId("agenda-actions").contains(ajouter)).toBe(true);
+    expect(screen.getByRole("heading", { name: "Ordre du jour" }).parentElement).toBe(
+      screen.getByTestId("agenda-actions").parentElement?.parentElement,
+    );
+    press(ajouter);
     const form = within(screen.getByTestId("point-add-form"));
     const titre = form.getByRole("textbox", { name: "Titre du point" });
     await waitFor(() => expect(document.activeElement).toBe(titre));
@@ -182,7 +217,7 @@ describe("Meeting gestures", () => {
     await waitFor(() => expect(form.getByRole("alert")).not.toBe(premiere));
 
     fireEvent.change(titre, { target: { value: "Haie" } });
-    const duree = form.getByRole("textbox", { name: "Durée en minutes (optionnel)" });
+    const duree = form.getByRole("textbox", { name: "Durée (min)" });
     fireEvent.change(duree, { target: { value: "dix" } });
     press(form.getByRole("button", { name: "Ajouter" }));
     expect(await form.findByRole("alert")).toHaveTextContent("La durée se compte en minutes entières.");
@@ -231,21 +266,70 @@ describe("Meeting gestures", () => {
     expect(calls.at(-1)).toMatchObject({ method: "PATCH", path: "/recordings/40/agenda_items/1/cover" });
   });
 
-  it("moving a point sends the whole order; at the end of the list the focus goes to the other button", async () => {
+  it("reordering from the keyboard sends the whole order and keeps the focus on the grip", async () => {
     const calls = serve();
     renderPage();
-    expect(await screen.findByRole("button", { name: "Monter « Budget »" })).toHaveAttribute("aria-disabled", "true");
-    press(screen.getByRole("button", { name: "Descendre « Verger »" }));
+    const poignee = (titre: string) => screen.getByRole("button", { name: `Réordonner « ${titre} », flèche haut ou bas` });
+    const budget = await screen.findByRole("button", { name: "Réordonner « Budget », flèche haut ou bas" });
+    expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Descendre / })).not.toBeInTheDocument();
+    expect(budget).toHaveAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
+    budget.focus();
+    fireEvent.keyDown(budget, { key: "ArrowUp" });
+    expect(calls.filter((c) => c.path.endsWith("/reorder"))).toHaveLength(0);
+
+    const verger = poignee("Verger");
+    verger.focus();
+    fireEvent.keyDown(verger, { key: "ArrowDown" });
     await waitFor(() => expect(said()).toHaveTextContent("« Verger » descend en position 3 sur 3."));
     expect(calls.at(-1)?.body).toEqual({ order: [{ id: 1, position: 0 }, { id: 3, position: 1 }, { id: 2, position: 2 }] });
     const titres = () => within(screen.getByTestId("meeting-agenda")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     await waitFor(() => expect(titres()).toEqual(["Budget", "Pause", "Verger"]));
-    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Monter « Verger »"));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Réordonner « Verger », flèche haut ou bas"));
+  });
+
+  it("dragging a point by its handle onto another reorders the agenda", async () => {
+    const calls = serve();
+    renderPage();
+    await screen.findByRole("heading", { name: "Verger", level: 3 });
+    const agenda = screen.getByTestId("meeting-agenda");
+    const lignes = () => [...agenda.querySelectorAll<HTMLElement>("[data-agenda-id]")];
+    const handles = () => [...agenda.querySelectorAll<HTMLElement>("[data-testid='agenda-drag-handle']")];
+    expect(handles()).toHaveLength(3);
+    const transfert = {
+      types: [] as string[],
+      data: {} as Record<string, string>,
+      setData(t: string, v: string) {
+        this.types.push(t);
+        this.data[t] = v;
+      },
+      getData(t: string) {
+        return this.data[t] ?? "";
+      },
+      effectAllowed: "",
+      dropEffect: "",
+      setDragImage: vi.fn(),
+    };
+    // Drop « Verger » (id 2) before « Budget » (id 1) → Verger, Budget, Pause.
+    fireEvent.dragStart(handles()[1]!, { dataTransfer: transfert });
+    expect(lignes()[1]).toHaveClass("agenda-ligne-source");
+    expect(document.documentElement).toHaveClass("agenda-grabbing");
+    fireEvent.dragOver(lignes()[0]!, { dataTransfer: transfert, clientY: 0 });
+    expect(lignes()[0]).toHaveAttribute("data-insertion", "avant");
+    expect(screen.getByTestId("agenda-drop-placeholder")).toBeInTheDocument();
+    fireEvent.drop(lignes()[0]!, { dataTransfer: transfert });
+    fireEvent.dragEnd(handles()[1]!, { dataTransfer: transfert });
+    expect(document.documentElement).not.toHaveClass("agenda-grabbing");
+    await waitFor(() => expect(said()).toHaveTextContent("« Verger » déplacé en position 1 sur 3."));
+    expect(calls.at(-1)?.body).toEqual({ order: [{ id: 2, position: 0 }, { id: 1, position: 1 }, { id: 3, position: 2 }] });
+    const titres = () => within(screen.getByTestId("meeting-agenda")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    await waitFor(() => expect(titres()).toEqual(["Verger", "Budget", "Pause"]));
   });
 
   it("removing a line asks first, then gives the focus to the agenda heading", async () => {
     const calls = serve();
     renderPage();
+    press(await screen.findByRole("button", { name: "Modifier « Verger »" }));
     press(await screen.findByRole("button", { name: "Supprimer « Verger »" }));
     const groupe = await screen.findByRole("group", { name: "Supprimer cette ligne de l'ordre du jour ?" });
     const oui = within(groupe).getByRole("button", { name: "Oui, supprimer « Verger »" });

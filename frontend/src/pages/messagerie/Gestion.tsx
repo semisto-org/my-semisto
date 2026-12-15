@@ -13,6 +13,7 @@ import {
   useSourdine,
   type Conversation,
 } from "../../api/messagerie";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 
 // Gérer ses conversations, comme la v1 :
@@ -176,16 +177,16 @@ export function Dialogue({
 // Un champ qui n'apparaît qu'une fois des données chargées prend le focus à
 // ce moment-là, si le focus est encore sur le titre du dialogue (jamais au
 // doigt : le clavier s'ouvrirait).
-function useChampAuChargement(pret: boolean) {
-  const champRef = useRef<HTMLSelectElement>(null);
+function useChampAuChargement(pret: boolean, id: string) {
   const fait = useRef(false);
   useEffect(() => {
     if (!pret || fait.current || tactile()) return;
     fait.current = true;
     const actif = document.activeElement;
-    if (actif instanceof HTMLElement && actif.tagName === "H2" && actif.closest('[role="dialog"]')) champRef.current?.focus({ preventScroll: true });
-  }, [pret]);
-  return champRef;
+    if (actif instanceof HTMLElement && actif.tagName === "H2" && actif.closest('[role="dialog"]')) {
+      document.getElementById(id)?.focus({ preventScroll: true });
+    }
+  }, [pret, id]);
 }
 
 // ── Le sélecteur de personnes ──────────────────────────────────────────────
@@ -435,7 +436,7 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
   const [nom, setNom] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const liste = projets.data?.projets ?? [];
-  const select = useChampAuChargement(liste.length > 0);
+  useChampAuChargement(liste.length > 0, "nouveau-canal-projet");
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (creer.isPending) return;
@@ -472,26 +473,23 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
         <p className="m-0 text-[15px] text-encre-douce">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
-            Projet
-            <select
-              ref={select}
-              value={projet}
-              onChange={(e) => {
+          <div className="flex flex-col gap-1">
+            <ListeCherchable
+              etiquette="Projet"
+              etiquetteVisible="text-sm font-bold text-encre-douce"
+              inputId="nouveau-canal-projet"
+              describedBy="nouveau-canal-projet-aide"
+              options={[{ valeur: "", libelle: "Choisir un projet…" }, ...liste.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
+              valeur={projet}
+              onChoisir={(v) => {
                 setErreur(null);
-                setProjet(e.target.value);
+                setProjet(v);
               }}
-              className={`${champ} font-normal`}
-            >
-              <option value="">Choisir un projet…</option>
-              {liste.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <span className="text-sm font-normal text-texte-discret">Seuls les projets dont tu es membre sont proposés.</span>
-          </label>
+            />
+            <span id="nouveau-canal-projet-aide" className="text-sm font-normal text-texte-discret">
+              Seuls les projets dont tu es membre sont proposés.
+            </span>
+          </div>
           <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
             Nom du canal
             <input

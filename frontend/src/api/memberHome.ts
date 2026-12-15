@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import { homeQueryKey } from "./home";
 
 // GET /api/v1/my/member_home (app/models/accueil_membre.rb): the member space
 // home (#377, the « Membre » profile of the single home) for MY member record,
@@ -65,8 +66,9 @@ export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => voi
     onSuccess: (accueil, geste) => {
       onFait?.(geste);
       client.setQueryData(cle, accueil);
-      // L'annuaire, lui, se relit : m'y voilà, ou son invitation se tait.
+      // L'annuaire et l'accueil unique se relisent : m'y voilà, ou l'invitation se tait.
       void client.invalidateQueries({ queryKey: ["my-directory"] });
+      void client.invalidateQueries({ queryKey: homeQueryKey });
     },
   });
 }

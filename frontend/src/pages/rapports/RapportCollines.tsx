@@ -5,15 +5,15 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { Colline } from "../projet/Colline";
 import { carte, CadreRapport, focus } from "./commun";
 
-// « Collines » (la « Hilltop View » de la v1, au bas de `reports#index`) : les Hill
-// Charts du hub sur une page, une mini-colline par projet dont un Hill Chart a
-// été mis à jour ces 90 derniers jours. Une carte ouvre le Hill Chart du projet.
+// « Collines » (la « Hilltop View » de la v1, au bas de `reports#index`) : les
+// collines du hub sur une page, une mini-colline par projet mise à jour ces
+// 90 derniers jours. Une carte ouvre les tâches du projet.
 
 export function RapportCollines() {
   const requete = useCollines();
   const d = requete.data;
   return (
-    <CadreRapport titre="Collines" intro="Voyez où en sont les Hill Charts de vos projets." pret={!!d} cle="collines">
+    <CadreRapport titre="Collines" intro="Voyez où en sont les collines de vos projets." pret={!!d} cle="collines">
       {echecInitial(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !d ? null : d.cards.length === 0 ? (
@@ -22,12 +22,12 @@ export function RapportCollines() {
         </p>
       ) : (
         <>
-          <p className="m-0 text-sm text-texte-discret">Tous les Hill Charts mis à jour ces {d.window_days} derniers jours.</p>
+          <p className="m-0 text-sm text-texte-discret">Toutes les collines mises à jour ces {d.window_days} derniers jours.</p>
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {d.cards.map((c) => (
               <li key={c.project.id} className="min-w-0">
                 <Link
-                  to={`/projets/${c.project.id}/taches/hill-chart`}
+                  to={`/projets/${c.project.id}/taches`}
                   className={`block rounded-[22px] bg-white p-4 no-underline shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)] hover:ring-1 hover:ring-encre/20 ${focus}`}
                   data-testid="collines-carte"
                 >

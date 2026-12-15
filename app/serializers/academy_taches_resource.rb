@@ -9,7 +9,9 @@ class AcademyTachesResource
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
   attribute(:filtre) { |h| { miennes: h[:miennes], session_id: h[:choisi]&.id } }
-  attribute(:sessions) { |h| h[:projets].map { |p| { id: p.id, nom: p.name } } }
+  # Filtre « session » : à venir / en cours d'abord, puis les passées (date
+  # décroissante). Le projet du pôle (sans dates) reste en tête du premier groupe.
+  attribute(:sessions) { |h| self.class.sessions_du_filtre(h[:projets]) }
   # « Dans » : les projets où l'on peut poser une tâche.
   attribute(:destinations) do |h|
     h[:projets].select { |p| p.writable_by?(Current.user) }.map { |p| { id: p.id, nom: p.name } }
@@ -26,18 +28,45 @@ class AcademyTachesResource
       couleur: projet.training_type&.color.presence,
       du: (projet.academy_first_day&.iso8601 if academy),
       au: (projet.academy_last_day&.iso8601 if academy),
-      ouvrir: ouvrir(projet, racine, taches),
+      ouvrir: ouvrir(racine),
       **taches
     }
   end
 
-  # Comme la v1 : une session mène à son onglet Tâches, le projet du pôle à son
-  # outil Tâches (l'onglet v2 du projet).
-  def self.ouvrir(projet, racine, taches)
-    if racine
-      { libelle: I18n.t("academio.tasks.open_session"), url: Academio::LiensReact.session(racine.id, "taches") }
-    elsif taches[:todoset]
-      { libelle: I18n.t("academio.tasks.open_project"), url: Academio::LiensReact.projet(projet.id, "taches") }
-    end
+  # Une session mène à son onglet Tâches. Le projet du pôle n'offre plus de lien
+  # « Ouvrir le projet » (on y travaille déjà ici).
+  def self.ouvrir(racine)
+    return unless racine
+
+    { libelle: I18n.t("academio.tasks.open_session"), url: Academio::LiensReact.session(racine.id, "taches") }
+  end
+
+  def self.sessions_du_filtre(projets)
+    today = Date.current
+    a_venir, passees = projets.partition { |p| !passee_pour_filtre?(p, today) }
+    loin = Date.new(9999)
+    # Pôle (hors academy) d'abord, puis sessions par premier jour.
+    a_venir = a_venir.sort_by { |p| [ p.academy? ? 1 : 0, p.academy_first_day || loin, p.name ] }
+    passees = passees.sort_by { |p| [ p.academy_last_day || p.academy_first_day || Date.new(1), p.name ] }.reverse
+    a_venir.map { |p| ligne_session(p, "a_venir") } + passees.map { |p| ligne_session(p, "passees") }
+  end
+
+  def self.passee_pour_filtre?(projet, today)
+    return false unless projet.academy?
+    return true if projet.academy_cancelled? || projet.academy_status == "done"
+
+    dernier = projet.academy_last_day
+    dernier.present? && dernier < today
+  end
+
+  def self.ligne_session(projet, groupe)
+    academy = projet.academy?
+    {
+      id: projet.id,
+      nom: projet.name,
+      du: (projet.academy_first_day&.iso8601 if academy),
+      au: (projet.academy_last_day&.iso8601 if academy),
+      groupe: groupe
+    }
   end
 end

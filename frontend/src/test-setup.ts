@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/react";
 import { remplacerConsommateur } from "./lib/cable";
+import { setTaskCompleteDelayForTests } from "./lib/taskCompletion";
+
+// Check-off flourish is instant in the suite; the dedicated unit test restores timing.
+setTaskCompleteDelayForTests(0);
 
 // Pas de websocket dans les tests : un consommateur muet, que les tests du
 // temps réel remplacent par leur faux (`remplacerConsommateur`).

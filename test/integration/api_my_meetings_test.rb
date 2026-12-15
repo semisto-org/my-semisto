@@ -103,9 +103,13 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @orga
     post switch_hub_path(@hub)
+    # A project member who is not invited stays out of the point-owner picker.
+    collegue = User.create!(email_address: "collegue-odj@exemple.org", password: "secret-123456", first_name: "Cole", last_name: "Gue")
+    @project.project_memberships.create!(user: collegue)
     m = lire
     assert m["can_organize"]
-    assert_includes m["owner_options"].map { |o| o["id"] }, @membre.id
+    assert_equal [ @orga.id, @membre.id ].sort, m["owner_options"].map { |o| o["id"] }.sort
+    refute_includes m["owner_options"].map { |o| o["id"] }, collegue.id
 
     Current.set(user: @orga) { @entry.update!(cancelled_at: Time.current) }
     m = lire
@@ -263,6 +267,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
     m = lire
     assert_equal @orga.display_name, m["creator"]
+    assert_equal @rec.created_at.iso8601, m["created_at"]
     assert_equal "Toutes les semaines", m["recurrence_label"]
     assert_equal "Réunion terminée, de 09:30 à 11:05", m["ended_times"]
     assert_equal [ [ "Le tableau de bord", true ], [ "Le dossier partagé", false ] ], m["type_links"].map { |l| l.values_at("label", "internal") }
@@ -389,12 +394,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     sub = lire["subscription"]
     assert sub["subscribed"]
     assert sub["can_subscribe"]
+    assert_not sub["can_opt_out"], "a participant cannot opt out of meeting comment notifications"
+    assert_not sub["can_manage_people"], "meeting notified people are the participants"
     assert_equal sub["subscribers"].size, sub["sentence"][/\d+/].to_i
+    assert_includes sub["subscribers"].map { |s| s["id"] }, @orga.id, "participants are always in the audience"
+    assert_includes sub["subscribers"].map { |s| s["id"] }, @membre.id
     ids = sub["candidates"].map { |c| c["id"] }
     assert_equal @project.mentionable_users.reject(&:ai?).map(&:id).sort, ids.sort, "la pièce fermée : qui peut voir la réunion"
     assert_not_includes ids, nova.id, "Nova ne lit aucune notification"
     assert_includes ids, @orga.id
     assert_not_includes ids, dehors.id, "invite_only : personne du dehors"
+    assert sub["candidates"].find { |c| c["id"] == @orga.id }["locked"]
+    assert sub["candidates"].find { |c| c["id"] == @membre.id }["locked"]
 
     post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: dehors.id }, headers: origine, as: :json
     assert_response :forbidden
@@ -402,15 +413,24 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_not @rec.subscribed?(dehors)
 
     delete "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origine, as: :json
-    assert_response :no_content
-    assert_not lire["subscription"]["candidates"].find { |c| c["id"] == @orga.id }["subscribed"]
-    post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origine, as: :json
-    assert_response :no_content
-    assert @rec.reload.subscribed?(@orga)
+    assert_response :forbidden
+    assert_equal "always_notified", JSON.parse(response.body).dig("error", "code")
+    assert lire["subscription"]["candidates"].find { |c| c["id"] == @orga.id }["subscribed"]
 
     delete "/api/v1/recordings/#{@rec.id}/subscription", headers: origine, as: :json
-    assert_response :no_content
-    assert_not lire["subscription"]["subscribed"], "sans user_id, sa propre souscription"
+    assert_response :forbidden
+    assert_equal "always_notified", JSON.parse(response.body).dig("error", "code")
+    assert lire["subscription"]["subscribed"], "a participant stays notified"
+  end
+
+  test "commenting on a meeting notifies every participant even without a subscription row" do
+    @rec.subscriptions.destroy_all
+    assert_empty @rec.subscriptions
+
+    assert_difference -> { Notification.where(recipient: @orga, recording: @rec, kind: "comment").count }, 1 do
+      Current.set(user: @membre) { @rec.comment!(creator: @membre, body: "<div>Sans abonnement préalable.</div>") }
+    end
+    assert_equal [ @orga.id, @membre.id ].sort, @rec.reload.comment_audience.map(&:id).sort
   end
 
   test "the agenda proposals: who proposes, who decides, where a postponement lands" do
@@ -604,10 +624,24 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal 140, extrait.length
     assert extrait.start_with?("Programme du chantier participatif.")
     refute m.dig("event", "can_create_page")
+    # Fixture event is 2 days ago → enabled but closed: strip still present.
     r = m.dig("event", "registrations")
-    assert r["form"]
+    assert r["form"], "enabled + closed still exposes the strip"
+    refute r["open"]
+    assert_match(/ferm/i, r["status_label"])
     assert_equal 1, r["count"]
     assert_equal "/app/events/#{@rec.id}/registrations?hub=#{@hub.id}", r["url"]
+
+    # Enabled and currently open (event in the future).
+    @entry.update_columns(starts_at: 3.days.from_now.change(hour: 9), ends_at: 3.days.from_now.change(hour: 11))
+    r = lire.dig("event", "registrations")
+    assert r["form"]
+    assert r["open"]
+
+    # Disabled (public_registrations off): hide the strip; composer re-enables.
+    form.update!(enabled: false)
+    assert_equal({ "form" => false, "can_open" => false }, lire.dig("event", "registrations"))
+    form.update!(enabled: true)
 
     # Un projet sur invitation où @membre n'est pas : il le LIT (ISC-1071), sans y écrire.
     ferme, evenement = Current.set(user: @orga, hub: @hub) do
@@ -722,17 +756,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_nil m["planned_minutes"]
   end
 
-  test "event gestures: organizers may toggle the meeting mode, never while it runs; writers may delete" do
-    # @membre n'organise pas : pas d'entrée de mode, mais il écrit au projet.
+  test "event gestures: organizers may toggle the meeting mode, never while it runs; delete is organizers and creator only" do
+    # @membre writes in the project but neither organizes nor created the event.
     e = lire["event"]
     assert_equal false, e["can_toggle_meeting_mode"]
-    assert_equal true, e["can_delete"]
+    assert_equal false, e["can_delete"]
     assert_equal false, e["in_series"]
     assert_equal false, e["meeting_data"]
 
     sign_in_as @orga
     post switch_hub_path(@hub)
     assert_equal true, lire["event"]["can_toggle_meeting_mode"]
+    assert_equal true, lire["event"]["can_delete"], "organizer (also creator) may delete"
     @entry.agenda_items.create!(title: "Budget", position: 0)
     assert_equal true, lire["event"]["meeting_data"]
 

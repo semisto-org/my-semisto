@@ -24,8 +24,14 @@ export type Evenement = {
   organizes: boolean;
   openable: boolean;
   website_url: string | null;
-  // L'événement a lieu en ce moment (v1 `ScheduleEntry#ongoing?`).
+  // True when this person writes in the event's project (the same door as « Modifier »).
+  // The week grid is draggable only then. Absent on older payloads: not draggable.
+  can_write?: boolean;
+  // L'événement a lieu en ce moment (v1 `ScheduleEntry#ongoing?`). Jamais une journée entière.
   en_cours: boolean;
+  // The meeting was started and not finished (`meeting_running?`), even all-day
+  // or before its planned window. Distinct from `en_cours`.
+  reunion_en_cours?: boolean;
   // Marked over before its planned end.
   ended?: boolean;
   // The meeting's video link, only while it can be joined and for an event the reader may open.
@@ -81,6 +87,35 @@ export type FiltresAgenda = {
 };
 
 export const SANS_FILTRE: FiltresAgenda = { scope: "tout", show: null, personne: null, q: null, projets: [], favoris: false };
+
+// What a drag writes: Brussels wall times for PATCH, offset-aware instants for the cache.
+export type HorairesEvenement = {
+  id: number;
+  hubId: number;
+  all_day: boolean;
+  starts_at: string;
+  ends_at: string;
+  cacheStarts: string;
+  cacheEnds: string | null;
+};
+
+function poserHoraires<T extends Evenement>(e: T, h: HorairesEvenement): T {
+  if (e.id !== h.id) return e;
+  return { ...e, starts_at: h.cacheStarts, ends_at: h.cacheEnds, all_day: h.all_day };
+}
+
+// Optimistic agenda: the moved event keeps its duration everywhere the week is read.
+export function agendaApresDeplacement(agenda: Agenda, h: HorairesEvenement): Agenda {
+  return {
+    ...agenda,
+    evenements: agenda.evenements.map((e) => poserHoraires(e, h)),
+    a_venir: {
+      cette_semaine: agenda.a_venir.cette_semaine.map((e) => poserHoraires(e, h)),
+      semaine_prochaine: agenda.a_venir.semaine_prochaine.map((e) => poserHoraires(e, h)),
+      plus_tard: agenda.a_venir.plus_tard.map((e) => poserHoraires(e, h)),
+    },
+  };
+}
 
 export type ProjetFiltre = { id: number; name: string; hub_id: number; pole: string; archived: boolean; favori: boolean };
 export type FiltresChoix = { personnes: { id: number; name: string }[]; projets: ProjetFiltre[] };

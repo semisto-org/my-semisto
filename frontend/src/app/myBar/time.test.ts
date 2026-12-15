@@ -50,7 +50,7 @@ describe("the clock of the My Bar", () => {
   it("names the days as the mockup does", () => {
     expect(dayHeading("2026-12-01", TODAY)).toBe("Aujourd'hui, mardi 1er décembre");
     expect(dayHeading("2026-12-02", TODAY)).toBe("Demain, mercredi 2");
-    expect(dayHeading("2026-12-03", TODAY)).toBe("Jeudi 3");
+    expect(dayHeading("2026-12-03", TODAY)).toBe("jeudi 3");
   });
 
   it("names a late task's delay", () => {

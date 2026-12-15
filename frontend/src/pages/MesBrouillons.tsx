@@ -5,6 +5,7 @@ import { useDeprogrammerBrouillon, useMesBrouillons, usePartagerBrouillon, usePu
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { dateLongue, heure, jourDe } from "../lib/dates";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../ui/Navigation";
 import { carte, focus } from "./academy/CadreAcademy";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
@@ -215,6 +216,7 @@ export function MesBrouillons() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
+      <Breadcrumb items={[{ libelle: "Mes brouillons" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes brouillons
       </h1>

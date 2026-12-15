@@ -23,6 +23,9 @@ class MeetingPageResource
         url_v1: "/schedule_entries/#{recording.id}",
         project: project && { id: project.id, name: project.name, url: "/app/projets/#{project.id}" },
         when_label: HELPERS.schedule_entry_when(entry).presence,
+        # Brussels calendar day of the start (ISO 8601); the v2 Page fact hides
+        # for events on or after 2026-11-01 (legacy document page kept before).
+        starts_at: entry.starts_at&.iso8601,
         location: lieu(entry),
         # #381 : le lieu de formation du projet (activité Academy), quand il a des
         # coordonnées. Le seul endroit d'où la carte du panneau Agenda tire un point :
@@ -71,8 +74,9 @@ class MeetingPageResource
         # au projet sur une réunion TERMINÉE d'un type, non annulée. Le composer
         # (`/app/events/new?next_from=`) se préremplit de cette édition, date vide.
         next_edition: (prochaine_edition(recording, entry, viewer) if tient),
-        # Le sélecteur de porteur offre ce que l'écran v1 offre : les personnes du projet.
-        owner_options: organise ? project.people_candidates.map { |u| { id: u.id, name: u.display_name } } : [],
+        # Porteur d'un point : organisateurs et participants de CETTE réunion
+        # (pas tout le projet ni l'annuaire du hub).
+        owner_options: organise ? porteurs_du_point(entry) : [],
         # Les personnes à qui confier une tâche : les humains du hub (`assign!`).
         people: tient ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n, viewer) },
@@ -97,7 +101,9 @@ class MeetingPageResource
         can_regenerate_summary: (reunion && entry.minutes? && entry.actionable_by?(viewer) ? true : false),
         # La ligne sous le titre (v1 `show`) : « Ajouté par », masqué pendant la
         # réunion, la récurrence, et l'heure de fin d'une réunion terminée.
+        # `created_at` : date et heure de création de l'événement (pied de page v2).
         creator: (recording.creator&.display_name unless entry.meeting_running?),
+        created_at: recording.created_at&.iso8601,
         recurrence_label: (entry.recurrence_label if entry.recurring?),
         ended_times: (HELPERS.meeting_ended_times(entry) if reunion && entry.meeting_ended?),
         # Les liens utiles du type, lus en mode réunion seulement (ISC-1257).
@@ -162,9 +168,11 @@ class MeetingPageResource
         # la confirmation ne se pose que dans ce cas, dans le sens « désactiver ».
         can_toggle_meeting_mode: ecrit && !entry.meeting_running? && entry.actionable_by?(viewer),
         meeting_data: entry.meeting_data?,
-        # « Supprimer » (v1 `_menu`) : les droits de Modifier. Sur une série ou
-        # une occurrence, la portée se choisit (`in_series`).
-        can_delete: ecrit,
+        # « Supprimer » (··· Organisation) : organisateurs désignés (ou le
+        # repli `organized_by?`) et créateur·ice, plus le droit d'écrire au
+        # projet. Pas à tout qui écrit seulement. Sur une série ou une
+        # occurrence, la portée se choisit (`in_series`).
+        can_delete: ecrit && (entry.organized_by?(viewer) || recording.creator_id == viewer.id),
         in_series: entry.instance? || entry.series?,
         # Le reste du ··· de la fiche (v1 `shared/_recording_management`) : déplacer
         # vers un autre projet (GET /my/meetings/:id/move_targets, offert quand il y
@@ -312,10 +320,15 @@ class MeetingPageResource
 
     # Les inscriptions publiques (v1 `registrations/_section` et `_menu`) : leur
     # état et leur nombre, la page de pointage, ou l'offre de les ouvrir.
+    # Même flag que la case « Inscriptions publiques » du composer
+    # (`public_registrations` / EventRegistrationForm#enabled) : le bandeau
+    # (ouvertes ou fermées) ne sort que si le formulaire est activé ; désactivé,
+    # on ne propose plus « Ouvrir » ici (le composer le rallume).
     def inscriptions(recording, entry)
       hub = recording.bucket.hub_id
       form = entry.registration_form
       return { form: false, can_open: !entry.cancelled? } unless form
+      return { form: false, can_open: false } unless form.enabled?
 
       reason = form.closed_reason
       {
@@ -381,6 +394,11 @@ class MeetingPageResource
         hint: I18n.t("meeting_next.hint", type: entry.meeting_type.name),
         known: (connue&.recording && { date_label: I18n.l(connue.starts_at.to_date, format: :long_with_weekday), url: "/app/meetings/#{connue.recording.id}" })
       }
+    end
+
+    # Organizers and participants of this meeting (uniq by id), for the point-owner picker.
+    def porteurs_du_point(entry)
+      (entry.organizers.to_a + entry.participants.to_a).uniq(&:id).sort_by(&:display_name).map { |u| { id: u.id, name: u.display_name } }
     end
 
     def ordre_du_jour(entry, tient)

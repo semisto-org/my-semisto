@@ -70,6 +70,13 @@ function renderPage(entree = "/projets/7/taches") {
   return router;
 }
 
+async function ouvrirMenu() {
+  const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
+  fireEvent.click(bouton);
+  const menu = await screen.findByRole("menu", { name: "Plus d'actions" });
+  return { bouton, menu };
+}
+
 describe("Tâches : filtre, notification, lien, gestes groupés", () => {
   afterEach(() => {
     cleanup();
@@ -93,23 +100,48 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?q=pomm"));
   });
 
+  it("les gestes d'outil sont derrière ···, pas en ligne toujours visible", async () => {
+    stub(base());
+    renderPage();
+    await screen.findByRole("button", { name: "Plus d'actions" });
+    expect(screen.queryByRole("button", { name: "Me notifier quand des tâches sont ajoutées" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copier le lien" })).toBeNull();
+    expect(screen.queryByText("Paramètres du hill chart")).toBeNull();
+    const { menu } = await ouvrirMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Me notifier quand des tâches sont ajoutées" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(within(menu).queryByText("Paramètres du hill chart")).toBeNull();
+  });
+
+  it("··· est dans l'en-tête de page (bandeau titre / onglets), pas dans le corps des listes", async () => {
+    stub(base());
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
+    const header = screen.getByRole("banner");
+    expect(header).toContainElement(bouton);
+    expect(within(header).getByRole("heading", { level: 1, name: "Verger d'Erpent" })).toBeInTheDocument();
+    expect(within(header).getByRole("navigation", { name: "Onglets du projet" })).toBeInTheDocument();
+  });
+
   it("« Me notifier » bascule l'abonnement à l'outil (POST puis DELETE) et le dit", async () => {
     const appels = stub(base());
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Me notifier quand des tâches sont ajoutées" }));
+    let { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Me notifier quand des tâches sont ajoutées" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/100/subscription"))).toBe(true));
-    const retour = await screen.findByRole("button", { name: "Ne plus me notifier quand des tâches sont ajoutées" });
-    fireEvent.click(retour);
+    ({ menu } = await ouvrirMenu());
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Ne plus me notifier quand des tâches sont ajoutées" }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/recordings/100/subscription"))).toBe(true));
   });
 
-  it("en lecture seule : ni notification, ni cases de sélection ; « Copier le lien » reste", async () => {
+  it("en lecture seule : ni notification, ni cases de sélection ; « Copier le lien » reste dans ···", async () => {
     stub(base({}, true));
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Verger d'Erpent" });
-    expect(screen.queryByRole("button", { name: /Me notifier/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /Sélectionner/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    const { menu } = await ouvrirMenu();
+    expect(within(menu).queryByRole("menuitem", { name: /Me notifier/ })).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
   });
 
   it("« Copier le lien » copie l'adresse de l'écran et l'annonce", async () => {
@@ -117,9 +149,20 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
     const ecrire = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien" }));
+    const { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Copier le lien" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Lien copié.")).toBe(true));
+  });
+
+  it("Échap ferme le menu et rend le focus au bouton ···", async () => {
+    stub(base());
+    renderPage();
+    const { bouton, menu } = await ouvrirMenu();
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(bouton);
   });
 
   it("cocher des tâches fait apparaître la barre ; assigner envoie le lot, vide la sélection et l'annonce", async () => {

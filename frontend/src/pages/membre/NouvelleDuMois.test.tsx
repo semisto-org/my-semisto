@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -37,7 +37,7 @@ describe("Une nouvelle du mois", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Les plantations" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Les photos" })).toHaveAttribute("href", "https://exemple.org");
     expect(document.querySelector("article script")).toBeNull();
-    expect(screen.getByRole("link", { name: "‹ Retour à l'accueil" })).toHaveAttribute("href", "/member");
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Accueil" })).toHaveAttribute("href", "/");
   });
 
   it("une nouvelle qu'on ne peut pas lire : introuvable", async () => {

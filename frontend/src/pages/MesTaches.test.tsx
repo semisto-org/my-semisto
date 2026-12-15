@@ -245,7 +245,9 @@ describe("Mes tâches", () => {
     stub();
     renderPage();
     await screen.findByRole("region", { name: "Ma journée" });
-    for (const lien of screen.getAllByRole("link", { name: "Mes tâches" })) expect(lien).toHaveAttribute("href", "/taches");
+    const [rail, mobile] = screen.getAllByRole("navigation", { name: "Navigation principale" });
+    expect(within(rail!).queryByRole("link", { name: "Mes tâches" })).toBeNull();
+    expect(within(mobile!).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
   });
 
   it("le filtre `?q=` de l'ancienne adresse est lu, et filtre aussi les terminées", async () => {

@@ -171,15 +171,6 @@ describe("Fil d'un message : menu d'un commentaire et « Vu par »", () => {
     expect(document.activeElement?.id).toBe("comment-201");
   });
 
-  it("réagir : POST du boost, la réaction apparaît sous le commentaire", async () => {
-    const appels = stub(structuredClone(DONNEES));
-    renderPage();
-    await ouvrirMenu("Léa Martin");
-    fireEvent.click(screen.getByRole("button", { name: "Réagir avec 👍" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/201/boost"))).toBe(true));
-    expect(await screen.findByRole("list", { name: "Réactions au commentaire de Léa Martin" })).toBeInTheDocument();
-  });
-
   it("un projet lu en lecture seule : un refus du serveur est dit, le focus reste dans la page", async () => {
     stub(structuredClone(DONNEES), { "DELETE /recordings/201": { status: 403, code: "read_only_project" } });
     renderPage();

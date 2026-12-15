@@ -100,7 +100,7 @@ describe("Mon parcours de Hero", () => {
     expect(pilier).toHaveTextContent("Pilier (pas encore gagné)");
     expect(within(screen.getByTestId("journey-crests")).getByRole("link", { name: /Écusson de la mission Grainothèque/ })).toHaveAttribute("href", "/member/missions/4");
     expect(within(screen.getByTestId("journey-missions")).getByRole("link", { name: "Grainothèque" })).toHaveAttribute("href", "/member/missions/4");
-    expect(screen.getByRole("link", { name: /Toutes les missions/ })).toHaveAttribute("href", "/member/missions");
+    expect(screen.getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
   });
 
   it("ma semaine : l'intention et l'e-mail du lundi partent, « C'est noté. » se dit", async () => {

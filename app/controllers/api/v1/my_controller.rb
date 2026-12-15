@@ -24,12 +24,14 @@ module Api
 
       def bookmarks
         ids = Bookmark.where(user: Current.user, bookmarkable_type: "Recording").order(created_at: :desc).pluck(:bookmarkable_id)
-        recordings = visible_recordings.where(id: ids).preload(:bucket).index_by(&:id).values_at(*ids).compact
+        recordings = visible_recordings.where(id: ids).preload(:bucket, :parent, :recordable).index_by(&:id).values_at(*ids).compact
         render json: {
           bookmarks: recordings.map { |r|
             # `type_label` : le nom du type en français (« Message », « Commentaire »),
             # pour l'écran v2 « Signets » ; `title` peut manquer (un commentaire).
-            { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, project: r.bucket&.name, project_id: r.bucket_id }
+            # `lien` : chemin React relatif à `/app` quand l'écran existe (sinon null → porte /ouvrir).
+            { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, project: r.bucket&.name, project_id: r.bucket_id,
+              lien: LienV2.app_path(r) }
           }
         }
       end

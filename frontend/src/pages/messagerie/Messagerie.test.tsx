@@ -313,6 +313,35 @@ describe("Messagerie", () => {
     );
   });
 
+  it("l'espace d'écriture est un seul cadre : barre, champ, envoi par icône", async () => {
+    const { appels } = stub();
+    renderPage("/messagerie/canal/40");
+    const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
+    const cadre = champ.closest("[data-composer=conversation]");
+    expect(cadre).not.toBeNull();
+    const dans = within(cadre as HTMLElement);
+    const barre = dans.getByRole("toolbar", { name: "Mise en forme" });
+    expect(within(barre).getAllByRole("button").map((o) => o.getAttribute("aria-label") ?? o.textContent?.trim())).toEqual([
+      "Gras", "Italique", "Souligné", "Barré", "Titres", "Lien", "Liste à puces", "Liste numérotée", "Citer", "Code",
+    ]);
+    const titres = within(barre).getByRole("button", { name: "Titres" });
+    expect(titres).toHaveTextContent("¶");
+    expect(titres).not.toHaveTextContent("Titres");
+    const envoyer = dans.getByRole("button", { name: "Envoyer" });
+    expect(envoyer).not.toHaveTextContent("Envoyer");
+    expect(dans.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    expect(dans.getByRole("button", { name: "Emoji" })).toBeInTheDocument();
+    expect(dans.getByRole("button", { name: "Citer quelqu'un" })).toBeInTheDocument();
+    const forme = dans.getByRole("button", { name: "Mise en forme" });
+    expect(forme).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(forme);
+    expect(dans.queryByRole("toolbar", { name: "Mise en forme" })).toBeNull();
+    expect(forme).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(dans.getByRole("button", { name: "Citer quelqu'un" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/mentionables"))).toBe(true));
+    expect(await screen.findByRole("option", { name: "Julie Exemple" })).toBeInTheDocument();
+  });
+
   it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {
     const fenetre = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => msg(de + i, `M${de + i}`, { created_at: `2026-12-01T${String(Math.floor((de + i) / 60)).padStart(2, "0")}:${String((de + i) % 60).padStart(2, "0")}:00Z` }));
     const etat = stub({ fil: { ...FIL, messages: fenetre(71, 100), frontiere_id: null, plus_anciens: true } });

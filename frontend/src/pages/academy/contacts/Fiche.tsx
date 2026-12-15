@@ -3,7 +3,8 @@ import { ancreDuCommentaire, useAtteindreLeCommentaire } from "../../../lib/atte
 import { useLocation, useParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { useCommenterContact, useFicheContact, type FicheContact, type SessionSuivie } from "../../../api/academyContact";
-import { texteEnHtml } from "../../../api/projectMessage";
+import { EditeurDocument, type EditeurHandle } from "../../messagerie/EditeurRiche";
+import { texteDe } from "../../messagerie/riche";
 import { FUSEAU, plageCourte } from "../../../lib/dates";
 import { Avatar } from "../../../ui/Avatar";
 import { bouton, carte, euros, focus, Lien, pluriel, useLentille } from "../annuaire/Cadre";
@@ -308,13 +309,12 @@ function Suivie({ s }: { s: SessionSuivie }) {
 
 function Commentaires({ d }: { d: FicheContact }) {
   const commenter = useCommenterContact(d.contact.id);
-  const [texte, setTexte] = useState("");
+  const editeur = useRef<EditeurHandle>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
   useAtteindreLeCommentaire(d.commentaires);
-  const champ = useRef<HTMLTextAreaElement>(null);
 
   // Le commentaire publié, une fois la fiche relue : le focus va sur lui.
   useEffect(() => {
@@ -328,16 +328,17 @@ function Commentaires({ d }: { d: FicheContact }) {
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (commenter.isPending) return;
-    if (!texte.trim()) {
+    const html = editeur.current?.html() ?? "";
+    if (!texteDe(html)) {
       setErreur("Écris ton commentaire avant de le publier.");
-      champ.current?.focus();
+      editeur.current?.focus();
       return;
     }
     setErreur(null);
     setAnnonce("");
-    commenter.mutate(texteEnHtml(texte), {
+    commenter.mutate(html, {
       onSuccess: (r) => {
-        setTexte("");
+        editeur.current?.vider();
         setAnnonce(r.message);
         setFocusDernier(true);
       },
@@ -374,19 +375,17 @@ function Commentaires({ d }: { d: FicheContact }) {
       )}
 
       <form onSubmit={envoyer} className="flex max-w-2xl flex-col gap-2" noValidate>
-        <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-encre">
+        <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
           Ajouter un commentaire
-        </label>
-        <textarea
+        </span>
+        <EditeurDocument
+          ref={editeur}
           id="nouveau-commentaire"
-          ref={champ}
-          value={texte}
-          onChange={(e) => setTexte(e.target.value)}
-          readOnly={commenter.isPending}
-          rows={4}
-          aria-describedby={erreur ? "erreur-commentaire" : undefined}
-          aria-invalid={erreur ? true : undefined}
-          className={`w-full rounded-lg border border-encre/20 bg-white p-3 text-base sm:text-[15px] ${focus}`}
+          label="Ajouter un commentaire"
+          labelledBy="nouveau-commentaire-libelle"
+          describedBy={erreur ? "erreur-commentaire" : undefined}
+          invalid={erreur ? true : undefined}
+          initial=""
         />
         {erreur && (
           <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-alerte">

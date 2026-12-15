@@ -92,13 +92,18 @@ function renderPage(entree: string, client = makeQueryClient()) {
 
 const statut = () => document.querySelector('p.sr-only[role="status"]');
 
+function poser(champ: HTMLElement, html: string) {
+  champ.innerHTML = html;
+  fireEvent.input(champ);
+}
+
 describe("Page d'un message", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it("montre le message, ses commentaires, boosts et abonnés, et le marque lu dans le hub du projet", async () => {
+  it("montre le message, ses commentaires et abonnés, et le marque lu dans le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/messages/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
@@ -110,7 +115,6 @@ describe("Page d'un message", () => {
     expect(within(titre.nextElementSibling as HTMLElement).getByText("Julie Exemple")).toBeInTheDocument();
     expect(within(article).getByText("20 nov. 2026 à 11:00")).toBeInTheDocument();
     expect(within(article).getByRole("link", { name: "Le plan" })).toHaveAttribute("href", "https://exemple.org/plan");
-    expect(within(within(article).getByRole("list", { name: "Boosts" })).getByText("👏")).toBeInTheDocument();
     expect(within(article).getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
@@ -146,34 +150,36 @@ describe("Page d'un message", () => {
     expect(client.getQueryState(projectHomeKey(7))?.isInvalidated).toBe(true);
   });
 
-  it("commenter : HTML échappé, hub du projet, le commentaire publié prend le focus", async () => {
+  it("commenter : le HTML de l'éditeur part tel quel, hub du projet, le commentaire publié prend le focus", async () => {
     const appels = stub();
     renderPage("/projets/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
-    fireEvent.change(champ, { target: { value: "Je viens <b>aussi</b>.\n\nVoir https://exemple.org/x." } });
+    expect(champ).toHaveAttribute("contenteditable", "true");
+    expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
+    poser(champ, "<p>Je viens <strong>aussi</strong>, @julie.</p><script>alert(1)</script>");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
 
     await waitFor(() => expect(statut()).toHaveTextContent("Commentaire publié."));
     const envoi = appels.find((a) => a.url.endsWith("/recordings/101/comments"))!;
     expect(envoi.method).toBe("POST");
     expect(envoi.hub).toBe("3");
-    expect(JSON.parse(envoi.body!).body).toBe('<p>Je viens &lt;b&gt;aussi&lt;/b&gt;.</p><p>Voir <a href="https://exemple.org/x">https://exemple.org/x</a>.</p>');
+    expect(JSON.parse(envoi.body!).body).toBe("<p>Je viens <strong>aussi</strong>, @julie.</p>");
     const fil = screen.getByRole("region", { name: "Commentaires" });
     await waitFor(() => expect(within(fil).getAllByRole("listitem")).toHaveLength(3));
     await waitFor(() => expect(document.activeElement).toBe(within(fil).getAllByRole("listitem")[2]));
-    expect(champ).toHaveValue("");
+    expect(champ.textContent).toBe("");
   });
 
   it("un refus garde le texte et le dit", async () => {
     stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" } });
     renderPage("/projets/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
-    fireEvent.change(champ, { target: { value: "Bonjour" } });
+    poser(champ, "<p>Bonjour</p>");
     const bouton = screen.getByRole("button", { name: "Commenter" });
     bouton.focus();
     fireEvent.click(bouton);
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
-    expect(champ).toHaveValue("Bonjour");
+    expect(champ).toHaveTextContent("Bonjour");
     expect(document.activeElement).toBe(bouton);
   });
 
@@ -235,7 +241,7 @@ describe("Page d'un message", () => {
   it("refus pendant la saisie, projet passé en lecture seule : annoncé, focus sur le titre du fil", async () => {
     stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" }, apresRefus: (e) => { e.projet.writable = false; } });
     renderPage("/projets/7/messages/101");
-    fireEvent.change(await screen.findByLabelText("Ajouter un commentaire"), { target: { value: "Bonjour" } });
+    poser(await screen.findByLabelText("Ajouter un commentaire"), "<p>Bonjour</p>");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Commentaires" })));
@@ -245,7 +251,7 @@ describe("Page d'un message", () => {
   it("fil clos pendant la saisie : focus sur « Les commentaires sont clos. »", async () => {
     stub(DONNEES, { refusEcriture: { status: 422, code: "invalid" }, apresRefus: (e) => { e.commentaires_clos = true; } });
     renderPage("/projets/7/messages/101");
-    fireEvent.change(await screen.findByLabelText("Ajouter un commentaire"), { target: { value: "Bonjour" } });
+    poser(await screen.findByLabelText("Ajouter un commentaire"), "<p>Bonjour</p>");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Les commentaires sont clos."));
     await waitFor(() => expect(statut()).toHaveTextContent("Les commentaires sont clos."));
@@ -264,14 +270,14 @@ describe("Page d'un message", () => {
     const appels = stub();
     renderPage("/projets/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
-    fireEvent.change(champ, { target: { value: "Brouillon" } });
+    poser(champ, "<p>Brouillon</p>");
     appels.controle.getEchoue = true;
     fireEvent.click(screen.getByRole("button", { name: "Suivre ce message" }));
     await waitFor(() => expect(appels.filter((a) => a.url.endsWith("/messages/101")).length).toBeGreaterThan(1));
     // Le rechargement échoue après ses deux reprises (environ 3 s).
     await waitFor(() => expect(statut()).toHaveTextContent("Tu suis ce message."), { timeout: 6000 });
     expect(screen.queryByText("Impossible de charger le message.")).toBeNull();
-    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Brouillon");
+    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveTextContent("Brouillon");
   });
 
   it("note vocale d'un commentaire : un lecteur audio accessible, sans lien vers la v1", async () => {

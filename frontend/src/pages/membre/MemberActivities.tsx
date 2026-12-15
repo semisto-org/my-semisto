@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesActivites, type CarteActivite, type SectionActivites } from "../../api/memberActivities";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { IconeMembre, type IconeMembre as NomIcone } from "./iconesMembre";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/herbier.css";
@@ -34,6 +35,7 @@ export function MemberActivities() {
   const entete = (
     <section className="mp-hero" data-testid="activites-entete">
       <div className="mp-hero__text">
+        <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Mes activités" }]} />
         <p className="mh-eyebrow">Semisto Academy</p>
         <h1 ref={titre} tabIndex={-1} className="mp-hero__title focus:outline-none">
           Mes activités

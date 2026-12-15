@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { useEnregistrerIdee, useFicheIdee, type FicheIdee } from "../../../api/academyIdees";
 import { envoyerFichier } from "../../../api/envoiDirect";
-import { EditeurRiche } from "../../messagerie/EditeurRiche";
+import { EditeurDocument } from "../../messagerie/EditeurRiche";
 import { assainir } from "../../messagerie/riche";
-import { bouton, carte, ChromeLentille, focus, Maillon } from "../lentille/Chrome";
+import { bouton, carte, ChromeLentille, focus } from "../lentille/Chrome";
 
 // Academy › Idées › noter une idée ou la modifier, d'après l'écran v1
 // `/academio/ideas/:id/edit` : le titre, la catégorie (avec les catégories déjà
@@ -25,12 +25,10 @@ export function IdeeFiche() {
   return (
     <ChromeLentille<FicheIdee>
       onglet="ideas"
-      rubrique={
-        <>
-          <Maillon url="/app/academy/idees">Idées</Maillon>
-          <Maillon courant>{id === null ? "Noter une idée" : "Modifier l'idée"}</Maillon>
-        </>
-      }
+      fil={[
+        { libelle: "Idées", to: "/academy/idees" },
+        { libelle: id === null ? "Noter une idée" : "Modifier l'idée" },
+      ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
       requete={(active) => useFicheIdee(id, active)}
       charger="Chargement de l'idée…"
@@ -157,13 +155,12 @@ function Formulaire({ d }: { d: FicheIdee }) {
         </span>
         {editables ? (
           <div className="rounded-xl border border-encre/20 bg-white">
-            <EditeurRiche
+            <EditeurDocument
               id="idee-notes"
               label="Notes"
               labelledBy="idee-notes-label"
               initial={idee?.notes_source_html ?? ""}
               televerser={(f) => envoyerFichier(f, { hubId: null })}
-              avance
               onChange={(html) => {
                 notes.current = html;
               }}

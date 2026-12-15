@@ -8,6 +8,7 @@ import { useMesProjets } from "../api/myProjects";
 import { RichText } from "../components/RichText";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../ui/Echec";
+import { Breadcrumb } from "../ui/Navigation";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { Corps, ChampTitre, bouton, boutonSecondaire, carte, focus, lienDiscret, refusServeur, useAlerte } from "./projet/ecriture";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
@@ -37,9 +38,7 @@ export function BrouillonLibre() {
   const titre = brouillonId === null ? "Nouveau brouillon" : "Reprendre le brouillon";
   const entete = (
     <>
-      <Link to="/brouillons" className={lienDiscret}>
-        Mes brouillons
-      </Link>
+      <Breadcrumb items={[{ libelle: "Mes brouillons", to: "/brouillons" }, { libelle: titre }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.6rem,5vw,2.4rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>

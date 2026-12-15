@@ -21,7 +21,7 @@ export type BlocTaches = TachesDuProjet & {
 export type TachesAcademy = {
   onglets: Onglet[];
   filtre: { miennes: boolean; session_id: number | null };
-  sessions: { id: number; nom: string }[];
+  sessions: { id: number; nom: string; du: string | null; au: string | null; groupe: "a_venir" | "passees" }[];
   destinations: { id: number; nom: string }[];
   personnes: { id: number; nom: string }[];
   projets: BlocTaches[];

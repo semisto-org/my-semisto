@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useAccueilAcademy, type EcheanceWorkflow, type EtapeWorkflow, type Frise, type Onglet, type Seance, type SessionAcademy } from "../../api/academy";
 import { useMe } from "../../api/me";
 import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte } from "../../lib/dates";
+import { StackedSectionTabs } from "../../ui/Navigation";
 
 // L'accueil de l'Academy, « Activités », d'après l'écran v1 `/academio/activities`
 // et la maquette v2 de la lentille : la frise de la saison sur dix mois, ce que
@@ -52,20 +53,6 @@ export function Activites() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Academy
-            </Link>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li>
-            <span aria-current="page">Activités</span>
-          </li>
-        </ol>
-      </nav>
-
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
           Academy
@@ -117,32 +104,13 @@ export function Activites() {
 }
 
 function Onglets({ onglets, sous }: { onglets: Onglet[]; sous: Onglet[] }) {
-  const ligne = (liste: Onglet[], petit: boolean) =>
-    liste.map((o) => {
-      const actif = o.cle === "activities";
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={actif ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
-              petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
+  const vers = (liste: Onglet[], cle: string) =>
+    liste.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === cle }));
   return (
-    <div className="flex flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, false)}</ul>
-      </nav>
-      <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, true)}</ul>
-      </nav>
-    </div>
+    <StackedSectionTabs
+      primary={{ label: "Sections de l'Academy", items: vers(onglets, "activities") }}
+      secondary={{ label: "Activités", items: vers(sous, "activities") }}
+    />
   );
 }
 
@@ -533,6 +501,20 @@ export function ListeSessions({ sessions }: { sessions: SessionAcademy[] }) {
   );
 }
 
+// One line per place. The API joins them with « · »; a clamp would hide the second
+// place when the names are long (a meeting point stands in for a missing location).
+function Lieux({ lieu }: { lieu: string | null }) {
+  const noms = lieu ? lieu.split(" · ").filter(Boolean) : [];
+  if (noms.length === 0) return <span className="min-w-0" />;
+  return (
+    <span data-testid="session-lieu" className="flex min-w-0 flex-col text-xs text-texte-discret [overflow-wrap:anywhere]">
+      {noms.map((nom) => (
+        <span key={nom}>{nom}</span>
+      ))}
+    </span>
+  );
+}
+
 function LigneSession({ s }: { s: SessionAcademy }) {
   const remplissage = s.capacite ? Math.min(s.inscrits / s.capacite, 1) : null;
   const complet = remplissage !== null && remplissage >= 1;
@@ -572,7 +554,7 @@ function LigneSession({ s }: { s: SessionAcademy }) {
           </span>
         )}
       </span>
-      <span className="min-w-0 truncate text-xs text-texte-discret">{s.lieu}</span>
+      <Lieux lieu={s.lieu} />
       <span className="min-w-0">{s.workflow ? <EtapeDuWorkflow w={s.workflow} /> : <span className="text-xs text-texte-discret">Pas de workflow</span>}</span>
     </Lien>
   );

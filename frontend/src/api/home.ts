@@ -49,14 +49,44 @@ export type HomeProjectMove = { kind: "messages" | "todos" | "documents"; count:
 export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; dernier: string | null; detail: HomeProjectMove[] };
 
 export type HomeNews = { recording_id: number; titre: string; auteur: string | null; publie_le: string; hub_id: number | null };
-export type HomeNewcomer = { id: number; name: string; first_name: string; hub_id: number };
+// Directory newcomers (ex HubPage): role + commune, Annuaire door.
+export type HomeNewcomer = { id: number; name: string; role: string; commune: string | null; hub_id: number };
 export type HomeThanks = { note: string; from: string | null; mission_id: number; at: string; hub_id: number };
 export type HomePlaybookPage = { recording_id: number; title: string; hub_id: number };
+
+// Next hub events (ex HubPage), soonest first, merged across my hubs.
+export type HomeHubEvent = {
+  id: number;
+  title: string;
+  starts_at: string;
+  all_day: boolean;
+  pole: { key: string; label: string } | null;
+  openable: boolean;
+  website_url: string | null;
+  hub_id: number;
+};
+
+// Admins of one hub (ex HubPage), for writing from `/`.
+export type HomeHubAdmins = { hub_id: number; name: string; people: { id: number; name: string; me: boolean }[] };
 export type HomeActivity = { id: number; name: string; day: string | null };
+
+export type HomeHerbarium = { lived: number };
+
+// Mes Semos on `/` (Accueil::Personnel#semos): activate | wallet. Same shape as AccueilMembre.
+export type HomeSemos =
+  | { state: "activate" }
+  | { state: "wallet"; balance_cents: number; month_gain_cents: number; month_gain_reason: string | null };
+
+// Two latest Carnets on `/` (Accueil::Personnel#notebooks).
+export type HomeNotebook = { id: number; title: string; authors: string | null; cover: string | null; url: string };
 
 export type Home = {
   date: string;
   hubs: { id: number; name: string }[];
+  // Directory invite banner (member home rule); null when closed or while impersonating.
+  invitation_annuaire: true | null;
+  // Garden holder who is not an ASBL member → redirect to /my/designs.
+  vers_designs?: true | null;
   agir: {
     messages_non_lus: number;
     messages_directs: number;
@@ -70,8 +100,21 @@ export type Home = {
   } | null;
   semaine: HomeEvent[] | null;
   projets: { a_bouge: HomeProject[]; total: number } | null;
-  hub: { news: HomeNews | null; welcome: HomeNewcomer[] | null; thanks: HomeThanks | null; playbook: HomePlaybookPage | null } | null;
-  toi: { semos_cents: number | null; next_activity: HomeActivity | null; marketplace_new: number | null } | null;
+  hub: {
+    news: HomeNews | null;
+    welcome: HomeNewcomer[] | null;
+    thanks: HomeThanks | null;
+    playbook: HomePlaybookPage | null;
+    upcoming: HomeHubEvent[] | null;
+    admins: HomeHubAdmins[] | null;
+  } | null;
+  toi: {
+    semos: HomeSemos | null;
+    notebooks: HomeNotebook[] | null;
+    next_activity: HomeActivity | null;
+    marketplace_new: number | null;
+    herbarium: HomeHerbarium | null;
+  } | null;
   // Whom « Écris-nous » writes to, from which hub (null when nobody can be written to).
   feedback: { user_id: number; hub_id: number } | null;
 };

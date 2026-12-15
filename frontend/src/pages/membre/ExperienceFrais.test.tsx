@@ -103,7 +103,7 @@ describe("Les frais d'une session", () => {
     stubFetch(FRAIS);
     renderAt("/member/experience/7/expenses");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Frais"));
-    expect(screen.getByRole("link", { name: "← Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
+    expect(screen.getByRole("link", { name: "Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
     const ligne = screen.getByTestId("experience-frais-ligne");
     expect(ligne.textContent).toContain("Porte-greffes");
     expect(ligne.textContent).toContain("38,50 €");

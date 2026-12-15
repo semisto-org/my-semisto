@@ -11,7 +11,7 @@ import {
 import { useCreerContactCrm, useModifierContactCrm } from "../../../api/contacts";
 import { ChampTva } from "../../../ui/ChampTva";
 import { texteEnHtml } from "../../../api/projectMessage";
-import { EditeurRiche } from "../../messagerie/EditeurRiche";
+import { EditeurDocument } from "../../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../../api/envoiDirect";
 import { assainir, corpsGardable } from "../../messagerie/riche";
 import { bouton, carte, focus, useLentille } from "../annuaire/Cadre";
@@ -301,19 +301,16 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
             Notes
           </span>
           {riches ? (
-            <div className="rounded-lg border border-filet-champ bg-white">
-              <EditeurRiche
+            <EditeurDocument
                 id="contact-notes"
                 label="Notes"
                 labelledBy="contact-notes-libelle"
                 initial={d.notes_source_html ?? d.notes_html ?? ""}
                 televerser={(f) => envoyerFichier(f, { hubId: null })}
-                avance
                 onChange={(html) => {
                   notesHtml.current = html;
                 }}
               />
-            </div>
           ) : (
             <>
               <div

@@ -5,5 +5,5 @@
     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
   </span>
   <h1 class="mt-5 font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.inscription.closed_title") %></h1>
-  <p class="mt-2 text-loam-500"><%= t("public.inscription.closed_body") %></p>
+  <p class="mt-2 text-loam-500"><%= t(@activity&.academy_sessions_past? ? "public.inscription.closed_past_body" : "public.inscription.closed_body") %></p>
 </div>

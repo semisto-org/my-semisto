@@ -15,10 +15,12 @@ import {
 import { useAccount, useSaveWeeklyTasksEmail } from "../api/account";
 import { useAnnouncer } from "../lib/announce";
 import { ecartEnJours, echeance, FUSEAU } from "../lib/dates";
+import { completingClasses, useTaskCheckOff } from "../lib/taskCompletion";
 import { ouvrirMessageGarde, ouvrirProjet, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { CLASSES_CHAMP, SearchInput, SegmentedControl } from "../ui/Champs";
 import { Echec as EchecPartage, echecInitial } from "../ui/Echec";
+import { Breadcrumb } from "../ui/Navigation";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
 // « Mes tâches » v2, d'après la maquette du canevas. Tous hubs fusionnés :
@@ -144,6 +146,7 @@ export function MesTaches() {
       <p role="status" className="sr-only">
         {annonce}
       </p>
+      <Breadcrumb items={[{ libelle: "Mes tâches" }]} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 id="titre-taches" tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">Mes tâches</h1>
         <button
@@ -490,16 +493,21 @@ function LigneTache({
   const cocher = useCocher();
   const cocherRappel = useCocherRappel();
   const journee = useMaJournee();
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, !faite);
   const titre = titreDe(ligne);
   const due = echeanceDe(ligne);
   const enRetard = !faite && !!due && !!date && ecartEnJours(due, date) < 0;
   const enCours = cocher.isPending || cocherRappel.isPending;
   // Un rappel terminé se rouvre (la v1 le décoche depuis ses terminées) ; une tâche terminée ne se décoche pas d'ici.
   const rouvrable = ligne.kind === "rappel" && faite;
-  const cochee = rouvrable ? !enCours || cocherRappel.isError : faite || (enCours && !cocher.isError && !cocherRappel.isError);
+  const cochee = completing || (rouvrable ? !enCours || cocherRappel.isError : faite || (enCours && !cocher.isError && !cocherRappel.isError));
   const t = ligne.kind === "tache" ? ligne.t : null;
   const peutCocher = rouvrable || (!lectureSeule && (ligne.kind === "rappel" || !!t?.completable));
   const echec = cocher.isError || cocherRappel.isError || journee.isError;
+  useEffect(() => {
+    if (cocher.isError || cocherRappel.isError) cancel();
+  }, [cocher.isError, cocherRappel.isError, cancel]);
 
   const annoncer = useContext(Annonce);
   const caseRef = useRef<HTMLButtonElement>(null);
@@ -527,12 +535,19 @@ function LigneTache({
   };
 
   const surCocher = () => {
-    if (ligne.kind === "tache") cocher.mutate({ id: ligne.t.id, hubId: ligne.t.hub_id, fait: true }, { onSuccess: apresCocher });
-    else cocherRappel.mutate({ id: ligne.r.id, hubId: ligne.r.hub_id, fait: !rouvrable }, { onSuccess: apresCocher });
+    if (enCours || completing) return;
+    if (rouvrable) {
+      cocherRappel.mutate({ id: ligne.r.id, hubId: ligne.r.hub_id, fait: false }, { onSuccess: apresCocher, onError: cancel });
+      return;
+    }
+    begin(() => {
+      if (ligne.kind === "tache") cocher.mutate({ id: ligne.t.id, hubId: ligne.t.hub_id, fait: true }, { onSuccess: apresCocher, onError: cancel });
+      else cocherRappel.mutate({ id: ligne.r.id, hubId: ligne.r.hub_id, fait: true }, { onSuccess: apresCocher, onError: cancel });
+    });
   };
 
   return (
-    <div className="border-t border-encre/10">
+    <div className={`border-t border-encre/10 ${flourish.row}`}>
     {/* Sous sm, l'échéance et les gestes passent sous le titre : à 320 px, le
         titre gardait sinon une colonne de 39 px. */}
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3.5 sm:flex-nowrap">
@@ -542,17 +557,17 @@ function LigneTache({
           data-cocher
           type="button"
           onClick={surCocher}
-          disabled={enCours}
+          disabled={enCours || completing}
           aria-label={rouvrable ? `Rouvrir « ${titre} »` : `Marquer « ${titre} » comme faite`}
           className="-m-2.5 flex h-11 w-11 flex-none items-center justify-center"
         >
-          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${cochee ? "border-prune bg-prune" : "border-filet-champ"}`} />
+          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${cochee ? "border-prune bg-prune" : "border-filet-champ"} ${flourish.box}`} />
         </button>
       ) : (
         <span aria-hidden="true" className={`h-5 w-5 flex-none rounded-md border-2 ${faite ? "border-prune bg-prune" : "border-dashed border-filet-champ"}`} />
       )}
       <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
-        <p className={`m-0 text-base ${cochee ? "text-texte-discret line-through" : ""}`}>
+        <p className={`m-0 text-base ${cochee ? "text-texte-discret line-through" : ""} ${flourish.title}`}>
           {t ? (
             t.lien ? (
               <Link to={t.lien} className="text-encre no-underline hover:underline">

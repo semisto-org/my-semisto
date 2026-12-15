@@ -282,7 +282,7 @@ describe("Administratif, Assemblées générales", () => {
     renderPage("/administratif/assemblees");
     const prochaine = await screen.findByTestId("prochaine");
     expect(prochaine).toHaveTextContent("dans 12 jours");
-    expect(prochaine).toHaveTextContent("Mardi 15 décembre 2026");
+    expect(prochaine).toHaveTextContent("mardi 15 décembre 2026");
     expect(within(prochaine).getByRole("link", { name: "convocation.pdf" })).toHaveAttribute("href", "/rails/active_storage/blobs/x/convocation.pdf");
     const liste = screen.getByTestId("assemblees");
     expect(within(liste).getAllByRole("listitem").filter((li) => li.dataset.cle).map((li) => li.dataset.cle)).toEqual(["2", "1"]);

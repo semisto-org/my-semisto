@@ -4,6 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { CadreReglages as Cadre, EntreeReglages } from "../../api/hubReglages";
 import { useMe } from "../../api/me";
+import { Breadcrumb } from "../../ui/Navigation";
 import { bouton, boutonCreer, carte, focus, Lien } from "../academy/CadreAcademy";
 
 // La coquille des Réglages du hub (maquette HubReglages) : le fil d'Ariane
@@ -115,25 +116,13 @@ export function CadreReglages<T extends Cadre>({
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-          <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-            {nomHub && (
-              <li className="flex items-center gap-x-2">
-                <span>{nomHub}</span>
-                <span aria-hidden="true">›</span>
-              </li>
-            )}
-            <li>
-              <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                Réglages du hub
-              </Lien>
-            </li>
-            <li className="flex items-center gap-x-2">
-              <span aria-hidden="true">›</span>
-              <span aria-current="page">{titre}</span>
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumb
+          items={[
+            ...(nomHub ? [{ libelle: nomHub }] : []),
+            { libelle: "Réglages du hub", to: "/hub/settings" },
+            { libelle: titre },
+          ]}
+        />
         <h1 ref={refH1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>

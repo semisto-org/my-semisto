@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "./App";
@@ -24,7 +24,7 @@ const EQUIPE = {
   },
 };
 
-const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Compte et réglages", "Plus", "Outils d'équipe", "Pour toi"];
+const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Plus", "Outils d'équipe", "Pour toi"];
 
 // The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
 const WALLET = { my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
@@ -54,37 +54,51 @@ afterEach(() => {
 });
 
 describe("la barre d'une session du portail", () => {
-  it("n'a que Accueil, Mes activités, Carnets, Annuaire et le profil : aucun menu d'équipe", async () => {
+  it("n'a que Accueil, Missions, Mes activités, Carnets, Annuaire et le profil : aucun menu d'équipe", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
-    renderAt("/member");
+    renderAt("/");
     await screen.findByTestId("shell-membre");
-    const entrees = { Accueil: "/member", "Mes activités": "/member/activities", Carnets: "/member/notebooks", Annuaire: "/member/directory", "Mon profil": "/member/profile" };
+    const entrees = {
+      Accueil: "/",
+      Missions: "/member/missions",
+      "Mes activités": "/member/activities",
+      Carnets: "/member/notebooks",
+      Annuaire: "/member/directory",
+      "Mon profil": "/member/profile",
+    };
     for (const [nom, href] of Object.entries(entrees)) {
       const liens = screen.getAllByRole("link", { name: nom });
       expect(liens.length, nom).toBeGreaterThan(0);
       expect(liens[0]!.getAttribute("href"), nom).toBe(href);
     }
-    // « Accueil » lights up on /member only, not under every /member/… screen.
+    // « Accueil » lights up on `/` only, not under every /member/… screen.
     expect(screen.getAllByRole("link", { name: "Accueil" })[0]).toHaveAttribute("aria-current", "page");
+    expect(screen.getAllByRole("link", { name: "Missions" })[0]).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("link", { name: "Mes activités" })[0]).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("button", { name: "Me déconnecter" }).length).toBeGreaterThan(0);
     for (const nom of MENUS_D_EQUIPE) {
       expect(screen.queryByRole("link", { name: nom }), nom).toBeNull();
       expect(screen.queryByRole("button", { name: nom }), nom).toBeNull();
     }
+    fireEvent.keyDown(document, { key: "j", metaKey: true });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
   });
 
   it("shows the Semos balance under the avatar, and names it", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
-    renderAt("/member");
+    renderAt("/");
     expect((await screen.findAllByRole("link", { name: "Mon profil · 12 Semos" })).length).toBeGreaterThan(0);
     expect(screen.getAllByTestId("shell-membre-semos")[0]).toHaveTextContent("12Semos");
   });
 
   it("ne fait AUCUN appel d'équipe : ni messagerie, ni notifications", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "session-kind";
+    meta.content = "member_only";
+    document.head.appendChild(meta);
     const appels: string[] = [];
     vi.stubGlobal("fetch", repondre(MEMBRE, appels));
-    renderAt("/member");
+    renderAt("/");
     await screen.findByTestId("shell-membre");
     await waitFor(() => expect(appels.some((a) => a.endsWith("/me"))).toBe(true));
     expect(appels.filter((a) => /messagerie|pings|notifications|projects|chats/.test(a))).toEqual([]);
@@ -95,19 +109,19 @@ describe("la barre d'une session du portail", () => {
     meta.name = "session-kind";
     meta.content = "member_only";
     document.head.appendChild(meta);
-    // /me ne répond jamais : la barre est déjà celle de l'espace membre.
+    // /me ne répond jamais : la barre est déjà celle du portail.
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
-    renderAt("/member");
+    renderAt("/");
     expect(screen.getByTestId("shell-membre")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Projets" })).toBeNull();
   });
 
-  it("ramène une adresse d'équipe tapée à la main à l'espace membre", async () => {
+  it("ramène une adresse d'équipe tapée à la main à l'accueil", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     const router = renderAt("/projets");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     await act(() => router.navigate("/administratif/factures"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     await act(() => router.navigate("/semos"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
   });
@@ -121,7 +135,7 @@ describe("la barre d'une session du portail", () => {
       return Promise.resolve(new Response("{}", { status: 404 }));
     });
     vi.stubGlobal("fetch", f);
-    renderAt("/member");
+    renderAt("/");
     fireEvent.click((await screen.findAllByRole("button", { name: "Me déconnecter" }))[0]!);
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
     vi.unstubAllGlobals();
@@ -129,13 +143,13 @@ describe("la barre d'une session du portail", () => {
 
   it("dit qu'une prise d'identité du portail se lit seule", async () => {
     vi.stubGlobal("fetch", repondre({ me: { ...MEMBRE.me, portal_impersonation: true } }));
-    renderAt("/member");
+    renderAt("/");
     expect(await screen.findByTestId("bandeau-lecture-seule")).toHaveTextContent("lecture seule");
   });
 
   it("ne s'imprime pas : la coque (navigation, lien d'évitement) se masque à l'impression", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
-    renderAt("/member");
+    renderAt("/");
     await screen.findByTestId("shell-membre");
     for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
       expect(nav).toHaveClass("print:hidden");
@@ -161,12 +175,40 @@ describe("la barre d'une session du portail", () => {
     expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0);
     expect(screen.queryByTestId("shell-membre")).toBeNull();
   });
+
+  it("montre Missions dans le rail d'équipe juste au-dessus de Playbook", async () => {
+    vi.stubGlobal("fetch", repondre(EQUIPE));
+    renderAt("/");
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    await waitFor(() => expect(within(rail).getByRole("link", { name: "Missions" })).toBeInTheDocument());
+    const liens = within(rail).getAllByRole("link").map((l) => l.getAttribute("aria-label"));
+    expect(liens.indexOf("Missions")).toBe(liens.indexOf("Playbook") - 1);
+    expect(within(rail).getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
+  });
+
+  it("place Missions au-dessus de Playbook dans « Plus »", async () => {
+    vi.stubGlobal("fetch", repondre(EQUIPE));
+    renderAt("/");
+    const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Missions" }).length).toBeGreaterThan(0));
+    fireEvent.click(within(mobile).getByRole("button", { name: "Plus" }));
+    const feuille = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
+    const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
+    expect(libelles.indexOf("Missions")).toBe(libelles.indexOf("Playbook") - 1);
+  });
+
+  it("cache Missions dans le rail d'équipe sans espace membre", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, espace_membre: false } }));
+    renderAt("/");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
+    expect(screen.queryByRole("link", { name: "Missions" })).toBeNull();
+  });
 });
 
 describe("les helpers de la session du portail", () => {
-  it("ne reconnaît que les écrans de l'espace membre", () => {
-    for (const ok of ["/member", "/member/missions/hero-month", "/semos/send", "/marketplace/orders/3", "/news/9"]) expect(estEcranMembre(ok), ok).toBe(true);
-    for (const non of ["/", "/projets", "/academy", "/administratif", "/account", "/network/hubs", "/membership"]) expect(estEcranMembre(non), non).toBe(false);
+  it("ne reconnaît que l'accueil et la profondeur membre", () => {
+    for (const ok of ["/", "/member", "/member/missions/hero-month", "/semos/send", "/marketplace/orders/3", "/news/9"]) expect(estEcranMembre(ok), ok).toBe(true);
+    for (const non of ["/projets", "/academy", "/administratif", "/account", "/network/hubs", "/membership"]) expect(estEcranMembre(non), non).toBe(false);
   });
 
   it("lit la session dans /me, sinon dans le HTML", () => {

@@ -5,6 +5,7 @@ import { useSemosTransferForm, useSendSemos, type SemosRecipient, type SemosTran
 import { useAnnouncer } from "../../lib/announce";
 import { lireMontantPositif } from "../../lib/montantSaisi";
 import { montant } from "../../lib/semos";
+import { Breadcrumb } from "../../ui/Navigation";
 
 // « Envoyer des Semos » v2, d'après l'écran My Semisto
 // (app/views/my_semisto/semos_transfers/new.html.erb) : payer un autre membre
@@ -39,11 +40,7 @@ export function SendSemos() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/semos" className={lien}>
-          ‹ Mes Semos
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Mes Semos", to: "/semos" }, { libelle: "Envoyer des Semos" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Envoyer des Semos

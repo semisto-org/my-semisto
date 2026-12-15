@@ -34,10 +34,9 @@ export function ecartEnJours(iso: string, aujourdhui: string): number {
   return Math.round((jourLocal(iso).getTime() - jourLocal(aujourdhui).getTime()) / JOUR);
 }
 
-// « Lundi 30 novembre »
+// « lundi 30 novembre » — French keeps weekdays and months lowercase.
 export function dateLongue(iso: string): string {
-  const texte = new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(jourLocal(iso));
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
+  return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(jourLocal(iso));
 }
 
 // L'échéance d'une tâche : « Aujourd'hui », « Hier », « Il y a 3 jours ».

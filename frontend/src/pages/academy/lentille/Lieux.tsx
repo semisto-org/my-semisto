@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAjouterLieu, useLieuxAcademy, type LieuAcademy, type LieuxAcademy } from "../../../api/academyLentille";
 import { ApiError } from "../../../api/client";
-import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
+import { bouton, carte, ChromeLentille, focus, Lien } from "./Chrome";
 
 // Academy › Réglages › Lieux, d'après l'écran v1 `/academio/locations` : la liste
 // calme des lieux de formation du hub (nom, adresse et notes, type, places,
@@ -48,12 +48,7 @@ export function Lieux() {
     <ChromeLentille<LieuxAcademy>
       onglet="settings"
       sousOnglet="locations"
-      rubrique={
-        <>
-          <Maillon>Réglages</Maillon>
-          <Maillon courant>Lieux</Maillon>
-        </>
-      }
+      fil={[{ libelle: "Réglages" }, { libelle: "Lieux" }]}
       requete={useLieuxAcademy}
       titre={titre}
       charger="Chargement des lieux…"

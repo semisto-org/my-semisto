@@ -18,7 +18,7 @@ import { ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { annonceDesNouveaux, centrer, correspond, lienMessagerie } from "./Fil";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
-import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
+import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { texteDe } from "./riche";
 
 // Le panneau d'un fil de discussion, d'après `messagerie/_panneau_fil` de la v1 :
@@ -247,8 +247,6 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const tous = donnees ? [donnees.racine, ...donnees.reponses] : [];
   const actionsPour = (m: Message, i: number): Actions => ({
     garder: () => garder(m),
-    reagir: (contenu) => void lancer(m, { quoi: "reagir", contenu }, `Réaction ${contenu} ajoutée.`, { id: m.id, menu: true }),
-    retirer: (reaction, contenu) => void lancer(m, { quoi: "retirer", reaction }, `Réaction ${contenu} retirée.`, { id: m.id, menu: true }),
     masquer: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
       void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
@@ -316,7 +314,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
     </div>
   );
 
-  const cadre = "flex min-w-0 flex-col rounded-2xl border border-encre/10 bg-white lg:h-[calc(100dvh-14rem)] lg:min-h-[24rem]";
+  const cadre = "flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-encre/10 bg-white";
 
   if (fil.isPending) {
     return (
@@ -389,7 +387,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           const z = zone.current;
           if (z) auBas.current = z.scrollHeight - z.scrollTop - z.clientHeight < 48;
         }}
-        className={`relative max-h-[max(12rem,calc(100dvh-22rem))] overflow-y-auto px-3 py-2 [overflow-anchor:none] lg:max-h-none lg:min-h-0 lg:flex-1 ${focus}`}
+        className={`relative min-h-0 flex-1 overflow-y-auto px-3 py-2 [overflow-anchor:none] ${focus}`}
       >
         <div data-message-fil={d.racine.id} tabIndex={-1} className={`border-b border-encre/10 pb-1 ${focus}`}>
           {ligne(d.racine, 0)}
@@ -426,26 +424,30 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
             </p>
           )}
           <PiecesDuComposer pj={pj} note={note} />
-          <div className="flex items-end gap-2">
-            <EditeurRiche
-              ref={champ}
-              onFichiers={pj.ajouter}
-              id={`fil-${racine}`}
-              label="Répondre dans le fil"
-              placeholder="Répondre…"
-              initial={initial}
-              onChange={changer}
-              onEntree={() => envoyer()}
-              describedBy={`aide-fil-${racine}`}
-              mentionnables={mentionnables.data}
-              chargerMentionnables={chargerMentions}
-              sansBarre
-            />
-            <button type="submit" aria-disabled={ecrire.isPending || attente || (!texteDe(html) && pj.signedIds.length === 0 && !note.signedId)} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-              {ecrire.isPending ? "Envoi…" : "Envoyer"}
-            </button>
-          </div>
-          <OutilsComposer pj={pj} note={note} editeur={champ} />
+          <EditeurRiche
+            ref={champ}
+            conversation
+            onFichiers={pj.ajouter}
+            id={`fil-${racine}`}
+            label="Répondre dans le fil"
+            placeholder="Répondre…"
+            initial={initial}
+            onChange={changer}
+            onEntree={() => envoyer()}
+            describedBy={`aide-fil-${racine}`}
+            mentionnables={mentionnables.data}
+            chargerMentionnables={chargerMentions}
+            sansBarre
+            pied={() => (
+              <>
+                <OutilsComposer pj={pj} note={note} editeur={champ} />
+                <BoutonEnvoyer
+                  inactif={ecrire.isPending || attente || (!texteDe(html) && pj.signedIds.length === 0 && !note.signedId)}
+                  envoi={ecrire.isPending}
+                />
+              </>
+            )}
+          />
           <label className="flex min-h-11 items-center gap-2 text-sm text-encre-douce">
             <input
               type="checkbox"

@@ -17,7 +17,7 @@ import { messageRefus, refusDe } from "../../api/administratif";
 import { RichText } from "../../components/RichText";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Fermer, OuvrirDetail, avec as avecBase, lien } from "./PiecesCommunes";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
@@ -252,9 +252,7 @@ function Editeur({
         <span id={`${uid}-corps`} className="text-xs font-bold text-texte-discret">
           Message
         </span>
-        <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche id={`${uid}-editeur`} label="Message" labelledBy={`${uid}-corps`} initial={modele.body} onChange={(html) => (corps.current = html)} />
-        </div>
+        <EditeurDocument id={`${uid}-editeur`} label="Message" labelledBy={`${uid}-corps`} initial={modele.body} onChange={(html) => (corps.current = html)} />
       </div>
       <details className="rounded-xl border border-encre/7 p-3 text-sm">
         <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-encre ${focus}`}>Variables</summary>

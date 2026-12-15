@@ -165,7 +165,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
     expect((await screen.findByTestId("prises-identite-tronque")).textContent).toBe("Plus de 50 personnes correspondent : affine la recherche.");
   });
 
-  it("à qui n'est pas superadmin, la page le dit, sans « Réessayer », et la navigation ne la propose pas", async () => {
+  it("à qui n'est pas superadmin, la page le dit, sans « Réessayer », et la rail ne la propose pas", async () => {
     stub({ me: moi({ superadmin: false }), liste: () => ({ status: 403, json: { error: { code: "forbidden" } } }) });
     renderPage("/network/impersonations");
     expect((await screen.findByTestId("prises-identite-refus")).textContent).toBe("Cette page est réservée aux superadmins.");
@@ -202,10 +202,11 @@ describe("Prendre l'identité d'un utilisateur", () => {
     expect(document.querySelector('meta[name="flash-alert"]')).toBeNull();
   });
 
-  it("un superadmin trouve l'entrée dans la navigation", async () => {
+  it("un superadmin ne trouve plus l'entrée dans la rail", async () => {
     stub();
     renderPage("/");
-    expect((await screen.findAllByRole("link", { name: "Prendre l'identité" }))[0]?.getAttribute("href")).toBe("/network/impersonations");
+    await waitFor(() => expect(screen.getAllByRole("navigation", { name: "Navigation principale" }).length).toBeGreaterThan(0));
+    expect(screen.queryByRole("link", { name: "Prendre l'identité" })).toBeNull();
   });
 });
 

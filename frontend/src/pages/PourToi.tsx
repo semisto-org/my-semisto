@@ -1,34 +1,37 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { marquerLu, useMarquerLu, usePourToi, type LigneNotif } from "../api/myNotifications";
+import { useEffect, useState, type ReactNode } from "react";
+import { marquerLu, useMarquerLu, usePourToi, type LigneNotif, type PourToi } from "../api/myNotifications";
 import { ilYa } from "../lib/dates";
-import { Link } from "react-router";
 import { ouvrirRecording } from "../lib/v1";
 
-// « Pour toi », d'après la maquette adoptée le 2026-12-01 : deux blocs, tous
-// hubs réunis, sans onglets ni filtre de hub.
-//   · « À toi de jouer » : ce qui attend un geste. La ligne reste jusqu'à
-//     « Fait » (ouvrir ne suffit pas : lire n'est pas répondre).
-//   · « Du nouveau » : pour info. Ouvrir une ligne la marque lue, « Tout vu »
-//     vide le bloc, et ce qui a plus de 7 jours s'en va seul.
-// La Messagerie, les boosts et les rappels n'y sont pas : ils ont leur place.
+// « Pour toi » : two blocks, every hub together, no tabs and no hub filter.
+//   · « À toi de jouer » : waiting on a gesture. The line stays until « Fait »
+//     (opening is not enough: reading is not answering).
+//   · « Du nouveau » : for information. Opening a line marks it read, « Tout vu »
+//     clears the block, and anything older than 7 days leaves on its own.
+// Messagerie and reminders are elsewhere: they have their own place.
+// The UI lives in the side panel (`PanneauPourToi`); there is no dedicated page.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-2xl border border-encre/10 bg-white shadow-sm";
 
-export function PourToi() {
+export function compterPourToi(d: PourToi | undefined): number {
+  if (!d) return 0;
+  return d.a_toi.length + d.du_nouveau.length;
+}
+
+export function ContenuPourToi() {
   const requete = usePourToi();
   const marquer = useMarquerLu();
   const [annonce, setAnnonce] = useState("");
   const [focusApres, setFocusApres] = useState<string | null>(null);
-  const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number | null) => (plusieursHubs && id ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
 
-  // Après « Fait », la ligne disparaît : le focus passe au « Fait » suivant,
-  // sinon au titre du bloc, une fois la liste rechargée. Si l'appel échoue, le
-  // focus reste sur le bouton.
+  // After « Fait », the line disappears: focus moves to the next « Fait »,
+  // otherwise to the block title, once the list has reloaded. On failure, focus
+  // stays on the button.
   useEffect(() => {
     if (focusApres === null || marquer.isPending) return;
     const cible = document.querySelector<HTMLElement>(`[data-fait="${focusApres}"]`) ?? document.getElementById("t-a-toi");
@@ -59,25 +62,13 @@ export function PourToi() {
   };
 
   return (
-    <div className="flex max-w-[960px] flex-col gap-6 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
-          Pour toi
-        </h1>
-        <Link
-          to="/notifications/historique"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
-        >
-          Tout l'historique
-        </Link>
-      </header>
-
+    <div className="flex flex-col gap-5 pb-2">
       <p role="status" className="sr-only">
         {annonce}
       </p>
 
       {requete.isPending ? (
-        <p role="status" className="text-texte-discret">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError ? (
@@ -85,7 +76,7 @@ export function PourToi() {
           <p className="m-0">Impossible de charger tes notifications.</p>
           <button
             type="button"
-            onClick={() => void requete.refetch().finally(() => titre.current?.focus())}
+            onClick={() => void requete.refetch()}
             className={`${bouton} bg-encre px-4 text-white`}
           >
             Réessayer
@@ -93,8 +84,8 @@ export function PourToi() {
         </div>
       ) : (
         <>
-          <section aria-labelledby="t-a-toi" className="flex flex-col gap-3">
-            <h2 id="t-a-toi" tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
+          <section aria-labelledby="t-a-toi" className="flex flex-col gap-2">
+            <h2 id="t-a-toi" tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
               À toi de jouer
             </h2>
             {donnees!.a_toi.length === 0 ? (
@@ -119,9 +110,9 @@ export function PourToi() {
             )}
           </section>
 
-          <section aria-labelledby="t-du-nouveau" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="t-du-nouveau" tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
+          <section aria-labelledby="t-du-nouveau" className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="t-du-nouveau" tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
                 Du nouveau
               </h2>
               {donnees!.du_nouveau.length > 0 && (
@@ -140,7 +131,7 @@ export function PourToi() {
             ) : (
               <ul className={`${carte} m-0 list-none p-0`}>
                 {donnees!.du_nouveau.map((l) => (
-                  // Ouvrir, c'est voir : la ligne part lue, même si la page change.
+                  // Opening means seeing: the line leaves as read, even if the page changes.
                   <Ligne key={cle(l)} l={l} hub={nomDuHub(l.hub_id)} surOuvrir={() => void marquerLu(l.ids, true).catch(() => undefined)} />
                 ))}
               </ul>

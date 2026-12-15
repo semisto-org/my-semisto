@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { AgendaPoint, MeetingAction, MeetingPage } from "../../api/meetings";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { POINT_NOTES_WIDE_KEY } from "./Meeting";
 
 // What a participant uses at every meeting and the page did not carry yet: the
 // agenda cursor (« Passer à ce point », « Terminer ce point »), the note of a
@@ -53,7 +54,7 @@ const BASE: MeetingPage = {
   organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
   agenda: [point(1, "Budget", { state: "current" }), point(2, "Verger", { note_html: "<p>Déjà vu</p>", note_source: "<p>Déjà vu</p>" }), { ...point(3, "Pause", { can_note: false, note_source: null }), kind: "pause", state: "pause" }],
   meeting_notes: [], actions: [action()], minutes: null, minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -103,6 +104,7 @@ const said = () => screen.getByTestId("meeting-announce");
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  sessionStorage.clear();
 });
 
 describe("The agenda cursor and the note of a point", () => {
@@ -135,17 +137,70 @@ describe("The agenda cursor and the note of a point", () => {
   it("any writer writes the note of a point, a pause has none", async () => {
     const calls = serve({ can_organize: false });
     renderPage();
-    const verger = await screen.findByRole("button", { name: /Modifier la note du point.*Verger/ });
+    expect(await screen.findByTestId("agenda-note-panel")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /note du point.*Pause/ })).not.toBeInTheDocument();
-    press(verger);
+    const agenda = within(screen.getByTestId("meeting-agenda"));
+    expect(agenda.getByRole("button", { name: /Modifier la note du point.*Verger/ })).toBeInTheDocument();
+    expect(agenda.queryByText("Déjà vu")).not.toBeInTheDocument();
+    press(await screen.findByRole("button", { name: /Modifier la note du point.*Verger/ }));
     const editeur = await screen.findByRole("textbox", { name: "Note du point « Verger »" });
-    await waitFor(() => expect(document.activeElement).toBe(editeur));
+    expect(screen.getByTestId("agenda-note-panel-title")).toHaveTextContent("Verger");
     editeur.innerHTML = "<p>On plante en mars.</p>";
     fireEvent.input(editeur);
-    press(screen.getByRole("button", { name: "Enregistrer la note" }));
-    await waitFor(() => expect(said()).toHaveTextContent("La note de « Verger » est enregistrée."));
-    expect(calls.at(-1)).toEqual({ method: "PUT", path: "/recordings/40/agenda_items/2/note", body: { body_html: "<p>On plante en mars.</p>" } });
-    await waitFor(() => expect(screen.queryByTestId("point-note-editor")).not.toBeInTheDocument());
+    await waitFor(
+      () =>
+        expect(calls.some((c) => c.method === "PUT" && c.path === "/recordings/40/agenda_items/2/note")).toBe(true),
+      { timeout: 3000 },
+    );
+    expect(calls.find((c) => c.path === "/recordings/40/agenda_items/2/note")).toEqual({
+      method: "PUT",
+      path: "/recordings/40/agenda_items/2/note",
+      body: { body_html: "<p>On plante en mars.</p>", background: true },
+    });
+  });
+
+  it("widens the point notes across the row and keeps the draft and the choice for this meeting", async () => {
+    serve({ can_organize: false });
+    renderPage();
+    const editeur = await screen.findByRole("textbox", { name: "Note du point « Budget »" });
+    expect(editeur).toHaveClass("min-h-40");
+    editeur.innerHTML = "<p>En cours de saisie.</p>";
+
+    press(screen.getByRole("button", { name: "Agrandir les notes" }));
+    const reduire = screen.getByRole("button", { name: "Réduire les notes" });
+    expect(reduire).toHaveAttribute("aria-pressed", "true");
+    expect(reduire).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Note du point « Budget »" })).toHaveTextContent("En cours de saisie.");
+    expect(screen.getByRole("textbox", { name: "Note du point « Budget »" })).toHaveClass("lg:min-h-80");
+    expect(screen.getByTestId("meeting-columns")).toHaveAttribute("data-notes-wide", "true");
+    expect(screen.getByTestId("meeting-notes-column")).toHaveClass("contents");
+    expect(screen.getByTestId("meeting-point-notes-card")).toHaveClass("order-1", "lg:col-span-5");
+    expect(screen.getByTestId("meeting-agenda-card").parentElement).toHaveClass("order-2", "lg:col-span-3");
+    expect(screen.getByTestId("meeting-tasks-card")).toHaveClass("order-3", "lg:col-span-2");
+    expect(sessionStorage.getItem(`${POINT_NOTES_WIDE_KEY}:40`)).toBe("1");
+
+    press(reduire);
+    expect(screen.getByRole("button", { name: "Agrandir les notes" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("meeting-columns")).toHaveAttribute("data-notes-wide", "false");
+    expect(screen.getByTestId("meeting-notes-column")).toHaveClass("lg:col-span-2", "lg:sticky");
+    expect(screen.getByTestId("meeting-point-notes-card")).not.toHaveClass("lg:col-span-5");
+    expect(screen.getByTestId("meeting-tasks-card")).toHaveClass("mt-6");
+    expect(screen.getByRole("textbox", { name: "Note du point « Budget »" })).toHaveTextContent("En cours de saisie.");
+    expect(sessionStorage.getItem(`${POINT_NOTES_WIDE_KEY}:40`)).toBeNull();
+  });
+
+  it("restores wide notes for this meeting only", async () => {
+    sessionStorage.setItem(`${POINT_NOTES_WIDE_KEY}:41`, "1");
+    serve();
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Agrandir les notes" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("meeting-columns")).toHaveAttribute("data-notes-wide", "false");
+
+    cleanup();
+    sessionStorage.setItem(`${POINT_NOTES_WIDE_KEY}:40`, "1");
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Réduire les notes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("meeting-point-notes-card")).toHaveClass("lg:col-span-5");
   });
 });
 
@@ -280,9 +335,10 @@ describe("Reading a meeting", () => {
   });
 
   it("the note of a point closes on Escape", async () => {
-    serve({ can_organize: false });
+    // Inline editor (Escape closes it) — outside a running meeting the notes column is gone.
+    serve({ can_organize: false, status: "upcoming" });
     renderPage();
-    press(await screen.findByRole("button", { name: /Modifier la note du point.*Verger/ }));
+    press(await screen.findByRole("button", { name: /Écrire la note du point.*Verger|Modifier la note du point.*Verger/ }));
     const editeur = await screen.findByRole("textbox", { name: "Note du point « Verger »" });
     fireEvent.keyDown(editeur, { key: "Escape" });
     await waitFor(() => expect(screen.queryByTestId("point-note-editor")).not.toBeInTheDocument());

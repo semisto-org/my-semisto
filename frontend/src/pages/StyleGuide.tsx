@@ -261,7 +261,7 @@ function Contenu() {
       </Section>
 
       <Section numero="10" titre="Agenda" description="La couleur dit le pôle, les avatars disent qui vient. La hauteur suit la durée.">
-        <Piece nom="AgendaEvent" note="Teinte du pôle et contour fin fort ; avatars dès 68 px ; compact : titre et heure.">
+        <Piece nom="AgendaEvent" note="Teinte pastel + barre d'accent gauche ; avatars dès 68 px ; compact : titre et heure.">
           <div className="flex flex-wrap items-start gap-3">
             <span className="block h-24 w-40">
               <AgendaEvent titre="Visite de chantier" heure="14:00 à 16:00" lieu="Les 4 Sources" pole="design" taille="grand" personnes={["Léa Martin", "Louis Berger", "Nina Petit"]} total={5} label="Visite de chantier, 14:00 à 16:00" />
@@ -274,7 +274,7 @@ function Contenu() {
             </span>
           </div>
         </Piece>
-        <Piece nom="AgendaEvent, états" note="ongoing : anneau vert ; past : teinte atténuée, jamais le texte ; cancelled : titre barré sur fond uni ; archived : atténué et « Projet archivé ».">
+        <Piece nom="AgendaEvent, états" note="ongoing : anneau vert et cercle qui pulse ; réunion en cours : le cercle seul, fixe si le mouvement est réduit ; past : teinte atténuée, jamais le texte ; cancelled : titre barré sur fond uni ; archived : atténué et « Projet archivé ».">
           <div className="flex flex-wrap items-start gap-3">
             <span className="block h-14 w-40">
               <AgendaEvent titre="Atelier greffe" heure="10:00 à 12:00" pole="nursery" ongoing label="Atelier greffe, en cours" />
@@ -301,7 +301,7 @@ function Contenu() {
                 <h2 id="guide-tiroir" className="m-0 text-h2 font-black text-encre">
                   Visite de chantier
                 </h2>
-                <p className="m-0 text-courant text-encre">Mardi 15 décembre, 14:00 à 16:30</p>
+                <p className="m-0 text-courant text-encre">mardi 15 décembre, 14:00 à 16:30</p>
                 <Button onClick={() => setTiroir(false)}>Fermer</Button>
               </div>
             </Tiroir>

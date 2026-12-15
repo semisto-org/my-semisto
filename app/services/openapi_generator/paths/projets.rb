@@ -342,7 +342,8 @@ class OpenapiGenerator
           "/calendar/events" => {
             "post" => { "summary" => "The hub calendar's event composer: target_project_id (a project I write in, active, " \
                                      "with a calendar — or \"hub\" for the HQ calendar) and event{title, starts_at, ends_at, " \
-                                     "all_day, location, notes, recurrence, participant_ids[], organizer_ids[], meeting_mode…}. " \
+                                     "all_day, location, notes, recurrence, participant_ids[], organizer_ids[], meeting_mode, " \
+                                     "public_registrations (EventRegistrationForm#enabled)…}. " \
                                      "The project's calendar is installed if missing. 422 no_project.",
                         "parameters" => [ body("target_project_id"), body("event", "object") ] }
           },

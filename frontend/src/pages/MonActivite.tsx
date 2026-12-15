@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import type { LienActivite } from "../api/projectActivity";
 import { useMonActivite, type EntreeActivite, type JourMonActivite, type PersonneVisee } from "../api/myActivity";
 import { Echec, echecInitial } from "../ui/Echec";
+import { Breadcrumb } from "../ui/Navigation";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // « Mon activité » (v2), d'après la v1 `/my/activity` (#742) : ce que J'AI fait
@@ -105,6 +106,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
 
   return (
     <div className={`flex min-w-0 flex-col gap-5 ${personne?.enRapport ? "" : "max-w-3xl pb-10"}`}>
+      {!personne?.enRapport && <Breadcrumb items={[{ libelle: titre }]} />}
       {personne?.enRapport ? (
         <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{titre}</h2>
       ) : (

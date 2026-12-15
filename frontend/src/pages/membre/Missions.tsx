@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteMission, useMissionsMembre, type CarteMission, type Idee, type MissionsMembre, type Quete } from "../../api/memberMissions";
 import { useAnnouncer } from "../../lib/announce";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/espace-membre.css";
 
@@ -231,8 +232,8 @@ export function refusMembre(code: string | null): ReactNode | null {
 function Cadre({ h1, liens, children }: { h1: React.RefObject<HTMLHeadingElement | null>; liens?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 max-w-6xl flex-col gap-6" data-testid="missions-membre">
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions" }]} />
       <header className="flex min-w-0 flex-col gap-2">
-        <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Bénévolat</p>
         <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(2rem,6vw,2.9rem)] leading-tight focus:outline-none ${serif}`}>
           Food Forest Heroes
         </h1>

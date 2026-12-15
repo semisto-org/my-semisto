@@ -10,6 +10,7 @@ import {
 import { FUSEAU } from "../lib/dates";
 import { Icon } from "../ui/Icon";
 import { ListeCherchable } from "../ui/ListeCherchable";
+import { Breadcrumb } from "../ui/Navigation";
 import { carte, focus } from "./academy/CadreAcademy";
 import { Introuvable } from "./Introuvable";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
@@ -42,6 +43,7 @@ export function Tout() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
+      <Breadcrumb items={[{ libelle: "Tout" }]} />
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Tout
       </h1>
@@ -117,11 +119,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link to="/everything" className={`inline-flex min-h-11 min-w-11 items-center font-bold text-prune no-underline hover:underline ${focus}`}>
-          Tout
-        </Link>
-      </nav>
+      <Breadcrumb items={[{ libelle: "Tout", to: "/everything" }, { libelle: ecran?.title ?? "Liste" }]} />
       <div className="flex min-w-0 flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={titre}>
           {ecran?.title ?? "Tout"}

@@ -20,7 +20,7 @@ const BASE: MeetingPage = {
   title: "Chantier participatif",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
-  when_label: "Samedi 12 décembre 2026, 9 h 00 à 16 h 00",
+  when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
   training_location: null,
   video_url: null,
@@ -47,7 +47,7 @@ const BASE: MeetingPage = {
   task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: "Léa Martin", recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: "Léa Martin", created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
   event: {
@@ -151,15 +151,20 @@ describe("L'horloge de la réunion", () => {
     stub(EVENT);
     renderPage("/meetings/40");
     expect(await screen.findByTestId("meeting-running-since")).toHaveTextContent("En réunion depuis 42 min");
-    expect(screen.getByTestId("agenda-item-duration")).toHaveTextContent("20 min / 25 min");
-    expect(screen.getByTestId("agenda-item-duration")).toHaveAttribute("data-tone", "alerte");
+    expect(screen.getByTestId("meeting-end-primary")).toHaveAccessibleName("Terminer la réunion");
+    fireEvent.click(screen.getByTestId("meeting-organisation-trigger"));
+    expect(screen.queryByTestId("meeting-end")).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Terminer la réunion" })).toBeNull();
+    const horloge = screen.getAllByTestId("agenda-item-duration").find((el) => el.getAttribute("data-live") === "true")!;
+    expect(horloge).toHaveTextContent("20 min / 25 min");
+    expect(horloge).toHaveAttribute("data-tone", "alerte");
   });
 
   it("passe au rouge une fois le temps prévu dépassé", async () => {
     const en_retard = { ...EVENT, agenda: [{ ...EVENT.agenda[0]!, current_since: new Date(Date.now() - 31 * 60000).toISOString() }, EVENT.agenda[1]!] };
     stub(en_retard);
     renderPage("/meetings/40");
-    const pilule = await screen.findByTestId("agenda-item-duration");
+    const pilule = (await screen.findAllByTestId("agenda-item-duration")).find((el) => el.getAttribute("data-live") === "true")!;
     expect(pilule).toHaveTextContent("31 min / 25 min");
     expect(pilule).toHaveAttribute("data-tone", "depassement");
     expect(pilule).toHaveTextContent("temps prévu dépassé");
@@ -181,42 +186,47 @@ describe("L'horloge de la réunion", () => {
   });
 });
 
-describe("Quitter le mode réunion et supprimer", () => {
+describe("Désactiver le mode réunion et supprimer", () => {
   it("demande confirmation quand il y a de quoi masquer, puis désactive le mode", async () => {
     const hors = { ...EVENT, status: "ended" as const, meeting_mode: false, agenda: [], started_at: null };
     const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [] }, { "/recordings/40": { recording: { id: 40 } } }, hors);
     renderPage("/meetings/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Quitter le mode réunion" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Désactiver le mode réunion" }));
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
     const confirm = screen.getByTestId("meeting-mode-confirm");
     expect(confirm).toHaveTextContent("Rien n'est supprimé");
-    fireEvent.click(within(confirm).getByRole("button", { name: "Oui, quitter le mode réunion" }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Oui, désactiver le mode réunion" }));
     await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toBe(JSON.stringify({ meeting_mode: false })));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Passer en mode réunion" })).toBeInTheDocument());
+    fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Activer le mode réunion" })).toBeInTheDocument());
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Le mode réunion est désactivé"));
   });
 
   it("n'offre rien pendant la réunion ni à qui ne peut pas", async () => {
-    stub({ ...EVENT, event: { ...EVENT.event, can_toggle_meeting_mode: false, can_delete: false } });
+    stub({ ...EVENT, can_organize: false, can_write: false, event: { ...EVENT.event, can_toggle_meeting_mode: false, can_delete: false } });
     renderPage("/meetings/40");
     await screen.findByTestId("meeting-running-since");
-    expect(screen.queryByTestId("meeting-manage")).toBeNull();
+    expect(screen.queryByTestId("meeting-organisation")).toBeNull();
+    expect(screen.queryByTestId("meeting-end-primary")).toBeNull();
   });
 
   it("dit le refus du serveur et garde le focus sur le bouton", async () => {
-    stub({ ...EVENT, event: { ...EVENT.event, meeting_data: false } }, { "/recordings/40": { error: { code: "meeting_running" } } });
+    stub({ ...EVENT, status: "ended", started_at: null, agenda: [], event: { ...EVENT.event, meeting_data: false } }, { "/recordings/40": { error: { code: "meeting_running" } } });
     renderPage("/meetings/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Quitter le mode réunion" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Désactiver le mode réunion" }));
     expect(await screen.findByTestId("meeting-alert")).toHaveTextContent("termine-la avant de quitter le mode réunion");
   });
 
   it("supprime la réunion après confirmation, puis retourne à l'agenda", async () => {
     const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [] }, { "/recordings/40/schedule_entry?recurring_scope=this": {} });
     const router = renderPage("/meetings/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Supprimer la réunion" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Supprimer l'événement" }));
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     const confirm = screen.getByTestId("meeting-delete-confirm");
-    expect(confirm).toHaveTextContent("Supprimer cette réunion ?");
+    expect(confirm).toHaveTextContent("Supprimer cet événement ?");
     fireEvent.click(within(confirm).getByRole("button", { name: "Oui, supprimer" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/40/schedule_entry?recurring_scope=this"))).toBe(true));
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
@@ -225,9 +235,10 @@ describe("Quitter le mode réunion et supprimer", () => {
   it("sur une série, offre les trois portées", async () => {
     const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [], event: { ...EVENT.event, in_series: true } }, { "/recordings/40/schedule_entry?recurring_scope=all": {} });
     renderPage("/meetings/40");
-    expect(await screen.findByRole("button", { name: "Supprimer cet événement" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Supprimer celui-ci et les suivants" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer toute la série" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
+    expect(await screen.findByRole("menuitem", { name: "Supprimer cet événement" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Supprimer celui-ci et les suivants" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer toute la série" }));
     expect(screen.getByTestId("meeting-delete-confirm")).toHaveTextContent("Supprimer toute la série ?");
     fireEvent.click(within(screen.getByTestId("meeting-delete-confirm")).getByRole("button", { name: "Oui, supprimer" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("recurring_scope=all"))).toBe(true));

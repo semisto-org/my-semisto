@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
+import { Breadcrumb } from "../../ui/Navigation";
 import { NouveauCanal, NouveauDirect, PastilleEnLigne } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
@@ -99,19 +100,25 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   }, [refocus, sommaire.isFetching, sommaire.status]);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-3">
+    // The conversation stays put: this column is exactly the content area
+    // (viewport minus the shell's top padding and the My Bar reserve), and
+    // the thread scrolls inside it.
+    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] max-w-[1280px] flex-col gap-3 overflow-hidden md:h-[calc(100dvh-var(--spacing-page-haut)-var(--spacing-reserve-bas))]">
+      <div className={`shrink-0 ${aDroite ? "sr-only md:not-sr-only" : ""}`}>
+        <Breadcrumb items={[{ libelle: "Messagerie" }]} />
+      </div>
       <h1
         ref={titre}
         tabIndex={-1}
-        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
+        className={`m-0 shrink-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
       >
         Messagerie
       </h1>
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <div className="flex flex-col gap-4 md:flex-row md:gap-6">
-        <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-6">
+        <div className={`flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
           {hubs.length > 1 && (
             <label className="flex flex-col gap-1 text-sm font-bold text-texte-discret">
               Hub
@@ -151,19 +158,19 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
           )}
         </div>
 
-        <div className={`min-w-0 flex-1 ${aDroite ? "" : "hidden md:block"}`}>
+        <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${aDroite ? "" : "hidden md:flex"}`}>
           {vue === "fils" ? (
             <VueFils hubId={hubId} />
           ) : vue === "gardes" ? (
             <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />
           ) : ouverte ? (
             me.data ? (
-              <div className="flex min-w-0 gap-4">
-                <div className={`min-w-0 flex-1 ${racine ? "hidden lg:block" : ""}`}>
+              <div className="flex h-full min-h-0 min-w-0 gap-4">
+                <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${racine ? "hidden lg:flex" : ""}`}>
                   <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={racine ? null : cible} />
                 </div>
                 {racine && (
-                  <div className="w-full min-w-0 lg:w-[26rem] lg:flex-none">
+                  <div className="flex h-full min-h-0 w-full min-w-0 flex-col lg:w-[26rem] lg:flex-none">
                     <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} cible={cible} />
                   </div>
                 )}

@@ -5,6 +5,7 @@ import { useListingStatus, useMarketplaceListing, type ListingPage } from "../..
 import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../../ui/Navigation";
 import { ActionsDeModeration } from "./ActionsDeModeration";
 import { RequestForm } from "./RequestForm";
 
@@ -41,11 +42,7 @@ export function MarketplaceListing() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/marketplace" className={link}>
-          ‹ Toute la marketplace
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: data?.title ?? "Annonce" }]} />
       {query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de l'annonce…

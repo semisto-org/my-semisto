@@ -29,7 +29,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     assert_nil @member.reload.last_seen_at, "le login seul ne dit encore rien d'une VISITE"
 
     get "/my"
-    assert_redirected_to "/app/member" # la visite se pose avant que l'accueil renvoie vers l'app
+    assert_redirected_to "/app" # la visite se pose avant que l'accueil renvoie vers l'app
     assert_not_nil @member.reload.last_seen_at
     assert_in_delta Time.current, @member.last_seen_at, 5.seconds
   end
@@ -44,7 +44,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     # de perf pour une donnée qu'on lit à la journée.
     travel 30.minutes do
       get "/my"
-      assert_redirected_to "/app/member"
+      assert_redirected_to "/app"
       assert_equal pose, @member.reload.last_seen_at
     end
 

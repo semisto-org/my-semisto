@@ -47,6 +47,8 @@ const NEW: EventComposerNew = {
   starts: { date: "2026-12-10", time: "09:00" },
   ends: { date: "2026-12-10", time: "10:00" },
   people: PEOPLE,
+  organizer_ids: [1],
+  participant_ids: [1],
   recurrences: RECURRENCES,
   facilitators: [
     { id: 31, name: "Fanny Exemple" },
@@ -72,6 +74,9 @@ const EDIT: EventComposerEdit = {
   meeting_type_id: null,
   organizer_ids: [1],
   participant_ids: [1, 2],
+  public_registrations: false,
+  location: "Salle du verger",
+  video_url: null,
   project_id: 11,
   can_write: true,
   projects: [
@@ -130,8 +135,29 @@ function serve({ nouveau = NEW, edition = EDIT }: { nouveau?: EventComposerNew; 
       if (method === "POST" && path === "/calendar/events") return ok({ recording: { id: 99 } }, 201);
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
+      if (method === "GET" && path.includes("/agenda/filtres")) return ok({ filtres: { personnes: [], projets: [] } });
       if (method === "GET" && path.startsWith("/agenda"))
-        return ok({ agenda: { debut: "", fin: "", scope: "tout", date: "2026-12-03", hubs: [], poles: [], evenements: [], conges: [], anniversaires: [], show: "events", taches: [], total: 0, personne_id: "", q: "", favoris: false, a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [] } });
+        return ok({
+          agenda: {
+            debut: "2026-12-08",
+            fin: "2026-12-14",
+            scope: "tout",
+            date: "2026-12-10",
+            hubs: [{ id: 1, name: "Semisto Wallonie" }],
+            poles: [],
+            evenements: [],
+            conges: [],
+            anniversaires: [],
+            show: "events",
+            taches: [],
+            total: 0,
+            personne_id: null,
+            q: null,
+            favoris: false,
+            a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
+            abonnements: [],
+          },
+        });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -148,6 +174,12 @@ function renderAt(url: string) {
   return router;
 }
 
+async function renderComposer(url = "/agenda?nouveau=1&date=2026-12-10") {
+  const router = renderAt(url);
+  await screen.findByTestId("panneau-nouvel-evenement");
+  return router;
+}
+
 const press = (el: HTMLElement) => {
   el.focus();
   fireEvent.click(el);
@@ -161,8 +193,8 @@ afterEach(() => {
 describe("Ajouter l'événement", () => {
   it("the heading takes the focus; the end follows the start, one hour later then with its duration", async () => {
     serve();
-    renderAt("/events/new");
-    await attendreFocus("heading", { name: "Ajouter l'événement" });
+    await renderComposer();
+    expect(await screen.findByRole("heading", { name: "Ajouter l'événement" })).toBeInTheDocument();
 
     expect(screen.getByLabelText("Heure de fin")).toHaveValue("10:00");
     fireEvent.change(screen.getByLabelText("Heure de fin"), { target: { value: "11:30" } });
@@ -174,7 +206,7 @@ describe("Ajouter l'événement", () => {
 
   it("creates the event through the v1 composer's door, then goes to the agenda with the v1 message", async () => {
     const calls = serve();
-    const router = renderAt("/events/new");
+    const router = await renderComposer();
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation des haies" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
 
@@ -193,8 +225,11 @@ describe("Ajouter l'événement", () => {
           all_day: false,
           meeting_mode: true,
           meeting_type_id: "",
+          location: "",
           recurrence: "none",
-          participant_ids: [],
+          public_registrations: false,
+          organizer_ids: [1],
+          participant_ids: [1],
         },
       },
     });
@@ -205,9 +240,19 @@ describe("Ajouter l'événement", () => {
     await attendreFocus("heading", { level: 1, name: "7 au 13 décembre 2026" });
   });
 
+  it("creating with a place sends location", async () => {
+    const calls = serve();
+    await renderComposer();
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Visite du verger" } });
+    fireEvent.change(screen.getByLabelText("Lieu"), { target: { value: "Les 4 Sources" } });
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ schedule_entry: { title: "Visite du verger", location: "Les 4 Sources" } });
+  });
+
   it("refuses an empty title, says why and puts the focus on the field", async () => {
     const calls = serve();
-    renderAt("/events/new");
+    await renderComposer();
     press(await screen.findByRole("button", { name: "Ajouter l'événement" }));
     expect(await screen.findByText("Donne un titre à l'événement.")).toBeInTheDocument();
     expect(screen.getByLabelText("Titre")).toHaveFocus();
@@ -226,7 +271,7 @@ describe("Ajouter l'événement", () => {
 
   it("refuses an empty start date with an announced error, cleared once a date is chosen", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
     fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
@@ -240,7 +285,7 @@ describe("Ajouter l'événement", () => {
 
   it("« Planifier la prochaine » fills the type, the title and the people from the edition, and leaves the date empty", async () => {
     serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Réunion d'équipe", meeting_type_id: 5, organizer_ids: [1], participant_ids: [1, 2] } } });
-    renderAt("/events/new?hub=1&target_project_id=11&next_from=40");
+    await renderComposer("/agenda?nouveau=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByLabelText("Titre")).toHaveValue("Réunion d'équipe");
     expect(screen.getByLabelText("Date de début")).toHaveValue("");
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
@@ -250,13 +295,13 @@ describe("Ajouter l'événement", () => {
 
   it("« Planifier la prochaine » keeps the all-day choice of the previous edition", async () => {
     serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
-    renderAt("/events/new?hub=1&target_project_id=11&next_from=40");
+    await renderComposer("/agenda?nouveau=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByTestId("event-all-day")).toBeChecked();
   });
 
   it("« Répéter » opens its section on the menu, the custom settings follow the choice, the cross gives it up", async () => {
     const calls = serve();
-    renderAt("/events/new");
+    await renderComposer();
     press(await screen.findByRole("button", { name: "Répéter" }));
     await waitFor(() => expect(screen.getByTestId("event-recurrence-select")).toHaveFocus());
     expect(screen.queryByText("Jusqu'au")).not.toBeInTheDocument();
@@ -284,16 +329,23 @@ describe("Ajouter l'événement", () => {
 
   it("monthly custom asks for the day of the month, the start's day by default", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     press(await screen.findByRole("button", { name: "Répéter" }));
     fireEvent.change(await screen.findByTestId("event-recurrence-select"), { target: { value: "monthly_custom" } });
     expect(screen.getByTestId("event-custom-monthly")).toHaveTextContent("Le jour du mois");
     expect(screen.getByRole("spinbutton")).toHaveValue(10);
   });
 
+  it("on open, the current user is organizer and participant", async () => {
+    serve();
+    await renderComposer();
+    expect(await screen.findByRole("list", { name: "Qui organise ? choisi·es" })).toHaveTextContent("Léa Martin");
+    expect(screen.getByRole("list", { name: "Participants choisi·es" })).toHaveTextContent("Léa Martin");
+  });
+
   it("a chosen organizer joins the participants, where they can be removed", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     const orga = await screen.findByRole("combobox", { name: "Qui organise ?" });
     fireEvent.focus(orga);
     fireEvent.click(await screen.findByRole("option", { name: "Tom Exemple" }));
@@ -301,9 +353,22 @@ describe("Ajouter l'événement", () => {
     expect(screen.getByRole("list", { name: "Participants choisi·es" })).toHaveTextContent("Tom Exemple");
   });
 
+  it("Inscriptions publiques is off by default; checking it sends public_registrations", async () => {
+    const calls = serve();
+    await renderComposer();
+    const case_ = await screen.findByTestId("event-public-registrations");
+    expect(case_).not.toBeChecked();
+    expect(screen.getByText(/chantier participatif/)).toBeInTheDocument();
+    fireEvent.click(case_);
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Chantier haies" } });
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ schedule_entry: { public_registrations: true } });
+  });
+
   it("« Toute la journée » hides the times; « Sur plusieurs jours » shows the end date", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     expect(await screen.findByTestId("event-end-date")).toHaveClass("invisible");
     press(screen.getByRole("button", { name: "+ Sur plusieurs jours" }));
     await waitFor(() => expect(screen.getByLabelText("Date de fin")).toHaveFocus());
@@ -314,27 +379,30 @@ describe("Ajouter l'événement", () => {
     expect(screen.queryByLabelText("Heure de fin")).not.toBeInTheDocument();
   });
 
-  it("the meeting type is offered in meeting mode only, with where types are managed", async () => {
+  it("the meeting type is offered in meeting mode only, with the series-only hint and where types are managed", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     expect(await screen.findByRole("combobox", { name: "Type de réunion" })).toBeInTheDocument();
-    expect(screen.getByText("Un type manque ? Les types de réunion se gèrent par les admins du hub.")).toBeInTheDocument();
+    const aide = screen.getByTestId("event-meeting-type");
+    expect(aide).toHaveTextContent("À sélectionner seulement pour une réunion qui fait partie d'une série (ex. Semisto Days, Design Morning).");
+    expect(aide).toHaveTextContent("Un type manque ? Les types de réunion se gèrent par les admins du hub.");
     fireEvent.click(screen.getByLabelText("Cet événement est une réunion"));
     expect(screen.queryByRole("combobox", { name: "Type de réunion" })).not.toBeInTheDocument();
   });
 
   it("the target is a searchable list, the hub agenda first", async () => {
     serve();
-    renderAt("/events/new");
-    const cible = await screen.findByRole("combobox", { name: "Calendrier cible" });
+    await renderComposer();
+    const panneau = screen.getByTestId("panneau-nouvel-evenement");
+    const cible = await within(panneau).findByRole("combobox", { name: "Calendrier cible" });
     expect(cible).toHaveValue("Agenda du hub");
     fireEvent.change(cible, { target: { value: "verger" } });
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Verger partagé (Projets)"]);
+    expect(within(panneau).getAllByRole("option").map((o) => o.textContent)).toEqual(["Verger partagé (Projets)"]);
   });
 
   it("without a project to write in, says so as v1 does", async () => {
     serve({ nouveau: { ...NEW, no_project: true } });
-    renderAt("/events/new");
+    await renderComposer();
     expect(await screen.findByText("Crée d'abord un projet pour y ajouter un événement.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ajouter l'événement" })).not.toBeInTheDocument();
   });
@@ -343,23 +411,28 @@ describe("Ajouter l'événement", () => {
 describe("Annuler après une redirection depuis le calendrier d'un projet", () => {
   it("revient au calendrier du projet quand le retour est une adresse interne", async () => {
     serve();
-    renderAt("/events/new?retour=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
-    await screen.findByLabelText("Titre");
-    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
+    await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
+    const panneau = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panneau).findByLabelText("Titre");
+    expect(within(panneau).getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
   });
 
   it("un retour dans l'app React reste dans le routeur", async () => {
     serve();
-    renderAt("/events/new?retour=%2Fapp%2Fprojets%2F11");
-    await screen.findByLabelText("Titre");
-    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/projets/11");
+    const router = await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fapp%2Fprojets%2F11");
+    const panneau = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panneau).findByLabelText("Titre");
+    press(within(panneau).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/11"));
   });
 
-  it("un retour externe ou forgé est ignoré : Annuler garde l'agenda", async () => {
+  it("un retour externe ou forgé est ignoré : Annuler referme le panneau", async () => {
     serve();
-    renderAt("/events/new?retour=https%3A%2F%2Fexemple.org%2F");
-    await screen.findByLabelText("Titre");
-    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/agenda");
+    await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=https%3A%2F%2Fexemple.org%2F");
+    const panneau = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panneau).findByLabelText("Titre");
+    press(within(panneau).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.queryByTestId("panneau-nouvel-evenement")).toBeNull());
   });
 
   it("retourBorne n'accepte que /app/… et /calendar", () => {
@@ -373,7 +446,7 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
 describe("Logistique d'une activité Academy", () => {
   it("is not offered on the hub agenda or an ordinary project, only once the chosen calendar is an Academy activity", async () => {
     serve();
-    renderAt("/events/new");
+    await renderComposer();
     const cible = await screen.findByRole("combobox", { name: "Calendrier cible" });
     expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
     fireEvent.change(cible, { target: { value: "verger" } });
@@ -402,7 +475,7 @@ describe("Logistique d'une activité Academy", () => {
 
   it("creating on an Academy activity sends the meeting point, what to bring and the facilitators (hub contacts)", async () => {
     const calls = serve({ nouveau: { ...NEW, target: "21" } });
-    renderAt("/events/new?target_project_id=21");
+    await renderComposer("/agenda?nouveau=1&target_project_id=21");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Jour 1" } });
     fireEvent.change(screen.getByLabelText("Point de rendez-vous"), { target: { value: "Gare" } });
     fireEvent.change(screen.getByLabelText("À emporter"), { target: { value: "Bottes\nGants" } });
@@ -418,7 +491,7 @@ describe("Logistique d'une activité Academy", () => {
 
   it("an ordinary project sends no logistics at all (the v1 form does not render them there)", async () => {
     const calls = serve({ nouveau: { ...NEW, target: "11" } });
-    renderAt("/events/new?target_project_id=11");
+    await renderComposer("/agenda?nouveau=1&target_project_id=11");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -466,8 +539,10 @@ describe("Modifier l'événement", () => {
     const router = renderAt("/events/40/edit");
     await attendreFocus("heading", { name: "Modifier l'événement" });
     expect(screen.getByLabelText("Titre")).toHaveValue("Point du verger");
+    expect(screen.getByLabelText("Lieu")).toHaveValue("Salle du verger");
     expect(screen.getByTestId("event-recurrence")).toHaveTextContent("Se répète : Toutes les semaines");
     expect(screen.queryByRole("button", { name: "Répéter" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("event-public-registrations")).not.toBeChecked();
 
     const portee = screen.getByRole("group", { name: "Appliquer la modification à" });
     expect(within(portee).getByLabelText("Cet événement")).toBeChecked();
@@ -484,7 +559,14 @@ describe("Modifier l'événement", () => {
       body: {
         recurring_scope: "following",
         // The series rule's dates, at the new time: never the occurrence's, which would move the rule's start.
-        schedule_entry: { starts_at: "2026-11-12T15:00", ends_at: "2026-11-12T16:30", organizer_ids: [1], participant_ids: [1, 2] },
+        schedule_entry: {
+          starts_at: "2026-11-12T15:00",
+          ends_at: "2026-11-12T16:30",
+          location: "Salle du verger",
+          organizer_ids: [1],
+          participant_ids: [1, 2],
+          public_registrations: false,
+        },
       },
     });
     expect((calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry).not.toHaveProperty("recurrence");
@@ -492,6 +574,31 @@ describe("Modifier l'événement", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
     expect(router.state.location.search).toBe("?date=2026-12-10");
     expect(await screen.findByText("Événement mis à jour.")).toBeInTheDocument();
+  });
+
+  it("editing the place sends location, and keeps the video URL beside it", async () => {
+    const calls = serve({
+      edition: { ...EDIT, in_series: false, recurrence_label: null, location: "Salle du bas", video_url: "https://meet.google.com/abc-defg-hij" },
+    });
+    renderAt("/events/40/edit");
+    expect(await screen.findByLabelText("Lieu")).toHaveValue("Salle du bas");
+    fireEvent.change(screen.getByLabelText("Lieu"), { target: { value: "Grande serre" } });
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({
+      schedule_entry: { location: "Grande serre · https://meet.google.com/abc-defg-hij" },
+    });
+  });
+
+  it("clearing the place keeps only the video URL when one was stored", async () => {
+    const calls = serve({
+      edition: { ...EDIT, in_series: false, recurrence_label: null, location: "Orangerie", video_url: "https://meet.google.com/abc-defg-hij" },
+    });
+    renderAt("/events/40/edit");
+    fireEvent.change(await screen.findByLabelText("Lieu"), { target: { value: "  " } });
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ schedule_entry: { location: "https://meet.google.com/abc-defg-hij" } });
   });
 
   it("« toute la série », only the title changed: the rule gets its own dates back, the title travels", async () => {
@@ -538,6 +645,15 @@ describe("Modifier l'événement", () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.body).toMatchObject({ recurring_scope: "all" });
     expect((calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry).not.toHaveProperty("organizer_ids");
+  });
+
+  it("edit loads public_registrations and can open them", async () => {
+    const calls = serve({ edition: { ...EDIT, in_series: false, recurrence_label: null, public_registrations: true } });
+    renderAt("/events/40/edit");
+    expect(await screen.findByTestId("event-public-registrations")).toBeChecked();
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ schedule_entry: { public_registrations: true } });
   });
 
   it("moving to another project sends it, and the message names it", async () => {

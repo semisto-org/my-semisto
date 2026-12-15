@@ -18,6 +18,8 @@ const PATHS = {
   // (`cadre_icone(:sondages)`) se confondait, dans la barre, avec « Mes tâches ».
   playbook: "M5 4.5h9.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h9.5M8.5 8h5M8.5 11h5M19 7v13",
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
+  // « Outils d'équipe »: the v1 wrench (`cadre_icone(:outils_equipe)`).
+  outils: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   // « Plus » of the mobile tab bar: three bars, as in the Mobile mockup.
@@ -30,22 +32,29 @@ const PATHS = {
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
   // « Espace membre » : l'icône de l'interrupteur « Membre / Hub » de la v1.
   espaceMembre: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  // « Missions » : Food Forest Heroes — tête + cape (bénévolat / super-héros).
+  missions:
+    "M12 7.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM8 10.5c1.2-.8 2.5-1.3 4-1.3s2.8.5 4 1.3l3.2 10c-2.2-.7-4-.9-5.2-3.2C13.2 19.5 12.5 20.5 12 20.5s-1.2-1-2-3.2c-1.2 2.3-3 2.5-5.2 3.2z",
   // « Espace formateur » : un tableau sur son pied, comme devant un groupe.
   espaceFormateur: "M3 4h18M5 4v10h14V4M12 14v3M8 21l4-4 4 4",
   // « Semisto Experience » : une pousse, l'icône du menu de la v1.
   espaceExperience: "M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z",
   // « Tout » : quatre cases, les quatre écrans du lanceur.
   tout: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
-  // « Mes boosts » : une fusée.
-  boosts: "M12 3c3 2 4.5 5.5 4 9.5l-2 2.5h-4l-2-2.5C7.5 8.5 9 5 12 3zM12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8.2 12.5 5.5 15v3l3.5-1.5M15.8 12.5l2.7 2.5v3L15 16.5M10.5 18.5 12 21l1.5-2.5",
   // « Heures » of the My Bar: a clock face.
   heures: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5V12l3 2",
   // « Rejoindre la visio »: a camera.
   visio: "M4 7h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 10.5l5-3v9l-5-3",
-  // Fold and unfold (the My Bar chevron); rotated for « up ».
+  // Down chevron.
   chevronBas: "M6 9l6 6 6-6",
+  // Previous / next, the same strokes as the v1 nav chevrons.
+  chevronGauche: "M15 5l-7 7 7 7",
+  chevronDroite: "M9 5l7 7-7 7",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
+  // « Adminland » : un engrenage, l'entrée admin du hub dans la rail.
+  adminland:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
   // Bibliothèque : des livres sur une étagère.
   bibliotheque: "M4 5h3v14H4zM9 5h3v14H9zM14 5h6l-1.5 14H15.5zM5.5 8h0M10.5 8h0",
 } as const;

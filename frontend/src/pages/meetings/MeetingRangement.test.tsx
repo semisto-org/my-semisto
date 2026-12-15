@@ -20,7 +20,7 @@ const BASE: MeetingPage = {
   title: "Chantier participatif",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
-  when_label: "Samedi 12 décembre 2026, 9 h 00 à 16 h 00",
+  when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
   training_location: null,
   video_url: null,
@@ -47,7 +47,7 @@ const BASE: MeetingPage = {
   task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: "Léa Martin", recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: "Léa Martin", created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
   event: {
@@ -60,7 +60,7 @@ const BASE: MeetingPage = {
     can_cancel: false,
     can_reinstate: false,
     can_resync_google: false,
-    can_move: true, archived: false, can_archive: true, spotlighted: false, can_spotlight: true, can_unspotlight: false, can_close_comments: true, notified: ["Tom Exemple"],
+    can_move: true, archived: false, can_archive: true, notified: ["Tom Exemple"],
   },
 };
 
@@ -112,24 +112,31 @@ function renderPage(entree: string) {
 
 const avec = (e: Partial<MeetingPage["event"]>, extra: Partial<MeetingPage> = {}): MeetingPage => ({ ...BASE, ...extra, event: { ...BASE.event, ...e } });
 
+async function ouvrirMenu() {
+  fireEvent.click(await screen.findByTestId("meeting-organisation-trigger"));
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre en avant, clore", () => {
-  it("n'offre plus de renvoi vers la v1 pour un événement, et dit qui a été prévenu", async () => {
+describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v2)", () => {
+  it("n'offre plus de renvoi vers la v1", async () => {
     stub(BASE);
     renderPage("/events/40");
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
     expect(screen.queryByTestId("meeting-v1")).toBeNull();
-    expect(screen.getByTestId("meeting-notified")).toHaveTextContent("Personnes prévenues : Tom Exemple.");
+    expect(screen.getByTestId("meeting-organisation-trigger")).toBeInTheDocument();
+    expect(screen.queryByTestId("meeting-rangement-trigger")).toBeNull();
+    expect(screen.queryByTestId("meeting-notified")).toBeNull();
     expect(screen.queryByRole("button", { name: /copier/i })).toBeNull();
   });
 
   it("propose l'Agenda du hub en tête de la liste des projets", async () => {
     stub(BASE);
     renderPage("/events/40");
+    await ouvrirMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
     const champ = await screen.findByRole("combobox", { name: "Projet de destination" });
     fireEvent.focus(champ);
@@ -141,6 +148,7 @@ describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre e
   it("dit qu'aucun projet ne peut accueillir l'événement quand la liste est vide", async () => {
     stub(BASE, {}, []);
     renderPage("/events/40");
+    await ouvrirMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
     expect(await screen.findByTestId("meeting-move-empty")).toHaveTextContent("Aucun autre projet ne peut accueillir l'événement");
   });
@@ -148,6 +156,7 @@ describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre e
   it("déplace l'événement vers un projet choisi dans une liste qu'on cherche, après confirmation", async () => {
     const { calls } = stub(BASE, { "PATCH /my/meetings/40/move": [200, avec({}, { project: { id: 13, name: "Potager des écoles", url: "/app/projets/13" } })] });
     renderPage("/events/40");
+    await ouvrirMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
     const champ = await screen.findByRole("combobox", { name: "Projet de destination" });
     fireEvent.change(champ, { target: { value: "potager" } });
@@ -159,13 +168,15 @@ describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre e
     const ecriture = calls.find((c) => c.method === "PATCH");
     expect(ecriture?.url).toBe("/api/v1/my/meetings/40/move");
     expect(JSON.parse(ecriture?.body ?? "{}")).toEqual({ target_project_id: 13 });
-    expect(await screen.findByRole("link", { name: "Potager des écoles" })).toHaveAttribute("href", "/projets/13");
+    expect(screen.getByTestId("meeting-facts")).not.toHaveTextContent("Projet");
+    expect(screen.queryByRole("link", { name: "Potager des écoles" })).toBeNull();
     expect(screen.queryByTestId("meeting-move-panel")).toBeNull();
   });
 
   it("dit pourquoi un déplacement est refusé et garde le panneau ouvert", async () => {
     stub(BASE, { "PATCH /my/meetings/40/move": [422, { error: { code: "target_project_not_found" } }] });
     renderPage("/events/40");
+    await ouvrirMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
     fireEvent.change(await screen.findByRole("combobox", { name: "Projet de destination" }), { target: { value: "verger" } });
     fireEvent.click(await screen.findByRole("option", { name: "Verger commun" }));
@@ -176,64 +187,49 @@ describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre e
 
   it("archive puis désarchive, en annonçant le résultat", async () => {
     const { calls } = stub(BASE, {
-      "POST /recordings/40/archive": [200, avec({ archived: true, can_spotlight: false })],
+      "POST /recordings/40/archive": [200, avec({ archived: true })],
       "POST /recordings/40/restore": [200, BASE],
     });
     renderPage("/events/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Archiver" }));
+    await ouvrirMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Archiver" }));
     expect(await screen.findByTestId("meeting-archived")).toHaveTextContent("Cet événement est archivé.");
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("L'événement est archivé."));
-    fireEvent.click(await screen.findByRole("button", { name: "Désarchiver" }));
+    await ouvrirMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Désarchiver" }));
     await waitFor(() => expect(screen.queryByTestId("meeting-archived")).toBeNull());
     expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/v1/recordings/40/archive", "/api/v1/recordings/40/restore"]);
   });
 
-  it("met en avant sur la page du projet, et retire la mise en avant", async () => {
-    const { calls } = stub(BASE, {
-      "POST /recordings/40/spotlight": [200, avec({ spotlighted: true, can_spotlight: false, can_unspotlight: true })],
-      "DELETE /recordings/40/spotlight": [200, BASE],
-    });
+  it("regroupe Organisation et Rangement sous un seul ···, sans second déclencheur", async () => {
+    stub(BASE);
     renderPage("/events/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Mettre en avant sur la page du projet" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Ne plus mettre en avant" }));
-    await screen.findByRole("button", { name: "Mettre en avant sur la page du projet" });
-    expect(calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.url}`)).toEqual(["POST /api/v1/recordings/40/spotlight", "DELETE /api/v1/recordings/40/spotlight"]);
-  });
-
-  it("dit que le plafond de mises en avant est atteint", async () => {
-    stub(BASE, { "POST /recordings/40/spotlight": [422, { error: { code: "spotlight_cap" } }] });
-    renderPage("/events/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Mettre en avant sur la page du projet" }));
-    expect(await screen.findByTestId("meeting-alert")).toHaveTextContent("Dix éléments sont déjà mis en avant");
-  });
-
-  it("clôt puis rouvre les commentaires", async () => {
-    const { calls } = stub(BASE, {
-      "POST /my/meetings/40/close_comments": [200, { ...BASE, comments_closed: true }],
-      "POST /my/meetings/40/reopen_comments": [200, BASE],
-    });
-    renderPage("/events/40");
-    fireEvent.click(await screen.findByRole("button", { name: "Clore les commentaires" }));
-    expect(await screen.findByRole("button", { name: "Rouvrir les commentaires" })).toBeInTheDocument();
-    expect(screen.getByText("La discussion est close : on ne peut plus commenter.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Rouvrir les commentaires" }));
-    await screen.findByRole("button", { name: "Clore les commentaires" });
-    expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/v1/my/meetings/40/close_comments", "/api/v1/my/meetings/40/reopen_comments"]);
+    await ouvrirMenu();
+    const menu = screen.getByRole("menu", { name: "Organisation et rangement" });
+    expect(within(menu).getByText("Organisation")).toBeInTheDocument();
+    expect(within(menu).getByText("Rangement")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Modifier" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Déplacer vers un autre projet…" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Archiver" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /démarrer/i })).toBeNull();
+    expect(within(menu).queryByTestId("meeting-spotlight")).toBeNull();
+    expect(within(menu).queryByTestId("meeting-close-comments")).toBeNull();
+    expect(screen.queryByTestId("meeting-rangement-trigger")).toBeNull();
   });
 
   it("n'offre aucun de ces gestes à qui ne fait que lire le projet", async () => {
-    stub(avec({ can_move: false, can_archive: false, can_spotlight: false, can_unspotlight: false, can_close_comments: false, can_delete: false, notified: [] }, { can_write: false }));
+    stub(avec({ can_move: false, can_archive: false, can_delete: false, notified: [] }, { can_write: false }));
     renderPage("/events/40");
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
-    for (const t of ["meeting-move", "meeting-archive", "meeting-spotlight", "meeting-close-comments"]) expect(screen.queryByTestId(t)).toBeNull();
-    expect(screen.getByTestId("meeting-notified")).toHaveTextContent("Personne n'a été prévenu.");
+    expect(screen.queryByTestId("meeting-organisation")).toBeNull();
+    expect(screen.queryByTestId("meeting-notified")).toBeNull();
   });
 
-  it("ne renvoie plus rien vers la v1 : le mur de projection s'ouvre d'ici pendant la réunion", async () => {
+  it("ne renvoie plus rien vers la v1 pendant la réunion", async () => {
     stub(avec({}, { meeting_mode: true, status: "running", started_at: new Date().toISOString() }));
     renderPage("/meetings/40");
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
     expect(screen.queryByTestId("meeting-v1")).toBeNull();
-    expect(screen.getByTestId("meeting-projection-link")).toHaveAttribute("href", "/app/meetings/40/projection");
+    expect(screen.queryByTestId("meeting-projection-link")).toBeNull();
   });
 });

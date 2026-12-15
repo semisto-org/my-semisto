@@ -296,18 +296,13 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     expect(screen.queryByRole("button", { name: "Préparer la rétro de suivi" })).not.toBeInTheDocument();
   });
 
-  it("the thread under the retro: a comment and a boost go through the spine, in the project's hub", async () => {
-    const calls = serve();
+  it("the thread under the retro shows comments without a boost bar", async () => {
+    serve();
     renderPage("/projets/7/retrospectives/61");
     await screen.findByRole("heading", { level: 2, name: "Commentaires" });
-    expect(screen.getByText("Aucun commentaire pour l'instant.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Booster" }));
-    await waitFor(() => expect(screen.getByText("Booster la rétro")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Booster avec 🙌" }));
-    await said("Ton boost 🙌 est posé.");
-    const boost = calls.find((c) => c.url.endsWith("/recordings/61/boost"))!;
-    expect([boost.method, boost.hub, boost.body]).toEqual(["POST", "3", { content: "🙌" }]);
-    expect(await screen.findByRole("list", { name: "Boosts" })).toHaveTextContent("🙌");
+    expect(screen.getByText(/Aucun commentaire pour l'instant/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Booster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Boosts" })).not.toBeInTheDocument();
   });
 
   it("a reader reads the actions and the thread without the gestures", async () => {
@@ -321,7 +316,6 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     expect(screen.getByRole("checkbox", { name: "Fait : Valider la palette" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Ajouter la tâche" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Booster" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Commenter" })).not.toBeInTheDocument();
   });
 });

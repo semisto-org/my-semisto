@@ -7,7 +7,7 @@ import { useAlertText } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { CarnetsFermes, carte, champ, erreurDeChamp, lienDiscret, piluleClaire, piluleFeuille, pilulePleine, RetourAuxCarnets, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
+import { CarnetsFermes, carte, champ, erreurDeChamp, lienDiscret, piluleClaire, piluleFeuille, pilulePleine, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
 
 // L'atelier des carnets, d'après l'écran My Semisto (my_semisto/carnet_workshop) :
 // l'équipe éditoriale y fait avancer les propositions des membres. En tête ce
@@ -43,7 +43,6 @@ export function AtelierCarnets() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-workshop">
-      <RetourAuxCarnets />
       <TitreDeCarnets
         titre="Atelier des carnets"
         h1={titre}

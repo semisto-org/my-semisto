@@ -191,7 +191,9 @@ describe("Les transferts d'e-mails d'un projet", () => {
     const groupe = screen.getByRole("group", { name: "Ce commentaire" });
     expect(within(groupe).getByRole("radio", { name: "Reste interne à l'équipe" })).toBeChecked();
     fireEvent.click(within(groupe).getByRole("radio", { name: "Part aussi en réponse à client@exemple.org" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Ajouter un commentaire" }), { target: { value: "Voici le devis corrigé." } });
+    const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
+    champ.innerHTML = "<p>Voici le devis corrigé.</p>";
+    fireEvent.input(champ);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer la réponse" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")).toBeDefined());
     const post = appels.find((a) => a.method === "POST")!;
@@ -207,7 +209,9 @@ describe("Les transferts d'e-mails d'un projet", () => {
     renderPage("/projets/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     expect(screen.queryByRole("group", { name: "Ce commentaire" })).toBeNull();
-    fireEvent.change(screen.getByRole("textbox", { name: "Ajouter un commentaire" }), { target: { value: "Vu." } });
+    const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
+    champ.innerHTML = "<p>Vu.</p>";
+    fireEvent.input(champ);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ body: "<p>Vu.</p>" }));
   });

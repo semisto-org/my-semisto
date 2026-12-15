@@ -1,0 +1,78 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient } from "../App";
+import { TasksPanel } from "./TasksPanel";
+
+// The Tasks panel of the My Bar: each title must open the same page as
+// « Mes tâches » (React todo detail when available, otherwise the v1 door).
+
+const task = (id: number, title: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  title,
+  type: "Todo",
+  due_on: "2026-12-01",
+  project: "Verger",
+  project_id: 7,
+  hub_id: 1,
+  list: null,
+  prioritaire: false,
+  completable: true,
+  ...extra,
+});
+
+function serve(taches: ReturnType<typeof task>[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
+      if (String(url).endsWith("/my/tasks")) {
+        return json({
+          my_tasks: {
+            date: "2026-12-01",
+            hubs: [{ id: 1, name: "Semisto Wallonie" }],
+            taches,
+            rappels: [],
+          },
+        });
+      }
+      return json({ error: { code: "not_found" } }, 404);
+    }),
+  );
+}
+
+function renderPanel() {
+  const router = createMemoryRouter(
+    [
+      { path: "/", element: <TasksPanel onDone={() => undefined} /> },
+      { path: "/projets/:id/todos/:todoId", element: <p>Détail tâche</p> },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("Tasks panel of the My Bar", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("the title of a React to-do links to /projets/:id/todos/:todoId (same as Mes tâches)", async () => {
+    serve([
+      task(21, "Confirmer les outils", { lien: "/projets/7/todos/21", in_todoset: true }),
+      task(22, "Préparer le terrain", { in_todoset: true, project_id: 7 }),
+      task(23, "Action de rétro", { project_id: 7, in_todoset: false }),
+    ]);
+    renderPanel();
+    const list = await screen.findByRole("list", { name: "Pour aujourd'hui" });
+    expect(within(list).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projets/7/todos/21");
+    expect(within(list).getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projets/7/todos/22");
+    expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/ouvrir/recording/23");
+  });
+});

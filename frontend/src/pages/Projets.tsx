@@ -2,39 +2,35 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
-import { useCreerDossier, useMesDossiers, useOrdonnerDossiers, useRanger, type DossierLigne } from "../api/projectFolders";
+import { useCreerDossier, useMesDossiers, useRanger, type DossierLigne } from "../api/projectFolders";
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { SegmentedControl } from "../ui/Champs";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 import { ALire } from "./projet/ALire";
-import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives, RecemmentVisites } from "./projet/BandeauxAccueil";
-import { GoutteDeTeinte } from "./projet/Teinte";
+import { BandeauQG, DepuisUnModele, MisEnAvant, RecemmentVisites } from "./projet/BandeauxAccueil";
+import { Breadcrumb } from "../ui/Navigation";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
 // (ceux dont je fais partie), « Tous les projets » pour parcourir le reste en
 // lecture ; les projets épinglés en tête, le point jaune quand un autre a agi
 // depuis ma dernière visite, les archivés repliés en bas. Tous mes hubs
 // réunis ; le filtre par hub n'apparaît que si j'en ai plusieurs.
-// Pas de fil d'Ariane (page principale), pas de compte à côté des titres.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 // The create gesture keeps the 8 px radius of the design system (DESIGN.md, Button variant="create"), not the pill.
 const boutonCreer =
-  "inline-flex min-h-11 items-center justify-center rounded-icone px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-[29px]";
+  "inline-flex min-h-11 items-center justify-center rounded-icone px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const discret = "m-0 text-sm text-texte-discret";
-const raccourci =
-  "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-encre-douce no-underline hover:bg-white hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 
-const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const parNom = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "fr");
 
 export function Projets() {
   const [params, setParams] = useSearchParams();
   const vue: VueProjets = params.get("vue") === "tous" ? "tous" : "miens";
   const requete = useMesProjets(vue);
-  const [recherche, setRecherche] = useState("");
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
   const [annonce, setAnnonce] = useState("");
   const [focusEtoile, setFocusEtoile] = useState<{ id: number; starred: boolean } | null>(null);
@@ -45,26 +41,25 @@ export function Projets() {
   const [focusDossier, setFocusDossier] = useState<number | null>(null);
   const declencheurDossier = useRef<HTMLButtonElement>(null);
   const ranger = useRanger();
-  const ordonner = useOrdonnerDossiers();
   // La carte dont le panneau « Ranger dans… » est ouvert, et celle qu'on glisse.
   const [rangementOuvert, setRangementOuvert] = useState<number | null>(null);
   const [glisse, setGlisse] = useState<Projet | null>(null);
   const [erreurRangement, setErreurRangement] = useState<{ id: number; texte: string; n: number } | null>(null);
-  const [focusOrdre, setFocusOrdre] = useState<{ id: number; sens: "avant" | "apres" } | null>(null);
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
 
-  const visibles = useMemo(() => {
-    const motif = plat(recherche.trim());
-    return (donnees?.projets ?? []).filter(
-      (p) => !hubsEteints.has(p.hub_id) && (!motif || plat(`${p.name} ${p.resume ?? ""}`).includes(motif)),
-    );
-  }, [donnees, recherche, hubsEteints]);
+  const visibles = useMemo(
+    () => (donnees?.projets ?? []).filter((p) => !hubsEteints.has(p.hub_id)),
+    [donnees, hubsEteints],
+  );
 
-  // Les dossiers de mes hubs, filtrés par les mêmes pastilles de hub que les projets.
-  const dossiers = (dossiersRequete.data ?? []).filter((f) => !hubsEteints.has(f.hub_id));
+  // Les dossiers de mes hubs, filtrés par les mêmes pastilles de hub que les projets, triés alphabétiquement (fr).
+  const dossiers = useMemo(
+    () => (dossiersRequete.data ?? []).filter((f) => !hubsEteints.has(f.hub_id)).slice().sort(parNom),
+    [dossiersRequete.data, hubsEteints],
+  );
 
   // Un dossier qu'on vient de créer prend le focus, une fois la rangée relue.
   useEffect(() => {
@@ -75,19 +70,19 @@ export function Projets() {
     setFocusDossier(null);
   }, [dossiers, focusDossier]);
 
-  // Les bandeaux de l'accueil v1 (QG, projets mis en avant, personnes actives, modèles) coiffent
-  // « Mes projets » ; ils se taisent pendant une recherche, et dans « Tous les projets » (l'annuaire
-  // les range dans ses groupes). Un projet montré en haut ne revient pas dans les listes.
+  // Les bandeaux de l'accueil v1 (QG, projets mis en avant, modèles) coiffent « Mes projets » ;
+  // ils se taisent dans « Tous les projets » (l'annuaire les range dans ses groupes). Un projet
+  // montré en haut ne revient pas dans les listes. Les personnes actives des dernières 24 h
+  // vivent sur `/` (Accueil), plus ici.
   const accueil = donnees?.accueil;
   const duHubAllume = <T extends { hub_id: number }>(l: T[] | undefined) => (l ?? []).filter((x) => !hubsEteints.has(x.hub_id));
-  const bandeaux = vue === "miens" && !recherche.trim();
+  const bandeaux = vue === "miens";
   const qgs = bandeaux ? duHubAllume(accueil?.qg) : [];
   const enAvant = bandeaux ? duHubAllume(accueil?.mis_en_avant) : [];
   const enHaut = new Set([...qgs, ...enAvant].map((p) => p.id));
-  const personnesActives = vue === "miens" ? duHubAllume(accueil?.actifs) : [];
   const modeles = vue === "miens" ? duHubAllume(accueil?.modeles) : [];
   const recents = bandeaux ? duHubAllume(accueil?.recents) : [];
-  // « À lire » : la file de chaque hub allumé ; elle se tait pendant une recherche et dans l'annuaire, comme les bandeaux.
+  // « À lire » : la file de chaque hub allumé ; elle se tait dans l'annuaire, comme les bandeaux.
   const hubsALire = bandeaux ? (donnees?.hubs ?? []).filter((h) => !hubsEteints.has(h.id)) : [];
   const epingles = visibles.filter((p) => p.starred && !p.archived && !enHaut.has(p.id));
   const actifs = visibles.filter((p) => !p.starred && !p.archived && !enHaut.has(p.id));
@@ -95,12 +90,10 @@ export function Projets() {
   // Un lien « Gérer… » par hub qui a des projets archivés : la page lit ?hub=.
   const hubsDesArchives = (donnees?.hubs ?? []).filter((h) => archives.some((p) => p.hub_id === h.id));
   const filtre = hubsEteints.size > 0;
-  const motif = recherche.trim();
-  // Ce que dit la zone d'annonce pendant une recherche : le nombre trouvé.
-  const compte = visibles.length === 0 ? (motif ? `Aucun projet ne correspond à « ${motif} ».` : "Aucun projet.") : `${visibles.length} projet${visibles.length > 1 ? "s" : ""}.`;
-  const resultat = motif || filtre ? `${filtre ? "Vue filtrée. " : ""}${compte}` : "";
+  const compte = visibles.length === 0 ? "Aucun projet." : `${visibles.length} projet${visibles.length > 1 ? "s" : ""}.`;
+  const resultat = filtre ? `Vue filtrée. ${compte}` : "";
 
-  // Une annonce d'épingle cède la place dès que la recherche ou le filtre change.
+  // Une annonce d'épingle cède la place dès que le filtre de hub change.
   useEffect(() => setAnnonce(""), [resultat]);
 
   // « … est à la corbeille. » : l'écran des réglages le laisse ; il est dit à
@@ -130,7 +123,7 @@ export function Projets() {
   };
 
   const tousLesDossiers = dossiersRequete.data ?? [];
-  const dossiersDuHub = (hubId: number) => tousLesDossiers.filter((f) => f.hub_id === hubId);
+  const dossiersDuHub = (hubId: number) => tousLesDossiers.filter((f) => f.hub_id === hubId).slice().sort(parNom);
 
   // Ranger (ou sortir : `dossier` null). Le geste est celui de la v1 : tout membre
   // qui voit le projet. Un double envoi pendant l'attente est ignoré.
@@ -161,35 +154,6 @@ export function Projets() {
       },
     );
   };
-
-  // Avancer ou reculer un dossier dans la rangée de son hub (v1 : glisser les cartes).
-  const deplacerDossier = (f: DossierLigne, sens: "avant" | "apres") => {
-    if (ordonner.isPending) return;
-    const duHub = dossiers.filter((x) => x.hub_id === f.hub_id);
-    const i = duHub.findIndex((x) => x.id === f.id);
-    const j = sens === "avant" ? i - 1 : i + 1;
-    setFocusOrdre({ id: f.id, sens });
-    if (j < 0 || j >= duHub.length) {
-      setAnnonce(sens === "avant" ? `${f.name} est déjà le premier dossier.` : `${f.name} est déjà le dernier dossier.`);
-      return;
-    }
-    const ids = duHub.map((x) => x.id);
-    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
-    ordonner.mutate(
-      { hubId: f.hub_id, ids },
-      {
-        onSuccess: () => setAnnonce(`Dossier ${f.name} : position ${j + 1} sur ${duHub.length}.`),
-        onError: () => setAnnonce(`Le dossier ${f.name} n'a pas pu être déplacé. Réessaie.`),
-      },
-    );
-  };
-
-  // Le focus suit le dossier déplacé, une fois la rangée relue.
-  useEffect(() => {
-    if (focusOrdre === null || ordonner.isPending) return;
-    document.querySelector<HTMLButtonElement>(`[data-ordre="${focusOrdre.id}-${focusOrdre.sens}"]`)?.focus();
-    setFocusOrdre(null);
-  }, [dossiersRequete.data, focusOrdre, ordonner.isPending]);
 
   const choisirVue = (v: VueProjets) => {
     const suivant = new URLSearchParams(params);
@@ -223,6 +187,7 @@ export function Projets() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+      <Breadcrumb items={[{ libelle: "Projets" }]} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Projets
@@ -243,22 +208,8 @@ export function Projets() {
           <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau projet
           </Link>
-          <GoutteDeTeinte onAnnonce={setAnnonce} />
         </div>
       </header>
-
-      {/* Les trois liens rapides de l'en-tête v1 : l'activité du compte, le calendrier du hub (l'Agenda) et l'annuaire. */}
-      <nav aria-label="Raccourcis" data-testid="home-quick-nav" className="-mt-2 flex flex-wrap items-center gap-1">
-        <Link to="/activity" className={raccourci}>
-          Activité
-        </Link>
-        <Link to="/agenda" className={raccourci}>
-          Calendrier
-        </Link>
-        <Link to="/projets?vue=tous" className={raccourci}>
-          Tous les projets
-        </Link>
-      </nav>
 
       {dossierOuvert && donnees && (
         <NouveauDossier
@@ -279,27 +230,15 @@ export function Projets() {
         {annonce || resultat}
       </p>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <SegmentedControl<VueProjets>
-          label="Projets affichés"
-          valeur={vue}
-          onChange={choisirVue}
-          choix={[
-            { valeur: "miens", libelle: "Mes projets" },
-            { valeur: "tous", libelle: "Tous les projets" },
-          ]}
-        />
-        <label className="flex min-w-0 flex-1 basis-56 items-center">
-          <span className="sr-only">Chercher un projet</span>
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => (setRecherche(e.target.value), setAnnonce(""))}
-            placeholder="Chercher un projet"
-            className="min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune"
-          />
-        </label>
-      </div>
+      <SegmentedControl<VueProjets>
+        label="Projets affichés"
+        valeur={vue}
+        onChange={choisirVue}
+        choix={[
+          { valeur: "miens", libelle: "Mes projets" },
+          { valeur: "tous", libelle: "Tous les projets" },
+        ]}
+      />
 
       {plusieursHubs && donnees && (
         <div role="group" aria-label="Hubs affichés" className="flex flex-wrap items-center gap-2">
@@ -329,7 +268,6 @@ export function Projets() {
         </div>
       )}
 
-      <PersonnesActives actifs={personnesActives} nomDuHub={nomDuHub} />
       {qgs.map((p) => (
         <BandeauQG key={p.id} projet={p} nomDuHub={nomDuHub} />
       ))}
@@ -343,47 +281,19 @@ export function Projets() {
             Dossiers
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-3 p-0" data-testid="home-folders">
-            {dossiers.map((f) => {
-              const duHub = dossiers.filter((x) => x.hub_id === f.hub_id);
-              const rang = duHub.findIndex((x) => x.id === f.id);
-              return (
-                <li key={`${f.hub_id}-${f.id}`} className="flex flex-col gap-1">
-                  <CarteDossier
-                    dossier={f}
-                    hub={nomDuHub(f.hub_id)}
-                    cible={glisse !== null && glisse.hub_id === f.hub_id && glisse.folder_id !== f.id}
-                    onDepose={() => {
-                      if (glisse) rangerDans(glisse, f, false);
-                      setGlisse(null);
-                    }}
-                  />
-                  {duHub.length > 1 && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        data-ordre={`${f.id}-avant`}
-                        aria-label={`Avancer le dossier ${f.name}`}
-                        aria-disabled={ordonner.isPending || rang === 0 || undefined}
-                        onClick={() => deplacerDossier(f, "avant")}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre-douce focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40"
-                      >
-                        <span aria-hidden="true">←</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-ordre={`${f.id}-apres`}
-                        aria-label={`Reculer le dossier ${f.name}`}
-                        aria-disabled={ordonner.isPending || rang === duHub.length - 1 || undefined}
-                        onClick={() => deplacerDossier(f, "apres")}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre-douce focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40"
-                      >
-                        <span aria-hidden="true">→</span>
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {dossiers.map((f) => (
+              <li key={`${f.hub_id}-${f.id}`}>
+                <CarteDossier
+                  dossier={f}
+                  hub={nomDuHub(f.hub_id)}
+                  cible={glisse !== null && glisse.hub_id === f.hub_id && glisse.folder_id !== f.id}
+                  onDepose={() => {
+                    if (glisse) rangerDans(glisse, f, false);
+                    setGlisse(null);
+                  }}
+                />
+              </li>
+            ))}
           </ul>
           {glisse && glisse.folder_id !== null && (
             <div
@@ -417,7 +327,7 @@ export function Projets() {
           </button>
         </div>
       ) : visibles.length === 0 && qgs.length === 0 && enAvant.length === 0 ? (
-        <Vide vue={vue} recherche={recherche.trim()} voirTous={() => choisirVue("tous")} />
+        <Vide vue={vue} voirTous={() => choisirVue("tous")} />
       ) : (
         <>
           {vue === "tous" ? (
@@ -463,11 +373,11 @@ export function Projets() {
 }
 
 // L'annuaire des projets (v1 `projects#directory`, « Tous les projets ») : les projets actifs que je
-// lis, rangés par dossier (dans l'ordre posé à la main, hub par hub) puis, pour ceux qui n'ont pas de
-// dossier, par type (dans l'ordre des types). Un groupe vide n'existe pas ; le compte est dans son titre.
+// lis, rangés par dossier (alphabétique fr) puis, pour ceux qui n'ont pas de dossier, par type
+// (dans l'ordre des types). Un groupe vide n'existe pas ; le compte est dans son titre.
 function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { projets: Projet[]; dossiers: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; nomDuHub: (id: number) => string | null; commun: Commun }) {
   const groupes: { cle: string; titre: string; icone: string | null; projets: Projet[] }[] = [];
-  for (const f of dossiers) {
+  for (const f of dossiers.slice().sort(parNom)) {
     const lot = projets.filter((p) => p.hub_id === f.hub_id && p.folder_id === f.id);
     if (lot.length === 0) continue;
     const hub = nomDuHub(f.hub_id);
@@ -495,8 +405,7 @@ function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { proje
   );
 }
 
-function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string; voirTous: () => void }) {
-  if (recherche) return <p className="m-0 text-encre-douce">Aucun projet ne correspond à « {recherche} ».</p>;
+function Vide({ vue, voirTous }: { vue: VueProjets; voirTous: () => void }) {
   if (vue === "tous") return <p className="m-0 text-encre-douce">Aucun projet à afficher.</p>;
   // L'état vide de l'accueil v1 : la phrase chaleureuse du design et son geste (« Nouveau projet »), plus la porte
   // vers « Tous les projets », où l'on voit ce que le hub ouvre à chacun.
@@ -689,7 +598,7 @@ function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; 
 
 export function Grille({ projets, ...commun }: { projets: Projet[] } & Commun) {
   return (
-    <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {projets.map((p) => (
         <Carte key={p.id} p={p} {...commun} />
       ))}

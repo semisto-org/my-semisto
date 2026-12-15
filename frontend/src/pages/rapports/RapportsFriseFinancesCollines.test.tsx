@@ -172,7 +172,7 @@ describe("Frise, Finances et Collines du hub", () => {
     expect(screen.queryByTestId("finances-sans-pole")).toBeNull();
   });
 
-  it("collines : une carte par projet vers son Hill Chart, avec ses listes", async () => {
+  it("collines : une carte par projet vers ses tâches, avec ses listes", async () => {
     stub({
       "/reports/hilltop": {
         window_days: 90,
@@ -182,7 +182,7 @@ describe("Frise, Finances et Collines du hub", () => {
     renderPage("/rapports/collines");
     await attendreFocus("heading", { level: 1, name: "Collines" });
     const carte = screen.getByTestId("collines-carte");
-    expect(carte).toHaveAttribute("href", "/projets/4/taches/hill-chart");
+    expect(carte).toHaveAttribute("href", "/projets/4/taches");
     expect(within(carte).getByText("Verger nord")).toBeInTheDocument();
     expect(within(carte).getByTestId("collines-listes")).toHaveTextContent("Conception");
     expect(within(carte).getByTestId("hill-dot")).toHaveAttribute("data-position", "40");

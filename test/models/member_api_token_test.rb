@@ -21,11 +21,11 @@ class MemberApiTokenTest < ActiveSupport::TestCase
     assert_nil MemberApiToken.new(avec_user.member).user
   end
 
-  test "ses écrans sont l'espace membre, les Semos, la marketplace et les nouvelles" do
-    %w[/app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |chemin|
+  test "ses écrans sont l'accueil, la profondeur membre, les Semos, la marketplace et les nouvelles" do
+    %w[/app /app/ /app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |chemin|
       assert MemberApiToken.ecran?(chemin), chemin
     end
-    %w[/app /app/ /app/projets /app/academy /app/administratif /app/account /app/members /app/network/hubs /app/membership].each do |chemin|
+    %w[/app/projets /app/academy /app/administratif /app/account /app/members /app/network/hubs /app/membership].each do |chemin|
       assert_not MemberApiToken.ecran?(chemin), chemin
     end
   end

@@ -133,7 +133,7 @@ export function Onglets({ r, annoncer }: Section) {
         Onglets
       </h2>
       <p id={`${ids}-aide`} className="m-0 text-sm text-encre-douce">
-        Masque les outils dont tu ne te sers pas, renomme-les et choisis leur ordre. Un outil masqué garde tout son contenu. L'onglet Activité reste toujours en place.
+        Masque les outils dont tu ne te sers pas, renomme-les et choisis leur ordre. Un outil masqué garde tout son contenu.
       </p>
       {r.outils.length === 0 ? (
         <p className="m-0 text-encre-douce">Ce projet n'a encore aucun outil.</p>

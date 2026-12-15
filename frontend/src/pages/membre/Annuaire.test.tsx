@@ -236,19 +236,11 @@ describe("Annuaire de l'Espace Membre", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it("le shell montre « Espace membre » à qui a une porte sur le portail, seulement", async () => {
-    stub();
-    renderPage();
-    await screen.findByTestId("annuaire");
-    const entrees = await screen.findAllByRole("link", { name: "Espace membre" });
-    expect(entrees[0]!.getAttribute("href")).toBe("/member");
-    cleanup();
-    vi.unstubAllGlobals();
-
+  it("le fil d'Ariane mène à l'accueil", async () => {
     stub({ espace: false });
     renderPage();
     await screen.findByTestId("annuaire");
-    expect(screen.queryByRole("link", { name: "Espace membre" })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Accueil" })).toHaveAttribute("href", "/");
   });
 
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {

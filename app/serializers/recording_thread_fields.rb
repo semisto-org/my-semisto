@@ -33,16 +33,33 @@ module RecordingThreadFields
   # pièce fermée que l'API applique). Les candidats ne partent qu'à qui écrit
   # au projet : un lecteur n'abonne personne. Nova, l'utilisateur IA, n'est
   # jamais proposé : il ne lit aucune notification.
+  #
+  # Sur une réunion / événement, le cercle participants ∪ organisateurs EST
+  # l'audience (`comment_audience`) : `can_manage_people` est faux (on change
+  # les prévenus en changeant les participants), `can_opt_out` est faux pour
+  # eux, et leurs lignes candidat portent `locked`.
   def abonnement(recording, viewer, writable)
-    abonnes = recording.subscriptions.includes(:user).order(:created_at).filter_map(&:user)
+    forces = recording.always_comment_recipients.index_by(&:id)
+    cercle_force = recording.recordable.respond_to?(:always_comment_recipients)
+    abonnes = recording.comment_audience.sort_by { |u| [ forces.key?(u.id) ? 0 : 1, u.display_name.to_s ] }
     projet = recording.bucket
     candidats = writable && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a.reject(&:ai?) : []
+    abonne_ids = abonnes.map(&:id).to_set
     {
       sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: abonnes.size),
       subscribers: abonnes.map { |u| { id: u.id, name: u.display_name } },
-      subscribed: abonnes.include?(viewer),
+      subscribed: abonne_ids.include?(viewer&.id),
       can_subscribe: writable,
-      candidates: candidats.map { |u| { id: u.id, name: u.display_name, subscribed: abonnes.include?(u) } }
+      can_opt_out: writable && !recording.always_notified?(viewer),
+      can_manage_people: writable && !cercle_force,
+      candidates: candidats.map { |u|
+        {
+          id: u.id,
+          name: u.display_name,
+          subscribed: abonne_ids.include?(u.id),
+          locked: forces.key?(u.id)
+        }
+      }
     }
   end
 

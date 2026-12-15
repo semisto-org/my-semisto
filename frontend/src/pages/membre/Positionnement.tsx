@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEnregistrerPositionnement, usePositionnement, type Choix, type Positionnement as Donnees } from "../../api/memberMissions";
 import { useAlertText } from "../../lib/announce";
 import { echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { champ, etiquette } from "../projet/ecriture";
-import { alerteMembre, boutonPlein, carteMembre, lienRetour, Refus, titreH1 } from "./ProposerMission";
+import { alerteMembre, boutonPlein, carteMembre, Refus, titreH1 } from "./ProposerMission";
 
 // « Mon positionnement », d'après l'écran My Semisto
 // (app/views/my_semisto/hero_profile/show.html.erb) : le questionnaire du
@@ -27,11 +28,7 @@ export function Positionnement() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="positioning">
-      <p className="m-0">
-        <Link to="/member/missions" className={lienRetour}>
-          <span aria-hidden="true">‹</span> Toutes les missions
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Mon positionnement" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Mon positionnement

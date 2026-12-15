@@ -2,18 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
 import { useAlertText } from "../lib/announce";
-import { EditeurRiche, type EditeurHandle } from "../pages/messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../pages/messagerie/EditeurRiche";
 import { texteDe } from "../pages/messagerie/riche";
 import { Avatar } from "../ui/Avatar";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 
 // One comment of a thread and its ••• menu, after the v1 `shared/_comment_menu`
 // (#739), shared by every v2 screen that shows a thread (a meeting, a to-do).
-// In the v1 order: the reaction grid (`Boost::QUICK_MENU`), « Modifier »,
-// the bookmark, « Copier le lien », who was notified, and the trash, confirmed
-// with its destination. Every gesture goes through the doors every recording
-// has (`/recordings/:id`, `/boost`, `/bookmark`), so the API applies the same
-// predicates as the screen; the fields come from `CommentMenuFields`.
+// Order: « Modifier », the bookmark, « Copier le lien », who was notified, and
+// the trash, confirmed with its destination. Every gesture goes through the
+// doors every recording has (`/recordings/:id`, `/bookmark`), so the API
+// applies the same predicates as the screen; the fields come from
+// `CommentMenuFields`.
 //
 // The panel opens in the flow of the comment rather than floating over the
 // page: it never overflows a phone screen, and the focus order stays the
@@ -30,16 +30,13 @@ export type CommentMenuData = {
   notified: string[];
 };
 
-// The v1 quick reactions (`Boost::QUICK_MENU`), the same as the boost bar's.
 type Geste = { path: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown };
-
-export const REACTIONS = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"];
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold ${focus}`;
 const item = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-encre hover:bg-survol-liste ${focus}`;
 
-function refus(e: unknown, g: Geste): string {
+function refus(e: unknown, _g: Geste): string {
   const code = e instanceof ApiError ? e.code : null;
   if (code === "not_editable") return "Seul son auteur corrige ce commentaire.";
   if (code === "not_trashable") return "Seul son auteur met ce commentaire à la corbeille.";
@@ -47,9 +44,7 @@ function refus(e: unknown, g: Geste): string {
   if (code === "body_required") return "Un commentaire ne peut pas être vide.";
   if (code === "impersonation_refused") return "Ce geste se fait en son nom propre, pas pendant une prise d'identité.";
   if (code === "read_only_project") return "Tu ne fais que lire ce projet : le commentaire ne se change pas d'ici.";
-  if (code === "boost_not_found") return "Cette réaction n'est plus là : la page vient d'être relue.";
-  // A rewrite refused as invalid is the comment itself; otherwise a reaction.
-  if (code === "invalid") return g.method === "PATCH" ? "Ce commentaire n'a pas pu être enregistré." : "Cette réaction n'a pas pu être posée.";
+  if (code === "invalid") return "Ce commentaire n'a pas pu être enregistré.";
   if (e instanceof ApiError && e.status === 404) return "Ce commentaire n'existe plus : la page vient d'être relue.";
   return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
 }
@@ -140,18 +135,6 @@ export function CommentCard({
     geste.mutate(g, { onSuccess: ok, onError: (e) => refuser(e, g) });
   };
 
-  const reagir = (emoji: string) =>
-    faire({ path: `/recordings/${c.id}/boost`, method: "POST", body: { content: emoji } }, () => {
-      announce(`Ta réaction ${emoji} est posée sur le commentaire de ${author}.`);
-      fermer();
-    });
-
-  const retirerReaction = (id: number, contenu: string) =>
-    faire({ path: `/recordings/${c.id}/boost`, method: "DELETE", body: { boost_id: id } }, () => {
-      announce(`Ta réaction ${contenu} est retirée.`);
-      declencheur.current?.focus();
-    });
-
   const signet = () =>
     faire({ path: `/recordings/${c.id}/bookmark`, method: c.bookmarked ? "DELETE" : "POST" }, () =>
       announce(c.bookmarked ? "Le commentaire est retiré de tes signets." : "Le commentaire est dans tes signets."),
@@ -236,13 +219,12 @@ export function CommentCard({
               enregistrer();
             }}
           >
-            <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
-              <EditeurRiche
+            <div className="min-w-0">
+              <EditeurDocument
                 ref={editeur}
                 id={`comment-edit-${c.id}`}
                 label="Modifier le commentaire"
                 initial={sourceHtml ?? c.body_html ?? ""}
-                sansBarre={!televerser}
                 televerser={televerser}
                 invalid={vide || undefined}
                 describedBy={erreur ? `comment-error-${c.id}` : undefined}
@@ -266,32 +248,6 @@ export function CommentCard({
         )}
         {extra}
 
-        {c.boosts.length > 0 && (
-          <ul aria-label={`Réactions au commentaire de ${author}`} className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
-            {c.boosts.map((b) => (
-              <li key={b.id} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-tuile-ble pl-3 text-sm ring-1 ring-inset ring-ton-attention/20">
-                <span>{b.content}</span>
-                <span className="text-xs text-encre-douce [overflow-wrap:anywhere]">
-                  <span className="sr-only">de</span> {b.author ?? "Quelqu'un"}
-                </span>
-                {b.mine && c.can_boost ? (
-                  <button
-                    type="button"
-                    aria-disabled={occupe || undefined}
-                    onClick={() => retirerReaction(b.id, b.content)}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-texte-discret hover:text-alerte ${focus}`}
-                  >
-                    <span aria-hidden="true">✕</span>
-                    <span className="sr-only">Retirer ta réaction {b.content}</span>
-                  </button>
-                ) : (
-                  <span className="w-3" />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
         <div
           id={panneau}
           role="group"
@@ -308,22 +264,6 @@ export function CommentCard({
         >
           {ouvert && !edition && (
             <>
-              {c.can_boost && (
-                <div role="group" aria-label="Réagir" className="flex flex-wrap gap-1 pb-1">
-                  {REACTIONS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      aria-disabled={occupe || undefined}
-                      onClick={() => reagir(emoji)}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-lg ring-1 ring-inset ring-encre/10 hover:bg-tuile-ble ${focus}`}
-                    >
-                      <span aria-hidden="true">{emoji}</span>
-                      <span className="sr-only">Réagir avec {emoji}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
               {peutModifier && (
                 <button
                   type="button"

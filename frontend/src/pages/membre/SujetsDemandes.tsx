@@ -6,7 +6,7 @@ import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { CarnetsFermes, carte, lienDiscret, RetourAuxCarnets, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
+import { CarnetsFermes, carte, lienDiscret, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
 import { FormulaireSujet } from "./FormulaireSujet";
 
 // Les sujets demandés, d'après l'écran My Semisto (my_semisto/carnet_requests/index) :
@@ -30,7 +30,6 @@ export function SujetsDemandes() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-requests">
-      <RetourAuxCarnets />
       <TitreDeCarnets
         titre="Sujets demandés"
         h1={titre}

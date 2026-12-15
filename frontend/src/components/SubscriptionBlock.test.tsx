@@ -29,6 +29,8 @@ const BASE: SubscriptionData = {
   ],
   subscribed: true,
   can_subscribe: true,
+  can_opt_out: true,
+  can_manage_people: true,
   candidates: [
     { id: 1, name: "Léa Martin", subscribed: true },
     { id: 2, name: "Tom Exemple", subscribed: true },
@@ -114,5 +116,24 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
     show({ ...BASE, can_subscribe: false, candidates: [] });
     expect(screen.getByText("2 personnes seront prévenues quand quelqu'un commentera.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("a meeting keeps the sentence and avatars, without opt-out or people manager", () => {
+    serve();
+    show({
+      ...BASE,
+      can_opt_out: false,
+      can_manage_people: false,
+      candidates: [
+        { id: 1, name: "Léa Martin", subscribed: true, locked: true },
+        { id: 2, name: "Tom Exemple", subscribed: true, locked: true },
+      ],
+    });
+    const bloc = screen.getByRole("region", { name: "Abonnés" });
+    expect(bloc).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
+    expect(within(bloc).getByRole("list")).toHaveTextContent("Léa Martin");
+    expect(screen.queryByRole("button", { name: "Ne pas me notifier" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Me notifier" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ajouter/retirer des personnes…" })).not.toBeInTheDocument();
   });
 });

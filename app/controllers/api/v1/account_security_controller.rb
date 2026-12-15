@@ -155,7 +155,7 @@ module Api
       def tokens_json
         grantable = ApiToken.grantable_scopes_for(user, Current.hub)
         { tokens: user.api_tokens.order(created_at: :desc).map { |t| token_json(t) },
-          grantable_scopes: grantable, out_of_reach: (ApiToken::SCOPES - %w[network]) - grantable }
+          grantable_scopes: grantable, out_of_reach: ApiToken::ISSUABLE_SCOPES - grantable }
       end
 
       def token_json(token)

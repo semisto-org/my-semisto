@@ -20,7 +20,7 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 const ONGLETS = [
   onglet("activities", "Activités", "/app/academy"),
   onglet("ideas", "Idées", "/app/academy/idees"),
-  onglet("settings", "Réglages", "/app/academy/reglages/lieux"),
+  onglet("settings", "Réglages", "/app/academy/reglages/codes-promo"),
 ];
 
 const idee = (id: number, titre: string, x: Partial<Idees["idees"][number]> = {}) => ({
@@ -56,7 +56,7 @@ const PAGE_GREFFE: PageType = {
 
 const CODES: CodesPromo = {
   onglets: ONGLETS,
-  sous_onglets: [onglet("locations", "Lieux", "/app/academy/reglages/lieux"), onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo")],
+  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   actions: { nouveau: "/app/academy/reglages/codes-promo/nouveau" },
   codes: [
     { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", etat: "valid", etat_libelle: "Actif", activites: ["Focus forêt comestible", "Greffe"], libelle: "Anciens",
@@ -109,13 +109,12 @@ describe("Academy, Idées et Codes promo", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Idées : fil d'Ariane, onglet actif, cartes, liens v1, filtres cherchables", async () => {
+  it("Idées : pas de fil d'Ariane, onglet actif, cartes, liens v1, filtres cherchables", async () => {
     stub();
     renderPage("/academy/idees");
     const cartes = await screen.findAllByTestId("idee");
     expect(cartes).toHaveLength(3);
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByText("Idées")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Idées" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("nouvelle-idee")).toHaveAttribute("href", "/academy/idees/nouvelle");
 
@@ -230,10 +229,11 @@ describe("Academy, Idées et Codes promo", () => {
     stub();
     renderPage("/academy/reglages/codes-promo");
     const codes = await screen.findAllByTestId("code");
-    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByText("Réglages")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     const sous = screen.getByRole("navigation", { name: "Réglages" });
     expect(within(sous).getByRole("link", { name: "Codes promo" })).toHaveAttribute("aria-current", "page");
-    expect(within(sous).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/reglages/lieux");
+    expect(within(sous).queryByRole("link", { name: "Lieux" })).toBeNull();
+    expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Codes promo", "Bons-cadeaux"]);
 
     const focusCode = codes[0]!;
     expect(within(focusCode).getByRole("link")).toHaveAttribute("href", "/academy/reglages/codes-promo/4");

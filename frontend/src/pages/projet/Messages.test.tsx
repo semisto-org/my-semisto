@@ -88,12 +88,9 @@ describe("Messages d'un projet", () => {
     expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("href", "/projets/7");
     expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
-    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
-    const activite = within(nav).getByRole("link", { name: "Activité" });
-    expect(activite).toHaveAttribute("href", "/projets/7/activite");
-    expect(activite).not.toHaveAttribute("aria-current");
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
-expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });

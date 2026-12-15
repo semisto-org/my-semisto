@@ -73,7 +73,24 @@ export type Choix<T extends string> = { valeur: T; libelle: ReactNode; ariaLabel
 // edge fades out so the hidden segments are discoverable, and the current segment is scrolled into view.
 const FADE_MARGIN = 32;
 
-export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
+export function SegmentedControl<T extends string>({
+  label,
+  choix,
+  valeur,
+  onChange,
+  id,
+  invalide,
+  decritPar,
+}: {
+  label: string;
+  choix: Choix<T>[];
+  valeur: T;
+  onChange: (v: T) => void;
+  // Quand un refus doit retrouver le groupe et lui rendre le focus.
+  id?: string;
+  invalide?: boolean;
+  decritPar?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
   const measure = useCallback(() => {
@@ -113,12 +130,16 @@ export function SegmentedControl<T extends string>({ label, choix, valeur, onCha
   return (
     <div
       ref={ref}
+      id={id}
       role="group"
+      tabIndex={id ? -1 : undefined}
       aria-label={label}
+      aria-invalid={invalide || undefined}
+      aria-describedby={decritPar}
       onScroll={measure}
       data-overflow={edges.end ? "end" : edges.start ? "start" : undefined}
       style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
-      className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-inset ring-encre/14 [scrollbar-width:none] md:overflow-visible md:p-[3px]"
+      className="relative inline-flex w-fit max-w-full shrink-0 gap-0.5 self-start overflow-x-auto rounded-full bg-white p-1 ring-1 ring-inset ring-encre/14 [scrollbar-width:none] md:overflow-visible md:p-[3px]"
     >
       {choix.map((c) => (
         <button

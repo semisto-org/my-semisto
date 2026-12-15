@@ -4,11 +4,11 @@ import { CadreReglages, carte, focus, useAdminDuHub } from "./CadreReglages";
 
 // « Adminland », d'après le tableau de bord v1 `/adminland` : ce qui concerne le
 // hub entier ou le réseau. Les chiffres du hub, les portes (réglages du hub,
-// consommation de Nova, fusion de personnes, réseau des hubs pour un·e
-// superadmin) et la liste des administrateurs. Admins du hub, comme la v1.
-// La fusion de personnes s'ouvre encore dans l'écran v1 (un·e admin de hub peut
-// fusionner deux comptes d'un seul hub, ce que l'écran du réseau, réservé aux
-// superadmins, ne permet pas).
+// consommation de Nova, fusion de personnes, réseau des hubs et prise
+// d'identité pour un·e superadmin) et la liste des administrateurs. Admins du
+// hub, comme la v1. La fusion de personnes s'ouvre encore dans l'écran v1 (un·e
+// admin de hub peut fusionner deux comptes d'un seul hub, ce que l'écran du
+// réseau, réservé aux superadmins, ne permet pas).
 
 const tuile = `${carte} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`;
 
@@ -50,12 +50,20 @@ export function Adminland() {
               </Lien>
             </li>
             {d.superadmin && (
-              <li className="min-w-0">
-                <Lien url="/app/network/hubs" className={tuile} data-testid="adminland-network-link">
-                  <span className="font-bold text-encre">Réseau des hubs</span>
-                  <span className="text-sm text-texte-discret">Les hubs du réseau, leurs administrateurs et leurs accès.</span>
-                </Lien>
-              </li>
+              <>
+                <li className="min-w-0">
+                  <Lien url="/app/network/hubs" className={tuile} data-testid="adminland-network-link">
+                    <span className="font-bold text-encre">Réseau des hubs</span>
+                    <span className="text-sm text-texte-discret">Les hubs du réseau, leurs administrateurs et leurs accès.</span>
+                  </Lien>
+                </li>
+                <li className="min-w-0">
+                  <Lien url="/app/network/impersonations" className={tuile} data-testid="adminland-impersonations-link">
+                    <span className="font-bold text-encre">Prendre l'identité</span>
+                    <span className="text-sm text-texte-discret">Voir My Semisto exactement comme la personne qui signale un problème.</span>
+                  </Lien>
+                </li>
+              </>
             )}
           </ul>
 

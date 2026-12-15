@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { ApiError } from "../../api/client";
 import { useMonHerbier } from "../../api/memberHome";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { HerbierVide, POLES, TamponHerbier } from "./Herbier";
 import "../../styles/herbier.css";
@@ -24,6 +25,7 @@ export function MonHerbier() {
   if (!h)
     return (
       <div className="flex max-w-2xl flex-col gap-4 pb-10">
+        <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Mon herbier" }]} />
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mon herbier
         </h1>
@@ -51,6 +53,7 @@ export function MonHerbier() {
   const c = h.compteurs;
   return (
     <div className="hb-page mx-auto max-w-5xl pb-10" data-testid="mon-herbier">
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Mon herbier" }]} />
       <section className="mp-hero" data-testid="herbier-entete">
         <div className="mp-hero__text">
           <p className="mh-eyebrow">Ton chemin dans la forêt comestible</p>

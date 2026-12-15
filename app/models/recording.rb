@@ -862,7 +862,8 @@ class Recording < ApplicationRecord
     record_event!(actor: creator, action: "commented", details: { comment_id: comment.id })
 
     # Calm notification fan-out: subscribers get a "comment", mentionees a "mention" (no double).
-    notify!(kind: "comment", actor: creator, recipients: subscriptions.map(&:user) - [ creator ] - mentioned_users)
+    # Meetings also always include participants and organizers (`comment_audience`).
+    notify!(kind: "comment", actor: creator, recipients: comment_audience - [ creator ] - mentioned_users)
     notify!(kind: "mention", actor: creator, recipients: mentioned_users - [ creator ])
     summon_nova(comment, body: body, mentioned: mentioned_users) if summon
     # ISC-1179 (#1186) — LE SEUL CROCHET DE LA SPINE VERS UN RECORDABLE. Un
@@ -913,7 +914,8 @@ class Recording < ApplicationRecord
   # notifications ouvre la page de la tâche et non un commentaire orphelin).
   # `notified_users` ne dit donc rien d'utile ici. On lit l'état STOCKÉ des deux
   # canaux que `comment!` emprunte : les `Mention` du commentaire lui-même, et
-  # les abonnés du porteur. L'auteur ne se prévient jamais lui-même.
+  # l'audience du porteur (abonnés ∪ cercle forcé d'une réunion). L'auteur ne
+  # se prévient jamais lui-même.
   #
   # Écart assumé : les abonnements se lisent MAINTENANT, pas au moment de
   # l'envoi. Quelqu'un abonné après coup apparaît donc dans la liste. Le
@@ -923,8 +925,28 @@ class Recording < ApplicationRecord
     return [] unless recordable_type == "Comment"
 
     cites = mentions.includes(:mentioned_user).map(&:mentioned_user)
-    abonnes = parent ? parent.subscriptions.includes(:user).map(&:user) : []
-    (cites + abonnes).uniq - [ creator ]
+    audience = parent ? parent.comment_audience : []
+    (cites + audience).uniq - [ creator ]
+  end
+
+  # Who a comment on THIS recording notifies: voluntary subscribers, plus any
+  # recordable-forced circle (meeting participants and organizers).
+  def comment_audience
+    abonnes = subscriptions.includes(:user).map(&:user)
+    (abonnes | always_comment_recipients).compact.uniq
+  end
+
+  def always_comment_recipients
+    return [] unless recordable.respond_to?(:always_comment_recipients)
+
+    recordable.always_comment_recipients
+  end
+
+  def always_notified?(user)
+    return false unless user
+    return recordable.always_notified?(user) if recordable.respond_to?(:always_notified?)
+
+    always_comment_recipients.any? { |u| u.id == user.id }
   end
 
   # ISC-615 — citer Nova dans un commentaire la convoque, comme au Chat : même
@@ -1233,7 +1255,13 @@ class Recording < ApplicationRecord
 
   def toggle_subscription!(user)
     sub = subscriptions.find_by(user: user)
-    sub ? sub.destroy : subscribe!(user)
+    if sub
+      return if always_notified?(user)
+
+      sub.destroy
+    else
+      subscribe!(user)
+    end
   end
 
   def read_by?(user) = reads.exists?(user: user)

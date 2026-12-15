@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -8,22 +8,18 @@ import type { FileALire } from "../../api/readingQueue";
 import { remplacerConsommateur, type Rappels } from "../../lib/cable";
 
 // L'accueil des projets (`/projets`) porte ce que la v1 montrait sur `projects#index` : « À lire » (les
-// conversations et les salons qui attendent, mis à jour par le signal « colonne » de la Messagerie),
-// « Récemment visités », les trois liens rapides de l'en-tête et la goutte de teinte.
+// conversations et les salons qui attendent, mis à jour par le signal « colonne » de la Messagerie)
+// et « Récemment visités ». Les anciens pills de l'en-tête (Activité, Calendrier, Tous les projets)
+// ont quitté cette page.
 
-const TEINTES = [
-  { cle: "mousse", nom: "Mousse", couleur: "#eef4ec" },
-  { cle: "lin", nom: "Lin", couleur: "#f9f5ea" },
-];
-
-const ME = (extra: Record<string, unknown> = {}) => ({
+const ME = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: [], teinte: null, teinte_couleur: null, teintes: TEINTES, ...extra,
+    grants: [],
   },
-});
+};
 
 const projet = (id: number, name: string): Projet => ({
   id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null,
@@ -58,17 +54,16 @@ const FILE: FileALire = {
 
 type Appel = { url: string; method: string; hub: string | null; body?: Record<string, unknown> };
 
-function stub(file: FileALire | null = FILE, me = ME()) {
+function stub(file: FileALire | null = FILE) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
       appels.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(me), { status: 200 }));
+      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: [] } }), { status: 200 }));
       if (url.endsWith("/my/reading-queue")) return Promise.resolve(new Response(JSON.stringify({ reading_queue: file }), { status: 200 }));
-      if (url.endsWith("/account/background_tint")) return Promise.resolve(new Response(JSON.stringify({ account: {} }), { status: 200 }));
       if (url.includes("/my/messaging")) return Promise.resolve(new Response("{}", { status: 404 }));
       return Promise.resolve(new Response(JSON.stringify({ my_projects: MIENS }), { status: 200 }));
     }),
@@ -85,11 +80,10 @@ function renderPage() {
   );
 }
 
-describe("Projets : À lire, récents, raccourcis, teinte", () => {
+describe("Projets : À lire, récents, raccourcis", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
-    document.body.style.backgroundColor = "";
     remplacerConsommateur({ abonner: () => ({ fermer: () => {} }) });
   });
 
@@ -158,7 +152,7 @@ describe("Projets : À lire, récents, raccourcis, teinte", () => {
     await waitFor(() => expect(lectures()).toBe(avant + 1));
   });
 
-  it("« Récemment visités » : des raccourcis vers les projets ouverts, et les trois liens rapides de l'en-tête", async () => {
+  it("« Récemment visités » : des raccourcis vers les projets ouverts, sans pills d'en-tête", async () => {
     stub();
     renderPage();
     const recents = await screen.findByTestId("home-recents");
@@ -166,38 +160,7 @@ describe("Projets : À lire, récents, raccourcis, teinte", () => {
       ["Forêt comestible d'Erpent", "/projets/2"],
       ["Verger des Sources", "/projets/1"],
     ]);
-    const nav = screen.getByRole("navigation", { name: "Raccourcis" });
-    expect(within(nav).getByRole("link", { name: "Activité" })).toHaveAttribute("href", "/activity");
-    expect(within(nav).getByRole("link", { name: "Calendrier" })).toHaveAttribute("href", "/agenda");
-    expect(within(nav).getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
-  });
-
-  it("la goutte de teinte : la palette fermée, un choix enregistré (PATCH), le retour au défaut, Échap rend le focus", async () => {
-    const appels = stub();
-    renderPage();
-    const goutte = await screen.findByRole("button", { name: "Teinte de fond" });
-    expect(goutte).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(goutte);
-    expect(goutte).toHaveAttribute("aria-expanded", "true");
-    const panneau = screen.getByRole("group", { name: "Teinte de fond" });
-    expect(within(panneau).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Mousse", "Lin", "Teinte par défaut"]);
-
-    fireEvent.click(within(panneau).getByRole("button", { name: "Mousse" }));
-    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/account/background_tint") && a.method === "PATCH" && a.body?.background_tint === "mousse")).toBe(true));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Teinte de fond : Mousse."));
-
-    fireEvent.click(within(panneau).getByRole("button", { name: "Teinte par défaut" }));
-    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/account/background_tint") && a.body?.background_tint === "")).toBe(true));
-
-    fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("group", { name: "Teinte de fond" })).not.toBeInTheDocument());
-    expect(goutte).toHaveFocus();
-  });
-
-  it("la teinte choisie colore le fond de la page", async () => {
-    stub(FILE, ME({ teinte: "mousse", teinte_couleur: "#eef4ec" }));
-    renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Projets" });
-    await waitFor(() => expect(document.body.style.backgroundColor).toBe("rgb(238, 244, 236)"));
+    expect(screen.queryByRole("navigation", { name: "Raccourcis" })).toBeNull();
+    expect(screen.queryByTestId("home-quick-nav")).not.toBeInTheDocument();
   });
 });

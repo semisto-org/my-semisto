@@ -86,18 +86,39 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal [ maison.id, tot.id, tard.id ], t["projets"].map { |p| p["id"] }
     assert_equal [ maison.id, tard.id, tot.id, vide.id ].sort, t["sessions"].map { |s| s["id"] }.sort
     assert_equal maison.id, t["sessions"].first["id"]
+    assert_equal "a_venir", t["sessions"].first["groupe"]
     hiver = t["projets"].second
     assert_equal "Taille d'hiver", hiver["nom"]
     assert_equal (Date.current + 10).iso8601, hiver["du"]
     assert_equal [ "Réserver la salle de Taille d'hiver" ], hiver.dig("todoset", "libres", "taches").map { |x| x["title"] }
     assert_equal @hub.id, hiver.dig("projet", "hub_id")
     assert_equal false, hiver.dig("projet", "read_only")
-    assert_equal "Ouvrir le projet", t["projets"].first.dig("ouvrir", "libelle")
-    assert_equal "/app/projets/#{maison.id}/taches", t["projets"].first.dig("ouvrir", "url")
+    assert_nil t["projets"].first["ouvrir"], "le projet du pôle n'a plus de lien « Ouvrir le projet »"
     assert_nil t["projets"].first["du"], "le projet du pôle n'a pas de dates de session"
     assert_equal({ "miennes" => false, "session_id" => nil }, t["filtre"])
     assert_includes t["personnes"].map { |p| p["id"] }, @autre.id
     assert_equal "/app/academy/taches", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
+  end
+
+  test "tâches : le filtre de session met à venir / en cours avant les passées (date décroissante)" do
+    maison = maison!
+    avenir = session!("Taille d'hiver", jour: Date.current + 10)
+    plus_loin = session!("Greffe d'avril", jour: Date.current + 60)
+    ancienne = session!("Greffe d'automne", jour: Date.current - 40)
+    recente = session!("Taille de septembre", jour: Date.current - 10)
+    faite = session!("Session clôturée", jour: Date.current + 5)
+    faite.update!(academy_status: "done")
+    en_coulisse { avenir.install_tool!(kind: "participant_list", name: "Participants", creator: @autre) }
+    tache!(avenir, "Préparer la salle")
+
+    t = lire("/api/v1/my/academy/tasks")["academy_tasks"]
+    sessions = t["sessions"]
+    assert_equal [ maison.id, avenir.id, plus_loin.id, faite.id, recente.id, ancienne.id ], sessions.map { |s| s["id"] }
+    assert_equal %w[a_venir a_venir a_venir passees passees passees], sessions.map { |s| s["groupe"] }
+    assert_equal (Date.current - 10).iso8601, sessions.find { |s| s["id"] == recente.id }["du"]
+    assert_equal "Ouvrir la session", t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "libelle")
+    assert_match %r{/app/academy/sessions/\d+/taches}, t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "url")
+    assert_nil t["projets"].find { |p| p["id"] == maison.id }&.dig("ouvrir")
   end
 
   # Ce que montrait la page v1 `academio/tasks` pour chaque projet (listes de l'outil Tâches, avatars, accomplies sous le pli) :
@@ -440,7 +461,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/reglages/lieux/#{verger["id"]}", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
-    assert_equal [ [ "locations", "Lieux", "/app/academy/reglages/lieux" ], [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
+    assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
                  l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
   end
 
@@ -480,7 +501,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal [ "Greffe", "Taille" ], f["types"].map { |t| t["nom"] }
     assert_equal({ "id" => greffe.id, "nom" => "Greffe", "couleur" => "#22C55E" }, f["types"].first)
     assert_equal 1, f["sessions_rattachees"]
-    assert_equal [ "locations", "promo_codes", "gift_vouchers" ], f["sous_onglets"].map { |o| o["cle"] }
+    assert_equal [ "promo_codes", "gift_vouchers" ], f["sous_onglets"].map { |o| o["cle"] }
     assert_no_match(/Poda/, response.body)
   end
 

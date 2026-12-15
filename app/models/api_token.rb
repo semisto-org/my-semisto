@@ -19,6 +19,12 @@ class ApiToken < ApplicationRecord
   # (jeton OAuth du serveur MCP, jeton de Nova).
   SERVICE_SCOPES = [ ASBL_STANDING ].freeze
   SCOPES = (%w[projecto network] + InterfaceGrant::INTERFACES + SERVICE_SCOPES).freeze
+  # Lentilles retirées du formulaire de création (et de l'émission OAuth MCP) :
+  # les jetons déjà en base qui les portent restent valides (`SCOPES` / `grantable?`).
+  OBSOLETE_SCOPES = %w[conceptio in_situ nurserio planto builder].freeze
+  # Catalogue proposé à la création d'un jeton personnel : connu, hors `network`
+  # (superadmin) et hors lentilles obsolètes.
+  ISSUABLE_SCOPES = (SCOPES - %w[network] - OBSOLETE_SCOPES).freeze
 
   validates :name, presence: true
   validates :scopes, presence: true
@@ -69,11 +75,13 @@ class ApiToken < ApplicationRecord
   # `network` par superadmin, `asbl:standing` par le rôle admin du hub (la même
   # garde que le reste de l'API ASBL), le reste par InterfaceGrant (`planto` étant
   # global, donc hors hub — `User#granted?` s'en charge).
-  # Les scopes que cette personne peut réellement exercer ici, la même
-  # autorité que celle qui tranche à chaque requête (`grantable?`). `network`
-  # reste hors des pages de compte : un jeton réseau se pose depuis /network.
+  # Les scopes qu'on peut encore COCHER à la création d'un jeton personnel, parmi
+  # ceux que la personne détient réellement (`grantable?`). `network` et les
+  # lentilles obsolètes restent hors formulaire ; un jeton réseau se pose depuis
+  # /network, et un jeton historique qui porte une lentille obsolète continue
+  # d'autoriser via `scope?` / `effective_scopes`.
   def self.grantable_scopes_for(user, hub)
-    (SCOPES - %w[network]).select { |scope| grantable?(scope, user, hub) }
+    ISSUABLE_SCOPES.select { |scope| grantable?(scope, user, hub) }
   end
 
   def self.grantable?(scope, user, hub = Current.hub)

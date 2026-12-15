@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { FUSEAU } from "../../lib/dates";
 import { ChoixPersonnes } from "../academy/Reglages";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 
 // Les pièces communes aux écrans qui écrivent dans un projet (un message, un
 // document) : l'en-tête, le titre, le corps dans l'éditeur riche, « En
@@ -247,7 +247,7 @@ export function Corps({
       <span id={`${ids}-corps-label`} className={etiquette}>
         {libelle}
       </span>
-      <EditeurRiche
+      <EditeurDocument
         ref={editeur}
         id={`${ids}-corps`}
         label={libelle}
@@ -257,7 +257,6 @@ export function Corps({
         invalid={Boolean(erreur)}
         onChange={onChange}
         televerser={televerser}
-        avance
       />
       {erreur && (
         <p key={cle} id={`${ids}-corps-erreur`} role="alert" className={erreurDeChamp}>

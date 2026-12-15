@@ -26,7 +26,7 @@ const date = (id: number, jour: string, x: Partial<DateDuCalendrier> = {}): Date
 function calendrier(annee: number, dates: DateDuCalendrier[], x: Partial<Calendrier> = {}): Calendrier {
   return {
     onglets: [o("activities", "Activités", "/app/academy"), o("tasks", "Tâches", "/academio/tasks")],
-    sous_onglets: [o("activities", "Activités", "/app/academy"), o("types", "Types d'activité", "/academio/types"), o("experience", "Experience", "/app/academy/experience")],
+    sous_onglets: [o("activities", "Prochainement", "/app/academy"), o("types", "Types d'activité", "/academio/types"), o("experience", "Experience", "/app/academy/experience")],
     volets: [
       o("dates", "Dates", "/app/academy/experience"), o("trainers", "Formateur·rices", "/academio/experience/trainers"),
       o("agreement", "Convention", "/academio/experience/convention"),
@@ -109,7 +109,7 @@ describe("Academy, Semisto Experience", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le calendrier : fil d'Ariane, onglets, volets en v1, années, une ligne par date groupée par mois", async () => {
+  it("le calendrier : pas de fil d'Ariane, onglets, volets en v1, années, une ligne par date groupée par mois", async () => {
     stub({
       calendriers: {
         defaut: calendrier(2027, [
@@ -123,8 +123,7 @@ describe("Academy, Semisto Experience", () => {
     renderPage("/academy/experience");
     expect(await screen.findByRole("heading", { level: 1, name: "Semisto Experience" })).toBeInTheDocument();
     await screen.findAllByTestId("date");
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByText("Experience")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Activités" })).getByRole("link", { name: "Experience" })).toHaveAttribute("aria-current", "page");
     const volets = screen.getByRole("navigation", { name: "Semisto Experience" });
     expect(within(volets).getByRole("link", { name: "Dates" })).toHaveAttribute("aria-current", "page");

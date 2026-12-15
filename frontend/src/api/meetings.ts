@@ -130,6 +130,8 @@ export type MeetingEvent = {
   google_sync: { state: string; label: string; url: string | null } | null;
   page: { id: number; title: string; url: string; excerpt: string | null } | null;
   can_create_page: boolean;
+  // form:true only when EventRegistrationForm#enabled (public_registrations); open
+  // is whether the public form currently accepts sign-ups (not cancelled / not past).
   registrations: { form: false; can_open: boolean } | { form: true; open: boolean; status_label: string; count: number; url: string } | null;
   // La logistique d'une activité Academy (v1 `_details`), null ailleurs.
   logistics: {
@@ -146,19 +148,14 @@ export type MeetingEvent = {
   // `meeting_data` : il y a de l'ordre du jour, un transcript ou un compte rendu à masquer.
   can_toggle_meeting_mode?: boolean;
   meeting_data?: boolean;
-  // « Supprimer » (les droits de Modifier) ; `in_series` : la portée se choisit.
+  // « Supprimer » in ··· Organisation: organizers and creator; `in_series` picks scope.
   can_delete?: boolean;
   in_series?: boolean;
   // Le reste du ··· de la fiche : déplacer (une destination existe), archiver et
-  // désarchiver, mettre en avant sur la page du projet, clore les commentaires,
-  // et qui a été prévenu. Il n'y a pas de « Copier » : la v1 n'en offre pas pour un événement.
+  // désarchiver, et qui a été prévenu. Il n'y a pas de « Copier » : la v1 n'en offre pas pour un événement.
   can_move?: boolean;
   archived?: boolean;
   can_archive?: boolean;
-  spotlighted?: boolean;
-  can_spotlight?: boolean;
-  can_unspotlight?: boolean;
-  can_close_comments?: boolean;
   notified?: string[];
 };
 
@@ -225,6 +222,8 @@ export type MeetingPage = {
   url_v1: string;
   project: { id: number; name: string; url: string } | null;
   when_label: string | null;
+  // Event start (ISO 8601). Used to hide the legacy « Page » fact from 2026-11-01.
+  starts_at?: string | null;
   location: string | null;
   // #381 : le lieu de formation du projet, seulement s'il a des coordonnées (jamais géocodé) ; null sinon.
   training_location: { name: string; address: string | null; latitude: number; longitude: number } | null;
@@ -295,6 +294,8 @@ export type MeetingPage = {
     public_link: { link: { active: boolean; path: string } | null } | null;
   } | null;
   creator: string | null;
+  // Creation instant of the event (ISO 8601); footer byline « Ajouté par … · date ».
+  created_at: string | null;
   recurrence_label: string | null;
   ended_times: string | null;
   type_links: MeetingLink[];
@@ -338,13 +339,9 @@ export type ThreadData = {
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 
-// `live` : le mur de projection relit la page toutes les 5 secondes, personne
-// ne touchant l'ordinateur de la salle pendant la réunion.
-export const PROJECTION_MS = 5_000;
 // `hubId` : l'Agenda montre tous mes hubs, son panneau lit la page dans le hub de l'événement.
-export function useMeeting(id: string | undefined, live = false, hubId?: number) {
+export function useMeeting(id: string | undefined, hubId?: number) {
   return useQuery({
-    refetchInterval: live ? PROJECTION_MS : false,
     queryKey: ["meetings", "page", id, hubId ?? "courant"],
     queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal, hubId }).then((r) => r.meeting),
     enabled: valid(id),
@@ -399,11 +396,20 @@ export const useStartMeeting = (id: number) => useGesture(id, () => api(`/record
 // Le lien de visio est un GESTE, jamais automatique (v1 ISC-821) : Google crée
 // la salle et son adresse rejoint le champ Lieu.
 export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_link`, { method: "POST" }));
+// Lieu seul, depuis la fiche (le composer n'a plus ce champ) : PATCH partiel
+// sur /recordings/:id/schedule_entry — les horaires absents sont complétés côté API.
+export const useUpdateMeetingLocation = (id: number) =>
+  useGesture(id, (location: string) =>
+    api(`/recordings/${id}/schedule_entry`, {
+      method: "PATCH",
+      body: { recurring_scope: "this", schedule_entry: { location } },
+    }),
+  );
 // Le lien public du compte rendu : l'obtenir, puis le désactiver ou le réactiver.
 export const useRegenerateSummary = (id: number) => useGesture(id, () => api(`/recordings/${id}/recap_summary`, { method: "POST" }));
 export const useCreateMinutesLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/public_link`, { method: "POST" }));
 export const useToggleMinutesLink = (id: number) => useGesture(id, (active: boolean) => api(`/recordings/${id}/public_link`, { method: "PATCH", body: { active } }));
-// « Quitter le mode réunion » (et le reprendre) : la valeur voulue, jamais une bascule.
+// « Désactiver / Activer le mode réunion » : the desired value, never a toggle.
 export const useMeetingMode = (id: number) =>
   useGesture(id, (enabled: boolean) => api(`/recordings/${id}`, { method: "PATCH", body: { meeting_mode: enabled } }));
 export type GroupTimesheetSend = {
@@ -440,8 +446,6 @@ function useRangement<V>(meetingId: number, call: (v: V) => Promise<unknown>) {
 export const useMoveMeeting = (id: number) => useRangement(id, (projectId: number) => api(`/my/meetings/${id}/move`, { method: "PATCH", body: { target_project_id: projectId } }));
 // Archiver et désarchiver (la restauration est exacte : les enfants reviennent avec lui).
 export const useArchiveMeeting = (id: number) => useRangement(id, (archive: boolean) => api(`/recordings/${id}/${archive ? "archive" : "restore"}`, { method: "POST" }));
-export const useSpotlightMeeting = (id: number) => useRangement(id, (on: boolean) => api(`/recordings/${id}/spotlight`, { method: on ? "POST" : "DELETE" }));
-export const useCloseComments = (id: number) => useRangement(id, (close: boolean) => api(`/my/meetings/${id}/${close ? "close_comments" : "reopen_comments"}`, { method: "POST" }));
 // Supprimer la réunion (à la corbeille), selon la portée sur une série.
 export const useDeleteMeeting = (id: number) => {
   const client = useQueryClient();
@@ -601,9 +605,8 @@ export const useDepositTranscript = (id: number) =>
   useGesture(id, (texte: string) => api(`/recordings/${id}/transcript`, { method: "POST", body: { transcript: texte } }));
 export const useRetryTranscript = (id: number) => useGesture(id, () => api(`/recordings/${id}/transcript/retry`, { method: "POST" }));
 
-// The thread and the boosts of the meeting, through the doors every recording has.
-// The thread under a recording (comments, boosts), on the doors every recording
-// has. The page that holds it says which query to reread, and in which hub.
+// The thread under a recording (comments), on the doors every recording has.
+// The page that holds it says which query to reread, and in which hub.
 export type ThreadPlace = { queryKey: readonly unknown[]; hubId?: number };
 const meetingPlace = (id: number): ThreadPlace => ({ queryKey: ["meetings", "page", String(id)] });
 function useThreadGesture<V>(place: ThreadPlace, call: (v: V) => Promise<unknown>) {
@@ -612,10 +615,6 @@ function useThreadGesture<V>(place: ThreadPlace, call: (v: V) => Promise<unknown
 }
 export const useCommentRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
   useThreadGesture(place, (html: string) => api(`/recordings/${id}/comments`, { method: "POST", body: { body: html }, hubId: place.hubId }));
-export const useBoostRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
-  useThreadGesture(place, (content: string) => api(`/recordings/${id}/boost`, { method: "POST", body: { content }, hubId: place.hubId }));
-export const useUnboostRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
-  useThreadGesture(place, (boostId: number) => api(`/recordings/${id}/boost`, { method: "DELETE", body: { boost_id: boostId }, hubId: place.hubId }));
 
 // Agenda proposals: propose, withdraw (author) or delete (organizers), add to the agenda, postpone.
 const proposals = (id: number) => `/recordings/${id}/agenda_proposals`;
@@ -645,8 +644,11 @@ export const useMoveToPoint = (id: number) =>
 export const useFinishPoint = (id: number) => useGesture(id, () => api(`/recordings/${id}/current_agenda_item/finish`, { method: "POST" }));
 // La note partagée d'un point : une réécriture, la chaîne vide la vide.
 export const useSavePointNote = (id: number) =>
-  useGesture(id, ({ pointId, html }: { pointId: number; html: string }) =>
-    api(`/recordings/${id}/agenda_items/${pointId}/note`, { method: "PUT", body: { body_html: html } }),
+  useGesture(id, ({ pointId, html, background }: { pointId: number; html: string; background?: boolean }) =>
+    api(`/recordings/${id}/agenda_items/${pointId}/note`, {
+      method: "PUT",
+      body: { body_html: html, ...(background ? { background: true } : {}) },
+    }),
   );
 
 // Le détail d'une tâche née d'une action : description, sous-tâches.

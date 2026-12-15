@@ -800,6 +800,7 @@ fr:
         other: "Plus que %{count} places disponibles"
       closed_title: "Inscriptions fermées"
       closed_body: "Les inscriptions à cette activité ne sont pas ouvertes pour le moment."
+      closed_past_body: "Cette activité est passée : on ne peut plus s'y inscrire."
       thanks_title: "C'est confirmé !"
       thanks_body: "Ton inscription à « %{activity} » est enregistrée."
       thanks_pending_title: "Inscription enregistrée !"
@@ -3001,6 +3002,7 @@ fr:
       preview: "Aperçu"
       no_list: "Ajoute d'abord l'outil « Participants » à l'activité pour ouvrir les inscriptions."
       closed_hint: "Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public."
+      past_status: "Séances passées"
       inactive_category: "%{label} (inactif)"
     # inc. 5 — inscription : covoiturage.
     carpooling:
@@ -3115,7 +3117,7 @@ fr:
       no_list: "Aucune liste pour l'instant."
       empty: "Aucune tâche à faire."
     subtabs:
-      activities: "Activités"
+      activities: "Prochainement"
       types: "Types d'activité"
       experience: "Experience"
       participants: "Participant·es"

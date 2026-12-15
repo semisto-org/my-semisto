@@ -16,7 +16,7 @@ import { bouton, boutonCreer, carte, champ, etiquette, focus, useFocusApres, use
 import { Confirm } from "../hub/NovaSettings";
 import { Announcement, errorReason, useAnnouncement } from "../hub/SimpleSettings";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
@@ -236,8 +236,8 @@ function FormulaireSavoir({
             <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
           </>
         ) : (
-          <div className="rounded-xl border border-filet-champ bg-white" data-testid="network-nova-skill-body">
-            <EditeurRiche
+          <div className="min-w-0" data-testid="network-nova-skill-body">
+            <EditeurDocument
               ref={editeur}
               id="network-nova-body"
               label="Le savoir"

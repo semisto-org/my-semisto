@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useGroupTimesheet, type GroupTimesheet, type MeetingPage } from "../../api/meetings";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { ApiError } from "../../api/client";
-import { refusal, useRefocus, type Feedback } from "./Common";
+import { titreSection, refusal, useRefocus, type Feedback } from "./Common";
 
 // « Remplir les timesheets » at the end of a meeting, after the v1 group
 // timesheet modal (#1140, ISC-1449): one duration and one note for everyone,
@@ -28,7 +28,7 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
   if (!t) return null;
   return (
     <section aria-labelledby="meeting-timesheet-title" className="flex flex-col gap-3" data-testid="group-timesheets">
-      <h2 id="meeting-timesheet-title" className="m-0 text-xl font-extrabold text-encre">
+      <h2 id="meeting-timesheet-title" className={titreSection}>
         Heures de la réunion
       </h2>
       {confirmation && (

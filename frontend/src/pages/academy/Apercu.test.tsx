@@ -33,9 +33,9 @@ const PAGE: PageApercu = {
   emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
   note: "Prévoir les bottes",
   seances: [
-    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", journee: false, url: "/app/academy/sessions/3/seances/41" },
-    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", journee: false, url: "/app/academy/sessions/3/seances/42" },
-    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", journee: true, url: "/app/academy/sessions/3/seances/43" },
+    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", fin: null, journee: false, url: "/app/academy/sessions/3/seances/41" },
+    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", fin: "2027-03-15T16:00:00Z", journee: false, url: "/app/academy/sessions/3/seances/42" },
+    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", fin: null, journee: true, url: "/app/academy/sessions/3/seances/43" },
   ],
   ajouter_seance: "/app/academy/sessions/3/seances/new",
   fiche: {
@@ -122,6 +122,34 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(jour1).toHaveTextContent("09:30");
     expect(jour2!.textContent).not.toMatch(/\d\d:\d\d/);
     expect(within(seances).getByRole("link", { name: "Ajouter une séance" })).toHaveAttribute("href", "/academy/sessions/3/seances/new");
+  });
+
+  it("une séance de plusieurs jours affiche la plage, un seul jour reste une date", async () => {
+    stub({
+      page: {
+        ...PAGE,
+        seances: [
+          {
+            id: 44, titre: "Semaine forêt-jardin", lieu: null, point_rdv: null, annulee: false, logistique: false,
+            debut: "2025-03-03T00:00:00+01:00", fin: "2025-03-07T00:00:00+01:00", journee: true,
+            url: "/app/academy/sessions/3/seances/44",
+          },
+          {
+            id: 45, titre: "Une journée", lieu: null, point_rdv: null, annulee: false, logistique: false,
+            debut: "2025-03-10T08:00:00Z", fin: "2025-03-10T16:00:00Z", journee: false,
+            url: "/app/academy/sessions/3/seances/45",
+          },
+        ],
+      },
+    });
+    renderPage();
+    const seances = await screen.findByRole("region", { name: /Séances/ });
+    const [semaine, jour] = within(seances).getAllByTestId("seance");
+    expect(semaine).toHaveTextContent("3 au 7 mars 2025");
+    expect(semaine!.textContent).not.toMatch(/\d\d:\d\d/);
+    expect(jour).toHaveTextContent("10 mars 2025");
+    expect(jour).not.toHaveTextContent("au");
+    expect(jour).toHaveTextContent("09:00");
   });
 
   it("sans séance : l'état vide de la v1", async () => {

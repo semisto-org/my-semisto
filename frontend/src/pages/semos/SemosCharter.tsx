@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useCharterGesture, useSemosCharter, type CharterArticle, type SemosCharter as Charter } from "../../api/mySemosCharter";
 import { montant } from "../../lib/semos";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // La charte des Semos v2, d'après l'écran My Semisto : la page « Relire la
@@ -33,11 +34,12 @@ export function SemosCharter() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/semos" className={lien}>
-          ‹ Mes Semos
-        </Link>
-      </p>
+      <Breadcrumb
+        items={[
+          { libelle: "Mes Semos", to: "/semos" },
+          { libelle: activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos") },
+        ]}
+      />
       <header className="flex flex-col gap-1">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos")}

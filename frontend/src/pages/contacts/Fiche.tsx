@@ -5,7 +5,7 @@ import { ApiError } from "../../api/client";
 import { useCommenterContactCrm, useFicheCrm, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
 import { Acces } from "./Acces";
@@ -392,16 +392,14 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
         <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
           Ajouter un commentaire
         </span>
-        <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche
-            ref={editeur}
-            id="nouveau-commentaire"
-            label="Ajouter un commentaire"
-            labelledBy="nouveau-commentaire-libelle"
-            describedBy={error ? "erreur-commentaire" : undefined}
-            initial=""
-          />
-        </div>
+        <EditeurDocument
+          ref={editeur}
+          id="nouveau-commentaire"
+          label="Ajouter un commentaire"
+          labelledBy="nouveau-commentaire-libelle"
+          describedBy={error ? "erreur-commentaire" : undefined}
+          initial=""
+        />
         {error && (
           <p key={error.count} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-alerte">
             {error.text}

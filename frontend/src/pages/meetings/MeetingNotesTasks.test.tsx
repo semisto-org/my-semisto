@@ -50,7 +50,7 @@ const BASE: MeetingPage = {
   },
   minutes: null,
   minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -132,22 +132,26 @@ afterEach(() => {
 });
 
 describe("Meeting notes", () => {
-  it("my note is written in the rich editor and saved on demand, announced each time; others' notes are read", async () => {
+  it("my note is written in the rich editor and autosaved after a pause; others' notes are read", async () => {
     const calls = serve();
     renderPage();
     const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
-    expect(screen.getByText(/Tape, c'est enregistré tout seul/)).toBeInTheDocument();
+    expect(screen.getByTestId("meeting-note-status")).toHaveTextContent("Tape, c'est enregistré tout seul.");
+    expect(screen.getByTestId("meeting-note-status")).not.toHaveTextContent("Visible par les participants");
+    expect(screen.queryByRole("button", { name: "Enregistrer maintenant" })).not.toBeInTheDocument();
+    const aide = screen.getByRole("button", { name: "À propos des notes de séance" });
+    fireEvent.click(aide);
+    expect(screen.getByTestId("aide-contextuelle-contenu")).toHaveTextContent(
+      "Les notes de chaque participant sont visibles par tout le monde. Tes notes ne sont pas privées.",
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("aide-contextuelle-contenu")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Notes de Tom Exemple" })).toBeInTheDocument();
     editeur.innerHTML = "<p>On garde l'enveloppe.</p>";
     fireEvent.input(editeur);
-    press(screen.getByRole("button", { name: "Enregistrer maintenant" }));
-    await waitFor(() => expect(said()).toHaveTextContent("Tes notes sont enregistrées."));
-    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_notes", body: { body: "<p>On garde l'enveloppe.</p>" } });
-    expect(screen.getByText(/Enregistré à l'instant/)).toBeInTheDocument();
-    // Saved twice, said twice.
-    press(screen.getByRole("button", { name: "Enregistrer maintenant" }));
-    await waitFor(() => expect(said()).toHaveTextContent(""));
-    await waitFor(() => expect(said()).toHaveTextContent("Tes notes sont enregistrées."));
+    expect(screen.getByText(/Pas encore enregistré/)).toBeInTheDocument();
+    await waitFor(() => expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_notes", body: { body: "<p>On garde l'enveloppe.</p>" } }), { timeout: 3000 });
+    expect(screen.getByTestId("meeting-note-status")).toHaveTextContent("Enregistré à l'instant.");
   });
 
   // ISC-1093 : « une sauvegarde de fond ne vide jamais une note ». Quitter la page sans
@@ -203,7 +207,9 @@ describe("Meeting tasks", () => {
     const calls = serve();
     renderPage();
     expect(await screen.findByRole("heading", { name: "Le tri des tâches" })).toBeInTheDocument();
-    press(screen.getByRole("button", { name: "Ajouter une tâche" }));
+    const ajouter = screen.getByRole("button", { name: "Ajouter une tâche" });
+    expect(ajouter).toHaveClass("bg-vert-action", "rounded-icone");
+    press(ajouter);
     const form = within(screen.getByTestId("task-add-form"));
     const champ = form.getByRole("textbox", { name: "Description de la tâche" });
     await waitFor(() => expect(document.activeElement).toBe(champ));

@@ -41,6 +41,12 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     rec
   end
 
+  def seance!(debut, fin = debut)
+    Recording.compose!(bucket: @session, creator: @moi,
+                       recordable: ScheduleEntry.new(starts_at: debut.in_time_zone.change(hour: 9),
+                                                     ends_at: fin.in_time_zone.change(hour: 17)))
+  end
+
   def lire(id = @liste.id, headers: {})
     get "/api/v1/my/academy/sessions/#{id}", headers: headers
     assert_response :success
@@ -130,6 +136,32 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal "Ouverte", i["mode_libelle"]
     assert_match %r{\Ahttp://www\.example\.com/}, i["lien"]
     assert i["lien"].end_with?(i["apercu"])
+  end
+
+  test "des séances passées : plus « Ouverte », plus de lien public" do
+    @session.update!(registration_mode: "open")
+    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+    i = lire["inscription_publique"]
+    assert_equal [ "past", "Séances passées" ], i.values_at("mode", "mode_libelle")
+    assert_nil i["lien"]
+    assert_nil i["apercu"]
+  end
+
+  test "le dernier jour d'une séance en cours laisse les inscriptions ouvertes" do
+    @session.update!(registration_mode: "open")
+    seance!(Date.current - 4, Date.current)
+    i = lire["inscription_publique"]
+    assert_equal [ "open", "Ouverte" ], i.values_at("mode", "mode_libelle")
+    assert i["lien"].present?
+  end
+
+  test "une séance encore à venir garde l'inscription ouverte, même après des séances passées" do
+    @session.update!(registration_mode: "open")
+    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+    seance!(Date.current + 10, Date.current + 12)
+    i = lire["inscription_publique"]
+    assert_equal "open", i["mode"]
+    assert i["lien"].present?
   end
 
   test "sans le grant academio : la page s'ouvre quand même (la garde est celle de l'outil Formation)" do

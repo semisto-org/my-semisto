@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useParams } from "react-router";
 import { useDocumentsAcademy, useDossierFormateurs, type DocumentsAcademy as Donnees } from "../../../api/academyLentille";
 import { Documents } from "../../projet/Documents";
-import { bouton, carte, ChromeLentille, Lien, Maillon } from "./Chrome";
+import { bouton, carte, ChromeLentille, Lien } from "./Chrome";
 
 // Academy › Documents, d'après l'écran v1 `/academio/documents` : le coffre Docs
 // et fichiers du projet « maison » du pôle Academy, sous le chrome d'Academy.
@@ -20,7 +20,7 @@ export function DocumentsAcademy() {
   return (
     <ChromeLentille<Donnees>
       onglet="documents"
-      rubrique={<Maillon courant>Documents</Maillon>}
+      fil={[{ libelle: "Documents" }]}
       requete={useDocumentsAcademy}
       charger="Chargement des documents…"
       echec="Impossible de charger les documents."

@@ -236,7 +236,7 @@ describe("Messagerie : les fils de discussion", () => {
     renderPage("/messagerie/canal/40/fil/11");
     const p = await panneau();
     const conversation = (await screen.findByRole("region", { name: "Messages de Verger d'Erpent", hidden: true })).closest("section")!.parentElement!;
-    expect(conversation.className).toContain("hidden lg:block");
+    expect(conversation.className).toContain("hidden lg:flex");
     expect(within(p).getByRole("link", { name: "Retour" })).toHaveAttribute("href", "/messagerie/canal/40");
     expect((await screen.findByRole("navigation", { name: "Conversations", hidden: true })).parentElement!.className).toContain("hidden md:flex");
   });

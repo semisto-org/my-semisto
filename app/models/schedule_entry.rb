@@ -163,13 +163,28 @@ class ScheduleEntry < ApplicationRecord
   end
 
   # Même garde pour les PARTICIPANTS — même raison, même porte.
+  # Renvoie les NOUVEAUX (pour les abonner au fil : un commentaire prévient
+  # toujours le cercle de la réunion, et l'abonnement tient ce cercle à jour).
   def designate_participants!(ids)
-    avant = participant_ids.sort
+    avant = participant_ids
     self.participants = User.where(id: designatable_ids(ids))
     # G1 (ISC-1084) — la liste d'invités a bougé : le miroir Google doit le
     # savoir, et `sendUpdates=all` préviendra les intéressés. Posé ICI et pas au
     # contrôleur : l'écran, l'API et la console désignent tous par cette porte.
-    enqueue_google_calendar_sync if participant_ids.sort != avant
+    enqueue_google_calendar_sync if participant_ids.sort != avant.sort
+    User.where(id: participant_ids - avant).to_a
+  end
+
+  # Product rule: comments on a meeting always notify participants and
+  # organizers. Subscriptions may add extras; they cannot remove this circle.
+  def always_comment_recipients
+    (participants.to_a | organizers.to_a).reject(&:ai?)
+  end
+
+  def always_notified?(user)
+    return false unless user
+
+    participant_ids.include?(user.id) || organizer_ids.include?(user.id)
   end
 
   # ── #1010 — QUI FAIT AUTORITÉ sur la réunion ────────────────────────────────

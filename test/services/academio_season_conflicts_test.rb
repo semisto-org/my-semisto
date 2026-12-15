@@ -37,12 +37,11 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
     assert_equal [ :location ], Academio::SeasonConflicts.for([ b, c ], hub: @hub)[c.id].map(&:kind)
   end
 
-  test "un congé du hub marque chaque séance qui le touche" do
+  test "un congé du hub ne compte plus comme conflit (visible sur la frise seulement)" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day + 1, label: "Pont")
     deux_jours = seance(academy("Focus"), @day, nil, nil, all_day: true, ends: @day + 1)
 
-    conflicts = Academio::SeasonConflicts.for([ deux_jours ], hub: @hub)
-    assert_equal [ Academio::SeasonConflicts::Conflict.new(:holiday, "Pont") ], conflicts[deux_jours.id]
+    assert_empty Academio::SeasonConflicts.for([ deux_jours ], hub: @hub)
   end
 
   private

@@ -207,7 +207,9 @@ describe("Academy, fiche d'un contact", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Ajouter un commentaire"));
     expect(appels.some((a) => a.method === "POST")).toBe(false);
 
-    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Rappeler en mars" } });
+    const champ = screen.getByLabelText("Ajouter un commentaire");
+    champ.innerHTML = "<p>Rappeler en mars</p>";
+    fireEvent.input(champ);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByText("Rappeler en mars")).toBeInTheDocument());
     const post = appels.find((a) => a.method === "POST");
@@ -215,17 +217,19 @@ describe("Academy, fiche d'un contact", () => {
     expect(post?.body).toEqual({ body: "<p>Rappeler en mars</p>" });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Rappeler en mars").closest("li")));
     expect(screen.getByText("Commentaire ajouté.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("");
+    expect(screen.getByLabelText("Ajouter un commentaire").textContent).toBe("");
   });
 
   it("un échec de commentaire garde le texte et le dit", async () => {
     stub({ commenter: 500 });
     renderPage("/academy/contacts/5");
     await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" });
-    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Un mot" } });
+    const champ = screen.getByLabelText("Ajouter un commentaire");
+    champ.innerHTML = "<p>Un mot</p>";
+    fireEvent.input(champ);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
-    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Un mot");
+    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveTextContent("Un mot");
   });
 
   it("sans la lentille, ou un contact hors de l'Academy : un message, rien d'autre", async () => {

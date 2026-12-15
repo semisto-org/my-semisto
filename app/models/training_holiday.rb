@@ -12,8 +12,8 @@
 #
 # 2026-10-28 (Michael) — ce sont les « Congés scolaires » du HUB : ils se posent
 # dans les Paramètres du hub (`HubSettings::SchoolHolidaysController`), teintent
-# le calendrier global et restent lus par la frise et les conflits d'Academy.
-# La table garde son nom (et l'API son chemin `/academio/holidays`).
+# le calendrier global et restent lus par la frise d'Academy (sans compter comme
+# conflits). La table garde son nom (et l'API son chemin `/academio/holidays`).
 class TrainingHoliday < ApplicationRecord
   belongs_to :hub
   scope_regime :hub # ISC-204

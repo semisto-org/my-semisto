@@ -108,7 +108,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     sign_in_portal
     assert_redirected_to "/my"
     follow_redirect!
-    assert_redirected_to "/app/member"
+    assert_redirected_to "/app"
   end
 
   test "a valid token honours a safe redirect param" do
@@ -215,7 +215,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "logout without an app session purges the portal cookie" do
     sign_in_portal
     get "/my"
-    assert_redirected_to "/app/member" # la session est ouverte : l'accueil, pas la porte
+    assert_redirected_to "/app" # la session est ouverte : l'accueil, pas la porte
 
     delete "/my/logout"
     assert_redirected_to "/my/login"

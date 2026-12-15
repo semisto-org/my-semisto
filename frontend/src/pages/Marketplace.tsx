@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useMaMarketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce, type PaiementAnnonce } from "../api/myMarketplace";
 import { montant } from "../lib/semos";
+import { Breadcrumb } from "../ui/Navigation";
 import { Vouchers } from "./semos/Vouchers";
 
 // La marketplace des membres en v2, en lecture : la grille des annonces que
@@ -153,6 +154,7 @@ export function Marketplace() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+      <Breadcrumb items={[{ libelle: "Marketplace" }]} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">

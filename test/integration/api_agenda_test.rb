@@ -50,6 +50,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal "Les 4 Sources", e["location"]
     assert_equal "Verger", e["project"]
     assert e["openable"]
+    assert e["can_write"], "un membre du projet déplace l'événement"
     assert_equal [ "transversal" ], corps["poles"].map { _1["key"] }
     assert_equal e["pole"], corps["poles"].first["key"]
   end
@@ -122,6 +123,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     e = lire["evenements"].find { _1["id"] == r.id }
     assert e, "la séance de vitrine doit passer dans l'agenda"
     assert_not e["openable"]
+    assert_not e["can_write"], "une séance de vitrine se lit, elle ne se déplace pas"
     assert_equal "https://exemple.org/taille", e["website_url"]
   end
 
@@ -195,19 +197,21 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     r
   end
 
-  test "la couche des tâches datées : absente par défaut, les tâches ouvertes seules ou avec les événements" do
+  test "la couche des tâches datées : présentes par défaut avec les événements, ou seules" do
     evenement("Réunion")
     t = tache("Commander les greffons")
     tache("Déjà fait", termine: true)
     tache("Trop tard", jour: @lundi + 20)
 
-    assert_empty lire["taches"]
-    corps = lire(show: "events_tasks")
+    corps = lire
+    assert_equal "events_tasks", corps["show"]
     assert_equal [ "Réunion" ], corps["evenements"].map { _1["title"] }
     assert_equal [ "Commander les greffons" ], corps["taches"].map { _1["title"] }
     assert_equal t.id, corps["taches"].first["id"]
     assert_equal (@lundi + 1).iso8601, corps["taches"].first["due_on"]
     assert_equal @hub.id, corps["taches"].first["hub_id"]
+
+    assert_empty lire(show: "events")["taches"]
 
     seules = lire(show: "tasks")
     assert_empty seules["evenements"]
@@ -216,7 +220,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   test "le choix Événements / Tâches se retient par personne, comme sur l'écran v1" do
-    assert_equal "events", lire["show"]
+    assert_equal "events_tasks", lire["show"]
     lire(show: "tasks")
     assert_equal "tasks", @moi.reload.view_preference("general")
     assert_equal "tasks", lire["show"]
@@ -350,7 +354,22 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     fini.recordable.update_columns(starts_at: maintenant - 3.hours, ends_at: maintenant - 2.hours)
     corps = get_semaine_courante
     assert corps.find { _1["title"] == "En ce moment" }["en_cours"]
+    assert_not corps.find { _1["title"] == "En ce moment" }["reunion_en_cours"]
     assert_not corps.find { _1["title"] == "Fini" }["en_cours"]
+  end
+
+  test "une réunion démarrée est « réunion en cours », même toute la journée et avant sa fenêtre" do
+    maintenant = Time.current
+    demarree = evenement("Réunion démarrée", jour: @lundi + 3, all_day: true, meeting_mode: true)
+    demarree.recordable.update_columns(meeting_started_at: maintenant)
+    close = evenement("Réunion close", jour: @lundi + 3, all_day: true, meeting_mode: true)
+    close.recordable.update_columns(meeting_started_at: maintenant - 2.hours, meeting_ended_at: maintenant - 1.hour)
+
+    corps = lire["evenements"]
+    live = corps.find { _1["title"] == "Réunion démarrée" }
+    assert live["reunion_en_cours"]
+    assert_not live["en_cours"]
+    assert_not corps.find { _1["title"] == "Réunion close" }["reunion_en_cours"]
   end
 
   def get_semaine_courante

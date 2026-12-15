@@ -2,9 +2,9 @@ import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-quer
 import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
 
-// Le fil d'un recording (commentaires, boosts, abonnés), tel que le rendent les
-// pages v2 d'un message et d'un document (app/models/fil_du_recording.rb), et
-// ses deux gestes par la spine, dans le hub du projet : commenter et suivre.
+// Le fil d'un recording (commentaires, abonnés), tel que le rendent les pages
+// v2 d'un message et d'un document (app/models/fil_du_recording.rb), et ses
+// gestes par la spine, dans le hub du projet : commenter, suivre, clore.
 
 export type Personne = { id: number | null; name: string };
 
@@ -59,12 +59,13 @@ function useGesteDuFil<V>(cles: readonly QueryKey[], appel: (v: V) => Promise<un
 }
 
 export function useCommenterRecording(recordingId: number, cles: readonly QueryKey[]) {
-  // `kind: "reply"` (sous un e-mail transféré) part aussi par e-mail à l'expéditeur.
-  // `noteVocale` : le `signed_id` d'une note envoyée (envoi direct), qui peut tenir lieu de texte.
-  return useGesteDuFil(cles, (c: { hubId: number; texte: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
+  // `html` is the shared rich editor output. `kind: "reply"` also emails the
+  // sender of a forwarded message. `noteVocale` is a direct-upload signed_id
+  // and can stand in for text.
+  return useGesteDuFil(cles, (c: { hubId: number; html: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
     api(`/recordings/${recordingId}/comments`, {
       method: "POST",
-      body: { body: c.texte.trim() ? texteEnHtml(c.texte) : "", ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
+      body: { body: c.html, ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
       hubId: c.hubId,
     }),
   );
@@ -76,20 +77,7 @@ export function useSuivreRecording(recordingId: number, cles: readonly QueryKey[
   );
 }
 
-// Booster (un emoji ou quelques mots), retirer SON boost, clore ou rouvrir les
-// commentaires : les gestes de la spine, dans le hub du projet.
-export function useBoosterRecording(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (b: { hubId: number; content: string }) =>
-    api(`/recordings/${recordingId}/boost`, { method: "POST", body: { content: b.content }, hubId: b.hubId }),
-  );
-}
-
-export function useRetirerBoost(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (b: { hubId: number; boostId: number }) =>
-    api(`/recordings/${recordingId}/boost`, { method: "DELETE", body: { boost_id: b.boostId }, hubId: b.hubId }),
-  );
-}
-
+// Clore or reopen comments: spine gestures in the project's hub.
 export function useClorreCommentaires(recordingId: number, cles: readonly QueryKey[]) {
   return useGesteDuFil(cles, (c: { hubId: number; clore: boolean }) =>
     api(`/recordings/${recordingId}/${c.clore ? "close_comments" : "reopen_comments"}`, { method: "POST", hubId: c.hubId }),

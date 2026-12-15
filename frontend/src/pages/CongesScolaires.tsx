@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
 import { useCongesScolaires, usePoserPeriode, useRetirerPeriode, type Periode } from "../api/congesScolaires";
 import { useMe } from "../api/me";
+import { Breadcrumb } from "../ui/Navigation";
 
 // Les congés scolaires du hub, d'après l'écran v1 des Paramètres du hub
 // `/hub_settings/school_holidays` (l'ancienne adresse d'Academy,
@@ -53,23 +54,11 @@ export function CongesScolaires() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li className="flex items-center gap-x-2">
-            <a href={c?.liens.parametres ?? "/hub_settings"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Paramètres du hub
-            </a>
-          </li>
-          <li className="flex items-center gap-x-2">
-            <span aria-hidden="true">›</span>
-            <span aria-current="page">Congés scolaires</span>
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb items={[{ libelle: "Réglages du hub", to: "/hub/settings" }, { libelle: "Congés scolaires" }]} />
       <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
         Congés scolaires
       </h1>
-      <p className="m-0 text-encre-douce">Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier, et l'Academy les signale quand une séance tombe dessus.</p>
+      <p className="m-0 text-encre-douce">Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier et sur la frise de l'Academy.</p>
       <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import type { TravailAssigne } from "../../api/personTasks";
 import { useAnnouncer } from "../../lib/announce";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Le cadre commun des rapports du hub (la barre `reports/_nav` de la v1) : un
@@ -55,6 +56,13 @@ export function CadreRapport({ titre, intro, pret, cle, occupe = false, children
       <p role="status" className="sr-only" data-testid="rapport-annonce">
         {annonce}
       </p>
+      <Breadcrumb
+        items={
+          titre === "Rapports"
+            ? [{ libelle: "Rapports" }]
+            : [{ libelle: "Rapports", to: "/rapports" }, { libelle: titre }]
+        }
+      />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>

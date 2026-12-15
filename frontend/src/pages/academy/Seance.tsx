@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useGesteSeance, useSeance, type GesteSeance, type PageSeance, type Portee } from "../../api/academySeance";
 import { ApiError } from "../../api/client";
 import { assainir } from "../messagerie/riche";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes } from "./Reglages";
@@ -339,8 +339,8 @@ function Formulaire({ page }: { page: PageSeance }) {
           <input value={pointRdv} onChange={(e) => setPointRdv(e.target.value)} placeholder="ex. 8h30 au parking de la ferme" className={champ} />
         </label>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} avance onChange={(h) => (hebergement.current = h)} />
-          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} avance onChange={(h) => (repas.current = h)} />
+          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} onChange={(h) => (hebergement.current = h)} />
+          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} onChange={(h) => (repas.current = h)} />
         </div>
         <div className={etiquette}>
           <label htmlFor={`${ident}-a-emporter`}>À emporter</label>
@@ -406,10 +406,8 @@ function Formulaire({ page }: { page: PageSeance }) {
   );
 }
 
-// L'hébergement et les repas sont du texte riche. Sur l'écran d'une séance, l'éditeur garde les
-// pièces jointes, les tableaux et, intacts, les vidéos et cadres intégrés (`avance`). Un texte
-// qu'il ne sait vraiment pas relire se lit ici, sans repartir dans l'enregistrement ; l'écran
-// d'un événement, lui, renvoie encore vers le Calendrier (`plusOptions`).
+// Hébergement / repas: same document chrome as meeting notes. Unreadable rich
+// content stays read-only here; events still point to the calendar (`plusOptions`).
 export function Riche({
   id,
   libelle,
@@ -417,7 +415,6 @@ export function Riche({
   editable,
   plusOptions,
   onChange,
-  avance = false,
 }: {
   id: string;
   libelle: string;
@@ -425,7 +422,6 @@ export function Riche({
   editable: boolean;
   // Un texte non relisible se modifie là, s'il y a un lieu où le faire (l'écran d'un événement).
   plusOptions?: string;
-  avance?: boolean;
   onChange: (html: string) => void;
 }) {
   return (
@@ -434,9 +430,7 @@ export function Riche({
         {libelle}
       </span>
       {editable ? (
-        <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} avance={avance} onChange={onChange} />
-        </div>
+        <EditeurDocument id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} onChange={onChange} />
       ) : (
         <>
           <div

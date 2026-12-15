@@ -5,7 +5,8 @@ import { euros, usePageType, type PageType, type ProchaineSeance } from "../../a
 import { useMe } from "../../api/me";
 import { FUSEAU } from "../../lib/dates";
 import { ListeSessions } from "./Activites";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien, OngletsAcademy } from "./Entete";
+import { boutonCreer } from "./CadreAcademy";
+import { ACCENT, AccesReserve, Ariane, carte, ErreurChargement, focus, Introuvable, Lien, OngletsAcademy } from "./Entete";
 
 // La page d'une activité du catalogue, d'après l'écran v1 `/academio/activities/:id` :
 // sa couleur, son nom et sa phrase, la page sur le site, la fiche, le workflow
@@ -89,7 +90,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           </h1>
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
-        <Lien url={page.liens.organiser} className={`${bouton} bg-encre text-white`}>
+        <Lien url={page.liens.organiser} className={boutonCreer}>
           Organiser une session
         </Lien>
       </header>
@@ -156,7 +157,7 @@ function Sessions({ page }: { page: PageType }) {
           Aucune session pour l'instant
         </h2>
         <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <Lien url={page.liens.organiser} className={`${bouton} bg-encre text-white`}>
+        <Lien url={page.liens.organiser} className={boutonCreer}>
           Organiser une session
         </Lien>
       </section>

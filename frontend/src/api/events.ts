@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { agendaApresDeplacement, type Agenda, type HorairesEvenement } from "./agenda";
 import { api } from "./client";
 
 // The event composer (v1 `calendar#new_event` and `schedule_entries#edit`).
@@ -38,6 +39,9 @@ export type EventComposerNew = ComposerCommon & {
   starts: DateTime;
   ends: DateTime;
   recurrences: { value: string; label: string }[];
+  // Defaults on open: the current user as organizer and participant (when proposable).
+  organizer_ids: number[];
+  participant_ids: number[];
   // The hub contacts a facilitator can be chosen among (the Academy directory).
   facilitators: PersonOption[];
   // « Planifier la prochaine » : le type et les personnes de l'édition terminée, la date reste à choisir.
@@ -61,6 +65,11 @@ export type EventComposerEdit = ComposerCommon & {
   meeting_type_id: number | null;
   organizer_ids: number[];
   participant_ids: number[];
+  // Public registrations: EventRegistrationForm#enabled (same flag as the meeting page).
+  public_registrations: boolean;
+  // Place alone (video URL stripped); `video_url` is put back on save so Meet stays.
+  location: string;
+  video_url: string | null;
   project_id: number;
   can_write: boolean;
   projects: ProjectOption[];
@@ -80,6 +89,10 @@ export type EventFields = {
   meeting_type_id?: string;
   organizer_ids?: number[];
   participant_ids: number[];
+  // Opens/closes the public registration form (creates it when checked).
+  public_registrations: boolean;
+  // Free-text place; may include the video URL when the form recombines it.
+  location: string;
   recurrence?: string;
   recurrence_until?: string;
   interval?: string;
@@ -157,6 +170,34 @@ export function useUpdateEvent(id: number) {
         },
       }),
     onSuccess: () => void refresh(),
+  });
+}
+
+// Drag on the week grid: this occurrence only (a series occurrence detaches), duration kept.
+// The cache moves at once and comes back if the write fails.
+export function useDeplacerEvenement() {
+  const client = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (h: HorairesEvenement) =>
+      api(`/recordings/${h.id}/schedule_entry`, {
+        method: "PATCH",
+        hubId: h.hubId,
+        body: {
+          recurring_scope: "this",
+          schedule_entry: { starts_at: h.starts_at, ends_at: h.ends_at, all_day: h.all_day },
+        },
+      }),
+    onMutate: async (h) => {
+      await client.cancelQueries({ queryKey: ["agenda"] });
+      const precedent = client.getQueriesData<Agenda>({ queryKey: ["agenda"] });
+      client.setQueriesData<Agenda>({ queryKey: ["agenda"] }, (agenda) => (agenda ? agendaApresDeplacement(agenda, h) : agenda));
+      return { precedent };
+    },
+    onError: (_err, _h, ctx) => {
+      for (const [cle, donnees] of ctx?.precedent ?? []) client.setQueryData(cle, donnees);
+    },
+    onSettled: () => refresh(),
   });
 }
 

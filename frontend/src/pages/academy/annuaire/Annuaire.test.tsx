@@ -129,13 +129,11 @@ describe("Academy, Annuaire", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Participant·es : fil d'Ariane, onglets, et les champs de la v1 sur chaque ligne", async () => {
+  it("Participant·es : pas de fil d'Ariane, onglets, et les champs de la v1 sur chaque ligne", async () => {
     stub();
     renderPage("/academy/annuaire");
     const lignes = await screen.findAllByTestId("participant");
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByText("Annuaire")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Annuaire" })).toHaveAttribute("aria-current", "page");
     const sous = screen.getByRole("navigation", { name: "Annuaire" });
     expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Participant·es", "Formateur·rices", "Lieux", "Réseau Academy"]);
@@ -257,6 +255,10 @@ describe("Academy, Annuaire", () => {
     expect(within(denis).getByTestId("contact-commentaires")).toHaveTextContent("2");
     expect(denis).toHaveTextContent("lieu de formation");
     expect(within(section).getByText("eva@exemple.org")).toBeInTheDocument();
+    const nouveau = screen.getByRole("link", { name: "Ajouter un contact" });
+    expect(nouveau).toHaveAttribute("href", "/academy/contacts/new");
+    expect(nouveau).toHaveClass("bg-vert-action", "rounded-icone");
+    expect(nouveau).not.toHaveClass("bg-encre");
     expect(within(section).getByRole("link", { name: "Créer « eva »" })).toHaveAttribute("href", "/academy/contacts/new?q=eva");
 
     const bouton = within(section).getByRole("button", { name: /Ajouter à Academy\s*: Eva EXEMPLE/ });

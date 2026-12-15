@@ -103,7 +103,7 @@ describe("Envoyer des Semos", () => {
     expect(within(form()).getByRole("group", { name: "À qui" })).toBeInTheDocument();
     expect(within(form()).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["IEInès Exemple", "NFNoé FictifNamur"]);
     expect(within(form()).getByRole("textbox", { name: "Pour quoi" })).toHaveAttribute("maxLength", "140");
-    expect(screen.getByRole("link", { name: "‹ Mes Semos" })).toHaveAttribute("href", "/semos");
+    expect(screen.getByRole("link", { name: "Mes Semos" })).toHaveAttribute("href", "/semos");
   });
 
   it("sends the amount as the server reads it, then goes back to Mes Semos with the v1 message", async () => {

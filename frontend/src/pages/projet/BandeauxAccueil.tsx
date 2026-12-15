@@ -2,10 +2,11 @@ import { Link } from "react-router";
 import type { AccueilDesProjets, Projet } from "../../api/myProjects";
 import { Avatar } from "../../ui/Avatar";
 
-// Ce que l'accueil v1 (`projects#index`) montre au-dessus des listes : le bandeau du QG du hub, les
-// projets mis en avant (un par pôle), les personnes actives des dernières 24 h et les modèles
-// (« créer à partir d'un modèle »). Les données viennent de `accueil` dans GET /my/projects, calculées
-// hub par hub sur la règle de lecture de la v1 ; `nomDuHub` ne répond que si j'ai plusieurs hubs.
+// Ce que l'accueil v1 (`projects#index`) montrait au-dessus des listes : le bandeau du QG du hub, les
+// projets mis en avant (un par pôle), les modèles (« créer à partir d'un modèle »), et les personnes
+// actives des dernières 24 h (désormais sur `/`, Accueil). Les données viennent de `accueil` dans
+// GET /my/projects, hub par hub sur la règle de lecture de la v1 ; `nomDuHub` ne répond que si j'ai
+// plusieurs hubs.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
@@ -74,7 +75,7 @@ export function MisEnAvant({ projets, nomDuHub }: { projets: Projet[]; nomDuHub:
   );
 }
 
-// « N personnes actives ces dernières 24 h » : une mention discrète par hub, rien quand personne n'a bougé.
+// « N personnes actives ces dernières 24 h » : a quiet mention per hub on `/` (Accueil); nothing when nobody moved.
 export function PersonnesActives({ actifs, nomDuHub }: { actifs: AccueilDesProjets["actifs"]; nomDuHub: NomDuHub }) {
   const lignes = actifs.filter((a) => a.total > 0);
   if (lignes.length === 0) return null;

@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Assemblee } from "../../api/memberAssembly";
 import { attendreFocus } from "../../test/attentes";
@@ -49,7 +49,7 @@ describe("Fiche d'une Assemblée Générale (Espace Membre v2)", () => {
     const doc = screen.getByRole("link", { name: /pv-2026\.pdf/ });
     expect(doc).toHaveAttribute("href", AG.documents[0]!.download_url);
     expect(doc).toHaveTextContent("2 Ko");
-    expect(screen.getByTestId("assembly-back")).toHaveAttribute("href", "/member/membership");
+    expect(within(screen.getByTestId("assembly-back")).getByRole("link", { name: "Mon adhésion" })).toHaveAttribute("href", "/member/membership");
     expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });
 

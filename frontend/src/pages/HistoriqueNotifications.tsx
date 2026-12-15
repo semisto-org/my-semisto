@@ -4,6 +4,7 @@ import { useGesteHistorique, useHistoriqueNotifications, type GesteHistorique, t
 import { ilYa } from "../lib/dates";
 import { ouvrirMention, ouvrirProjet } from "../lib/v1";
 import { Echec, echecInitial } from "../ui/Echec";
+import { Breadcrumb } from "../ui/Navigation";
 
 // « Historique des notifications » (v2), d'après la v1 `/notifications` : tout ce
 // que ce hub t'a signalé, « Nouveautés pour toi » (non lu, rangé par projet) puis
@@ -58,6 +59,7 @@ export function HistoriqueNotifications() {
 
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
+      <Breadcrumb items={[{ libelle: "Historique des notifications" }]} />
       <header className="flex flex-col gap-2">
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Historique des notifications

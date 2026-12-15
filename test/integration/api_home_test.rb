@@ -12,8 +12,9 @@ require "test_helper"
 # - semaine: video link (notes only with projecto), duration, registered;
 # - projets: what moved, by others, at most two items;
 # - hub: welcome (directory newcomers only), thanks (to me), playbook (a key
-#   page I have not read, projecto only);
-# - toi: next activity (as a participant), new marketplace listings of my hubs;
+#   page I have not read, projecto only), upcoming (next hub events), admins
+#   (replaces the per-hub page);
+# - toi: rich Semos (activate | wallet), notebooks, next activity, marketplace;
 # - feedback: the recipient I may write to.
 # Fictional people only (@exemple.org).
 class ApiHomeTest < ActionDispatch::IntegrationTest
@@ -90,6 +91,17 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     Semos::Wallet.activate!(@moi.member, accepted_version: SemosCharter::VERSION)
   end
 
+  def open_semos!
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.current - 30))
+  end
+
+  def carnet!(title, hub: @hub, publish: true)
+    carnet = hub.carnets.new(created_by: @moi)
+    assert carnet.apply({ title: title, description: "<p>Pas à pas.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
+                        author_ids: [ @autre.member.id ], publish: publish)
+    carnet
+  end
+
   def listing!(member, hub, at)
     MarketplaceListing.create!(hub: hub, member: member, kind: "product", title: "Greffons", price_semos: "1", stock: 5,
                                location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true).tap { _1.update_columns(published_at: at) }
@@ -103,7 +115,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
   test "les cinq blocs, dans l'ordre, et les hubs de la personne" do
     corps = accueil
-    assert_equal %w[date hubs agir semaine projets hub toi feedback], corps.keys
+    assert_equal %w[date hubs invitation_annuaire vers_designs agir semaine projets hub toi feedback], corps.keys
     assert_includes corps["hubs"].map { _1["id"] }, @hub.id
   end
 
@@ -265,15 +277,17 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     newcomer!("Ondine Fictive")
     newcomer!("Discrète Fictive", visible: false)
     welcome = accueil["hub"]["welcome"]
-    assert_equal [ "Ondine" ], welcome.map { _1["first_name"] }
+    assert_equal [ "Ondine Fictive" ], welcome.map { _1["name"] }
+    assert_equal "Membre", welcome.first["role"]
     assert_equal @hub.id, welcome.first["hub_id"]
+    assert welcome.first.key?("commune")
   end
 
   test "hub : welcome stays empty from another hub" do
     ailleurs = hubs(:catalunya)
     memberships(:one_catalunya).delete
     newcomer!("Lointaine Fictive", hub: ailleurs)
-    assert_nil accueil["hub"], "nothing in the hub block: null"
+    assert_nil accueil.dig("hub", "welcome"), "another hub's newcomers stay out"
   end
 
   test "hub : the latest thank addressed to me, with its note" do
@@ -286,7 +300,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_equal mission.id, thanks["mission_id"]
 
     travel 15.days
-    assert_nil accueil["hub"], "an old thank is no longer shown"
+    assert_nil accueil.dig("hub", "thanks"), "an old thank is no longer shown"
   end
 
   test "hub : a key Playbook page I have not read, projecto only" do
@@ -301,7 +315,27 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
     sign_in_as @moi
     PlaybookRead.create!(user: @moi, playbook_page: page.recordable)
-    assert_nil accueil["hub"], "read: no longer to read"
+    assert_nil accueil.dig("hub", "playbook"), "read: no longer to read"
+  end
+
+  test "hub : upcoming events of my hubs, soonest first, with hub_id" do
+    evenement("Taille des fruitiers", starts_at: 2.days.from_now)
+    evenement("Plus tard", starts_at: 10.days.from_now)
+    evenement("Passé", starts_at: 2.days.ago)
+    upcoming = accueil["hub"]["upcoming"]
+    assert_equal [ "Taille des fruitiers", "Plus tard" ], upcoming.map { _1["title"] }
+    assert_equal @hub.id, upcoming.first["hub_id"]
+    assert upcoming.first.key?("openable")
+  end
+
+  test "hub : admins of each of my hubs, human accounts only" do
+    @autre.memberships.find_by!(hub: @hub).update!(role: "admin")
+    robot = User.create!(email_address: "robot-home-admins@exemple.org", full_name: "Robot", kind: "ai", password: SecureRandom.hex(16))
+    Membership.create!(user: robot, hub: @hub, role: "admin")
+    wallonie = accueil["hub"]["admins"].find { _1["hub_id"] == @hub.id }
+    assert_equal @hub.name, wallonie["name"]
+    assert_equal [ @moi.id, @autre.id ].sort, wallonie["people"].map { _1["id"] }.sort
+    assert_equal({ @moi.id => true, @autre.id => false }, wallonie["people"].to_h { [ _1["id"], _1["me"] ] })
   end
 
   test "toi : my next activity as a participant" do
@@ -341,15 +375,83 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_nil accueil.dig("toi", "marketplace_new")
   end
 
+  test "invitation_annuaire : true when the directory invite is open, else null" do
+    @moi.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+    assert_equal true, accueil["invitation_annuaire"]
+
+    @moi.member.update!(visible_in_directory: true)
+    assert_nil accueil["invitation_annuaire"]
+  end
+
+  test "toi : herbarium teaser when I have lived activities with stamps" do
+    assert_nil accueil.dig("toi", "herbarium")
+    day = Date.current - 30
+    activite = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @moi)
+    liste = activite.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @moi.member)
+    Recording.compose!(bucket: activite, creator: @moi, parent: liste,
+                       recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @moi.member.name)
+    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: activite, creator: @moi, parent: calendrier, title: "Séance",
+                       recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
+                                                     ends_at: day.in_time_zone.change(hour: 17), location: "Yvoir"))
+    assert_equal({ "lived" => 1 }, accueil.dig("toi", "herbarium"))
+    assert_nil accueil_par_jeton(token_without_projecto).dig("toi", "herbarium")
+  end
+
+  test "toi : Mes Semos as a wallet when the charter is accepted" do
+    wallet!
+    semos = accueil.dig("toi", "semos")
+    assert_equal "wallet", semos["state"]
+    assert_kind_of Integer, semos["balance_cents"]
+    assert_kind_of Integer, semos["month_gain_cents"]
+  end
+
+  test "toi : Mes Semos invites to activate when Semos are open without a wallet" do
+    open_semos!
+    assert_equal({ "state" => "activate" }, accueil.dig("toi", "semos"))
+  end
+
+  test "toi : Nouveaux Carnets, two at most, none outside the association" do
+    carnet!("La greffe pas à pas")
+    travel 1.day
+    mares = carnet!("Creuser une mare")
+    travel 1.day
+    haie = carnet!("Une haie nourricière")
+    carnet!("Un brouillon", publish: false)
+
+    carnets = accueil.dig("toi", "notebooks")
+    assert_equal [ haie.id, mares.id ], carnets.map { _1["id"] }
+    assert_equal "/app/member/notebooks/#{haie.id}", carnets.first["url"]
+
+    @moi.member.member_enrollments.delete_all
+    assert_nil accueil.dig("toi", "notebooks")
+  end
+
   # Each member-space block borrows its source screen's gate (projecto in the
   # hub): the session reads it, a token without projecto never does.
   {
     "news"            => [ -> { news!("Nouvelles de décembre") }, %w[hub news] ],
     "welcome"         => [ -> { newcomer!("Ondine Fictive") }, %w[hub welcome] ],
     "thanks"          => [ -> { thank! }, %w[hub thanks] ],
+    "upcoming"        => [ -> { evenement("Bientôt", starts_at: 2.days.from_now) }, %w[hub upcoming] ],
+    "admins"          => [ -> { Membership.find_by!(user: @autre, hub: @hub).update!(role: "admin") }, %w[hub admins] ],
     "next_activity"   => [ -> { activity! }, %w[toi next_activity] ],
     "marketplace_new" => [ -> { listing!(@autre.member, @hub, 2.days.ago) }, %w[toi marketplace_new] ],
-    "semos_cents"     => [ -> { wallet! }, %w[toi semos_cents] ]
+    "semos"           => [ -> { wallet! }, %w[toi semos] ],
+    "notebooks"       => [ -> { carnet!("Une haie nourricière") }, %w[toi notebooks] ],
+    "herbarium"       => [ -> {
+      day = Date.current - 30
+      activite = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @moi)
+      liste = activite.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+      contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.herbier@exemple.org", member: @moi.member)
+      Recording.compose!(bucket: activite, creator: @moi, parent: liste,
+                         recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @moi.member.name)
+      calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+      Recording.compose!(bucket: activite, creator: @moi, parent: calendrier, title: "Séance",
+                         recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
+                                                       ends_at: day.in_time_zone.change(hour: 17), location: "Yvoir"))
+    }, %w[toi herbarium] ]
   }.each do |block, (decor, path)|
     test "#{block} needs projecto: a token without it never reads it" do
       instance_exec(&decor)

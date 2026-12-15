@@ -35,6 +35,7 @@ export function lireAdresse(p: URLSearchParams): EtatAdresse {
     filtres: {
       // Une personne choisie remplace « Ce qui me concerne » : un seul filtre, deux portes.
       scope: p.get("scope") === "moi" && !personne ? "moi" : "tout",
+      // null = omit from the API call; AgendaPersonnel defaults to events_tasks (or the remembered preference).
       show: show && AFFICHES.includes(show) ? show : null,
       personne,
       q: (p.get("q") ?? "").trim().slice(0, 100) || null,

@@ -20,14 +20,23 @@
 #   · hub: `welcome` (the directory's newcomers, `HubPage.newcomer_members`),
 #     `thanks` (the latest mission thank addressed to me, in the window of the
 #     member home), `playbook` (a key page I have not read, `PlaybookVue#a_lire`,
-#     projecto only);
-#   · toi: `next_activity` (my next Academy activity as a participant, the
-#     member home's tickets), `marketplace_new` (listings published by others
+#     projecto only), `upcoming` (what is coming at my hubs, `HubPage` /
+#     `AgendaPersonnel#upcoming_for`, with hub_id), `admins` (admins of each of
+#     my hubs with projecto, to write to them — replaces the per-hub page);
+#   · toi: `semos` (wallet states of AccueilMembre: activate | wallet, projecto
+#     in the wallet's hub or the hub where Semos are open), `notebooks` (two
+#     latest Carnets I can read, ASBL members with projecto in any hub, like
+#     AccueilMembre), `next_activity` (my next Academy activity as a participant,
+#     the member home's tickets), `marketplace_new` (listings published by others
 #     in my hubs in the last 7 days, the whole hub: decision 2026-12-14;
-#     ASBL members with projecto only, like `/my/marketplace`);
-#   · every member-space block (news, welcome, thanks, playbook, Semos, next
-#     activity, marketplace) needs projecto in the hub it comes from, like
-#     the screen it borrows from: a token without it never reads them;
+#     ASBL members with projecto only, like `/my/marketplace`),
+#     `herbarium` ({lived}, projecto in any of my hubs, when I have stamps);
+#   · `invitation_annuaire` (root): directory invite banner, same rule as
+#     `/my/member_home` (never while impersonating);
+#   · every member-space block (news, welcome, thanks, playbook, upcoming,
+#     admins, Semos, notebooks, next activity, marketplace, herbarium) needs
+#     projecto in the hub it comes from, like the screen it borrows from: a
+#     token without it never reads them;
 #   · feedback: the person who receives feedback (`User.feedback_recipient`),
 #     when I may write to them from one of my hubs (the v1 launcher's rule).
 #
@@ -40,6 +49,8 @@
 # recompté autrement ici.
 module Accueil
   class Personnel
+    include MySemistoHelper
+
     # Maquette validée le 2026-11-30 : jamais la liste entière. Au plus cinq :
     # en retard, du jour, puis celles que la personne a mises « à suivre ».
     # Une tâche sans échéance ni priorité n'apparaît jamais ici.
@@ -51,29 +62,44 @@ module Accueil
     FRAICHEUR_PROJETS = 7.days
 
     WELCOME_MAX = 3
+    UPCOMING_MAX = 6
     FRESH_ITEMS = 7.days
     DETAIL_MAX = 2
     DOCUMENT_TYPES = %w[Document Upload CloudLink].freeze
 
-    attr_reader :user, :now
+    attr_reader :user, :member, :now
 
+    # `actor`: a team `User` or a portal `Member` (never elevated to User).
     # `token`: the bearer's token; without it (or without projecto in a hub),
-    # nothing that the projecto screens guard is read for that hub.
-    def initialize(user, now: Time.current, token: nil, impersonation: false)
-      @user = user
+    # nothing that the projecto screens guard is read for that hub. A portal
+    # session (`MemberApiToken`) reads member-space blocks for its enrollments.
+    def initialize(actor, now: Time.current, token: nil, impersonation: false)
+      @user = MemberActor.user_of(actor)
+      @member = MemberActor.of(actor)
       @now = now
       @token = token
       @impersonation = impersonation
     end
 
+    # Team session: User present. Portal: Member only (user is nil).
+    def team_session? = user.present?
+
     def hubs
-      @hubs ||= user.memberships.includes(:hub).order(:created_at, :id).map(&:hub)
+      @hubs ||= if user
+        user.memberships.includes(:hub).order(:created_at, :id).map(&:hub)
+      elsif member
+        Hub.where(id: member.member_enrollments.where(left_on: nil).select(:hub_id)).order(:id).to_a
+      else
+        []
+      end
     end
 
     def as_json(*)
       {
         date: now.to_date.iso8601,
         hubs: hubs.map { |h| { id: h.id, name: h.name } },
+        invitation_annuaire: invitation_annuaire,
+        vers_designs: vers_designs,
         agir: agir,
         semaine: semaine,
         projets: projets,
@@ -85,6 +111,8 @@ module Accueil
 
     # ── 1. Agir ──────────────────────────────────────────────────────────────
     def agir
+      return nil unless team_session?
+
       tallies = hubs.map { |h| UnreadTally.for(user, h) }
       messages = tallies.sum { |t| t.pings + t.chats }
       directs = tallies.sum(&:pings)
@@ -111,6 +139,8 @@ module Accueil
 
     # ── 2. Ta semaine ────────────────────────────────────────────────────────
     def semaine
+      return nil unless team_session?
+
       debut = now.beginning_of_day
       fin = (now + HORIZON).end_of_day
       # Bornée en SQL : les participations s'accumulent au fil des ans.
@@ -135,6 +165,8 @@ module Accueil
 
     # ── 3. Tes projets ───────────────────────────────────────────────────────
     def projets
+      return nil unless team_session?
+
       ids = ProjectMembership.where(user: user).select(:project_id)
       projets = Project.where(id: ids, hub_id: hubs.map(&:id)).active.where(is_template: false).includes(:hub).to_a
       return nil if projets.empty?
@@ -155,20 +187,36 @@ module Accueil
     end
 
     # ── 4. La vie du hub ─────────────────────────────────────────────────────
+    # Also carries what the per-hub page (#376) used to: upcoming events and
+    # admins, so `/` is the only door (no more `/hubs/:id`).
     def vie_du_hub
-      block = { news: news, welcome: welcome, thanks: thanks, playbook: playbook }
-      block.values.all?(&:nil?) ? nil : block
+      bloc_si_contenu(news: news, welcome: welcome, thanks: thanks, playbook: playbook, upcoming: upcoming, admins: admins)
     end
 
     # ── 5. Toi chez Semisto ──────────────────────────────────────────────────
     def toi
-      block = { semos_cents: semos_cents, next_activity: next_activity, marketplace_new: marketplace_new }
-      block.values.all?(&:nil?) ? nil : block
+      bloc_si_contenu(semos: semos, notebooks: notebooks, next_activity: next_activity, marketplace_new: marketplace_new, herbarium: herbarium)
+    end
+
+    # Directory invite banner (member home's rule): never while impersonating.
+    def invitation_annuaire
+      return nil if @impersonation || member.nil?
+
+      member.directory_invite? || nil
+    end
+
+    # Garden holder who is not an association member → /my/designs (AccueilMembre).
+    def vers_designs
+      return nil if @impersonation || member.nil?
+
+      (!member.asbl_member? && member.design_holder?) || nil
     end
 
     # « Une idée pour améliorer My Semisto ? Écris-nous. »: a direct message to
     # the feedback recipient, from the first of my hubs where I may write to them.
     def feedback
+      return nil unless team_session?
+
       recipient = User.feedback_recipient
       return nil if recipient.nil? || recipient.id == user.id
 
@@ -179,6 +227,13 @@ module Accueil
     private
 
     def today = now.to_date
+
+    def bloc_si_contenu(attrs)
+      attrs.values.all?(&:nil?) ? nil : attrs
+    end
+
+    # User for team sessions; Member for the portal (Annuaire, etc.).
+    def directory_actor = user || member
 
     def taches_ouvertes
       @taches_ouvertes ||= hubs.flat_map do |hub|
@@ -214,17 +269,27 @@ module Accueil
       end
     end
 
-    def member = @member ||= user.member
-
     # Every member-space block borrows the gate of its source screen: projecto
     # in the hub the line comes from. Memoized per hub (one grant read each).
+    # Portal sessions (`MemberApiToken`) open these blocks for enrollment hubs
+    # (same rule as `require_scope!(:projecto)` on member controllers).
     def projecto?(hub_or_id)
       id = hub_or_id.is_a?(Hub) ? hub_or_id.id : hub_or_id
       @projecto ||= {}
       return @projecto[id] if @projecto.key?(id)
 
       hub = hubs.find { _1.id == id }
-      @projecto[id] = hub.present? && @token.present? && @token.scope?(:projecto, hub)
+      @projecto[id] = if hub.nil? || @token.nil?
+        false
+      elsif @token.is_a?(MemberApiToken)
+        true
+      else
+        @token.scope?(:projecto, hub)
+      end
+    end
+
+    def hubs_projecto
+      @hubs_projecto ||= hubs.select { projecto?(_1) }
     end
 
     # The forms of the events I registered to under my own address.
@@ -248,6 +313,23 @@ module Accueil
     def video_link(hub)
       @video_link ||= {}
       @video_link[hub.id] ||= AgendaPersonnel.new(user, debut: today, fin: today, visio_notes: projecto?(hub))
+    end
+
+    # Shared « upcoming » reader (same window as HubPage#upcoming).
+    def agenda_hub
+      @agenda_hub ||= AgendaPersonnel.new(user, debut: today, fin: today)
+    end
+
+    def hub_admin_row(hub)
+      people = hub_admins(hub)
+      people.presence && { hub_id: hub.id, name: hub.name, people: people }
+    end
+
+    def hub_admins(hub)
+      User.where(id: hub.memberships.where(role: "admin").select(:user_id), kind: "human").par_nom.map do |u|
+        me = user ? u.id == user.id : u.id == member&.user&.id
+        { id: u.id, name: u.display_name, me: me }
+      end
     end
 
     # What moved in these projects since `since`, by others, among what I can
@@ -288,12 +370,14 @@ module Accueil
         publie_le: recording.created_at.iso8601, hub_id: recording.bucket&.hub_id }
     end
 
-    # « Bienvenue à »: at most three newcomers of my hubs, as the directory
-    # shows them (`/my/directory`, projecto).
+    # « Nouveaux membres »: at most three newcomers of my hubs, same shape as
+    # the former hub page (name, role, commune, Annuaire door).
     def welcome
-      people = hubs.select { projecto?(_1) }.flat_map do |hub|
-        HubPage.newcomer_members(user, hub, impersonation: @impersonation, today: today, limit: WELCOME_MAX)
-               .map { |m| { id: m.id, name: m.name, first_name: m.first_name.presence || m.name, hub_id: hub.id } }
+      return nil unless directory_actor
+
+      people = hubs_projecto.flat_map do |hub|
+        HubPage.newcomer_members(directory_actor, hub, impersonation: @impersonation, today: today, limit: WELCOME_MAX)
+               .map { |m| { id: m.id, name: m.name, role: I18n.t("hub_page.newcomer_role"), commune: my_semisto_commune(m.city), hub_id: hub.id } }
       end.uniq { _1[:id] }.first(WELCOME_MAX)
       people.presence
     end
@@ -304,7 +388,7 @@ module Accueil
       return nil unless member
 
       thank = MissionThank.joins(:mission)
-                          .where(to_member_id: member.id, missions: { hub_id: hubs.select { projecto?(_1) }.map(&:id) })
+                          .where(to_member_id: member.id, missions: { hub_id: hubs_projecto.map(&:id) })
                           .where(created_at: MySemisto::Home::THANKS_WINDOW.ago(now)..)
                           .where.not(note: [ nil, "" ])
                           .includes(:from_member, :mission)
@@ -317,12 +401,31 @@ module Accueil
 
     # « Playbook · à lire »: the most recently updated key page I have not read.
     def playbook
-      pages = hubs.select { projecto?(_1) }.flat_map do |hub|
+      return nil unless team_session?
+
+      pages = hubs_projecto.flat_map do |hub|
         view = PlaybookVue.new(user, hub)
         view.lecteur? ? view.a_lire.map { |r| [ r, hub ] } : []
       end
       recording, hub = pages.max_by { |r, _| [ r.updated_at, r.id ] }
       recording && { recording_id: recording.id, title: recording.title, hub_id: hub.id }
+    end
+
+    # « Bientôt au hub »: next events of my hubs (HubPage / Agenda), soonest first.
+    def upcoming
+      return nil unless team_session?
+
+      events = hubs_projecto.flat_map do |hub|
+        agenda_hub.upcoming_for(hub, HubPage::UPCOMING).map do |e|
+          e.slice(:id, :title, :starts_at, :all_day, :pole, :openable, :website_url).merge(hub_id: hub.id)
+        end
+      end
+      events.sort_by { |e| [ e[:starts_at].to_s, e[:id] ] }.first(UPCOMING_MAX).presence
+    end
+
+    # Admins of each of my hubs (HubPage), to write to them from the home.
+    def admins
+      hubs_projecto.filter_map { |hub| hub_admin_row(hub) }.presence
     end
 
     # « Prochaine activité »: my next Academy activity as a participant, in my
@@ -338,24 +441,66 @@ module Accueil
       { id: ticket.activity.id, name: ticket.activity.name, day: day&.iso8601 }
     end
 
-    # « Mes Semos »: my wallet's balance, when it lives in one of my hubs and
-    # the token carries projecto there (stricter than `/my/semos`, which reads
-    # the token's hub only: the home merges every hub).
-    def semos_cents
-      wallet = member && SemosAccount.wallet_of(member)
-      wallet && projecto?(wallet.hub_id) ? wallet.balance_cents : nil
+    # « Mes Semos », same three states as AccueilMembre (nil / activate / wallet),
+    # gated by projecto in the hub where the wallet lives or where Semos are open.
+    def semos
+      return nil unless member
+
+      wallet = SemosAccount.wallet_of(member)
+      return activate_semos unless wallet
+      return nil unless projecto?(wallet.hub_id)
+
+      month = today.all_month
+      gains = Semos::Wallet.statement(wallet).select { _1.amount_cents.positive? && month.cover?(_1.entry.occurred_on) }
+      latest = gains.first
+      {
+        state: "wallet",
+        balance_cents: wallet.balance_cents,
+        month_gain_cents: gains.sum(&:amount_cents),
+        month_gain_reason: latest && [ latest.label, latest.detail.presence ].compact.join(" · ")
+      }
+    end
+
+    def activate_semos
+      hub = Semos::Wallet.hub_for(member, on: today)
+      hub && projecto?(hub) ? { state: "activate" } : nil
+    end
+
+    # « Nouveaux Carnets »: two latest, association members only (Carnets screen),
+    # when I have projecto in at least one hub. Nil when the list is empty.
+    def notebooks
+      return nil unless member && hubs_projecto.any? && (@impersonation || member.asbl_member?)
+
+      Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(AccueilMembre::NOTEBOOKS).map { |carnet|
+        {
+          id: carnet.id,
+          title: carnet.title,
+          authors: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : nil,
+          cover: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil,
+          url: "/app/member/notebooks/#{carnet.id}"
+        }
+      }.presence
     end
 
     # « Marketplace »: listings others published in my hubs in the last 7 days.
     def marketplace_new
       return nil unless member&.asbl_member?
 
-      hub_ids = MarketplaceListing.hubs_for(member).where(id: hubs.select { projecto?(_1) }.map(&:id)).pluck(:id)
+      hub_ids = MarketplaceListing.hubs_for(member).where(id: hubs_projecto.map(&:id)).pluck(:id)
       return nil if hub_ids.empty?
 
       count = MarketplaceListing.published.where(hub_id: hub_ids, published_at: (now - FRESH_ITEMS)..)
                                 .where.not(member_id: member.id).count
       count.positive? ? count : nil
+    end
+
+    # « Mon herbier » teaser: lived activities with stamps, when I have projecto
+    # in at least one hub (member space gate). Full strip stays on /member/herbarium.
+    def herbarium
+      return nil unless member && hubs_projecto.any?
+
+      lived = MySemisto::Herbarium.new(member, today: today).collected.size
+      lived.positive? ? { lived: lived } : nil
     end
   end
 end

@@ -8,7 +8,7 @@ import type { TacheProjet } from "../../../api/projectTodoset";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 import { attendreFocus } from "../../../test/attentes";
 
-// Trois onglets de la lentille Academy : Réglages › Lieux, Tâches, Documents.
+// Trois écrans de la lentille Academy : la page Lieux (hors menu Réglages), Tâches, Documents.
 // Chaque vue s'ouvre par son URL (initialEntries).
 
 const me = (grants: string[]) => ({
@@ -28,12 +28,12 @@ const ONGLETS = [
   onglet("ideas", "Idées", "/academio/ideas"),
   onglet("reporting", "Reporting", "/academio/finances"),
   onglet("documents", "Documents", "/app/academy/documents"),
-  onglet("settings", "Réglages", "/app/academy/reglages/lieux"),
+  onglet("settings", "Réglages", "/app/academy/reglages/codes-promo"),
 ];
 
 const LIEUX: LieuxAcademy = {
   onglets: ONGLETS,
-  sous_onglets: [onglet("locations", "Lieux", "/app/academy/reglages/lieux"), onglet("promo_codes", "Codes promo", "/academio/promo_codes")],
+  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   lieux: [
     { id: 1, nom: "Atelier", adresse: null, description: null, type: null, capacite: null, hebergement: false, url: "/app/academy/reglages/lieux/1" },
     { id: 2, nom: "Verger du Nord", adresse: "Rue des Pommiers 1, 5000 Namur", description: "Accès PMR", type: "Ferme", capacite: 24, hebergement: true, url: "/app/academy/reglages/lieux/2" },
@@ -59,13 +59,17 @@ const tache = (id: number, title: string, extra: Partial<TacheProjet> = {}): Tac
 const TACHES: TachesAcademy = {
   onglets: ONGLETS,
   filtre: { miennes: false, session_id: null },
-  sessions: [{ id: 5, nom: "Équipe Academy" }, { id: 7, nom: "Taille des fruitiers" }],
+  sessions: [
+    { id: 5, nom: "Équipe Academy", du: null, au: null, groupe: "a_venir" },
+    { id: 7, nom: "Taille des fruitiers", du: "2027-01-15", au: "2027-01-16", groupe: "a_venir" },
+    { id: 9, nom: "Greffe d'automne", du: "2025-11-01", au: "2025-11-02", groupe: "passees" },
+  ],
   destinations: [{ id: 5, nom: "Équipe Academy" }, { id: 7, nom: "Taille des fruitiers" }],
   personnes: [{ id: 1, nom: "Léa Martin" }, { id: 2, nom: "Noé Exemple" }],
   projets: [
     {
       id: 5, nom: "Équipe Academy", couleur: null, du: null, au: null,
-      ouvrir: { libelle: "Ouvrir le projet", url: "/app/projets/5/taches" },
+      ouvrir: null,
       date: "2027-01-10",
       projet: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, outils: {} },
       todoset: {
@@ -159,7 +163,7 @@ afterEach(() => {
 });
 
 describe("Academy › Réglages › Lieux", () => {
-  it("la liste : fil d'Ariane, sous-onglet courant, fiche de chaque lieu, lien vers sa fiche", async () => {
+  it("la liste : fil d'Ariane, Réglages sans l'onglet Lieux, fiche de chaque lieu, lien vers sa fiche", async () => {
     stub();
     renderPage("/academy/reglages/lieux");
     const verger = await screen.findByRole("link", { name: "Verger du Nord" });
@@ -167,8 +171,12 @@ describe("Academy › Réglages › Lieux", () => {
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(fil).toHaveTextContent("Academy›Réglages›Lieux");
     expect(within(fil).getByText("Lieux")).toHaveAttribute("aria-current", "page");
-    expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "page");
-    expect(within(screen.getByRole("navigation", { name: "Réglages" })).getByRole("link", { name: "Lieux" })).toHaveAttribute("aria-current", "page");
+    const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
+    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "page");
+    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/reglages/codes-promo");
+    const reglages = screen.getByRole("navigation", { name: "Réglages" });
+    expect(within(reglages).queryByRole("link", { name: "Lieux" })).toBeNull();
+    expect(within(reglages).getAllByRole("link").map((l) => l.textContent)).toEqual(["Codes promo", "Bons-cadeaux"]);
     expect(screen.getByRole("heading", { level: 2, name: "2 lieux" })).toBeInTheDocument();
     expect(screen.getByText("Rue des Pommiers 1, 5000 Namur · Accès PMR")).toBeInTheDocument();
     const fiche = screen.getByRole("list", { name: "Fiche de Verger du Nord" });
@@ -350,15 +358,17 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 });
 
 describe("Academy › Tâches", () => {
-  it("projet par projet : titre, dates, liens, tâches ; lecture seule sans case", async () => {
+  it("projet par projet : titre, dates, liens de session, tâches ; lecture seule sans case ; pas de « Ouvrir le projet »", async () => {
     stub();
     renderPage("/academy/taches");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
     expect(within(equipe).getByRole("region", { name: "Communication" })).toBeInTheDocument();
     // Sous le titre de projet (h2), la liste descend d'un niveau.
     expect(within(equipe).getByRole("heading", { level: 3, name: "Communication" })).toBeInTheDocument();
-    expect(within(equipe).getByRole("link", { name: "Ouvrir le projet Équipe Academy" })).toHaveAttribute("href", "/projets/5/taches");
+    expect(within(equipe).queryByRole("link", { name: /Ouvrir le projet/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Ouvrir le projet/ })).toBeNull();
 
     const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
     expect(within(taille).getByRole("heading", { level: 2 })).toHaveTextContent("Taille des fruitiers15 au 16 janv. 2027");
@@ -367,6 +377,20 @@ describe("Academy › Tâches", () => {
     expect(within(taille).queryByRole("link", { name: /Nouvelle liste/ })).toBeNull();
     expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/academy/sessions/3/taches");
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("le filtre de session groupe À venir puis Passées", async () => {
+    stub();
+    renderPage("/academy/taches");
+    fireEvent.click(await screen.findByRole("combobox", { name: "Filtrer par session" }));
+    const aVenir = screen.getByRole("group", { name: "À venir" });
+    const passees = screen.getByRole("group", { name: "Passées" });
+    expect(within(aVenir).getByRole("option", { name: "Équipe Academy" })).toBeInTheDocument();
+    expect(within(aVenir).getByRole("option", { name: "Taille des fruitiers" })).toBeInTheDocument();
+    expect(within(passees).getByRole("option", { name: "Greffe d'automne" })).toBeInTheDocument();
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options.indexOf("Équipe Academy")).toBeLessThan(options.indexOf("Greffe d'automne"));
+    expect(options.indexOf("Taille des fruitiers")).toBeLessThan(options.indexOf("Greffe d'automne"));
   });
 
   it("en écriture, l'écran Academy n'offre aucun geste que la v1 n'avait pas : ni cases de sélection, ni notification, ni hill chart, ni lien", async () => {
@@ -391,17 +415,22 @@ describe("Academy › Tâches", () => {
     // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
     expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy");
     expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62?depuis=academy");
-    expect(within(equipe).getByRole("link", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy#gestes-de-l-element");
-    // Glisser est remplacé par monter / descendre ; les groupes s'ajoutent depuis la liste.
-    expect(within(equipe).getByRole("button", { name: "Monter la liste Communication" })).toBeInTheDocument();
-    expect(within(equipe).getByRole("button", { name: "Ajouter un groupe à la liste Communication" })).toBeInTheDocument();
+    // Déplacer / ordre / groupe : menu ··· de la liste (plus de liens à plat).
+    fireEvent.click(within(equipe).getByRole("button", { name: "Actions de la liste Communication" }));
+    const menu = within(equipe).getByRole("menu", { name: "Actions de la liste Communication" });
+    expect(within(menu).getByRole("menuitem", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute(
+      "href",
+      "/projets/5/todolists/52?depuis=academy#gestes-de-l-element",
+    );
+    expect(within(menu).getByRole("menuitem", { name: "Monter la liste Communication" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /Ajouter un groupe à la liste Communication/ })).toBeInTheDocument();
     // La v1 n'offrait pas « Déplacer les listes » (tout l'outil) dans cet écran.
     expect(within(equipe).queryByRole("button", { name: /Déplacer les listes/ })).toBeNull();
     // Aucun lien ne repart vers la v1.
     expect(document.querySelector('a[href^="/ouvrir/"]')).toBeNull();
     // Un projet en lecture seule n'offre aucun geste d'organisation.
     const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
-    expect(within(taille).queryByRole("button", { name: /Monter|Ajouter un groupe/ })).toBeNull();
+    expect(within(taille).queryByRole("button", { name: /Actions de la liste|Monter|Ajouter un groupe/ })).toBeNull();
   });
 
   it("cocher passe par la porte existante, avec le hub du projet, et l'annonce", async () => {
@@ -539,6 +568,7 @@ describe("Academy › Documents", () => {
     stub({ documents: DOCUMENTS });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Espace formateur" })).toHaveAttribute("href", "/academy/documents/101");
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projets/5/documents");

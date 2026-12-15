@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAddAction, useCompleteAction, useStartFollowUp, type RetrospectivePage } from "../../api/projectRetrospectives";
+import { useAddAction, useCompleteAction, useStartFollowUp, type RetroAction, type RetrospectivePage } from "../../api/projectRetrospectives";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { ouvrirRecording } from "../../lib/v1";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { focus } from "../academy/CadreAcademy";
@@ -78,13 +79,19 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
   const refocus = useRefocus();
   const full = r.actions.length >= r.max_actions;
 
-  const toggle = (id: number, title: string, completed: boolean) => {
+  const toggle = (id: number, title: string, completed: boolean, onDone: () => void, onError: () => void) => {
     if (complete.isPending) return;
     complete.mutate(
       { id, completed },
       {
-        onSuccess: () => feedback.announce(completed ? `« ${title} » est faite.` : `« ${title} » est à refaire.`),
-        onError: (e) => feedback.refuse(actionRefusal(e, r.max_actions, "La tâche n'a pas pu être cochée. Réessaie dans un instant.")),
+        onSuccess: () => {
+          onDone();
+          feedback.announce(completed ? `« ${title} » est faite.` : `« ${title} » est à refaire.`);
+        },
+        onError: (e) => {
+          onError();
+          feedback.refuse(actionRefusal(e, r.max_actions, "La tâche n'a pas pu être cochée. Réessaie dans un instant."));
+        },
       },
     );
   };
@@ -120,30 +127,14 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
       ) : (
         <ul aria-labelledby="retro-actions-heading" className="m-0 flex list-none flex-col gap-2 p-0" data-testid="retro-actions">
           {r.actions.map((a) => (
-            <li key={a.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-encre/10 bg-white px-3 py-2" data-testid="retro-action">
-              <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-                <input
-                  type="checkbox"
-                  checked={a.completed}
-                  disabled={!data.project.writable}
-                  aria-disabled={complete.isPending || undefined}
-                  onChange={(e) => toggle(a.id, a.title, e.target.checked)}
-                  className={`h-5 w-5 accent-prune ${focus}`}
-                />
-                <span className="sr-only">Fait : {a.title}</span>
-              </label>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <Link
-                  to={`/projets/${projectId}/todos/${a.id}`}
-                  className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${a.completed ? "text-texte-discret line-through" : "text-encre"} hover:underline`}
-                >
-                  {a.title}
-                </Link>
-                <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
-                  Responsable : {a.assignees.length ? a.assignees.join(", ") : "personne"} · Échéance : {a.due_on_label ?? "aucune"}
-                </p>
-              </div>
-            </li>
+            <RetroActionLine
+              key={a.id}
+              a={a}
+              projectId={projectId}
+              writable={data.project.writable}
+              pending={complete.isPending}
+              onToggle={(completed, onDone, onError) => toggle(a.id, a.title, completed, onDone, onError)}
+            />
           ))}
         </ul>
       )}
@@ -158,6 +149,58 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
         ))}
       <p className="m-0 text-sm text-encre-douce">Le point est fait à la réunion d'équipe suivante.</p>
     </>
+  );
+}
+
+function RetroActionLine({
+  a,
+  projectId,
+  writable,
+  pending,
+  onToggle,
+}: {
+  a: RetroAction;
+  projectId: number;
+  writable: boolean;
+  pending: boolean;
+  onToggle: (completed: boolean, onDone: () => void, onError: () => void) => void;
+}) {
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, false);
+  const done = a.completed || completing;
+  const tick = (next: boolean) => {
+    if (pending || completing) return;
+    if (!next) {
+      onToggle(false, cancel, cancel);
+      return;
+    }
+    begin(() => onToggle(true, cancel, cancel));
+  };
+  return (
+    <li className={`flex min-w-0 items-start gap-3 rounded-xl border border-encre/10 bg-white px-3 py-2 ${flourish.row}`} data-testid="retro-action">
+      <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+        <input
+          type="checkbox"
+          checked={done}
+          disabled={!writable || completing}
+          aria-disabled={pending || undefined}
+          onChange={(e) => tick(e.target.checked)}
+          className={`h-5 w-5 accent-prune ${focus} ${flourish.box}`}
+        />
+        <span className="sr-only">Fait : {a.title}</span>
+      </label>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link
+          to={`/projets/${projectId}/todos/${a.id}`}
+          className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${done ? "text-texte-discret line-through" : "text-encre"} hover:underline ${flourish.title}`}
+        >
+          {a.title}
+        </Link>
+        <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
+          Responsable : {a.assignees.length ? a.assignees.join(", ") : "personne"} · Échéance : {a.due_on_label ?? "aucune"}
+        </p>
+      </div>
+    </li>
   );
 }
 

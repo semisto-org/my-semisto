@@ -15,7 +15,8 @@ module AcademioHelper
     ideas: { icon: "lightbulb" },
     reporting: { icon: "bar-chart", subs: %i[finances filling] },
     documents: { icon: "folder" },
-    settings: { icon: "settings", subs: %i[locations promo_codes gift_vouchers] }
+    # Places stay under Annuaire (`venues`). The page itself remains at /app/academy/reglages/lieux.
+    settings: { icon: "settings", subs: %i[promo_codes gift_vouchers] }
   }.freeze
   ACADEMIO_ACCENT = "#b01a19".freeze # la grenade du pôle Academy
   # Colonnes de la liste des sessions (en-tête et lignes partagent la grille) :
@@ -465,13 +466,9 @@ module AcademioHelper
   # La règle vit au modèle (`TrainingHoliday.ranges`) : l'API la lit aussi.
   def academio_holiday_ranges(holidays) = TrainingHoliday.ranges(holidays)
 
-  # Refonte, étape 6 — une session est « à venir » tant que son dernier jour
-  # n'est pas passé, ou tant qu'elle n'a pas encore de date. Les dates viennent
-  # des séances (2026-11-27), repli sur la fiche.
-  def academio_upcoming_session?(project)
-    last = project.academy_last_day
-    last.nil? || last >= Date.current
-  end
+  # Upcoming through the last day of the activity, or while it has no date.
+  # `Project#academy_sessions_past?` is the same cut the public form uses.
+  def academio_upcoming_session?(project) = !project.academy_sessions_past?
 
   # La validité d'un code promo, dite comme on la lit : « du 1 nov. au 30 nov. »,
   # « à partir du 1 nov. », « jusqu'au 30 nov. ».

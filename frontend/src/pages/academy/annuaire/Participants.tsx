@@ -30,7 +30,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
         <ListeCherchable
           etiquette="Filtrer par type d'activité"
           testId="participants-type"
-          className="w-full sm:w-64"
+          className="w-full sm:w-64 sm:shrink-0"
           valeur={f.type_id ? String(f.type_id) : ""}
           options={[{ valeur: "", libelle: "Tous les types d'activité" }, ...f.types.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
           onChoisir={(v) => poser("type_id", v)}
@@ -38,7 +38,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
         <ListeCherchable
           etiquette="Filtrer par session"
           testId="participants-session"
-          className="w-full sm:w-80"
+          className="w-full sm:w-auto sm:min-w-56 sm:max-w-80 sm:flex-1"
           valeur={f.session_id ? String(f.session_id) : ""}
           options={[
             { valeur: "", libelle: "Toutes les sessions" },

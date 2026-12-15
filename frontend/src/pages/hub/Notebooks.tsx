@@ -14,7 +14,7 @@ import {
 } from "../../api/hubReglages";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Lien } from "../academy/CadreAcademy";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, boutonCreer, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 type FocusAfter = ReturnType<typeof useFocusApres>;
@@ -566,9 +566,7 @@ function NotebookForm({
         <span id={id("description-hint")} className="text-sm text-texte-discret">
           Ce que le carnet raconte, en quelques lignes. Les membres le lisent avant d'ouvrir le carnet.
         </span>
-        <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
-        </div>
+        <EditeurDocument ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
       </div>
       <AuthorPicker prefix={prefix} candidates={candidates} ids={authors} onChange={setAuthors} />
       <div className="flex flex-col gap-1">

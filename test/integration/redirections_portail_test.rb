@@ -63,7 +63,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
 
   # [route v1, chemin React attendu] : les pages sans identifiant.
   LIGNES = [
-    [ "/my", "/app/member" ],
+    [ "/my", "/app" ],
     [ "/my/directory", "/app/member/directory" ],
     [ "/my/academy", "/app/member/activities" ],
     [ "/my/membership", "/app/member/membership" ],
@@ -100,7 +100,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_operator cles.size, :>=, 35
     cles.each do |cle|
       chemin = RedirectionReact.chemin(cle, { "chapitre" => "faq", "relais" => "4" }, id: 12)
-      assert chemin.start_with?("/app/"), cle
+      assert chemin == "/app" || chemin.start_with?("/app/"), cle
       assert MemberApiToken.ecran?(URI(chemin).path), "#{cle} : #{chemin}"
     end
   end

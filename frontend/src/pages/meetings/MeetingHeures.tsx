@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { EventTimesheetLine, EventTimesheets, MeetingPage } from "../../api/meetings";
 import { focus } from "../academy/CadreAcademy";
+import { titreSection } from "./Common";
 
 // « Heures pointées » sur la fiche d'un événement ou d'une réunion, d'après la
 // v1 (`timesheets/_section`, ISC-1457 à 1459) : la question n'est pas « qu'a-t-on
@@ -48,7 +49,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
   return (
     <section aria-labelledby="event-timesheets-title" className="flex flex-col gap-3 border-t border-encre/7 pt-6" data-testid="event-timesheets-section">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="event-timesheets-title" className="m-0 text-xl font-extrabold text-encre">
+        <h2 id="event-timesheets-title" className={titreSection}>
           Heures pointées
         </h2>
         {h.total_label && !h.linked_in_participants && <span className="text-sm text-texte-discret">{h.total_label}</span>}
@@ -126,7 +127,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
 function HeuresParPersonne({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
   return (
     <section aria-labelledby="meeting-hours-title" className="flex flex-col gap-3" data-testid="meeting-participants-hours">
-      <h2 id="meeting-hours-title" className="m-0 text-xl font-extrabold text-encre">
+      <h2 id="meeting-hours-title" className={titreSection}>
         Heures de chacun
       </h2>
       <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/10 bg-white p-0">

@@ -10,7 +10,7 @@ import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
 import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
-import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
+import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -339,8 +339,6 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
   const actionsPour = (m: Message, i: number): Actions => ({
     lienFil: (racine) => lienFil(lieu, id, racine, hubId),
     garder: () => garder(m),
-    reagir: (contenu) => void lancer(m, { quoi: "reagir", contenu }, `Réaction ${contenu} ajoutée.`, { id: m.id, menu: true }),
-    retirer: (reaction, contenu) => void lancer(m, { quoi: "retirer", reaction }, `Réaction ${contenu} retirée.`, { id: m.id, menu: true }),
     masquer: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
       void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
@@ -522,12 +520,12 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
     <section
       aria-labelledby="fil-titre"
       {...depot.props}
-      className={panneau ? "relative flex h-full min-h-0 flex-col gap-2" : "relative flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"}
+      className="relative flex h-full min-h-0 flex-col gap-2"
     >
       <FournisseurVisionneuse fichiers={tousLesFichiers}>
       {depot.voile}
       {retour}
-      <header className="flex flex-col gap-x-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
+      <header className="flex shrink-0 flex-col gap-x-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
         <div className="min-w-0">
           <h2
             id="fil-titre"
@@ -585,7 +583,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         role="region"
         aria-label={`Messages de ${c.nom}`}
         className={`relative overflow-y-auto rounded-2xl border border-encre/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-prune ${
-          panneau ? "min-h-32 flex-1" : "h-[max(10rem,calc(100dvh-24rem))] md:h-auto md:min-h-40 md:flex-1"
+          panneau ? "min-h-32 flex-1" : "min-h-0 flex-1"
         }`}
       >
         {plusAnciens ? (
@@ -659,7 +657,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
         </p>
       ) : (
-        <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
+        <form onSubmit={envoyer} className="flex shrink-0 scroll-mb-28 flex-col gap-1">
           {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
@@ -684,27 +682,28 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             </div>
           )}
           <PiecesDuComposer pj={pj} note={note} />
-          <div className="flex items-end gap-2">
-            <EditeurRiche
-              ref={champ}
-              onFichiers={pj.ajouter}
-              id="message-a-envoyer"
-              label={`Message à ${c.nom}`}
-              initial={initial}
-              onChange={changer}
-              onEntree={() => envoyer()}
-              onEchap={echap}
-              onFlecheHaut={flecheHaut}
-              describedBy={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
-              placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
-              mentionnables={mentionnables.data}
-              chargerMentionnables={chargerMentions}
-            />
-            <button type="submit" aria-disabled={ecrire.isPending || rienAEnvoyer || attente} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-              {ecrire.isPending ? "Envoi…" : "Envoyer"}
-            </button>
-          </div>
-          <OutilsComposer pj={pj} note={note} editeur={champ} />
+          <EditeurRiche
+            ref={champ}
+            conversation
+            onFichiers={pj.ajouter}
+            id="message-a-envoyer"
+            label={`Message à ${c.nom}`}
+            initial={initial}
+            onChange={changer}
+            onEntree={() => envoyer()}
+            onEchap={echap}
+            onFlecheHaut={flecheHaut}
+            describedBy={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
+            placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
+            mentionnables={mentionnables.data}
+            chargerMentionnables={chargerMentions}
+            pied={(forme) => (
+              <>
+                <OutilsComposer pj={pj} note={note} editeur={champ} forme={forme} />
+                <BoutonEnvoyer inactif={ecrire.isPending || rienAEnvoyer || attente} envoi={ecrire.isPending} />
+              </>
+            )}
+          />
           <p id="aide-envoi" className="m-0 text-xs text-texte-discret">
             {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
             {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}

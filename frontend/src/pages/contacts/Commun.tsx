@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { useMe } from "../../api/me";
-import { carte, focus, Lien } from "../academy/annuaire/Cadre";
+import { Breadcrumb } from "../../ui/Navigation";
+import { carte } from "../academy/annuaire/Cadre";
 
 // Ce que partagent la fiche d'un contact et son formulaire dans la lentille
 // Contacts : la garde (le grant `contacto` dans le hub courant), le fil
@@ -14,29 +14,15 @@ export function useLentilleContacts(): boolean | null {
 }
 
 export function ArianeContacts({ etapes = [], courant }: { etapes?: { libelle: string; url: string }[]; courant: string }) {
-  const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+  const versRoute = (url: string) => (url.startsWith("/app/") ? url.slice(4) || "/" : url);
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        <li>
-          <Link to="/contacts" className={lien}>
-            Contacts
-          </Link>
-        </li>
-        {etapes.map((e) => (
-          <li key={e.url} className="contents">
-            <span aria-hidden="true">›</span>
-            <Lien url={e.url} className={lien}>
-              {e.libelle}
-            </Lien>
-          </li>
-        ))}
-        <li aria-hidden="true">›</li>
-        <li className="min-w-0 [overflow-wrap:anywhere]">
-          <span aria-current="page">{courant}</span>
-        </li>
-      </ol>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Contacts", to: "/contacts" },
+        ...etapes.map((e) => ({ libelle: e.libelle, to: versRoute(e.url) })),
+        { libelle: courant },
+      ]}
+    />
   );
 }
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { usePromouvoirIdee, useIdees, useSupprimerIdee, type Idee, type Idees as DonneesIdees } from "../../../api/academyIdees";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { bouton, CadreAcademy, Lien, carte, focus, useLentille } from "../CadreAcademy";
+import { bouton, boutonCreer, CadreAcademy, Lien, carte, focus, useLentille } from "../CadreAcademy";
 import { Dialogue } from "./Dialogue";
 
 // Academy › Idées, d'après l'écran v1 `/academio/ideas` : le carnet des
@@ -24,7 +24,7 @@ export function Idees() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <Lien url={d.actions.nouvelle} className={`${bouton} bg-encre text-white`} data-testid="nouvelle-idee">
+        <Lien url={d.actions.nouvelle} className={boutonCreer} data-testid="nouvelle-idee">
           Nouvelle idée
         </Lien>
       )}
@@ -180,7 +180,7 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
         <div className={`${carte} p-6`} data-testid="idees-vide">
           <h2 className="m-0 text-lg font-black text-encre">Aucune idée pour l'instant</h2>
           <p className="mb-4 mt-2 text-encre-douce">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
-          <Lien url={d.actions.nouvelle} className={`${bouton} bg-encre text-white`}>
+          <Lien url={d.actions.nouvelle} className={boutonCreer}>
             Nouvelle idée
           </Lien>
         </div>

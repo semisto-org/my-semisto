@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAjouterGroupe, useArchiverGroupe, useDeplacerOutil, useRenommerGroupe } from "../../api/projectTodoset";
@@ -148,22 +148,37 @@ export function DeplacerLesListes({
 
 // « Ajouter un groupe » (v1 #649) : un titre, un conteneur nommé dans la liste.
 // Créé, le groupe prend le focus sur son titre une fois l'onglet rechargé.
+// Optional controlled open (sansBouton) when the trigger lives in a ··· menu.
 export function AjouterGroupe({
   listeId,
   listeTitre,
   hubId,
   projetId,
   annoncer,
+  ouvert: ouvertProp,
+  onOuvertChange,
+  sansBouton = false,
+  focusRetour,
 }: {
   listeId: number;
   listeTitre: string;
   hubId: number;
   projetId: string;
   annoncer: (message: string) => void;
+  ouvert?: boolean;
+  onOuvertChange?: (ouvert: boolean) => void;
+  sansBouton?: boolean;
+  focusRetour?: RefObject<HTMLElement | null>;
 }) {
   const ajouter = useAjouterGroupe(projetId);
   const id = useId();
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvertInterne, setOuvertInterne] = useState(false);
+  const controle = ouvertProp !== undefined;
+  const ouvert = controle ? !!ouvertProp : ouvertInterne;
+  const poserOuvert = (v: boolean) => {
+    if (!controle) setOuvertInterne(v);
+    onOuvertChange?.(v);
+  };
   const [titre, setTitre] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
@@ -176,9 +191,9 @@ export function AjouterGroupe({
     if (ouvert) champ.current?.focus();
     else if (refermer.current) {
       refermer.current = false;
-      declencheur.current?.focus();
+      (declencheur.current ?? focusRetour?.current)?.focus();
     }
-  }, [ouvert]);
+  }, [ouvert, focusRetour]);
 
   // Le groupe créé apparaît au rechargement de l'onglet : son titre prend le focus.
   useEffect(() => {
@@ -191,7 +206,7 @@ export function AjouterGroupe({
 
   const fermer = () => {
     refermer.current = true;
-    setOuvert(false);
+    poserOuvert(false);
     setTitre("");
     setErreur(null);
   };
@@ -212,7 +227,7 @@ export function AjouterGroupe({
       { listeId, title: nom, hubId },
       {
         onSuccess: (r) => {
-          setOuvert(false);
+          poserOuvert(false);
           setTitre("");
           annoncer(`Groupe « ${nom} » ajouté à la liste « ${listeTitre} ».`);
           setCible(`groupe-${r.recording.id}`);
@@ -223,8 +238,9 @@ export function AjouterGroupe({
   };
 
   if (!ouvert) {
+    if (sansBouton) return null;
     return (
-      <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={discret}>
+      <button ref={declencheur} type="button" onClick={() => poserOuvert(true)} className={discret}>
         Ajouter un groupe <span className="sr-only">à la liste {listeTitre}</span>
       </button>
     );

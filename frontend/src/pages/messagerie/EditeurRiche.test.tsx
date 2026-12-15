@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mentionnable } from "../../api/messagerie";
-import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
+import { EditeurDocument, EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { assainir, texteDe } from "./riche";
 
 // L'éditeur riche, seul : la barre de mise en forme de la v1, la liste « @ »
@@ -66,9 +66,12 @@ describe("EditeurRiche", () => {
     expect(a).toHaveAttribute("aria-expanded", "true");
     const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
     const outils = within(barre).getAllByRole("button");
-    expect(outils.map((o) => o.getAttribute("aria-label") ?? o.textContent?.replace("▾", "").trim())).toEqual([
+    expect(outils.map((o) => o.getAttribute("aria-label") ?? o.textContent?.trim())).toEqual([
       "Gras", "Italique", "Barré", "Souligné", "Titres", "Lien", "Citer", "Code", "Liste à puces", "Liste numérotée",
     ]);
+    const titres = within(barre).getByRole("button", { name: "Titres" });
+    expect(titres).toHaveTextContent("¶");
+    expect(titres).not.toHaveTextContent("Titres");
     expect(outils.filter((o) => o.tabIndex === 0)).toHaveLength(1);
     outils[0]!.focus();
     fireEvent.keyDown(outils[0]!, { key: "ArrowRight" });
@@ -265,6 +268,42 @@ describe("EditeurRiche", () => {
     expect(champ.innerHTML).toBe("<p>À <strong>demain</strong></p>");
     ref.current!.vider();
     expect(champ).toBeEmptyDOMElement();
+  });
+});
+
+describe("EditeurDocument", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("montre la barre Mes notes dès le montage, sans « A » ni Code", () => {
+    render(<EditeurDocument id="doc" label="Notes" initial="" />);
+    expect(screen.queryByRole("button", { name: "Mise en forme" })).toBeNull();
+    const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
+    const outils = within(barre).getAllByRole("button").map((o) => o.getAttribute("aria-label") ?? o.textContent?.trim());
+    expect(outils).toEqual([
+      "Gras",
+      "Italique",
+      "Barré",
+      "Souligné",
+      "Titres",
+      "Lien",
+      "Citer",
+      "Liste à puces",
+      "Liste numérotée",
+      "Liste de tâches",
+      "Cocher ou décocher la tâche",
+      "Surligner",
+      "Insérer un tableau",
+      "Ajouter une ligne au tableau",
+      "Ajouter une colonne au tableau",
+      "Retirer le tableau",
+    ]);
+    const titres = within(barre).getByRole("button", { name: "Titres" });
+    expect(titres).toHaveTextContent("¶");
+    expect(titres).not.toHaveTextContent("Titres");
+    expect(screen.queryByRole("button", { name: "Code" })).toBeNull();
   });
 });
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 
-// Une adresse « …#ancre » vient d'un lien profond ou d'une redirection de la v1
-// (par exemple `hill_charts#settings` vers `#colline-reglages`). Le navigateur ne
-// trouve pas l'élément au chargement : le contenu arrive après coup, par l'API.
+// Une adresse « …#ancre » vient d'un lien profond ou d'une redirection de la v1.
+// Le navigateur ne trouve pas l'élément au chargement : le contenu arrive après
+// coup, par l'API.
 // Ce hook attend que l'écran soit prêt (`pret`), puis fait défiler jusqu'à
 // l'élément de ce nom ; si c'est un titre, il y met aussi le focus (tabindex -1
 // posé au besoin), pour que clavier et lecteur d'écran arrivent au bon endroit.

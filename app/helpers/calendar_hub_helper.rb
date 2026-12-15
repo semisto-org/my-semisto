@@ -7,8 +7,9 @@
 # helpers ne décident de rien sur les données : la fiche d'un événement
 # (couleur, qui organise, « à moi ») vient de `CalendarController#event_card`.
 module CalendarHubHelper
-  # ISC-1465 — « Mercredi 9 septembre · 09:00 », « Mercredi 9 septembre ·
-  # toute la journée », « Du samedi 12 au lundi 14 septembre ».
+  # ISC-1465 — « mercredi 9 septembre · 09:00 », « mercredi 9 septembre ·
+  # toute la journée », « Du samedi 12 au lundi 14 septembre ». Weekdays stay
+  # lowercase in French; only the sentence opener « Du » is capitalised.
   def cal_hub_when(entry)
     debut = entry.starts_at.to_date
     fin   = (entry.ends_at || entry.starts_at).to_date
@@ -17,7 +18,7 @@ module CalendarHubHelper
       return t("ui.cal_hub_from_to", from: de, to: l(fin, format: "%A %-d %B"))
     end
 
-    jour = l(debut, format: "%A %-d %B").upcase_first
+    jour = l(debut, format: "%A %-d %B")
     heure = entry.all_day ? t("ui.cal_hub_all_day") : entry.starts_at.strftime("%H:%M")
     "#{jour} · #{heure}"
   end

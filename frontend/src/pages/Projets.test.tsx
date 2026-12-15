@@ -68,7 +68,6 @@ function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets; dossiers
         for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.folder_id = corps.folder_id === "" ? null : corps.folder_id;
         return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
       }
-      if (url.endsWith("/folders/reorder")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/star")) {
         const id = Number(url.match(/projects\/(\d+)\/star/)?.[1]);
         for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.starred = init.method === "PATCH";
@@ -108,9 +107,15 @@ describe("Projets", () => {
     expect(within(autres).getByRole("link", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
     expect(within(autres).queryByText("Verger des Sources")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mes projets" })).toHaveAttribute("aria-pressed", "true");
+    // Content-sized Mes/Tous control (not stretched by the flex-col page).
+    expect(screen.getByRole("group", { name: "Projets affichés" })).toHaveClass("w-fit", "self-start");
+    // Three cards per row from lg (not only xl), so ~900 px content already shows three columns.
+    expect(within(epingles).getByRole("list")).toHaveClass("sm:grid-cols-2", "lg:grid-cols-3");
+    expect(within(autres).getByRole("list")).toHaveClass("lg:grid-cols-3");
     expect(screen.getByText("Projets archivés").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: /Gérer les projets archivés/ }).getAttribute("href")).toBe("/projets/archives?hub=1");
     expect(screen.getByRole("link", { name: "Nouveau projet" })).toHaveAttribute("href", "/projets/nouveau");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
   });
 
   it("le point nouveau se dit aussi aux lecteurs d'écran, et les membres sont nommés", async () => {
@@ -150,15 +155,11 @@ describe("Projets", () => {
     expect(screen.getByRole("button", { name: "Tous les projets" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("la recherche ignore les accents, le filtre de hub dit que la vue est filtrée", async () => {
+  it("le filtre de hub dit que la vue est filtrée", async () => {
     stub();
     renderPage("/projets");
     await screen.findByRole("region", { name: "Les autres" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "foret" } });
-    expect(screen.getByText("Forêt comestible d'Erpent")).toBeInTheDocument();
-    expect(screen.queryByText("Verger des Sources")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("1 projet.");
-    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "" } });
+    expect(screen.queryByRole("searchbox", { name: "Chercher un projet" })).not.toBeInTheDocument();
     expect(screen.getByText("Semisto Catalunya", { selector: "li span" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Catalunya" }));
     expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
@@ -318,25 +319,22 @@ describe("Projets", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/projects/2/filing"))).toMatchObject({ body: { folder_id: 11 } }));
   });
 
-  it("réordonner les dossiers d'un hub : avancer et reculer, ordre posé entier, focus et annonce", async () => {
+  it("les dossiers s'affichent alphabétiquement (fr), sans boutons de réordonnancement", async () => {
     const dossiers: DossierLigne[] = [
       { id: 11, hub_id: 1, name: "Vergers", icon: null, color: "#6d7a00", projets_total: 2 },
       { id: 13, hub_id: 1, name: "Pépinière", icon: null, color: "#6d7a00", projets_total: 1 },
       { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
     ];
-    const appels = stub({ dossiers });
+    stub({ dossiers });
     renderPage("/projets");
-    const reculer = await screen.findByRole("button", { name: "Reculer le dossier Vergers" });
-    // Un hub à un seul dossier n'offre pas de déplacement.
-    expect(screen.queryByRole("button", { name: /le dossier Europe/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Avancer le dossier Vergers" })).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(reculer);
-    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/folders/reorder"))).toMatchObject({ method: "PATCH", hub: "1", body: { order: [{ id: 13, position: 0 }, { id: 11, position: 1 }] } }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dossier Vergers : position 2 sur 2."));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reculer le dossier Vergers" })));
+    const rangee = await screen.findByTestId("home-folders");
+    // Europe, Pépinière, Vergers — regardless of API order; no ← → controls.
+    expect(within(rangee).getAllByRole("link").map((a) => a.getAttribute("data-dossier"))).toEqual(["12", "13", "11"]);
+    expect(screen.queryByRole("button", { name: /Avancer le dossier/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reculer le dossier/ })).toBeNull();
   });
 
-  // --- L'accueil v1 (`projects#index`) : QG, mis en avant, personnes actives, modèles -------------
+  // --- L'accueil v1 (`projects#index`) : QG, mis en avant, modèles (personnes actives → Accueil `/`) ---
 
   const QG = projet(20, "QG Semisto", { hq: true, membres: [{ id: 2, name: "Julie Dupont" }], membres_total: 9, kind: "Quartier général", kind_key: "hq" });
   const AVANT = projet(21, "Academy", { featured: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } });
@@ -353,7 +351,7 @@ describe("Projets", () => {
     },
   };
 
-  it("l'accueil : le bandeau du QG, les projets mis en avant, les personnes actives et les modèles coiffent mes projets, sans doublon dans les listes", async () => {
+  it("l'accueil : le bandeau du QG, les projets mis en avant et les modèles coiffent mes projets, sans doublon dans les listes", async () => {
     stub({ miens: structuredClone(AVEC_ACCUEIL) });
     renderPage("/projets");
     const bandeau = await screen.findByTestId("home-hq-band");
@@ -363,7 +361,8 @@ describe("Projets", () => {
     const avant = screen.getByTestId("home-featured");
     expect(within(avant).getByTestId("featured-project-21")).toHaveAttribute("href", "/projets/21");
     expect(within(avant).getByText("Pôle")).toBeInTheDocument();
-    expect(screen.getByTestId("home-active-people")).toHaveTextContent("14 personnes actives ces dernières 24 h (Semisto Wallonie)");
+    // Personnes actives live on Accueil (`/`), not on this page.
+    expect(screen.queryByTestId("home-active-people")).not.toBeInTheDocument();
     // Ni le QG ni le projet mis en avant ne reviennent dans la grille.
     const autres = screen.getByRole("region", { name: "Les autres" });
     expect(within(autres).queryByRole("link", { name: "QG Semisto" })).not.toBeInTheDocument();
@@ -373,23 +372,20 @@ describe("Projets", () => {
     expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projets/nouveau?hub=2&modele=31");
   });
 
-  it("l'accueil : le filtre de hub retire aussi les bandeaux de ce hub ; une recherche les remet dans les listes", async () => {
+  it("l'accueil : le filtre de hub retire aussi les bandeaux de ce hub", async () => {
     stub({ miens: structuredClone(AVEC_ACCUEIL) });
     renderPage("/projets");
     await screen.findByTestId("home-hq-band");
     fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Wallonie" }));
     expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-active-people")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Utiliser « Modèle verger »/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "academy" } });
-    expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-featured")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Academy" }).length).toBe(1);
+    expect(screen.getByTestId("home-hq-band")).toBeInTheDocument();
+    expect(screen.getByTestId("home-featured")).toBeInTheDocument();
   });
 
-  it("l'accueil : sans QG, sans mis en avant, sans personne active ni modèle, rien de ces blocs", async () => {
+  it("l'accueil : sans QG, sans mis en avant ni modèle, rien de ces blocs ; les personnes actives non plus (elles sont sur `/`)", async () => {
     stub();
     renderPage("/projets");
     await screen.findByRole("region", { name: "Les autres" });
@@ -416,14 +412,14 @@ describe("Projets", () => {
     expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Bosquet"));
   });
 
-  it("l'annuaire : « Tous les projets » range par dossier (ordre posé à la main) puis par type, avec le compte, sans bandeaux", async () => {
+  it("l'annuaire : « Tous les projets » range par dossier (alphabétique fr) puis par type, avec le compte, sans bandeaux", async () => {
     const tous: MesProjets = {
       ...AVEC_ACCUEIL,
       vue: "tous",
       dossiers: [
-        { id: 12, hub_id: 2, name: "Europe", icon: null },
         { id: 11, hub_id: 1, name: "Vergers", icon: "🍎" },
         { id: 13, hub_id: 1, name: "Dossier vide", icon: null },
+        { id: 12, hub_id: 2, name: "Europe", icon: null },
       ],
       projets: [
         projet(1, "Verger des Sources", { folder_id: 11 }),
@@ -438,6 +434,7 @@ describe("Projets", () => {
     renderPage("/projets?vue=tous");
     await screen.findByRole("link", { name: "Pépinière-école" });
     const groupes = screen.getAllByTestId("annuaire-groupe");
+    // Europe before Vergers (alpha fr), regardless of API order; empty folder omitted.
     expect(groupes.map((g) => g.getAttribute("data-group"))).toEqual(["folder-12", "folder-11", "kind-circle", "kind-design"]);
     const vergers = screen.getByRole("region", { name: /Vergers/ });
     expect(vergers).toHaveTextContent("🍎");

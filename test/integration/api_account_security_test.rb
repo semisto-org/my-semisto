@@ -136,7 +136,11 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes json["grantable_scopes"], "projecto"
     assert_not_includes json["grantable_scopes"], "network"
-    assert_equal (ApiToken::SCOPES - %w[network]) - json["grantable_scopes"], json["out_of_reach"]
+    ApiToken::OBSOLETE_SCOPES.each do |scope|
+      assert_not_includes json["grantable_scopes"], scope, "lentille obsolète hors cases à cocher"
+      assert_not_includes json["out_of_reach"], scope, "lentille obsolète hors « hors de portée »"
+    end
+    assert_equal ApiToken::ISSUABLE_SCOPES - json["grantable_scopes"], json["out_of_reach"]
     out = json["out_of_reach"].first
 
     post "#{BASE}/api_tokens", params: { name: "terranova-cli", scopes: %w[network] }, headers: ORIGIN, as: :json

@@ -46,6 +46,7 @@ const DONNEES: AccueilDuProjet = {
 
 function stub(reponse: AccueilDuProjet | number = DONNEES) {
   const appels: string[] = [];
+  // Only the project home URL burns retry budget — parallel shell fetches must not exhaust it.
   let echecs = typeof reponse === "number" ? 3 : 0;
   const donnees = typeof reponse === "number" ? structuredClone(DONNEES) : structuredClone(reponse);
   vi.stubGlobal(
@@ -55,11 +56,15 @@ function stub(reponse: AccueilDuProjet | number = DONNEES) {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (echecs > 0 && typeof reponse === "number") {
-        echecs -= reponse < 500 ? 0 : 1;
-        return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: reponse }));
+      if (typeof reponse === "number" && url.includes("/my/projects/7/home")) {
+        if (reponse < 500 || echecs-- > 0) {
+          return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: reponse }));
+        }
       }
-      return Promise.resolve(new Response(JSON.stringify({ project_home: donnees }), { status: 200 }));
+      if (url.includes("/my/projects/") && url.includes("/home")) {
+        return Promise.resolve(new Response(JSON.stringify({ project_home: donnees }), { status: 200 }));
+      }
+      return Promise.resolve(new Response("{}", { status: 200 }));
     }),
   );
   return appels;
@@ -92,7 +97,12 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Food Forest Heroes")).toBeInTheDocument();
     expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
+    expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Plus d'actions" }));
+    expect(within(screen.getByRole("menu", { name: "Plus d'actions" })).getByRole("menuitem", { name: "Réglages du projet" })).toHaveAttribute(
+      "href",
+      "/projets/7/reglages",
+    );
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
     expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
 
@@ -101,11 +111,8 @@ describe("Accueil d'un projet", () => {
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
     expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
-    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
-    const activite = within(nav).getByRole("link", { name: "Activité" });
-    expect(activite).toHaveAttribute("href", "/projets/7/activite");
-    expect(activite).not.toHaveAttribute("aria-current");
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
+    expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
   });
 
   it("les cartes d'outil : onglets React pour Messages, Tâches, Documents, Tableau de cartes, Rétrospectives ; la v1 pour le reste", async () => {
@@ -302,26 +309,31 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:odile@exemple.org?subject=Acc%C3%A8s");
     expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
-    // Rien qui écrive : l'étoile, le Chat à allumer, « Inviter », l'ajout d'outil, le modèle et le départ sont absents ;
-    // seule la copie du lien (un geste de lecture) reste, comme dans le ··· de la v1.
+    // Nothing that writes: star, Chat on, Invite, add tool, template and leave are gone;
+    // only « Copier le lien » remains in ···, as in v1.
     const main = within(screen.getByRole("main"));
-    // « Plus d'actions » only folds the gestures on a phone: it writes nothing.
-    expect(main.getAllByRole("button").map((b) => b.textContent).filter((t) => t !== "Plus d'actions")).toEqual(["Copier le lien"]);
+    fireEvent.click(await main.findByRole("button", { name: "Plus d'actions" }));
+    const menu = within(screen.getByRole("menu", { name: "Plus d'actions" }));
+    expect(menu.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Corbeille", "Éléments archivés", "Copier le lien"]);
     expect(main.queryByRole("link", { name: "Inviter des personnes" })).not.toBeInTheDocument();
     expect(main.queryByRole("button", { name: /favoris/ })).not.toBeInTheDocument();
   });
 
-  it("sur téléphone, « Plus d'actions » déplie les liens de gestion et les gestes du projet", async () => {
+  it("le ··· regroupe les liens de gestion et les gestes du projet (desktop et téléphone)", async () => {
     stub();
     renderPage("/projets/7");
     const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
-    const zone = document.getElementById(bouton.getAttribute("aria-controls")!)!;
     expect(bouton).toHaveAttribute("aria-expanded", "false");
-    expect(zone).toHaveClass("max-md:hidden");
-    expect(within(zone).getByRole("link", { name: "Corbeille" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Corbeille" })).not.toBeInTheDocument();
     fireEvent.click(bouton);
-    expect(screen.getByRole("button", { name: "Moins d'actions" })).toHaveAttribute("aria-expanded", "true");
-    expect(zone).not.toHaveClass("max-md:hidden");
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    const menu = within(screen.getByRole("menu", { name: "Plus d'actions" }));
+    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projets/7/elements-archives");
+    expect(menu.getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Plus d'actions" }), { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Plus d'actions" })).not.toBeInTheDocument();
+    expect(bouton).toHaveFocus();
   });
 
   it("introuvable (404) : un message et le retour aux projets", async () => {

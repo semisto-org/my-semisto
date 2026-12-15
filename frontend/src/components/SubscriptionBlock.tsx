@@ -7,15 +7,20 @@ import { Avatar } from "../ui/Avatar";
 // The subscribers block under a thread, after the v1 `shared/_subscription_block`
 // (#740): who will be notified, « Ne pas me notifier / Me notifier » on one's
 // own subscription, and « Ajouter/retirer des personnes… », where each row IS
-// the gesture (as in v1, ticking acts). The candidates are the people who can
-// see the recording, as the server sends them; a long hub gets a search field.
+// the gesture (as in v1, ticking acts). Meetings/events hide the people manager
+// (`can_manage_people: false`): notified people are the participants. The
+// candidates are who can see the recording; a long hub gets a search field.
 
 export type SubscriptionData = {
   sentence: string;
   subscribers: { id: number; name: string }[];
   subscribed: boolean;
   can_subscribe: boolean;
-  candidates: { id: number; name: string; subscribed: boolean }[];
+  /** False on meetings when the viewer is a participant/organizer (always notified). */
+  can_opt_out?: boolean;
+  /** False on meetings/events: notified people are the participants (change them there). */
+  can_manage_people?: boolean;
+  candidates: { id: number; name: string; subscribed: boolean; locked?: boolean }[];
 };
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
@@ -31,6 +36,7 @@ function refus(e: unknown): string {
   const code = e instanceof ApiError ? e.code : null;
   if (code === "read_only_project") return "Tu ne fais que lire ce projet : les abonnements ne se changent pas d'ici.";
   if (code === "not_subscribable") return "Cette personne ne voit pas ce contenu : elle ne peut pas être abonnée.";
+  if (code === "always_notified") return "Les participants de la réunion restent toujours prévenus des commentaires.";
   return "L'abonnement n'a pas pu être changé. Réessaie dans un instant.";
 }
 
@@ -89,6 +95,8 @@ export function SubscriptionBlock({
 
   const cherche = normaliser(filtre.trim());
   const visibles = cherche ? s.candidates.filter((p) => normaliser(p.name).includes(cherche)) : s.candidates;
+  const gererPersonnes = s.can_subscribe && s.can_manage_people !== false;
+  const optOut = s.can_subscribe && s.can_opt_out !== false;
 
   return (
     <section aria-label="Abonnés" className="flex flex-col gap-3 border-t border-encre/10 pt-5" data-testid="subscription-block">
@@ -108,33 +116,37 @@ export function SubscriptionBlock({
         </p>
       </div>
 
-      {s.can_subscribe && (
+      {(gererPersonnes || optOut) && (
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            ref={declencheur}
-            type="button"
-            aria-expanded={ouvert}
-            aria-controls={panneau}
-            onClick={() => {
-              setOuvert((o) => !o);
-              setFiltre("");
-            }}
-            className={secondaire}
-          >
-            Ajouter/retirer des personnes…
-          </button>
-          <button
-            type="button"
-            aria-disabled={occupe || undefined}
-            onClick={() => changer(!s.subscribed, s.subscribed ? "Tu ne recevras plus les nouvelles de ce fil." : "Tu recevras les nouvelles de ce fil.")}
-            className={secondaire}
-          >
-            {s.subscribed ? "Ne pas me notifier" : "Me notifier"}
-          </button>
+          {gererPersonnes && (
+            <button
+              ref={declencheur}
+              type="button"
+              aria-expanded={ouvert}
+              aria-controls={panneau}
+              onClick={() => {
+                setOuvert((o) => !o);
+                setFiltre("");
+              }}
+              className={secondaire}
+            >
+              Ajouter/retirer des personnes…
+            </button>
+          )}
+          {optOut && (
+            <button
+              type="button"
+              aria-disabled={occupe || undefined}
+              onClick={() => changer(!s.subscribed, s.subscribed ? "Tu ne recevras plus les nouvelles de ce fil." : "Tu recevras les nouvelles de ce fil.")}
+              className={secondaire}
+            >
+              {s.subscribed ? "Ne pas me notifier" : "Me notifier"}
+            </button>
+          )}
         </div>
       )}
 
-      {s.can_subscribe && (
+      {gererPersonnes && (
         <div
           id={panneau}
           hidden={!ouvert}
@@ -164,21 +176,38 @@ export function SubscriptionBlock({
                 <ul aria-label="Qui est prévenu" className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto p-0">
                   {visibles.map((p) => (
                     <li key={p.id}>
-                      <button
-                        type="button"
-                        aria-pressed={p.subscribed}
-                        aria-disabled={occupe || undefined}
-                        onClick={() => changer(!p.subscribed, p.subscribed ? `${p.name} ne recevra plus les nouvelles de ce fil.` : `${p.name} recevra les nouvelles de ce fil.`, p.id)}
-                        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-encre hover:bg-survol-liste ${focus}`}
-                      >
-                        <span aria-hidden="true" className="w-4 flex-none text-center text-encre">
-                          {p.subscribed ? "✓" : ""}
-                        </span>
-                        <span aria-hidden="true" className="flex-none">
-                          <Avatar name={p.name} size={24} />
-                        </span>
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
-                      </button>
+                      {p.locked ? (
+                        <div
+                          aria-disabled="true"
+                          title="Participant de la réunion : toujours prévenu"
+                          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-encre opacity-70"
+                          data-testid="subscription-person-locked"
+                        >
+                          <span aria-hidden="true" className="w-4 flex-none text-center text-encre">
+                            ✓
+                          </span>
+                          <span aria-hidden="true" className="flex-none">
+                            <Avatar name={p.name} size={24} />
+                          </span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-pressed={p.subscribed}
+                          aria-disabled={occupe || undefined}
+                          onClick={() => changer(!p.subscribed, p.subscribed ? `${p.name} ne recevra plus les nouvelles de ce fil.` : `${p.name} recevra les nouvelles de ce fil.`, p.id)}
+                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-encre hover:bg-survol-liste ${focus}`}
+                        >
+                          <span aria-hidden="true" className="w-4 flex-none text-center text-encre">
+                            {p.subscribed ? "✓" : ""}
+                          </span>
+                          <span aria-hidden="true" className="flex-none">
+                            <Avatar name={p.name} size={24} />
+                          </span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

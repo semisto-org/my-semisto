@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import type { Onglet } from "../../../api/academy";
-import { carte, focus, Lien } from "../annuaire/Cadre";
+import { Breadcrumb, SectionTabs } from "../../../ui/Navigation";
+import { carte } from "../annuaire/Cadre";
 
 // Ce que partagent la fiche d'un contact et sa création : le fil d'Ariane
 // (« Academy › Annuaire › … »), le titre de la lentille, ses onglets (Annuaire
@@ -10,53 +10,25 @@ import { carte, focus, Lien } from "../annuaire/Cadre";
 export const ACCENT = "var(--color-pole-academy)";
 
 export function Ariane({ etapes, courant }: { etapes: { libelle: string; url: string }[]; courant: string }) {
+  const versRoute = (url: string) => (url.startsWith("/app/") ? url.slice(4) || "/" : url);
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        <li>
-          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-            Academy
-          </Link>
-        </li>
-        {etapes.map((e) => (
-          <li key={e.url} className="contents">
-            <span aria-hidden="true">›</span>
-            <Lien url={e.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              {e.libelle}
-            </Lien>
-          </li>
-        ))}
-        <li aria-hidden="true">›</li>
-        <li className="min-w-0 [overflow-wrap:anywhere]">
-          <span aria-current="page">{courant}</span>
-        </li>
-      </ol>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Academy", to: "/academy" },
+        ...etapes.map((e) => ({ libelle: e.libelle, to: versRoute(e.url) })),
+        { libelle: courant },
+      ]}
+    />
   );
 }
 
 export function OngletsAcademy({ onglets }: { onglets: Onglet[] }) {
   return (
-    <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-      <ul className="m-0 flex list-none gap-1 p-0">
-        {onglets.map((o) => {
-          const actif = o.cle === "contacts";
-          return (
-            <li key={o.cle} className="flex-none">
-              <Lien
-                url={o.url}
-                aria-current={actif ? "true" : undefined}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
-                }`}
-              >
-                {o.libelle}
-              </Lien>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <SectionTabs
+      label="Sections de l'Academy"
+      scrollCurrentIntoView
+      items={onglets.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === "contacts" }))}
+    />
   );
 }
 

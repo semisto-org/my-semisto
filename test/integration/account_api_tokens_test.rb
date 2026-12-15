@@ -68,6 +68,10 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
     assert_includes json["grantable_scopes"], "projecto"
     assert_not_includes json["grantable_scopes"], "administratio", "un scope sans grant ne doit pas être proposé"
     assert_includes json["out_of_reach"], "administratio", "ce qui est hors de portée est dit, pas caché"
+    ApiToken::OBSOLETE_SCOPES.each do |scope|
+      assert_not_includes json["grantable_scopes"], scope
+      assert_not_includes json["out_of_reach"], scope
+    end
   end
 
   test "the form reflects a grant as soon as it is posted" do
@@ -77,6 +81,17 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
     get "/api/v1/account/api_tokens"
 
     assert_includes JSON.parse(response.body)["grantable_scopes"], "administratio"
+  end
+
+  test "an obsolete scope is ignored even when the bearer still holds its grant" do
+    grant!(@member, :conceptio, hub: @hub)
+    sign_in_as @member
+    post switch_hub_path(@hub)
+
+    post api_tokens_account_path,
+         params: { api_token: { name: "Ancien", scopes: %w[projecto conceptio] } }
+
+    assert_equal %w[projecto], @member.api_tokens.order(:created_at).last.scopes
   end
 
   test "asking for a scope one does not hold does not grant it" do

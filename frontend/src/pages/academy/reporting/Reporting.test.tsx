@@ -146,13 +146,11 @@ describe("Academy, Reporting › Finances", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le fil d'Ariane, les onglets avec Reporting et Finances courants", async () => {
+  it("pas de fil d'Ariane, les onglets avec Reporting et Finances courants", async () => {
     stub();
     renderPage("/academy/reporting/finances");
     await screen.findByTestId("statut");
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByText("Reporting")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Academy" })).toBeInTheDocument();
     const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
     expect(within(sections).getByRole("link", { name: "Reporting" })).toHaveAttribute("aria-current", "page");

@@ -5,6 +5,8 @@ module Api
     # hubs et rôle par hub, grants d'interface, et les scopes EFFECTIFS du
     # jeton courant (portés ∩ droits réels — la matière d'ISC-372).
     class MeController < BaseController
+      CHEMINS = Rails.application.routes.url_helpers
+
       # v2 : la session du portail (membre, parfois sans `User`) lit CE point pour
       # savoir qui elle est et ce que l'app lui ouvre. Seul contrôleur dont la
       # réponse change de forme : voir `show_member_session`.
@@ -55,6 +57,8 @@ module Api
             teinte: user.background_tint,
             teinte_couleur: user.background_tint_color,
             teintes: User::BACKGROUND_TINTS.map { |cle, couleur| { cle: cle, nom: I18n.t("ui.teintes.#{cle}"), couleur: couleur } },
+            # Photo déposée (Compte) pour My Bar / la rail ; null → initiales.
+            avatar_url: user_avatar_url(user),
             token: {
               name: current_api_token.name,
               hub_id: current_api_token.hub_id,
@@ -96,9 +100,23 @@ module Api
             # d'identité du portail se lit seule, et se quitte en se déconnectant.
             impersonation: nil,
             portal_impersonation: impersonating?,
+            avatar_url: member_avatar_url(member),
             token: { name: current_api_token.name, hub_id: nil, scopes_carried: [], effective_scopes: [] }
           }
         }
+      end
+
+      def user_avatar_url(u)
+        return nil unless u.avatar.attached?
+        return CHEMINS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
+
+        CHEMINS.rails_representation_path(u.avatar_variant, only_path: true)
+      end
+
+      def member_avatar_url(member)
+        return nil unless member.avatar_image.attached?
+
+        CHEMINS.rails_blob_path(member.avatar_image, only_path: true)
       end
 
       def impersonation_json

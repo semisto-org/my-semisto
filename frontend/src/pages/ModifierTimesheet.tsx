@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { natureEnChamps, useTimesheet, useTimesheetForm, useTrashTimesheet, useUpdateTimesheet, type Nature, type TimesheetFields, type TimesheetLine } from "../api/myTimesheets";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../ui/Navigation";
 
 // « Modifier un timesheet », d'après l'écran v1 `timesheets#edit` (#770) : tout
 // ce que la ligne porte (date, heures, kilomètres, nature, hors forfait, note,
@@ -39,6 +40,12 @@ export function ModifierTimesheet() {
 
   return (
     <div className="flex min-w-0 max-w-2xl flex-col gap-5 pb-10">
+      <Breadcrumb
+        items={[
+          { libelle: retour.startsWith("/events/") ? "Événement" : "Mes heures", to: retour },
+          { libelle: "Modifier mes heures" },
+        ]}
+      />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Modifier mes heures
       </h1>

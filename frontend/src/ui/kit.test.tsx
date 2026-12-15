@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar, AvatarStack, couleurDe } from "./Avatar";
@@ -6,7 +6,7 @@ import { Button, IconButton, PageHeaderActions } from "./Button";
 import { HighlightCard, StatTile } from "./Card";
 import { SegmentedControl, Switch, TextField } from "./Champs";
 import { CountBadge, Dot } from "./Chip";
-import { Breadcrumb, DataTable } from "./Navigation";
+import { Breadcrumb, DataTable, StackedSectionTabs } from "./Navigation";
 import { EmptyState, Skeleton, ToastProvider, useToast } from "./Retours";
 
 afterEach(() => vi.useRealTimers());
@@ -60,6 +60,12 @@ describe("Avatar", () => {
     expect(screen.getByRole("img", { name: "Camille Delvaux" }).getAttribute("style")).toContain("var(--color-avatar-");
   });
 
+  it("couvre le disque avec la photo quand src est fourni, et garde les initiales dessous", () => {
+    const { container } = render(<Avatar name="Camille Delvaux" src="/rails/active_storage/blobs/avatar.png" />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "/rails/active_storage/blobs/avatar.png");
+    expect(container.textContent).toContain("CD");
+  });
+
   it("montre trois visages puis +N, et se lit comme la liste des noms", () => {
     render(<AvatarStack names={["Margot Lenoir", "Youssef Benali", "Camille Delvaux", "Léa Martin"]} />);
     expect(screen.getByRole("img", { name: "Margot Lenoir, Youssef Benali, Camille Delvaux, Léa Martin" })).toBeInTheDocument();
@@ -100,6 +106,9 @@ describe("Champs", () => {
   it("le contrôle segmenté marque le choix actif", () => {
     const onChange = vi.fn();
     render(<SegmentedControl label="Vue" valeur="semaine" onChange={onChange} choix={[{ valeur: "jour", libelle: "Jour" }, { valeur: "semaine", libelle: "Semaine" }]} />);
+    const groupe = screen.getByRole("group", { name: "Vue" });
+    // Default is content-sized so a flex-col parent does not stretch it full width.
+    expect(groupe).toHaveClass("w-fit", "self-start");
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Jour" }));
     expect(onChange).toHaveBeenCalledWith("jour");
@@ -139,8 +148,75 @@ describe("Navigation", () => {
         <Breadcrumb items={[{ libelle: "Carnets Semisto", to: "/carnets" }, { libelle: "Greffer ses fruitiers" }]} />
       </MemoryRouter>,
     );
+    const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(fil).toHaveClass("text-sm", "text-texte-discret");
     expect(screen.getByRole("link", { name: "Carnets Semisto" })).toBeInTheDocument();
     expect(screen.getByText("Greffer ses fruitiers")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("n'affiche pas un fil sans parent cliquable", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <Breadcrumb items={[{ libelle: "Projets" }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <Breadcrumb items={[{ libelle: "Compte et réglages" }, { libelle: "Profil" }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
+  });
+
+  it("le niveau 1 est une barre soulignée, le niveau 2 une ligne plus calme, et aucun des deux n'est une pilule encre", () => {
+    render(
+      <MemoryRouter>
+        <StackedSectionTabs
+          primary={{
+            label: "Sections de l'Academy",
+            items: [
+              { key: "activities", label: "Activités", url: "/app/academy", current: false },
+              { key: "settings", label: "Réglages", url: "/app/academy/reglages/lieux", current: true },
+            ],
+          }}
+          secondary={{
+            label: "Réglages",
+            items: [
+              { key: "locations", label: "Lieux", url: "/app/academy/reglages/lieux", current: true },
+              { key: "codes", label: "Codes promo", url: "/app/academy/reglages/codes", current: false },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
+    const reglages = within(sections).getByRole("link", { name: "Réglages" });
+    const sous = screen.getByRole("navigation", { name: "Réglages" });
+    const lieux = within(sous).getByRole("link", { name: "Lieux" });
+    const codes = within(sous).getByRole("link", { name: "Codes promo" });
+
+    expect(sections.className).toContain("border-b");
+    expect(reglages).toHaveClass("border-encre", "border-b-[2.5px]", "font-bold", "text-encre", "no-underline");
+    expect(reglages).not.toHaveClass("bg-encre");
+    expect(reglages).not.toHaveClass("rounded-full");
+    expect(reglages).not.toHaveClass("underline");
+
+    expect(sous.className).not.toContain("border-b");
+    const lieuxMarque = lieux.querySelector("span");
+    const codesMarque = codes.querySelector("span");
+    expect(lieux).toHaveClass("no-underline", "min-h-11", "text-secondaire");
+    expect(lieux).not.toHaveClass("bg-encre");
+    expect(lieux).not.toHaveClass("rounded-full");
+    expect(lieux).not.toHaveClass("border-b-[2.5px]");
+    expect(lieuxMarque).toHaveClass("bg-tuile-lavande", "rounded-icone", "font-bold", "text-encre");
+    expect(lieuxMarque).not.toHaveClass("bg-encre");
+    expect(lieuxMarque).not.toHaveClass("rounded-full");
+    expect(codes).toHaveClass("no-underline");
+    expect(codesMarque).toHaveClass("font-normal", "text-texte-discret");
+    expect(codesMarque).not.toHaveClass("bg-tuile-lavande");
+    expect(codesMarque).not.toHaveClass("bg-encre");
   });
 
   it("le tableau a une légende et des en-têtes de colonne", () => {

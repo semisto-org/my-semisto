@@ -20,7 +20,7 @@ import { boutonSecondaire, focus } from "./ecriture";
 import { ArchiverEtCorbeille } from "./ArchiverEtCorbeille";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { GestesDeLOutil } from "./GestesDeLOutil";
-import { Abonnes, Boosts, Commentaires, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // Les « Transferts d'e-mails » d'un projet, d'après la v1 (#47, ISC-21) :
 //   · la boîte (`inboxes/show`) : l'adresse de transfert du projet et son
@@ -316,7 +316,6 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
             </ul>
           </section>
         )}
-        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
       <ArchiverEtCorbeille

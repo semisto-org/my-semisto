@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useBuyFromOutlet, useSemosOutlet, type SemosOutlet as Debouche } from "../../api/mySemosOutlet";
 import { useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { montant } from "../../lib/semos";
 import { Vouchers } from "./Vouchers";
@@ -35,11 +36,13 @@ export function SemosOutlet() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/marketplace?filter=semisto" className={lien}>
-          ‹ Proposé par Semisto
-        </Link>
-      </p>
+      <Breadcrumb
+        items={[
+          { libelle: "Marketplace", to: "/marketplace" },
+          { libelle: "Proposé par Semisto", to: "/marketplace?filter=semisto" },
+          { libelle: d?.title ?? (code === "not_found" ? "Débouché introuvable" : "Débouché") },
+        ]}
+      />
       {d ? (
         <Page d={d} titre={titre} />
       ) : echec ? (

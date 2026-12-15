@@ -24,17 +24,17 @@ import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, fo
 import { GestesDeLElement } from "./GestesDeLElement";
 import { BarreEnvoi } from "./BarreEnvoi";
 import { TranscriptionDuFichier } from "./TranscriptionDuFichier";
-import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un fichier d'un coffre « Docs & fichiers », d'après la v1
 // (uploads/show) : les fichiers voisins du dossier, le nom, l'auteur et la
 // date, « Télécharger », l'aperçu (image, PDF, audio, vidéo), le type, la
 // taille, la légende et les notes, « Renommer ou annoter », « Remplacer par
-// une nouvelle version », les versions d'avant, les boosts, les abonnés et le
+// une nouvelle version », les versions d'avant, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
 // Chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
 // La transcription d'un fichier audio (lancer, suivre, relancer, retranscrire) a son
-// bloc ; booster et clore les commentaires viennent du fil (déplacer, copier,
+// bloc ; clore les commentaires vient du fil (déplacer, copier,
 // lien public et historique, de `GestesDeLElement`).
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
@@ -253,8 +253,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         {fichier.transcribable && (
           <TranscriptionDuFichier projetId={projet.id} uploadId={fichier.id} hubId={projet.hub_id} writable={projet.writable} annoncer={annoncer} />
         )}
-
-        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>

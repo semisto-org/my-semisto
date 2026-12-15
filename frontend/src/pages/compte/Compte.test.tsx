@@ -16,6 +16,7 @@ describe("Compte et réglages", () => {
     renderPage("/account");
     await attendreFocus("heading", { level: 1, name: /Compte et réglages/ });
     expect(document.activeElement).not.toBe(document.body);
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
   });
 
   it("Profil : prénom, nom, fuseau et anniversaire partent par PATCH /account et s'annoncent", async () => {
@@ -67,11 +68,14 @@ describe("Compte et réglages", () => {
     expect(within(bloc).getByRole("heading", { level: 3, name: "Facturé vs bénévole" })).toBeInTheDocument();
   });
 
-  it("comme le menu « Mon compte » de la v1, la page mène à mes signets et à mon activité", async () => {
+  it("comme le menu « Mon compte » de la v1, la page mène à mon activité, sans Signets", async () => {
     stub();
-    renderPage("/account/language");
+    renderPage("/account/preferences");
     const raccourcis = await screen.findByRole("navigation", { name: "Mes raccourcis" });
-    expect(within(raccourcis).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Compte et réglages" })).toHaveAttribute("href", "/account");
+    expect(within(ariane).getByText("Préférences")).toHaveAttribute("aria-current", "page");
+    expect(within(raccourcis).queryByRole("link", { name: "Signets" })).toBeNull();
     expect(within(raccourcis).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
   });
 
@@ -102,13 +106,15 @@ describe("Compte et réglages", () => {
     expect(ecritures(calls)).toEqual([{ url: "/api/v1/account/avatar", method: "DELETE", body: undefined }]);
   });
 
-  it("Langue : la langue choisie part par PATCH /account/language", async () => {
+  it("Langue : la langue choisie sur Préférences part par PATCH /account/language", async () => {
     const { calls } = stub();
-    renderPage("/account/language");
+    renderPage("/account/preferences");
     const langue = await screen.findByLabelText("Langue de l'interface");
     fireEvent.change(langue, { target: { value: "en" } });
     fireEvent.click(screen.getByTestId("compte-langue-enregistrer"));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Langue enregistrée : English."));
+    await waitFor(() =>
+      expect(within(screen.getByTestId("compte-langue")).getByRole("status")).toHaveTextContent("Langue enregistrée : English."),
+    );
     expect(ecritures(calls)).toEqual([{ url: "/api/v1/account/language", method: "PATCH", body: { locale: "en" } }]);
   });
 

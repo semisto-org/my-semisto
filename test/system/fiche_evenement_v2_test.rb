@@ -1,10 +1,10 @@
 require "application_system_test_case"
 
 # v2, la fiche d'un événement en React (`/app/events/:id`), où mènent l'Agenda,
-# l'Accueil et « Tout » par la porte `/ouvrir/recording/:id` : le titre, le
-# .ics, les inscriptions publiques (les ouvrir mène au pointage), la page de
-# l'événement (la créer ouvre son éditeur). Ni débordement à 1280, 390 ou
-# 320 px. Personnes fictives.
+# l'Accueil et « Tout » par la porte `/ouvrir/recording/:id` : le titre, les
+# inscriptions publiques (les ouvrir mène au pointage), la page de l'événement
+# (la créer ouvre son éditeur). Ni débordement à 1280, 390 ou 320 px.
+# Personnes fictives.
 class FicheEvenementV2Test < ApplicationSystemTestCase
   setup do
     @moi = users(:one)
@@ -23,7 +23,8 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     visit "/ouvrir/recording/#{@event.id}"
     assert_current_path "/app/events/#{@event.id}", wait: ATTENTE_SERVEUR
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
-    assert_selector "a[href='/schedule_entries/#{@event.id}/ical']", text: "Ajouter à mon agenda (.ics)"
+    assert_no_selector "[data-testid=event-ics]"
+    assert_no_selector "a", text: "Ajouter à mon agenda (.ics)"
 
     js_click("[data-testid=event-registrations-open]")
     assert_current_path %r{/app/events/#{@event.id}/registrations}, wait: ATTENTE_SERVEUR

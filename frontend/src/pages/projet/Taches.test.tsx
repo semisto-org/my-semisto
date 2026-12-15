@@ -186,11 +186,8 @@ describe("Tâches d'un projet", () => {
     expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
     expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(onglets).getByRole("link", { name: "Tâches" })).toHaveAttribute("aria-current", "page");
-    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
-    const activite = within(onglets).getByRole("link", { name: "Activité" });
-    expect(activite).toHaveAttribute("href", "/projets/7/activite");
-    expect(activite).not.toHaveAttribute("aria-current");
-    expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
+    expect(within(onglets).queryByRole("link", { name: "Activité" })).toBeNull();
+    expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
   });
 
   it("les listes dans l'ordre, les groupes, les badges ; accomplies et liste terminée repliées", async () => {
@@ -416,6 +413,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Ajouter une tâche/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nouvelle liste" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Actions de la liste/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Déplacer ou copier/ })).not.toBeInTheDocument();
     expect(within(region("Printemps")).getAllByRole("img", { name: "Tâche à faire" }).length).toBeGreaterThan(0);
   });
@@ -616,14 +614,32 @@ describe("Tâches d'un projet", () => {
   });
 
   describe("organiser l'outil", () => {
-    it("plus de renvoi à l'ancienne version : déplacer, groupes et ordre sont là", async () => {
+    async function menuListe(nom: string) {
+      const bouton = await screen.findByRole("button", { name: `Actions de la liste ${nom}` });
+      fireEvent.click(bouton);
+      const menu = await screen.findByRole("menu", { name: `Actions de la liste ${nom}` });
+      return { bouton, menu };
+    }
+
+    it("plus de renvoi à l'ancienne version : déplacer, groupes et ordre sont derrière ···", async () => {
       stub();
       renderPage();
       await screen.findByRole("heading", { level: 2, name: "Printemps" });
       expect(screen.queryByRole("link", { name: "ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Déplacer les listes vers un autre projet" })).toBeInTheDocument();
-      // « Déplacer ou copier » une liste : sa page, où le geste existe déjà.
-      expect(screen.getByRole("link", { name: "Déplacer ou copier la liste Printemps" })).toHaveAttribute("href", "/projets/7/todolists/200#gestes-de-l-element");
+      // Chrome always-visible: insert task stays; list management lives in ···.
+      expect(screen.getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Déplacer ou copier/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Ajouter un groupe/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: /Monter la liste/ })).not.toBeInTheDocument();
+      const { menu } = await menuListe("Printemps");
+      expect(within(menu).getByRole("menuitem", { name: "Déplacer ou copier la liste Printemps" })).toHaveAttribute(
+        "href",
+        "/projets/7/todolists/200#gestes-de-l-element",
+      );
+      expect(within(menu).getByRole("menuitem", { name: "Ajouter un groupe à la liste Printemps" })).toBeInTheDocument();
+      // Une seule liste visible (Hiver terminée repliée) : pas d'ordre, comme BoutonsOrdre.
+      expect(within(menu).queryByRole("menuitem", { name: /Monter la liste/ })).not.toBeInTheDocument();
     });
 
     it("déplacer l'outil : la destination se cherche, est exigée, puis l'outil part et on arrive dans l'autre projet", async () => {
@@ -665,7 +681,8 @@ describe("Tâches d'un projet", () => {
       const { appels } = stub();
       renderPage();
       await screen.findByRole("heading", { level: 2, name: "Printemps" });
-      fireEvent.click(screen.getByRole("button", { name: "Ajouter un groupe à la liste Printemps" }));
+      const { menu } = await menuListe("Printemps");
+      fireEvent.click(within(menu).getByRole("menuitem", { name: "Ajouter un groupe à la liste Printemps" }));
       const formulaire = screen.getByRole("form", { name: "Ajouter un groupe à la liste Printemps" });
       const champ = within(formulaire).getByLabelText("Nom du groupe");
       await waitFor(() => expect(champ).toHaveFocus());
@@ -709,9 +726,12 @@ describe("Tâches d'un projet", () => {
       const { appels } = stub({ donnees });
       renderPage();
       await screen.findByRole("heading", { level: 2, name: "Hiver" });
-      // La première liste ne monte pas : le bouton reste là, mais grisé.
-      expect(screen.getByRole("button", { name: "Monter la liste Printemps" })).toHaveAttribute("aria-disabled", "true");
-      fireEvent.click(screen.getByRole("button", { name: "Monter la liste Hiver" }));
+      // La première liste ne monte pas : l'item reste là, mais grisé.
+      const printemps = await menuListe("Printemps");
+      expect(within(printemps.menu).getByRole("menuitem", { name: "Monter la liste Printemps" })).toHaveAttribute("aria-disabled", "true");
+      fireEvent.keyDown(printemps.menu, { key: "Escape" });
+      const hiver = await menuListe("Hiver");
+      fireEvent.click(within(hiver.menu).getByRole("menuitem", { name: "Monter la liste Hiver" }));
       await waitFor(() => expect(appels.some((a) => a.url.endsWith("/todosets/100/todolists/reorder"))).toBe(true));
       expect(appels.find((a) => a.url.endsWith("/todolists/reorder"))?.body).toEqual({
         order: [
@@ -722,7 +742,7 @@ describe("Tâches d'un projet", () => {
       const titres = async () => (await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent).filter((t) => t === "Hiver" || t === "Printemps");
       await waitFor(async () => expect(await titres()).toEqual(["Hiver", "Printemps"]));
       expect(await screen.findByText("Liste « Hiver » déplacée : 1 sur 2.")).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Monter la liste Hiver" })).toHaveFocus());
+      await waitFor(() => expect(screen.getByRole("menuitem", { name: "Monter la liste Hiver" })).toHaveFocus());
     });
 
     it("l'ordre des groupes passe par la liste", async () => {
@@ -748,6 +768,7 @@ describe("Tâches d'un projet", () => {
       stub({ donnees });
       renderPage();
       await screen.findByRole("heading", { level: 2, name: "Printemps" });
+      expect(screen.queryByRole("button", { name: /Actions de la liste/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Ajouter un groupe/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Monter la liste/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Déplacer les listes vers un autre projet" })).not.toBeInTheDocument();
