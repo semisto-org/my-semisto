@@ -91,7 +91,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
         <Lien url={page.liens.organiser} className={boutonCreer}>
-          Organiser une session
+          <span aria-hidden="true">+</span>Organiser une session
         </Lien>
       </header>
 
@@ -158,7 +158,7 @@ function Sessions({ page }: { page: PageType }) {
         </h2>
         <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
         <Lien url={page.liens.organiser} className={boutonCreer}>
-          Organiser une session
+          <span aria-hidden="true">+</span>Organiser une session
         </Lien>
       </section>
     );

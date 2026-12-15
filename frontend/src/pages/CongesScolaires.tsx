@@ -11,7 +11,7 @@ import { Breadcrumb } from "../ui/Navigation";
 // et, repliées, les passées. Réservé aux admins du hub.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline aria-disabled:opacity-60 ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline aria-disabled:opacity-60 ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";

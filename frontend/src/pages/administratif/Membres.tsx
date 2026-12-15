@@ -129,8 +129,8 @@ export function Membres() {
               Promouvoir des contacts
             </Lien>
           )}
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-            Ajouter un membre
+          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+            <span aria-hidden="true">+</span>Nouveau membre
           </Link>
         </>
       )}
@@ -557,7 +557,7 @@ function Fiche({
       type="button"
       aria-expanded={geste === g}
       onClick={() => basculer(g)}
-      className={principal ? `${bouton} bg-[var(--color-pole-heroes)] text-white` : secondaire}
+      className={principal ? `${bouton} bg-encre text-white hover:bg-encre-douce` : secondaire}
     >
       {libelle}
     </button>

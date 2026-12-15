@@ -150,7 +150,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
               if (ouvert) revenir("nouvelle");
               setOuvert((o) => !o);
             }}
-            className={`${bouton} ml-auto bg-[var(--color-pole-heroes)] text-white`}
+            className={`${bouton} ml-auto bg-encre text-white hover:bg-encre-douce`}
           >
             Nouvelle période tarifaire
           </button>

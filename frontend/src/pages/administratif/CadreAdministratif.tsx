@@ -72,7 +72,7 @@ export function CadreAdministratif<T extends Donnees>({
             </h1>
             {donnees && !refuse && sousTitre && <p className="mb-0 mt-1 text-sm text-texte-discret">{sousTitre(donnees)}</p>}
           </div>
-          {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
+          {donnees && !refuse && actions && <div data-page-actions="" className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
         </header>
 
         {refuse ? (

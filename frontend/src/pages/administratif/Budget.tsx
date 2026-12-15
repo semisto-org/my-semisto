@@ -52,7 +52,7 @@ import { avec as avecBase, lien } from "./PiecesCommunes";
 const BASE = "/administratif/budget";
 
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
-const primaire = `${bouton} bg-[var(--color-pole-heroes)] text-white`;
+const primaire = `${bouton} bg-encre text-white hover:bg-encre-douce`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
 const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 

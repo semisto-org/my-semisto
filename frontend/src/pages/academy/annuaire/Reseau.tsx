@@ -23,7 +23,7 @@ export function Reseau() {
       requete={requete}
       actions={(d) => (
         <Lien url={d.actions.ajouter} className={boutonCreer}>
-          Ajouter un contact
+          <span aria-hidden="true">+</span>Nouveau contact
         </Lien>
       )}
     >

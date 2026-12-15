@@ -32,8 +32,9 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton ${focus}`;
 const primaire = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
+const creer = `${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`;
 const secondaire = `${bouton} bg-white text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
 const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-bold ring-1 ring-inset ring-encre/15 no-underline hover:bg-survol-liste ${focus}`;
 const saisie = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
@@ -136,9 +137,9 @@ export function MesHeures() {
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mes heures
         </h1>
-        <div className="flex flex-wrap gap-2">
-          <button ref={ouvrir} type="button" aria-expanded={nouveau} aria-controls="nouveau-timesheet" onClick={() => setNouveau((o) => !o)} className={primaire}>
-            Nouveau timesheet
+        <div data-page-actions="" className="flex flex-wrap items-center gap-2">
+          <button ref={ouvrir} type="button" aria-expanded={nouveau} aria-controls="nouveau-timesheet" onClick={() => setNouveau((o) => !o)} className={creer}>
+            <span aria-hidden="true">+</span>Nouveau timesheet
           </button>
           {d && d.entries.length > 0 && (
             <a href={d.csv_url} className={secondaire} data-testid="mes-heures-csv">

@@ -40,7 +40,7 @@ export { dates, euros } from "./EnteteSession";
 // d'inscription publique ni e-mails prévus (rien de cela n'existe pour lui), et ses fiches mènent à sa propre fiche.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 

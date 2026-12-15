@@ -19,7 +19,7 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // l'as croisée (`?hub=`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton ${focus}`;
 const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1 no-underline hover:bg-survol-liste ${focus}`;
 
 const ATTENTE_FILTRE = 300;

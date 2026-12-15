@@ -94,7 +94,7 @@ export function Sondages() {
         </div>
         {d && (
           <Link to={versApp(d.actions.nouveau)} className={boutonCreer} data-testid="nouveau-sondage">
-            Nouveau sondage
+            <span aria-hidden="true">+</span>Nouveau sondage
           </Link>
         )}
       </header>
@@ -136,7 +136,7 @@ export function Sondages() {
           <h2 className="m-0 text-lg font-black text-encre">Aucun sondage pour l'instant</h2>
           <p className="mb-4 mt-2 text-encre-douce">Un sondage aide à trouver la date qui convient au plus grand nombre, ou à recueillir l'avis de chacun·e.</p>
           <Link to={versApp(d.actions.nouveau)} className={`${bouton} bg-encre text-white`}>
-            Nouveau sondage
+            <span aria-hidden="true">+</span>Nouveau sondage
           </Link>
         </div>
       ) : null}

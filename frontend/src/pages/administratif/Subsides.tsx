@@ -120,8 +120,8 @@ export function Subsides() {
       structureRequise
       sousTitre={(l) => l.sous_titre}
       actions={() => (
-        <Link to={avec(params, { piece: "nouveau", mode: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-          Nouveau subside
+        <Link to={avec(params, { piece: "nouveau", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <span aria-hidden="true">+</span>Nouveau subside
         </Link>
       )}
     >
@@ -383,7 +383,7 @@ function Fiche({
           <button
             type="button"
             onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })}
-            className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}
+            className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
           >
             Modifier
           </button>
@@ -633,7 +633,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
               <button
                 type="submit"
                 aria-disabled={envoi || undefined}
-                className={`${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`}
+                className={`${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}
               >
                 {envoi ? "Envoi…" : "Relier au subside"}
               </button>
@@ -900,7 +900,7 @@ function Formulaire({
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}>
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>

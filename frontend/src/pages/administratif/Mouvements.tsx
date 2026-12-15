@@ -114,8 +114,8 @@ export function Mouvements() {
           >
             Importer un extrait
           </Link>
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-            Nouveau mouvement
+          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+            <span aria-hidden="true">+</span>Nouveau mouvement
           </Link>
         </>
       )}
@@ -542,7 +542,7 @@ function Nouveau({ liste, titreId, aller, annoncer, onFermer }: { liste: ListeMo
         <Alerte refus={refus} uid={uid} alerte={alerte} />
         <ChampsMouvement v={v} poser={poser} liste={liste} bloques={false} fige={false} refus={refus} uid={uid} />
         <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
-          <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+          <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
             {envoi ? "Enregistrement…" : "Créer le mouvement"}
           </button>
           <button type="button" onClick={onFermer} className={secondaire}>
@@ -704,7 +704,7 @@ function Fiche({
           <Alerte refus={refus} uid={uid} alerte={alerte} />
           <ChampsMouvement v={v} poser={poser} liste={liste} bloques={bloques} fige={fiche.fiscal_locked} refus={refus} uid={uid} />
           <div>
-            <button type="submit" aria-disabled={envoi !== null || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+            <button type="submit" aria-disabled={envoi !== null || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
               {envoi === "enregistrer" ? "Enregistrement…" : "Enregistrer"}
             </button>
           </div>

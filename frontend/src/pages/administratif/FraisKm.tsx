@@ -463,7 +463,7 @@ function Fiche({
                 type="button"
                 aria-disabled={envoi || undefined}
                 onClick={() => void agir("approuver", () => valider(note.id), "Note approuvée.", "La note n'a pas pu être approuvée. Réessaie.")}
-                className={`${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`}
+                className={`${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}
               >
                 Approuver
               </button>
@@ -487,7 +487,7 @@ function Fiche({
               type="button"
               aria-expanded={geste === "payer"}
               onClick={() => basculer("payer")}
-              className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+              className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
               Marquer payée
             </button>
           )}
