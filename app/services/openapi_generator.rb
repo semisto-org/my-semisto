@@ -507,7 +507,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Agenda item PROPOSALS of a ScheduleEntry recording — kept apart from the agenda " \
                        "until an organizer decides. Returns `agenda_proposals` (id, title, description, " \
-                       "author, postponed_from, postponed_at), and for the token holder: `can_propose`, " \
+                       "author, postponed_from, postponed_at, refused_at, refused_by, refusal_note, supporters), and for the token holder: `can_propose`, " \
                        "`can_decide` (is an organizer), `proposals_closed` and `postpone_target` (the edition a postpone would " \
                        "land in, or null when there is none). 422 not_a_meeting when meeting mode is off."
         },
@@ -543,6 +543,33 @@ class OpenapiGenerator
                        "the proposal and `postponed_to`. ORGANIZERS only (403 organizers_only). " \
                        "422 no_next_meeting — with a human-readable `message` to show — when no such " \
                        "edition is planned yet, or when the event has no meeting type."
+        }
+      },
+      # Michael, 2026-12-15 — le refus MOTIVÉ et les soutiens (« 👍 »).
+      "/recordings/{recording_id}/agenda_proposals/{id}/refuse" => {
+        "post" => {
+          "summary" => "REFUSE a proposal with an optional `note` saying why (max 2000 characters). The " \
+                       "proposal STAYS listed, marked refused, with the note; organizers may still accept, " \
+                       "postpone or delete it. The author is notified (kind `agenda_proposal_refused`). " \
+                       "ORGANIZERS only (403 organizers_only)."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/refusal_note" => {
+        "patch" => {
+          "summary" => "Edit the refusal `note` of a refused proposal, or delete it with an empty `note` " \
+                       "(the proposal stays refused). The author is notified again when a new or changed " \
+                       "note awaits them (the previous notification is replaced). ORGANIZERS only " \
+                       "(403 organizers_only); 409 not_refused when the proposal is not refused."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/support" => {
+        "post" => {
+          "summary" => "SUPPORT (thumbs up) a proposal. Participants and organizers who could propose, " \
+                       "never the author on their own proposal (403 supporters_only); 409 proposals_closed " \
+                       "once the meeting has ended, 409 event_cancelled. Idempotent. Returns the proposal with `supporters`."
+        },
+        "delete" => {
+          "summary" => "Withdraw your support of a proposal. Idempotent. Returns the proposal with `supporters`."
         }
       },
       # ISC-1302 (#1259) — la transcription serveur d'un fichier audio/vidéo de

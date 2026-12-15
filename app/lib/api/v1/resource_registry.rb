@@ -306,7 +306,8 @@ module Api
         # que l'ODJ : /recordings/{id}/agenda_proposals (lire, déposer, retirer) et
         # leurs deux gestes d'organisateur (accept, postpone). Pas de PATCH : une
         # proposition ne se réécrit pas, on la retire et on en dépose une autre.
-        "AgendaProposal"          => "proposition de point d'ordre du jour — exposée imbriquée via son recording (agenda_proposals : index, create, destroy, accept, postpone)",
+        "AgendaProposal"          => "proposition de point d'ordre du jour — exposée imbriquée via son recording (agenda_proposals : index, create, destroy, accept, postpone, refuse, refusal_note, support)",
+        "AgendaProposalSupport"   => "soutien (« 👍 ») d'une proposition de point — exposé par agenda_proposals/{id}/support (POST, DELETE) et lu dans `supporters`",
         # ISC-1069 (#1169) — la note PARTAGÉE d'un point d'ordre du jour, annexe
         # de l'annexe : exposée en ressource SINGULIÈRE sous le point, lui-même
         # imbriqué sous son recording — /recordings/{id}/agenda_items/{id}/note
