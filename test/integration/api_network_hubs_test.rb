@@ -110,13 +110,12 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert Hub.exists?(hub.id)
   end
 
-  # Un hub provisionné, sans monnaie ni échange, se supprime avec son admin
-  # initial, sa structure par défaut et les adhésions (l'adhésion se
-  # détruit avant la structure qu'elle référence).
+  # Un hub provisionné, sans autre personne que son admin initial (et Nova), se
+  # supprime avec sa structure par défaut et l'adhésion de cet admin (l'adhésion
+  # se détruit avant la structure qu'elle référence).
   test "a freshly provisioned hub is deleted with its default structure and enrollments" do
-    hub, = Hub.provision!(name: "Semisto Éphémère", admin_email: "ephemere@exemple.org")
-    membre = Member.create!(email: "ephemere.membre@exemple.org", name: "Éla Éphémère", locale: "fr")
-    MemberEnrollment.create!(member: membre, hub: hub, status: "active", joined_on: Date.current)
+    hub, admin = Hub.provision!(name: "Semisto Éphémère", admin_email: "ephemere@exemple.org")
+    MemberEnrollment.ensure_for!(admin.member, hub.id) if admin.member
     assert Structure.exists?(hub_id: hub.id)
     sign_in_as @super
     assert_difference "Hub.count", -1 do
@@ -125,5 +124,33 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_not Structure.exists?(hub_id: hub.id)
     assert_not MemberEnrollment.exists?(hub_id: hub.id)
+  end
+
+  # Un hub qui a encore des membres ne se supprime pas (Michael, 2026-12-15) :
+  # un membre de l'association suffit, et rien ne part avec le refus.
+  test "a hub with a member is refused: 422 hub_not_destroyable, nothing leaves" do
+    hub, = Hub.provision!(name: "Semisto Habité", admin_email: "habite@exemple.org")
+    membre = Member.create!(email: "habite.membre@exemple.org", name: "Héloïse Habitée", locale: "fr")
+    MemberEnrollment.create!(member: membre, hub: hub, status: "active", joined_on: Date.current)
+    sign_in_as @super
+    assert_no_difference [ "Hub.count", "Structure.count", "MemberEnrollment.count", "Membership.count" ] do
+      delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
+    end
+    assert_response :unprocessable_content
+    body = JSON.parse(response.body)
+    assert_equal "hub_not_destroyable", body.dig("error", "code")
+    assert_includes body.dig("error", "errors"), "Ce hub a encore des membres : retire-les d'abord (équipe et adhésions) avant de le supprimer."
+  end
+
+  # Une deuxième personne dans l'équipe suffit aussi, même sans adhésion.
+  test "a hub with a second team member is refused" do
+    hub, = Hub.provision!(name: "Semisto Équipé", admin_email: "equipe@exemple.org")
+    autre = User.create!(email_address: "equipe.deux@exemple.org", password: SecureRandom.hex(16), kind: "human", full_name: "Elio Équipier")
+    hub.memberships.create!(user: autre, role: "member")
+    sign_in_as @super
+    assert_no_difference "Hub.count" do
+      delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
+    end
+    assert_response :unprocessable_content
   end
 end
