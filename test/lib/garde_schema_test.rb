@@ -71,10 +71,10 @@ class GardeSchemaTest < ActiveSupport::TestCase
   end
 
   test "une table supprimée par une migration emporte ses colonnes et ses index" do
-    dump = @schema_main.sub(/^  create_table "builder_votes".*?^  end\n/m, "")
-    assert_not_includes dump, %(create_table "builder_votes")
+    dump = @schema_main.sub(/^  create_table "active_storage_variant_records".*?^  end\n/m, "")
+    assert_not_includes dump, %(create_table "active_storage_variant_records")
 
-    portee = "drop_table :builder_votes"
+    portee = "drop_table :active_storage_variant_records"
     assert_empty GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: portee)
     assert_not_empty GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
   end

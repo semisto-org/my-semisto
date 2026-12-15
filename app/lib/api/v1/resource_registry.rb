@@ -351,11 +351,6 @@ module Api
         "VoicePrint"              => "empreinte vocale (biométrie scellée au hub, D16) — jamais exposée : elle s'enrôle par l'attribution des voix, le vecteur ne sort pas",
         "ContactLink"             => "jointure personne×organisation (CRM)",
         "ContactTag"              => "jointure contact×tag (CRM)",
-        # 2026-12-15 — le Terranova Builder est retiré. Ces trois modèles ne
-        # restent que le temps de la purge (`builder:remove_product_hub`).
-        "BuilderRequest"          => "Terranova Builder retiré, en attente de purge, jamais exposé",
-        "BuilderVote"             => "Terranova Builder retiré, en attente de purge, jamais exposé",
-        "BuilderRequestTag"       => "Terranova Builder retiré, en attente de purge, jamais exposé",
         "GroupMembership"         => "jointure groupe×utilisateur — écrite par /hub_settings/groups/{id}/members (lot, refus du modèle traduits)",
         "ProjectMembership"       => "jointure projet×utilisateur (accès)",
         # #1021 — la jointure projet×groupe : exposée IMBRIQUÉE via son projet

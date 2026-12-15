@@ -235,14 +235,11 @@ class UserMerge
   # est partie vers l'adresse de l'absorbé, elle n'ouvrira pas le survivant.
   # Un code OAuth du MCP (`oauth_authorization_codes`) non plus : il vit dix
   # minutes, et c'est le consentement de l'absorbé qu'il porte.
-  # Les soutiens du Terranova Builder (`builder_votes`) non plus : le Builder est
-  # retiré (2026-12-15) et sa table attend la purge puis sa suppression.
   DISCARDS = %w[
     sessions.user_id
     api_tokens.user_id
     login_codes.user_id
     oauth_authorization_codes.user_id
-    builder_votes.user_id
   ].freeze
 
   # Réécritures qu'un UPDATE aveugle ferait mal — chacune a sa mécanique.
