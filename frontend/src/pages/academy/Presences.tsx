@@ -29,7 +29,7 @@ export function jourSeance(jour: string): string {
   return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${jour}T12:00:00Z`));
 }
 
-// « samedi 9 janvier » — French keeps weekdays lowercase.
+// « samedi 9 janvier », French keeps weekdays lowercase.
 export function jourLong(jour: string): string {
   return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${jour}T12:00:00Z`));
 }

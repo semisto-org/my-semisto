@@ -69,13 +69,13 @@ describe("Congés scolaires du hub", () => {
     vi.unstubAllGlobals();
   });
 
-  it("les périodes à venir, le résumé, les passées repliées, le lien vers les Paramètres du hub", async () => {
+  it("les périodes à venir, le résumé, les passées repliées, le lien vers les Réglages du hub", async () => {
     stub();
     renderPage();
     const aVenir = await screen.findByRole("region", { name: "À venir" });
     expect(screen.getByRole("heading", { level: 1, name: "Congés scolaires" })).toBeInTheDocument();
     expect(screen.getByText(/^Les vacances et congés scolaires du hub\. Ils s'affichent sur le calendrier/)).toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Paramètres du hub" })).toHaveAttribute("href", "/hub_settings");
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Réglages du hub" })).toHaveAttribute("href", "/hub/settings");
     expect(within(aVenir).getByText("3 périodes · 27 jours")).toBeInTheDocument();
     const lignes = within(aVenir).getAllByRole("listitem");
     expect(lignes[0]).toHaveTextContent("21 déc. – 3 janv. 2027");

@@ -88,7 +88,7 @@ function stub(reponse: ReportingDuProjet | number, echecs = 0) {
       if (sommaire) return sommaire;
       if (url.includes("/reporting/design"))
         return Promise.resolve(new Response(JSON.stringify({ project_design_reporting: structuredClone(DESIGN) }), { status: 200 }));
-      if (restants > 0 || typeof reponse === "number") {
+      if ((restants > 0 || typeof reponse === "number") && url.includes("/reporting")) {
         restants -= 1;
         const statut = typeof reponse === "number" && restants < 0 ? reponse : 500;
         return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: statut }));

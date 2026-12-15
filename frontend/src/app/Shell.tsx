@@ -8,7 +8,7 @@ import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
-import { EntreePourToi, PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
+import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
 import { SpotlightRecherche } from "./Spotlight";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -65,7 +65,7 @@ const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExp
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
 // « Adminland » : le tableau de bord admin du hub (v1 `/adminland`), réservé
-// aux admins du hub courant — dernier élément de la rail et de « Plus ».
+// aux admins du hub courant, dernier élément de la rail et de « Plus ».
 const ADMINLAND: Entry = { label: "Adminland", icon: "adminland", to: "/hub/settings/adminland" };
 // « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.

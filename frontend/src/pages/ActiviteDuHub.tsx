@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { useActiviteDuHub, type ActiviteDuHub as Donnees } from "../api/hubActivity";
 import { useAnnouncer } from "../lib/announce";
 import { Echec, echecInitial } from "../ui/Echec";

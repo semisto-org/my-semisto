@@ -335,7 +335,7 @@ describe("Reading a meeting", () => {
   });
 
   it("the note of a point closes on Escape", async () => {
-    // Inline editor (Escape closes it) — outside a running meeting the notes column is gone.
+    // Inline editor (Escape closes it), outside a running meeting the notes column is gone.
     serve({ can_organize: false, status: "upcoming" });
     renderPage();
     press(await screen.findByRole("button", { name: /Écrire la note du point.*Verger|Modifier la note du point.*Verger/ }));

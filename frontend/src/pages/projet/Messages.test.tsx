@@ -48,7 +48,7 @@ function stub(reponse: MessagesDuProjet | number = DONNEES) {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (echecs > 0 && typeof reponse === "number") {
+      if (echecs > 0 && typeof reponse === "number" && url.includes("/messages")) {
         echecs -= reponse < 500 ? 0 : 1;
         return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: reponse }));
       }

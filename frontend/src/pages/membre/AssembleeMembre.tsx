@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAssembleeMembre } from "../../api/memberAssembly";
 import { Echec, echecInitial } from "../../ui/Echec";

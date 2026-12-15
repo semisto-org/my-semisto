@@ -17,7 +17,6 @@ import { EtatVide, titreSection, refusal, useRefocus, type Feedback } from "./Co
 // and the « Pendant / Après la réunion » separators come from the meeting's
 // own times, as in v1.
 
-const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
 
 // `place` lets another page (a retrospective) hold the same thread.

@@ -328,7 +328,7 @@ describe("Projets", () => {
     stub({ dossiers });
     renderPage("/projets");
     const rangee = await screen.findByTestId("home-folders");
-    // Europe, Pépinière, Vergers — regardless of API order; no ← → controls.
+    // Europe, Pépinière, Vergers, regardless of API order; no ← → controls.
     expect(within(rangee).getAllByRole("link").map((a) => a.getAttribute("data-dossier"))).toEqual(["12", "13", "11"]);
     expect(screen.queryByRole("button", { name: /Avancer le dossier/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Reculer le dossier/ })).toBeNull();

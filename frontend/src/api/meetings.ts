@@ -397,7 +397,7 @@ export const useStartMeeting = (id: number) => useGesture(id, () => api(`/record
 // la salle et son adresse rejoint le champ Lieu.
 export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_link`, { method: "POST" }));
 // Lieu seul, depuis la fiche (le composer n'a plus ce champ) : PATCH partiel
-// sur /recordings/:id/schedule_entry — les horaires absents sont complétés côté API.
+// sur /recordings/:id/schedule_entry, les horaires absents sont complétés côté API.
 export const useUpdateMeetingLocation = (id: number) =>
   useGesture(id, (location: string) =>
     api(`/recordings/${id}/schedule_entry`, {
