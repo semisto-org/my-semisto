@@ -1,8 +1,7 @@
-import { FormEvent, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { useMe } from "../../api/me";
-import { texteEnHtml, useCommenterRecording } from "../../api/recordingThread";
 import {
   useDocumentBibliotheque,
   useLienBibliotheque,
@@ -11,6 +10,7 @@ import {
 import { EditeurCollab } from "../../collab/EditeurCollab";
 import { Skeleton } from "../../ui/Retours";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
+import { Commentaires, corpsRiche } from "../projet/FilDuRecording";
 
 type Genre = "document" | "fichier" | "lien";
 
@@ -32,9 +32,18 @@ function Visionneuse({ genre }: { genre: Genre }) {
   const query = genre === "document" ? doc : genre === "fichier" ? fichier : lien;
   const { data: me } = useMe();
   const [texte, setTexte] = useState("");
-  const cles: readonly QueryKey[] = [[ "bibliotheque", genre, id ?? "" ]];
-  const commenter = useCommenterRecording(Number(id), cles);
-  const annonce = useAnnonceRecue();
+  const annonceRecue = useAnnonceRecue();
+  const [annonce, setAnnonce] = useState("");
+  const minuteur = useRef<number | undefined>(undefined);
+  // Emptied first, so that the same sentence twice in a row is read out again.
+  const annoncer = useCallback((t: string) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(t), 50);
+  }, []);
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  // The key each viewer query is cached under (api/bibliotheque.ts).
+  const cles: readonly QueryKey[] = [[ "bibliotheque", genre === "fichier" ? "upload" : genre, id ?? "" ]];
 
   if (query.isLoading) {
     return (
@@ -48,18 +57,7 @@ function Visionneuse({ genre }: { genre: Genre }) {
   }
 
   const data = query.data;
-  const commentaires = data.commentaires ?? [];
-  const clos = data.commentaires_clos ?? data.comments_closed;
   const parentId = data.parent_id;
-
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault();
-    if (!me?.current_hub?.id || !texte.trim()) return;
-    commenter.mutate(
-      { hubId: me.current_hub.id, html: texteEnHtml(texte) },
-      { onSuccess: () => setTexte("") },
-    );
-  };
 
   return (
     <div className="flex min-h-[calc(100vh-2rem)] flex-col lg:flex-row">
@@ -68,7 +66,7 @@ function Visionneuse({ genre }: { genre: Genre }) {
           ← Retour au dossier
         </Link>
         <div className="mt-3">
-          <BandeauAnnonce texte={annonce} />
+          <BandeauAnnonce texte={annonceRecue} />
         </div>
         <h1 className="mt-3 text-h1 font-black text-encre">{data.title}</h1>
 
@@ -92,7 +90,7 @@ function Visionneuse({ genre }: { genre: Genre }) {
                 {(data as { url: string }).url}
               </a>
               {(data as { notes_html: string | null }).notes_html && (
-                <div className="prose mt-4 max-w-none" dangerouslySetInnerHTML={{ __html: (data as { notes_html: string | null }).notes_html || "" }} />
+                <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: (data as { notes_html: string | null }).notes_html || "" }} />
               )}
             </div>
           )}
@@ -100,39 +98,24 @@ function Visionneuse({ genre }: { genre: Genre }) {
       </section>
 
       <aside className="w-full border-t border-encre/10 bg-canevas lg:w-96 lg:border-l lg:border-t-0">
-        <div className="sticky top-0 flex max-h-screen flex-col p-4 md:p-5">
-          <h2 className="m-0 text-h3 font-black text-encre">Commentaires</h2>
-          <ul className="mt-4 flex-1 list-none space-y-4 overflow-y-auto p-0">
-            {commentaires.length === 0 && <li className="text-sm text-texte-discret">Aucun commentaire pour l’instant.</li>}
-            {commentaires.map((c) => (
-              <li key={c.id} className="rounded-xl bg-white p-3 shadow-sm">
-                <p className="m-0 text-sm font-bold text-encre">{c.auteur?.name ?? "Quelqu’un"}</p>
-                <div className="prose prose-sm mt-1 max-w-none" dangerouslySetInnerHTML={{ __html: c.body_html || "" }} />
-              </li>
-            ))}
-          </ul>
-          {!clos && data.writable && me?.current_hub && (
-            <form onSubmit={envoyer} className="mt-4 border-t border-encre/10 pt-4">
-              <label className="block text-sm font-medium text-encre">
-                Écrire un commentaire
-                <textarea
-                  className="mt-1 w-full rounded-lg border border-encre/20 px-3 py-2 text-sm"
-                  rows={3}
-                  value={texte}
-                  onChange={(e) => setTexte(e.target.value)}
-                  required
-                />
-              </label>
-              <button
-                type="submit"
-                className="mt-2 inline-flex min-h-10 items-center justify-center rounded-full bg-prune px-4 text-sm font-bold text-white"
-                disabled={commenter.isPending}
-              >
-                Publier
-              </button>
-            </form>
+        <div className="sticky top-0 flex max-h-screen flex-col gap-5 overflow-y-auto p-4 md:p-5">
+          <p role="status" className="sr-only">
+            {annonce}
+          </p>
+          {me?.current_hub && (
+            <Commentaires
+              cible={{
+                ...data,
+                projet: { hub_id: me.current_hub.id, writable: data.writable },
+                recordingId: data.id,
+                cles,
+                genre,
+              }}
+              annoncer={annoncer}
+              texte={texte}
+              setTexte={setTexte}
+            />
           )}
-          {clos && <p className="mt-4 text-sm text-texte-discret">Les commentaires sont clos.</p>}
         </div>
       </aside>
     </div>

@@ -42,7 +42,17 @@
 }
 .ProseMirror p { margin: 0 0 0.5em; }
 .ProseMirror p:last-child { margin-bottom: 0; }
-.ProseMirror ul, .ProseMirror ol { margin: 0 0 0.5em 1.25em; }
+/* Tailwind's reset strips list markers, heading sizes and quotes: put them back, in the editor and in
+   the static render shown before it mounts. */
+.tn-collab-field ul, .tn-collab-field ol { margin: 0 0 0.5em; padding-left: 1.5em; }
+.tn-collab-field ul { list-style: disc; }
+.tn-collab-field ol { list-style: decimal; }
+.tn-collab-field ul ul { list-style: circle; }
+.tn-collab-field :is(h1, h2, h3) { margin: 0.75em 0 0.35em; font-weight: 700; line-height: 1.25; }
+.tn-collab-field h1 { font-size: 1.5rem; }
+.tn-collab-field h2 { font-size: 1.25rem; }
+.tn-collab-field h3 { font-size: 1.0625rem; }
+.tn-collab-field blockquote { margin: 0 0 0.5em; padding-left: 0.75em; border-left: 4px solid rgb(26 26 26 / 0.1); }
 .ProseMirror li > p { margin: 0; }
 
 .tn-collab-field:has(.ProseMirror > p:only-child:empty)::before,

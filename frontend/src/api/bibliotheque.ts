@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FilDuRecording } from "./recordingThread";
 import { api, ApiError } from "./client";
 import { envoyerFichier } from "./envoiDirect";
 
@@ -22,21 +23,12 @@ export type ItemBibliotheque = {
   } | null;
 };
 
-export type CommentaireBibliotheque = {
-  id: number;
-  auteur: { name: string } | null;
-  body_html: string | null;
-  created_at: string;
-};
-
-export type DetailCommun = {
+export type DetailCommun = FilDuRecording & {
   id: number;
   title: string;
   writable: boolean;
   parent_id: number;
   comments_closed: boolean;
-  commentaires?: CommentaireBibliotheque[];
-  commentaires_clos?: boolean;
 };
 
 export type DetailDocument = DetailCommun & {
