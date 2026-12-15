@@ -12,16 +12,13 @@ import {
   useDeposerFichiersBibliotheque,
   type ItemBibliotheque,
 } from "../../api/bibliotheque";
+import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
+import { PageHeader } from "../../ui/PageHeader";
 import { Skeleton } from "../../ui/Retours";
 import { AccesDuDossier } from "./AccesDuDossier";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 import { useFileDrop } from "./fileDrop";
-
-const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-prune px-4 text-bouton font-bold text-white no-underline hover:bg-prune-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-9";
-const boutonSecondaire =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-encre/20 bg-white px-4 text-bouton font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
 
 const fileCount = (n: number) => (n === 1 ? "1 fichier" : `${n} fichiers`);
 const failureReason = (code: string) =>
@@ -91,7 +88,7 @@ export function Bibliotheque() {
 
   if (isLoading) {
     return (
-      <div className="m-8">
+      <div className="max-w-page">
         <Skeleton label="Chargement de la Bibliothèque" lignes={6} />
       </div>
     );
@@ -99,7 +96,7 @@ export function Bibliotheque() {
   if (error || !data) {
     const code = error instanceof ApiError ? error.code : "unknown";
     return (
-      <p className="m-8 text-encre">
+      <p className="m-0 text-encre">
         {code === "bibliotheque_forbidden"
           ? "La Bibliothèque est réservée aux membres actifs du collectif."
           : "Ce dossier est introuvable."}
@@ -136,54 +133,38 @@ export function Bibliotheque() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
-      {/* À la racine, le fil ne dirait que le titre de la page. */}
-      {!data.root && (
-        <nav aria-label="Fil d'Ariane" className="mb-4 flex flex-wrap gap-2 text-sm text-texte-discret">
-          {data.breadcrumb.map((m, i) => (
-            <span key={m.id} className="flex items-center gap-2">
-              {i > 0 && <span aria-hidden>/</span>}
-              {i === data.breadcrumb.length - 1 ? (
-                <span className="font-semibold text-encre">{m.title}</span>
-              ) : (
-                <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-prune underline-offset-2 hover:underline">
-                  {m.title}
-                </Link>
-              )}
-            </span>
-          ))}
-        </nav>
-      )}
-
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 text-h1 font-black text-encre">{data.title}</h1>
-        {data.writable && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu("dossier")}>
-              Nouveau dossier
-            </button>
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu("document")}>
-              Nouveau document
-            </button>
-            <button type="button" className={boutonSecondaire} onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
-              {deposer.isPending ? "Envoi…" : "Déposer un fichier"}
-            </button>
-            <input
-              ref={fichierRef}
-              type="file"
-              className="sr-only"
-              multiple
-              onChange={(e) => {
-                sendFiles(data.id, Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }}
-            />
-            <button type="button" className={bouton} onClick={() => setMenu("lien")}>
-              Lien Google Drive
-            </button>
-          </div>
-        )}
-      </header>
+    <div className="max-w-page pb-10">
+      <div className="mb-sections">
+        <PageHeader
+          title={data.title}
+          // À la racine, le fil ne dirait que le titre de la page.
+          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}` }))}
+          actions={
+            data.writable && (
+              <>
+                <Button onClick={() => setMenu("dossier")}>Nouveau dossier</Button>
+                <Button onClick={() => setMenu("lien")}>Lien Google Drive</Button>
+                <Button onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
+                  {deposer.isPending ? "Envoi…" : "Déposer un fichier"}
+                </Button>
+                <input
+                  ref={fichierRef}
+                  type="file"
+                  className="sr-only"
+                  multiple
+                  onChange={(e) => {
+                    sendFiles(data.id, Array.from(e.target.files ?? []));
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="create" onClick={() => setMenu("document")}>
+                  Nouveau document
+                </Button>
+              </>
+            )
+          }
+        />
+      </div>
 
       <BandeauAnnonce texte={annonce} />
 
@@ -226,12 +207,10 @@ export function Bibliotheque() {
           )}
           {refus && <p className="mb-3 text-sm text-rouge">{refus}</p>}
           <div className="flex gap-2">
-            <button type="submit" className={bouton}>
+            <Button type="submit" variant="primary">
               Créer
-            </button>
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu(null)}>
-              Annuler
-            </button>
+            </Button>
+            <Button onClick={() => setMenu(null)}>Annuler</Button>
           </div>
         </form>
       )}
@@ -241,7 +220,7 @@ export function Bibliotheque() {
           Ce dossier est vide. Ajoute un document ou un lien, ou glisse des fichiers ici.
         </p>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4">
+        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {data.items.map((item) => (
             <li
               key={item.id}

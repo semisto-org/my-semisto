@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
+import { PageHeader } from "../../ui/PageHeader";
 import { ApiError } from "../../api/client";
 import {
   useAjouterTache,
@@ -172,7 +173,7 @@ export function Taches() {
   }, [lieu.key, lieu.state]);
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
+    <div className={`flex flex-col gap-5 pb-10 ${collectif ? "max-w-page" : "max-w-[1008px]"}`}>
       {collectif ? <EnTeteDuCollectif donnees={donnees} titre={titre} /> : <EnTete donnees={donnees} titre={titre} />}
 
       {requete.isPending ? (
@@ -410,18 +411,19 @@ function EnTeteDuCollectif({ donnees, titre }: { donnees: TachesDuProjet | undef
   };
   useEffect(() => () => clearTimeout(minuteur.current), []);
   return (
-    <header className="flex flex-col gap-2">
-      <h1 ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre ${titreFocus}`}>
-        {p?.name ?? "Tâches"}
-      </h1>
-      <p className="m-0 max-w-[60ch] text-encre-douce">Les listes et les tâches du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner.</p>
-      {p && todoset && <GestesDeLOutil todoset={todoset} hubId={p.hub_id} projetId={COLLECTIF} lectureSeule={p.read_only} annoncer={annoncer} />}
+    <>
+      <PageHeader
+        title={p?.name ?? "Tâches"}
+        titleRef={titre}
+        lead="Les listes et les tâches du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner."
+        actions={p && todoset && <GestesDeLOutil todoset={todoset} hubId={p.hub_id} projetId={COLLECTIF} lectureSeule={p.read_only} annoncer={annoncer} />}
+      />
       {annonce !== "" && (
         <p role="status" className="sr-only">
           {annonce}
         </p>
       )}
-    </header>
+    </>
   );
 }
 

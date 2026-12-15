@@ -8,6 +8,7 @@ import {
   useUploadBibliotheque,
 } from "../../api/bibliotheque";
 import { EditeurCollab } from "../../collab/EditeurCollab";
+import { PageHeader } from "../../ui/PageHeader";
 import { Skeleton } from "../../ui/Retours";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 import { Commentaires, corpsRiche } from "../projet/FilDuRecording";
@@ -47,28 +48,28 @@ function Visionneuse({ genre }: { genre: Genre }) {
 
   if (query.isLoading) {
     return (
-      <div className="m-8">
+      <div className="max-w-page">
         <Skeleton label="Chargement du contenu" lignes={8} />
       </div>
     );
   }
   if (query.error || !query.data) {
-    return <p className="m-8 text-encre">Ce contenu est introuvable.</p>;
+    return <p className="m-0 text-encre">Ce contenu est introuvable.</p>;
   }
 
   const data = query.data;
   const parentId = data.parent_id;
 
   return (
-    <div className="flex min-h-[calc(100vh-2rem)] flex-col lg:flex-row">
-      <section className="min-w-0 flex-1 px-4 py-6 md:px-8">
+    <div className="flex max-w-page flex-col gap-sections pb-10 lg:flex-row">
+      <section className="min-w-0 flex-1">
         <Link to={`/bibliotheque/dossiers/${parentId}`} className="text-sm font-medium text-prune underline-offset-2 hover:underline">
           ← Retour au dossier
         </Link>
         <div className="mt-3">
           <BandeauAnnonce texte={annonceRecue} />
+          <PageHeader title={data.title} />
         </div>
-        <h1 className="mt-3 text-h1 font-black text-encre">{data.title}</h1>
 
         <div className="mt-6">
           {genre === "document" && me && "subject_id" in data && (
@@ -97,8 +98,8 @@ function Visionneuse({ genre }: { genre: Genre }) {
         </div>
       </section>
 
-      <aside className="w-full border-t border-encre/10 bg-canevas lg:w-96 lg:border-l lg:border-t-0">
-        <div className="sticky top-0 flex max-h-screen flex-col gap-5 overflow-y-auto p-4 md:p-5">
+      <aside className="w-full border-t border-encre/10 lg:w-96 lg:border-l lg:border-t-0">
+        <div className="sticky top-0 flex max-h-screen flex-col gap-5 overflow-y-auto pt-5 lg:pl-5 lg:pt-0">
           <p role="status" className="sr-only">
             {annonce}
           </p>
