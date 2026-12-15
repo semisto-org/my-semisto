@@ -220,7 +220,7 @@ describe("la barre d'une session du portail", () => {
     expect(within(rail).queryByRole("link", { name: "Marketplace" })).toBeNull();
   });
 
-  it("cache Agenda, Projets, Bibliothèque, Tâches, Playbook et Outils à qui n'est pas membre actif", async () => {
+  it("cache Recherche, Agenda, Projets, Bibliothèque, Tâches, Playbook et Outils à qui n'est pas membre actif", async () => {
     vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true, active_member: false } }));
     renderAt("/");
     const [rail, mobile] = screen.getAllByRole("navigation", { name: "Navigation principale" });
@@ -232,6 +232,9 @@ describe("la barre d'une session du portail", () => {
     for (const nom of ["Agenda", "Projets", "Bibliothèque", "Playbook", "Outils d'équipe"]) {
       expect(within(mobile!).queryByRole("link", { name: nom }), nom).toBeNull();
     }
+    expect(screen.queryByRole("button", { name: "Recherche" })).toBeNull();
+    fireEvent.keyDown(document, { key: "j", metaKey: true });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
     expect(within(rail!).queryByRole("img", { name: "Réservé aux membres actifs du hub" })).toBeNull();
     expect(within(rail!).getByRole("img", { name: "Accessible à tous les membres du hub" })).toBeInTheDocument();
   });

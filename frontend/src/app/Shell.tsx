@@ -18,8 +18,6 @@ type Entry = { label: string; icon: IconName } & ({ to: string } | { href: strin
 // The menu, group by group. First what is personal, for everyone.
 const PERSONAL_ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
-  // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
-  { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
   // Still listed so the mobile tab (tasks) can find it. The desktop rail skips it:
   // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
@@ -27,6 +25,8 @@ const PERSONAL_ENTRIES: Entry[] = [
 ];
 // Active members of the hub only (`me.active_member`).
 const ACTIVE_MEMBER_ENTRIES: Entry[] = [
+  // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
+  { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Projets", icon: "projets", to: "/projets" },
   { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
@@ -156,6 +156,8 @@ function ShellEquipe() {
   const parAdresse = location.pathname === "/recherche";
   const [demande, setDemande] = useState(false);
   const rechercheOuverte = demande || parAdresse;
+  // The shortcut follows the menu entry: active members only (open until /me answers).
+  const searchShortcut = me.data?.active_member !== false;
   const fermerRecherche = () => {
     setDemande(false);
     if (location.pathname === "/recherche") navigate("/", { replace: true });
@@ -169,7 +171,7 @@ function ShellEquipe() {
       if (location.pathname === "/recherche") navigate("/", { replace: true });
     };
     const raccourci = (e: KeyboardEvent) => {
-      if (e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
+      if (!searchShortcut || e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "j") return;
       // Ctrl+J opens downloads in Chrome: cancel it, this shortcut owns the key.
       e.preventDefault();
@@ -188,7 +190,7 @@ function ShellEquipe() {
       document.removeEventListener("keydown", raccourci, true);
       document.removeEventListener("keydown", echap, true);
     };
-  }, [rechercheOuverte, location.pathname, navigate]);
+  }, [rechercheOuverte, searchShortcut, location.pathname, navigate]);
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),

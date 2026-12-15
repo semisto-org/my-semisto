@@ -101,7 +101,8 @@ export function MyBar({ docked = false, bouton = false, pourToi }: { docked?: bo
   return <DesktopBar docked={docked} bouton={bouton} pourToi={pourToi} />;
 }
 
-// The Semos wallet: its balance, and the way to « Mes Semos ».
+// The Semos wallet, drawn as one: a stitched leather pouch, its strap and
+// button on the right, a note sticking out that rises under the pointer.
 function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }) {
   const balance = montant(cents);
   return (
@@ -110,11 +111,20 @@ function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }
       data-testid="my-bar-semos"
       aria-label={`Mon portefeuille, ${balance} Semos`}
       title="Mon portefeuille en Semos"
-      className="inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold text-texte-rail no-underline hover:bg-white/8"
+      className="group relative mx-1.5 inline-flex h-11 min-w-11 flex-none items-center rounded-[10px] no-underline focus-visible:outline-2 focus-visible:outline-bourgeon"
     >
-      <Icon name="portefeuille" size={17} />
-      <span className="tabular-nums">{balance}</span>
-      <span className={labelClass}>Semos</span>
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-2.5 top-[3px] h-5 rounded-t-[4px] bg-bourgeon transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-focus-visible:-translate-y-[3px] motion-reduce:transition-none"
+      />
+      <span className="relative inline-flex h-[32px] translate-y-[2px] items-center gap-1 whitespace-nowrap rounded-[9px] bg-terre pl-3 pr-7 text-secondaire font-bold text-encre">
+        <span aria-hidden="true" className="absolute inset-[3px] rounded-[6px] border border-dashed border-encre/30" />
+        <span className="relative tabular-nums">{balance}</span>
+        <span className={`relative ${labelClass}`}>Semos</span>
+        <span aria-hidden="true" className="absolute right-0 top-1/2 flex h-[14px] w-5 -translate-y-1/2 items-center rounded-l-full bg-prune pl-1">
+          <span className="size-1.5 rounded-full bg-point-miel" />
+        </span>
+      </span>
     </Link>
   );
 }
