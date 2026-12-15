@@ -98,26 +98,26 @@ export function Bibliotheque() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
-      <nav className="mb-4 flex flex-wrap gap-2 text-sm text-texte-discret">
-        {data.breadcrumb.map((m, i) => (
-          <span key={m.id} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden>/</span>}
-            {i === data.breadcrumb.length - 1 ? (
-              <span className="font-semibold text-encre">{m.title}</span>
-            ) : (
-              <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-prune underline-offset-2 hover:underline">
-                {m.title}
-              </Link>
-            )}
-          </span>
-        ))}
-      </nav>
+      {/* À la racine, le fil ne dirait que le titre de la page. */}
+      {!data.root && (
+        <nav aria-label="Fil d'Ariane" className="mb-4 flex flex-wrap gap-2 text-sm text-texte-discret">
+          {data.breadcrumb.map((m, i) => (
+            <span key={m.id} className="flex items-center gap-2">
+              {i > 0 && <span aria-hidden>/</span>}
+              {i === data.breadcrumb.length - 1 ? (
+                <span className="font-semibold text-encre">{m.title}</span>
+              ) : (
+                <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-prune underline-offset-2 hover:underline">
+                  {m.title}
+                </Link>
+              )}
+            </span>
+          ))}
+        </nav>
+      )}
 
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="m-0 text-secondaire font-black uppercase tracking-widest text-vert-action-fort">Bibliothèque</p>
-          <h1 className="m-0 mt-1 text-h1 font-black text-encre">{data.title}</h1>
-        </div>
+        <h1 className="m-0 text-h1 font-black text-encre">{data.title}</h1>
         {data.writable && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={boutonSecondaire} onClick={() => setMenu("dossier")}>
