@@ -24,7 +24,7 @@ export type ContexteAnnuaire = {
 
 const recherche = (m: CarteMembre) => [m.nom, m.ville, m.bio, m.competences.join(" ")].join(" ").toLowerCase();
 
-const FIL = [{ libelle: "Accueil", to: "/" }, { libelle: "Annuaire" }];
+const FIL = [{ libelle: "Annuaire" }];
 
 export function Annuaire() {
   const annuaire = useAnnuaire();

@@ -107,7 +107,7 @@ describe("Administratif, accueil", () => {
     stub();
     renderPage("/administratif");
     await screen.findByTestId("indicateurs");
-    expect(screen.getByRole("heading", { level: 1, name: "Accueil" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Administratif" })).toBeInTheDocument();
     expect(screen.getByText("Toutes les structures · Exercice 2026")).toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", { name: "Sections d'Administratif" });

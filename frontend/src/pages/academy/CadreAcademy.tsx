@@ -17,7 +17,6 @@ export const bouton = `inline-flex min-h-11 items-center justify-center rounded-
 // The create gesture (DESIGN.md, Button variant="create"): action green, 8 px radius, not the pill.
 export const boutonCreer = `inline-flex min-h-11 items-center justify-center rounded-icone bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const ACCENT = "var(--color-pole-academy)";
 
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
 export function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
@@ -67,9 +66,9 @@ export function CadreAcademy<T extends Donnees>({
   const annonce = (useLocation().state as { annonce?: string } | null)?.annonce;
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
         {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}

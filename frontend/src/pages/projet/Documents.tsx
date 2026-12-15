@@ -668,7 +668,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   }
 
   return (
-    <div ref={cadre} tabIndex={-1} className="flex max-w-[1280px] flex-col gap-5 pb-10 focus:outline-none">
+    <div ref={cadre} tabIndex={-1} className="flex max-w-page flex-col gap-5 pb-10 focus:outline-none">
       {enTete !== undefined ? (
         enTete
       ) : (

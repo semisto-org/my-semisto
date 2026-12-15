@@ -41,7 +41,7 @@ export function Accueil() {
 
   return (
     <CadreAdministratif
-      titre="Accueil"
+      titre="Administratif"
       ecran="overview"
       lentille={lentille}
       requete={requete}

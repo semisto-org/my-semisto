@@ -68,12 +68,11 @@ export function Contacts() {
   const d = requete.data;
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider text-prune">Contacts</p>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
-            Contacts (CRM)
+            Contacts
           </h1>
         </div>
         {d && !refuse && (

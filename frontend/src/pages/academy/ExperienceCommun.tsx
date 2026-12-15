@@ -324,7 +324,7 @@ export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, reque
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const p = requete.data;
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -334,7 +334,7 @@ export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, reque
         ]}
       />
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none">
           {titre}
         </h1>
         {p && !refuse && action}

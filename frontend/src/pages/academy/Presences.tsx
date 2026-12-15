@@ -66,7 +66,7 @@ export function Presences() {
   const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <FilSession id={id} nom={page.data?.session.nom} page="Présences" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">

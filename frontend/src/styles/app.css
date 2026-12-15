@@ -470,3 +470,20 @@ html.grille-glisse-hors * {
     outline: none;
   }
 }
+
+/* One page title everywhere (design audit 2026-12-15). Unlayered on purpose:
+   it wins over the utility classes each screen used to pick (36, 41, 46 px,
+   prune or grenade), so every h1 of the app looks the same. A title that is
+   not a page title (a printed sheet, a public page) sets data-free-title. */
+#contenu h1:not([data-free-title]) {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  color: var(--color-encre);
+}
+@media (min-width: 768px) {
+  #contenu h1:not([data-free-title]):not(.sr-only) {
+    font-size: var(--text-h1);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+}

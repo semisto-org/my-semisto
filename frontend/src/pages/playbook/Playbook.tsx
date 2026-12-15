@@ -138,7 +138,7 @@ function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: s
 // le sommaire à gauche sur grand écran.
 export function Cadre({ sommaire, courant, children }: { sommaire?: Sommaire; courant: string; children: ReactNode }) {
   return (
-    <div className="grid max-w-[1100px] gap-8 pb-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid max-w-page gap-8 pb-10 lg:grid-cols-[240px_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-5 lg:order-2">{children}</div>
       {sommaire && (
         <aside className="min-w-0 lg:order-1">
@@ -224,7 +224,6 @@ export function PlaybookAccueil() {
         {annonce}
       </p>
       <header className="flex flex-col gap-2">
-        <p className={surtitre}>Le manuel de Semisto</p>
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Playbook
         </h1>

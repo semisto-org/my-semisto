@@ -1,5 +1,6 @@
 import { NomDePersonne } from "../../components/NomDePersonne";
 import { useEffect, useId, useRef, useState } from "react";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -100,15 +101,13 @@ export function PersonnesDuProjet() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link
-          to={valide ? `/projets/${projetId}` : "/projets"}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
-        >
-          <span aria-hidden="true">←</span>
-          {d?.projet.name ?? (valide ? "Le projet" : "Projets")}
-        </Link>
-      </nav>
+      <Breadcrumb
+        items={[
+          { libelle: "Projets", to: "/projets" },
+          ...(valide ? [{ libelle: d?.projet.name ?? "Le projet", to: `/projets/${projetId}` }] : []),
+          { libelle: "Personnes" },
+        ]}
+      />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Personnes du projet
       </h1>

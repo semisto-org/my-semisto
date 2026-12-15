@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useNouveauType } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, Ariane, ErreurChargement } from "./Entete";
+import { AccesReserve, Ariane, ErreurChargement } from "./Entete";
 import { Formulaire } from "./TypeFiche";
 
 // « Ajouter un type d'activité », d'après l'écran v1 `/academio/types/new` : le
@@ -19,7 +19,7 @@ export function TypeNouveau() {
   const refuse = lentille === false || (nouveau.error instanceof ApiError && nouveau.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -27,7 +27,7 @@ export function TypeNouveau() {
           { libelle: "Ajouter un type d'activité" },
         ]}
       />
-      <h1 className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
+      <h1 className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight">
         Ajouter un type d'activité
       </h1>
       {refuse ? (

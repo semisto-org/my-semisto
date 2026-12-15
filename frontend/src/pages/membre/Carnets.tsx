@@ -6,7 +6,6 @@ import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { useFocusApresRendu } from "./carnetsCommun";
 import "../../styles/carnets.css";
@@ -34,7 +33,7 @@ export function Carnets() {
   if (!d)
     return (
       <div className="flex max-w-2xl flex-col gap-4 pb-10">
-        <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Carnets" }]} />
+        
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Carnets
         </h1>
@@ -61,7 +60,7 @@ export function Carnets() {
 
   return (
     <div className="mx-auto max-w-5xl pb-10" data-testid="carnets">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Carnets" }]} />
+      
       <section className="mp-hero" data-testid="carnets-entete">
         <div className="mp-hero__text">
           <p className="mh-eyebrow">Les savoirs des membres</p>

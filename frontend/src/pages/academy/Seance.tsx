@@ -58,7 +58,7 @@ export function Seance() {
   const titrePage = nouvelle ? "Nouvelle séance" : "Modifier la séance";
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Aperçu", vers: `/academy/sessions/${id}/apercu` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
