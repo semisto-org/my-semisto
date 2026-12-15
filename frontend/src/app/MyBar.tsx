@@ -49,9 +49,9 @@ const BUTTONS: { key: PanelKey; label: string; icon: IconName }[] = [
   { key: "hours", label: "Heures", icon: "heures" },
 ];
 const PANELS: Record<PanelKey, { title: string; more?: { to: string; label: string; button?: boolean }; wide?: boolean; fullBar?: boolean }> = {
-  tasks: { title: "Tâches", more: { to: "/taches", label: "Toutes mes tâches", button: true }, fullBar: true },
-  agenda: { title: "Agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
-  bookmarks: { title: "Signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
+  tasks: { title: "Mes tâches", more: { to: "/taches", label: "Toutes mes tâches", button: true }, fullBar: true },
+  agenda: { title: "Mon agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
+  bookmarks: { title: "Mes signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
   notes: { title: "Mes notes", fullBar: true },
   hours: { title: "Mes heures", more: { to: "/my/timesheets", label: "Mes heures" } },
 };

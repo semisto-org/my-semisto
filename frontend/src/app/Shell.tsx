@@ -117,6 +117,7 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
 // The rail groups: personal tools, then the team's, then the lenses.
 const TEAM_START = "/projets";
+const isLibrary = (e: Entry | undefined) => e !== undefined && "to" in e && e.to === "/bibliotheque";
 
 // Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
 const bulleMessagerie =
@@ -241,8 +242,8 @@ function ShellEquipe() {
         </Link>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
-            {/* A short rule between groups: before the team's tools, then before the lenses. */}
-            {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
+            {/* A short rule between groups: before the team's tools, after the library, then before the lenses. */}
+            {(("to" in entry && entry.to === TEAM_START) || isLibrary(entrees[i - 1]) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
               <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
             )}
             {/* Messagerie, Mes tâches and Mes notes left the rail (floating button, My Bar). */}

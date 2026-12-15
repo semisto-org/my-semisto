@@ -253,11 +253,11 @@ describe("the My Bar", () => {
     const agenda = within(b).getByRole("button", { name: "Agenda" });
     fireEvent.click(agenda);
     expect(agenda).toHaveAttribute("aria-expanded", "true");
-    const panel = await screen.findByRole("dialog", { name: "Agenda" });
-    await waitFor(() => expect(within(panel).getByRole("heading", { name: "Agenda" })).toHaveFocus());
+    const panel = await screen.findByRole("dialog", { name: "Mon agenda" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "Mon agenda" })).toHaveFocus());
 
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
-    expect(await screen.findByRole("dialog", { name: "Signets" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Mes signets" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(agenda).toHaveAttribute("aria-expanded", "false");
 
@@ -343,7 +343,7 @@ describe("the My Bar", () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
     fireEvent.click(within(await bar()).getByRole("button", { name: "Agenda" }));
-    const panel = await screen.findByRole("dialog", { name: "Agenda" });
+    const panel = await screen.findByRole("dialog", { name: "Mon agenda" });
     await within(panel).findByText("Aujourd'hui, mardi 1er décembre");
     expect(within(panel).getByText("Demain, mercredi 2")).toBeInTheDocument();
     const [past, next] = within(panel).getAllByTestId("my-bar-event");
@@ -362,7 +362,7 @@ describe("the My Bar", () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
     fireEvent.click(within(await bar()).getByRole("button", { name: /^Tâches/ }));
-    const panel = await screen.findByRole("dialog", { name: "Tâches" });
+    const panel = await screen.findByRole("dialog", { name: "Mes tâches" });
     expect(panel).toHaveAttribute("data-span", "bar");
     expect(panel.className).toContain("left-[88px]");
     expect(panel.className).toContain("right-6");
@@ -419,7 +419,7 @@ describe("the My Bar", () => {
     renderBar();
     const b = await bar();
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
-    const signets = await screen.findByRole("dialog", { name: "Signets" });
+    const signets = await screen.findByRole("dialog", { name: "Mes signets" });
     expect(await within(signets).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projets/3/messages/55");
 
     fireEvent.click(within(b).getByRole("button", { name: "Heures" }));
@@ -447,7 +447,7 @@ describe("the My Bar", () => {
     expect(within(panel).queryByRole("link", { name: /Ouvrir mes notes/ })).toBeNull();
 
     fireEvent.click(within(b).getByRole("button", { name: "Agenda" }));
-    const agenda = await screen.findByRole("dialog", { name: "Agenda" });
+    const agenda = await screen.findByRole("dialog", { name: "Mon agenda" });
     expect(agenda).toHaveAttribute("data-span", "button");
     expect(agenda.className).toContain("w-[440px]");
   });

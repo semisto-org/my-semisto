@@ -73,6 +73,8 @@ describe("App", () => {
     expect(within(rail).queryByRole("link", { name: "Mes tâches" })).toBeNull();
     expect(within(rail).queryByRole("link", { name: "Mes notes" })).toBeNull();
     expect(within(rail).queryByRole("link", { name: "Pour toi" })).toBeNull();
+    // Un trait sépare la Bibliothèque de ce qui la suit.
+    expect(within(rail).getByRole("link", { name: "Bibliothèque" }).nextElementSibling?.tagName).toBe("SPAN");
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
     expect(within(mobile).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
   });
