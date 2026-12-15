@@ -352,7 +352,10 @@ export function useGesteGarde(hubId: number | null) {
 export type Geste =
   | { quoi: "modifier"; html: string }
   | { quoi: "supprimer" }
-  | { quoi: "masquer" };
+  | { quoi: "masquer" }
+  // Une réaction (le « boost » de la v1) : poser un emoji, retirer la sienne.
+  | { quoi: "reagir"; emoji: string }
+  | { quoi: "retirer_reaction"; reaction: number };
 export type Cible = { lieu: Lieu; conversation: number; message: number };
 
 const cheminMessage = (c: Cible) =>
@@ -367,6 +370,10 @@ export function agir(hubId: number | null, cible: Cible, geste: Geste): Promise<
       return api(url, { method: "DELETE", hubId });
     case "masquer":
       return api(`${url}/preview`, { method: "DELETE", hubId });
+    case "reagir":
+      return api(`${url}/boost`, { method: "POST", hubId, body: { content: geste.emoji } });
+    case "retirer_reaction":
+      return api(`${url}/boost`, { method: "DELETE", hubId, body: { boost_id: geste.reaction } });
   }
 }
 

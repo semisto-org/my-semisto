@@ -7,6 +7,7 @@ import { type Mentionnable, type Message } from "../../api/messagerie";
 import { FUSEAU, heure, ilYa } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { FichiersDuMessage, LecteurNoteVocale } from "./Pieces";
+import { ChoixReaction, PastillesReactions, REACTIONS_RAPIDES } from "./Reactions";
 
 // Un message du fil et ce qu'on peut en faire, comme la bulle et le menu ··· de
 // la v1 (campfire_lines/_line, ping_messages/_message) : le repère « Gardé de
@@ -31,6 +32,8 @@ export type Actions = {
   // Le chemin React du fil d'une racine (ouvrir, résumé, « A répondu dans le fil »).
   lienFil?: (racine: number) => string;
   garder: () => void;
+  // Poser un emoji en réaction, ou retirer le sien s'il y est déjà.
+  reagir?: (emoji: string) => void;
   modifier: (html: string) => Promise<boolean>;
   supprimer: () => void;
   masquer: () => void;
@@ -129,6 +132,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
         ) : (
           <form onSubmit={enregistrer} className="mt-1 flex flex-col gap-2">
             <EditeurRiche
+              emojis
               ref={champ}
               id={`modifier-${m.id}`}
               label="Modifier ton message"
@@ -175,6 +179,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
             {a.image && <img src={a.image} alt="" loading="lazy" className="h-16 w-16 flex-none rounded-md border border-encre/10 object-cover sm:h-24 sm:w-32" />}
           </div>
         ))}
+        <PastillesReactions m={m} ecriture={ecriture} reagir={actions.reagir} />
         {!dansLeFil && m.reponses > 0 && actions.lienFil && (
           // Le résumé de `_resume_fil` : les derniers répondants, « N réponses »,
           // l'heure de la dernière. Il ouvre le fil.
@@ -246,6 +251,7 @@ const petitEcran = () => typeof window.matchMedia === "function" && window.match
 
 function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMenu) {
   const [ouvert, setOuvert] = useState(false);
+  const [choixReaction, setChoixReaction] = useState(false);
   const [feuille, setFeuille] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const liste = useRef<HTMLDivElement>(null);
@@ -342,9 +348,36 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
   const item = `flex min-h-11 w-full items-center px-4 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`;
   const auteur = m.mien ? "ton message" : `le message de ${nom}`;
 
+  const reagir = ecriture ? actions.reagir : undefined;
   const contenu = (
     <>
+      {reagir && (
+        // La grille de la v1 (`Boost::QUICK_MENU`) : huit emojis en tête du menu.
+        <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-0.5 border-b border-encre/10 px-2 pb-1">
+          {REACTIONS_RAPIDES.map((e) => {
+            const pose = m.boosts.some((b) => b.mien && b.contenu === e);
+            return (
+              <button
+                key={e}
+                type="button"
+                role="menuitem"
+                aria-label={pose ? `Retirer ta réaction ${e}` : `Réagir avec ${e}`}
+                title={pose ? `Retirer ta réaction ${e}` : `Réagir avec ${e}`}
+                onClick={choisir(() => reagir(e))}
+                className={`h-11 min-w-11 rounded-lg text-xl hover:bg-survol-liste ${pose ? "bg-tuile-lavande" : ""} ${focus}`}
+              >
+                {e}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div>
+        {reagir && (
+          <button type="button" role="menuitem" onClick={choisir(() => setChoixReaction(true), false)} className={item}>
+            Ajouter une réaction…
+          </button>
+        )}
         {ecriture && actions.lienFil && (
           <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} state={{ composer: true }} role="menuitem" onClick={() => setOuvert(false)} className={`${item} no-underline`}>
             Répondre dans le fil
@@ -424,6 +457,20 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
           </>,
           document.body,
         )}
+      {choixReaction && reagir && (
+        <ChoixReaction
+          ancre={bouton}
+          onChoisir={(e) => {
+            setChoixReaction(false);
+            bouton.current?.focus();
+            reagir(e);
+          }}
+          onFermer={() => {
+            setChoixReaction(false);
+            bouton.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }
