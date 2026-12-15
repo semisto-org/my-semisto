@@ -163,7 +163,9 @@ module MySemisto
                .order(Arel.sql("se.starts_at ASC"))
                .pluck(:bucket_id, Arel.sql("se.starts_at"), Arel.sql("se.ends_at"), Arel.sql("se.location"))
                .each_with_object({}) do |(bucket_id, starts_at, ends_at, location), acc|
-                 acc[bucket_id] ||= Struct.new(:starts_at, :ends_at, :location).new(starts_at, ends_at, location)
+                 # A raw SQL pluck comes back in UTC: read it in the app's zone, or a
+                 # séance just after midnight (Brussels) falls on the day before.
+                 acc[bucket_id] ||= Struct.new(:starts_at, :ends_at, :location).new(starts_at&.in_time_zone, ends_at&.in_time_zone, location)
                end
     end
 
