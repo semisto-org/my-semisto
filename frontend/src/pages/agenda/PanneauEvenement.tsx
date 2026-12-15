@@ -214,7 +214,7 @@ function formatMinutes(total: number): string {
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
 }
 
-// Compact, read-only agenda for the drawer: titles and durations only — no cover /
+// Compact, read-only agenda for the drawer: titles and durations only, no cover /
 // reorder / notes gestures (those stay on the full meeting page).
 function OrdreDuJour({ points }: { points: AgendaPoint[] }) {
   return (

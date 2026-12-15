@@ -700,13 +700,13 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(ajouter);
     const libelles = within(formulaire).getAllByRole("textbox", { name: "Libellé de la ligne" });
     fireEvent.change(libelles[1]!, { target: { value: "Services" } });
-    fireEvent.click(within(formulaire).getAllByRole("button", { name: /^Retirer/ })[0]!);
+    fireEvent.click(within(formulaire).getAllByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ })[0]!);
     await waitFor(() => expect(document.activeElement).toHaveValue("Services"));
-    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer/ }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ }));
     await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("button", { name: "Ajouter une ligne" })));
 
     fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter un projet" }));
-    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer/ }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ }));
     await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("button", { name: "Ajouter un projet" })));
   });
 

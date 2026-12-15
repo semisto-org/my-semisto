@@ -91,7 +91,10 @@ describe("Fusionner des personnes du hub", () => {
     await choisir("fusion-gardee", "gagn", "Camille Gagnante");
     await choisir("fusion-absorbee", "doublon", "Camille Doublon");
     expect(await screen.findByTestId("fusion-recap")).toBeInTheDocument();
-    expect(appels.filter((a) => a.method === "GET").every((a) => a.url.startsWith("/api/v1/adminland/people_merges?q="))).toBe(true);
+    // Le shell lit d'autres choses (notifications, messagerie) : seule la recherche de personnes compte ici.
+    const recherches = appels.filter((a) => a.method === "GET" && a.url.includes("people_merges"));
+    expect(recherches.length).toBeGreaterThan(0);
+    expect(recherches.every((a) => a.url.startsWith("/api/v1/adminland/people_merges?q="))).toBe(true);
     expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/adminland/people_merges", body: { survivor_id: 10, absorbed_id: 11, dry_run: true } });
 
     fireEvent.click(screen.getByTestId("fusion-demander"));

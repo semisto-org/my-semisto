@@ -34,7 +34,7 @@ export function ecartEnJours(iso: string, aujourdhui: string): number {
   return Math.round((jourLocal(iso).getTime() - jourLocal(aujourdhui).getTime()) / JOUR);
 }
 
-// « lundi 30 novembre » — French keeps weekdays and months lowercase.
+// « lundi 30 novembre », French keeps weekdays and months lowercase.
 export function dateLongue(iso: string): string {
   return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(jourLocal(iso));
 }

@@ -122,7 +122,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(defile).toHaveBeenCalledTimes(1);
   });
 
-  it("se lit comme un événement : fil d'Ariane, date, Google Agenda, inscriptions — sans .ics", async () => {
+  it("se lit comme un événement : fil d'Ariane, date, Google Agenda, inscriptions, sans .ics", async () => {
     stub(EVENT);
     renderPage("/events/40");
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
@@ -328,14 +328,14 @@ describe("La fiche d'un événement (v2)", () => {
       starts_at: "2026-10-31T23:30:00+01:00",
       event: {
         ...EVENT.event,
-        page: { id: 77, title: "Compte-rendu — Atelier d'octobre", url: "/app/projets/11/documents/document/77", excerpt: null },
+        page: { id: 77, title: "Compte-rendu : Atelier d'octobre", url: "/app/projets/11/documents/document/77", excerpt: null },
         can_create_page: false,
         registrations: null,
       },
     });
     renderPage("/events/40");
     expect(await screen.findByTestId("meeting-facts")).toHaveTextContent("Page");
-    expect(screen.getByRole("link", { name: "Compte-rendu — Atelier d'octobre" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Compte-rendu : Atelier d'octobre" })).toBeInTheDocument();
   });
 
   it("le fait Page disparaît dès le 1er novembre 2026", async () => {
@@ -344,7 +344,7 @@ describe("La fiche d'un événement (v2)", () => {
       starts_at: "2026-11-01T00:00:00+01:00",
       event: {
         ...EVENT.event,
-        page: { id: 77, title: "Compte-rendu — Atelier de novembre", url: "/app/projets/11/documents/document/77", excerpt: null },
+        page: { id: 77, title: "Compte-rendu : Atelier de novembre", url: "/app/projets/11/documents/document/77", excerpt: null },
         can_create_page: false,
         registrations: null,
       },
@@ -352,7 +352,7 @@ describe("La fiche d'un événement (v2)", () => {
     renderPage("/events/40");
     expect(await screen.findByTestId("meeting-facts")).toBeInTheDocument();
     expect(screen.getByTestId("meeting-facts")).not.toHaveTextContent("Page");
-    expect(screen.queryByRole("link", { name: "Compte-rendu — Atelier de novembre" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Compte-rendu : Atelier de novembre" })).toBeNull();
     expect(screen.queryByTestId("event-page")).toBeNull();
   });
 

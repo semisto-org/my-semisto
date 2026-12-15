@@ -37,7 +37,7 @@ export function MeetingPointNotesColumn({
   const courant = points.find((p) => p.state === "current") ?? null;
   const affiche = (pin != null ? points.find((p) => p.id === pin) : null) ?? courant;
 
-  // When the live cursor moves, drop a pin that no longer matches reality —
+  // When the live cursor moves, drop a pin that no longer matches reality,
   // same idea as v1 `notes_panel_controller`.
   useEffect(() => {
     if (pin == null || !courant) return;

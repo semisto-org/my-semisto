@@ -324,7 +324,7 @@ export function SpotlightRecherche({
 
   const enAttente = !!q && !donnees && !requete.isError;
   const optionCls = (actif: boolean) =>
-    `flex min-h-11 w-full scroll-my-2 flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left no-underline outline-none ${actif ? "bg-brand-50" : "hover:bg-brand-50/70"}`;
+    `flex min-h-11 w-full scroll-my-2 flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left no-underline outline-none ${actif ? "bg-fond-vide" : "hover:bg-fond-vide/70"}`;
 
   return (
     <dialog

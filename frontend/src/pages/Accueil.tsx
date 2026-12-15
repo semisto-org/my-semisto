@@ -62,7 +62,7 @@ function AccueilCorps() {
   const me = useMe();
   const home = useHome();
   const portail = estSessionMembreSeule(me.data);
-  // Active people (last 24 h) still come from GET /my/projects `accueil.actifs` —
+  // Active people (last 24 h) still come from GET /my/projects `accueil.actifs`,
   // same field the Projets page used; shown here so `/` carries hub pulse.
   // Portal has no team projects API: skip the query.
   const mesProjets = useMesProjets("miens", { enabled: !portail });
