@@ -358,9 +358,11 @@ module RedirectionReact
     # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :
     # voir `ProjectsController#projet_a_son_accueil_react?`).
     "projects#show" => ->(_p, id) { "#{PROJETS}/#{id}" },
-    # L'accueil des projets (la racine `/` et `/projects`) : l'écran React porte les mêmes blocs (QG, « À lire », projets mis
-    # en avant, dossiers, favoris, récemment visités, personnes actives, modèles, archivés). Aucun paramètre ne voyage.
-    "projects#index" => ->(_p, _id) { PROJETS },
+    # L'accueil des projets (`/projects`) : l'écran React porte les mêmes blocs (QG, « À lire », projets mis en avant,
+    # dossiers, favoris, récemment visités, personnes actives, modèles, archivés). Aucun paramètre ne voyage.
+    # La racine `/` (même action, `racine` posé par `ProjectsController#index`, jamais lu de la requête) ouvre l'accueil
+    # de l'app : c'est là qu'arrive qui tape my.semisto.org.
+    "projects#index" => ->(p, _id) { p["racine"] == "1" ? ACCUEIL : PROJETS },
 
     # --- Projets et leurs outils (lot 1) ------------------------------------------
     # `projet` est celui du RECORDING que la garde a retrouvé dans le hub (jamais celui

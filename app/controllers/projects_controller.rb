@@ -25,7 +25,8 @@ class ProjectsController < ApplicationController
     # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1 en prise d'identité
     # (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285) et sur `?ancienne=1`, que mesurent les sondes
     # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
-    return if params[:ancienne].blank? && !impersonating? && redirige_vers_react
+    # La racine `/` ouvre l'accueil de l'app (`/app`), `/projects` l'accueil des projets (`/app/projets`).
+    return if params[:ancienne].blank? && !impersonating? && redirige_vers_react(racine: (request.path == "/" ? "1" : nil))
 
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
