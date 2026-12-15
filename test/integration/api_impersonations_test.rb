@@ -233,4 +233,83 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
   ensure
     SpaController.html_path = html_avant
   end
+
+  # Michael 2026-12-15 : un membre NON ACTIF (rien qu'un accès à l'Espace Membre,
+  # aucune adhésion d'équipe) doit aussi pouvoir être « pris ». Il n'apparaît
+  # jamais dans la recherche par adhésion : il a sa propre liste, et son geste
+  # ouvre l'Espace Membre par le jeton d'impersonation du portail.
+  def membre_non_actif(nom: "Noah Lambert", email: "noah.lambert@exemple.org")
+    member = Member.create!(email: email, name: nom, locale: "fr")
+    MemberEnrollment.ensure_for!(member, @hub.id)
+    member
+  end
+
+  test "un membre non actif est trouvé à part, avec ses hubs, et jamais un membre d'équipe" do
+    noah = membre_non_actif
+    sign_in_as @superadmin
+    get "/api/v1/network/impersonations", params: { q: "lambert" }
+    assert_response :success
+    portail = corps.dig("impersonations", "portal_results")
+    assert_equal [ noah.id ], portail.map { |r| r["member_id"] }
+    assert_equal "Noah Lambert", portail.first["name"]
+    assert_equal "noah.lambert@exemple.org", portail.first["email"]
+    assert_equal [ @hub.name ], portail.first["hubs"].map { |h| h["name"] }
+    assert_equal I18n.t("network.impersonation.role_portal"), portail.first["role_label"]
+    assert_equal [], corps.dig("impersonations", "results")
+
+    # La cible d'équipe (adhésion dans un hub) reste dans la liste par hub, pas ici.
+    get "/api/v1/network/impersonations", params: { q: @cible.email_address }
+    assert_equal [], corps.dig("impersonations", "portal_results")
+    assert_not_empty corps.dig("impersonations", "results")
+  end
+
+  test "un compte sans aucune adhésion d'équipe compte comme membre non actif" do
+    noah = membre_non_actif
+    User.create!(email_address: noah.email, first_name: "Noah", last_name: "Lambert", password: "password", member: noah)
+    sign_in_as @superadmin
+    get "/api/v1/network/impersonations", params: { q: "lambert" }
+    assert_equal [ noah.id ], corps.dig("impersonations", "portal_results").map { |r| r["member_id"] }
+  end
+
+  test "ouvrir l'Espace Membre d'un membre non actif : jeton du portail, trace sur sa fiche contact, session du portail en prise d'identité" do
+    noah = membre_non_actif
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Noah", last_name: "Lambert", email: noah.email, member: noah)
+    sign_in_as @superadmin
+
+    assert_no_difference -> { ImpersonationSession.count } do
+      post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: ecran
+    end
+    assert_response :created
+    url = corps["redirect"]
+    assert_match %r{\A/my/auth/verify\?token=}, url
+    evenement = Event.where(action: "my_semisto.impersonated").order(:id).last
+    assert_equal @superadmin, evenement.actor
+    assert_equal noah.id, evenement.details["member_id"]
+    assert_equal contact.id, evenement.details["contact_id"]
+
+    # Le jeton ouvre le portail en prise d'identité (le marqueur du portail est posé).
+    get url
+    assert_response :redirect
+    assert cookies[MySemistoSessionCookies::IMPERSONATION_COOKIE].present?
+    assert cookies[MySemistoSessionCookies::SESSION_COOKIE].present?
+  end
+
+  test "ouvrir l'Espace Membre : refusé à un jeton Bearer, à un non-superadmin, à un membre d'équipe et à soi-même" do
+    noah = membre_non_actif
+    post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: jeton
+    assert_response :forbidden
+    assert_equal "screen_only", corps.dig("error", "code")
+
+    sign_in_as @cible
+    post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: ecran
+    assert_response :forbidden
+
+    sign_in_as @superadmin
+    post "/api/v1/network/impersonations/member_portal", params: { member_id: @cible.member_id }, as: :json, headers: ecran
+    assert_response :unprocessable_content
+    assert_equal "has_team_access", corps.dig("error", "code")
+    post "/api/v1/network/impersonations/member_portal", params: { member_id: @superadmin.member_id }, as: :json, headers: ecran
+    assert_response :unprocessable_content
+    assert_equal "not_self", corps.dig("error", "code")
+  end
 end

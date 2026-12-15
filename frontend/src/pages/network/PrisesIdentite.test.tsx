@@ -24,7 +24,7 @@ const moi = (extra: Record<string, unknown> = {}) => ({
   },
 });
 
-const VIDE: PrisesIdentite = { open: [], query: "", results: [], truncated: false, results_max: 50, journal: [] };
+const VIDE: PrisesIdentite = { open: [], query: "", results: [], truncated: false, results_max: 50, portal_results: [], portal_truncated: false, journal: [] };
 const AVEC: PrisesIdentite = {
   ...VIDE,
   open: [
@@ -59,6 +59,8 @@ const CAMILLE = {
   role: "member",
   role_label: "Membre",
 };
+
+const NOAH = { member_id: 42, name: "Noah Lambert", email: "noah@exemple.org", hubs: [{ id: 1, name: "Semisto Wallonie" }], role_label: "Espace Membre" };
 
 type Appel = { url: string; method: string; body: unknown };
 
@@ -151,6 +153,33 @@ describe("Prendre l'identité d'un utilisateur", () => {
     expect(document.activeElement).toBe(entrer);
     expect(entrer.textContent).toBe("Entrer");
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("un membre non actif (juste l'Espace Membre) est trouvé, et « Ouvrir son Espace Membre » suit l'adresse du portail", async () => {
+    const { appels, assign } = stub({
+      liste: (q) => ({ status: 200, json: { impersonations: { ...VIDE, query: q, results: [CAMILLE], portal_results: [NOAH] } } }),
+      ecrire: { status: 201, json: { redirect: "/my/auth/verify?token=abc" } },
+    });
+    renderPage("/network/impersonations?q=a");
+    const bloc = await screen.findByTestId("prises-identite-espace-membre");
+    expect(within(bloc).getByRole("heading", { name: "Membres non actifs" })).toBeTruthy();
+    const ligne = within(bloc).getByTestId("prise-identite-membre");
+    expect(ligne.textContent).toContain("Noah Lambert");
+    expect(ligne.textContent).toContain("noah@exemple.org");
+    expect(within(ligne).getByTestId("prise-identite-membre-hubs").textContent).toBe("Semisto Wallonie");
+    expect(within(ligne).getByTestId("prise-identite-membre-role").textContent).toBe("Espace Membre");
+
+    fireEvent.click(within(ligne).getByRole("button", { name: "Ouvrir l'Espace Membre de Noah Lambert" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/auth/verify?token=abc"));
+    expect(appels).toEqual([{ url: expect.stringMatching(/\/network\/impersonations\/member_portal$/), method: "POST", body: { member_id: 42 } }]);
+  });
+
+  it("seuls des membres non actifs : pas de « aucune personne », la liste de l'Espace Membre suffit", async () => {
+    stub({ liste: (q) => ({ status: 200, json: { impersonations: { ...VIDE, query: q, portal_results: [NOAH] } } }) });
+    renderPage("/network/impersonations?q=noah");
+    expect(await screen.findByTestId("prise-identite-membre")).toBeTruthy();
+    expect(screen.queryByTestId("prises-identite-aucun")).toBeNull();
+    expect(screen.queryByTestId("prise-identite-candidat")).toBeNull();
   });
 
   it("une recherche sans résultat le dit ; une recherche qui déborde aussi", async () => {

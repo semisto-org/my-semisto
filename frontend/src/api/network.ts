@@ -27,12 +27,17 @@ export type Candidat = {
   role: string;
   role_label: string;
 };
+// Un membre NON ACTIF : aucune adhésion d'équipe, il n'a que l'Espace Membre.
+// On n'entre pas dans un hub en son nom, on ouvre son Espace Membre.
+export type CandidatEspaceMembre = { member_id: number; name: string; email: string | null; hubs: { id: number; name: string }[]; role_label: string };
 export type PrisesIdentite = {
   open: SessionOuverte[];
   query: string;
   results: Candidat[];
   truncated: boolean;
   results_max: number;
+  portal_results: CandidatEspaceMembre[];
+  portal_truncated: boolean;
   journal: SessionPassee[];
 };
 
@@ -50,6 +55,13 @@ export function usePrisesIdentite(q: string) {
 export function useDemarrerPriseIdentite() {
   return useMutation({
     mutationFn: (v: { user_id: number; hub_id: number }) => api<Redirection>("/network/impersonations", { method: "POST", body: v }),
+  });
+}
+
+// L'adresse rendue est la connexion du portail par un jeton d'impersonation de 5 minutes.
+export function useOuvrirEspaceMembre() {
+  return useMutation({
+    mutationFn: (v: { member_id: number }) => api<{ redirect: string }>("/network/impersonations/member_portal", { method: "POST", body: v }),
   });
 }
 

@@ -1,7 +1,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useDemarrerPriseIdentite, usePrisesIdentite, type Candidat, type SessionOuverte, type SessionPassee } from "../../api/network";
+import {
+  useDemarrerPriseIdentite,
+  useOuvrirEspaceMembre,
+  usePrisesIdentite,
+  type Candidat,
+  type CandidatEspaceMembre,
+  type SessionOuverte,
+  type SessionPassee,
+} from "../../api/network";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { FUSEAU } from "../../lib/dates";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -14,6 +22,9 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // recherche par nom, prénom ou e-mail (une ligne par personne ET par hub, car on
 // entre dans UN hub), et le journal. « Entrer » demande au serveur de basculer
 // la session de ce navigateur, puis l'écran recharge l'adresse qu'il rend.
+// Les membres NON ACTIFS (aucune adhésion d'équipe, juste l'Espace Membre)
+// suivent la liste : pour eux, « Ouvrir son Espace Membre » passe par le jeton
+// d'impersonation du portail, comme depuis la fiche contact.
 
 const champ = `block min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre ${focus}`;
 const intertitre = "m-0 mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-texte-discret";
@@ -116,10 +127,12 @@ function EnCours({ sessions }: { sessions: SessionOuverte[] }) {
   );
 }
 
-function compte(r: { results: Candidat[]; truncated: boolean; results_max: number }) {
-  const n = r.results.length;
+type Resultats = { results: Candidat[]; truncated: boolean; results_max: number; portal_results: CandidatEspaceMembre[]; portal_truncated: boolean };
+
+function compte(r: Resultats) {
+  const n = r.results.length + r.portal_results.length;
   if (n === 0) return "Aucune personne ne correspond.";
-  if (r.truncated) return `Plus de ${r.results_max} personnes : affine la recherche.`;
+  if (r.truncated || r.portal_truncated) return `Plus de ${r.results_max} personnes : affine la recherche.`;
   return `${n} ${n === 1 ? "personne trouvée" : "personnes trouvées"}.`;
 }
 
@@ -132,13 +145,15 @@ function Recherche({
 }: {
   q: string;
   chercher: (motif: string) => void;
-  resultats: { results: Candidat[]; truncated: boolean; results_max: number } | null;
+  resultats: Resultats | null;
   enCours: boolean;
   annoncer: (t: string) => void;
 }) {
   const uid = useId();
   const [saisie, setSaisie] = useState(q);
   const demarrer = useDemarrerPriseIdentite();
+  const ouvrir = useOuvrirEspaceMembre();
+  const occupe = demarrer.isPending || ouvrir.isPending;
   const [erreur, setErreur, erreurN] = useAlertText();
   const [entrant, setEntrant] = useState<string | null>(null);
   const boutons = useRef(new Map<string, HTMLButtonElement>());
@@ -164,7 +179,7 @@ function Recherche({
 
   const entrer = (c: Candidat) => {
     const cle = `${c.user_id}-${c.hub.id}`;
-    if (demarrer.isPending) return;
+    if (occupe) return;
     setErreur(null);
     setEntrant(cle);
     demarrer.mutate(
@@ -179,6 +194,30 @@ function Recherche({
         },
       },
     );
+  };
+
+  const ouvrirEspace = (c: CandidatEspaceMembre) => {
+    const cle = `membre-${c.member_id}`;
+    if (occupe) return;
+    setErreur(null);
+    setEntrant(cle);
+    ouvrir.mutate(
+      { member_id: c.member_id },
+      {
+        // L'adresse de connexion du portail : elle pose la session de l'Espace Membre, en prise d'identité.
+        onSuccess: (r) => window.location.assign(r.redirect),
+        onError: (err) => {
+          setEntrant(null);
+          setErreur(phraseDe(err));
+          boutons.current.get(cle)?.focus();
+        },
+      },
+    );
+  };
+
+  const refBouton = (cle: string) => (el: HTMLButtonElement | null) => {
+    if (el) boutons.current.set(cle, el);
+    else boutons.current.delete(cle);
   };
 
   return (
@@ -219,62 +258,135 @@ function Recherche({
           )}
           {!resultats ? (
             <p className="m-0 text-sm text-texte-discret">Recherche…</p>
-          ) : resultats.results.length === 0 ? (
+          ) : resultats.results.length + resultats.portal_results.length === 0 ? (
             <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret" data-testid="prises-identite-aucun">
               Aucune personne ne correspond à cette recherche.
             </p>
           ) : (
             <>
-              {resultats.truncated && (
+              {(resultats.truncated || resultats.portal_truncated) && (
                 <p className="m-0 mb-3 text-sm text-encre-douce" data-testid="prises-identite-tronque">
                   Plus de {resultats.results_max} personnes correspondent : affine la recherche.
                 </p>
               )}
-              <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
-                {resultats.results.map((c) => {
-                  const cle = `${c.user_id}-${c.hub.id}`;
-                  const ici = entrant === cle;
-                  return (
-                    <li key={cle} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-3" data-testid="prise-identite-candidat">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold text-encre">{c.name}</span>
-                        {c.email && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{c.email}</span>}
-                        <span className="block text-xs font-semibold text-encre-douce" data-testid="prise-identite-hub">
-                          {c.hub.name}
+              {resultats.results.length > 0 && (
+                <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
+                  {resultats.results.map((c) => {
+                    const cle = `${c.user_id}-${c.hub.id}`;
+                    const ici = entrant === cle;
+                    return (
+                      <li key={cle} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-3" data-testid="prise-identite-candidat">
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-encre">{c.name}</span>
+                          {c.email && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{c.email}</span>}
+                          <span className="block text-xs font-semibold text-encre-douce" data-testid="prise-identite-hub">
+                            {c.hub.name}
+                          </span>
                         </span>
-                      </span>
-                      <span className="flex flex-none items-center gap-2">
-                        <span
-                          className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-semibold text-encre-douce"
-                          data-testid="prise-identite-role"
-                          data-role={c.role}
-                        >
-                          {c.role_label}
+                        <span className="flex flex-none items-center gap-2">
+                          <span
+                            className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-semibold text-encre-douce"
+                            data-testid="prise-identite-role"
+                            data-role={c.role}
+                          >
+                            {c.role_label}
+                          </span>
+                          <button
+                            ref={refBouton(cle)}
+                            type="button"
+                            onClick={() => entrer(c)}
+                            aria-disabled={occupe || undefined}
+                            aria-label={`Entrer en tant que ${c.display_name}, dans ${c.hub.name}`}
+                            data-testid="prise-identite-entrer"
+                            className={`${bouton} bg-encre text-sm text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+                          >
+                            {ici ? "Entrée…" : "Entrer"}
+                          </button>
                         </span>
-                        <button
-                          ref={(el) => {
-                            if (el) boutons.current.set(cle, el);
-                            else boutons.current.delete(cle);
-                          }}
-                          type="button"
-                          onClick={() => entrer(c)}
-                          aria-disabled={demarrer.isPending || undefined}
-                          aria-label={`Entrer en tant que ${c.display_name}, dans ${c.hub.name}`}
-                          data-testid="prise-identite-entrer"
-                          className={`${bouton} bg-encre text-sm text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
-                        >
-                          {ici ? "Entrée…" : "Entrer"}
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {resultats.portal_results.length > 0 && (
+                <EspaceMembreSeul
+                  candidats={resultats.portal_results}
+                  entrant={entrant}
+                  occupe={occupe}
+                  ouvrir={ouvrirEspace}
+                  refBouton={refBouton}
+                  apresEquipe={resultats.results.length > 0}
+                />
+              )}
             </>
           )}
         </div>
       )}
     </section>
+  );
+}
+
+function EspaceMembreSeul({
+  candidats,
+  entrant,
+  occupe,
+  ouvrir,
+  refBouton,
+  apresEquipe,
+}: {
+  candidats: CandidatEspaceMembre[];
+  entrant: string | null;
+  occupe: boolean;
+  ouvrir: (c: CandidatEspaceMembre) => void;
+  refBouton: (cle: string) => (el: HTMLButtonElement | null) => void;
+  apresEquipe: boolean;
+}) {
+  const uid = useId();
+  return (
+    <div className={apresEquipe ? "mt-6" : undefined} data-testid="prises-identite-espace-membre">
+      <h4 id={`${uid}-t`} className="m-0 text-sm font-semibold text-encre">
+        Membres non actifs
+      </h4>
+      <p className="m-0 mb-3 text-xs text-texte-discret">
+        Ces personnes n'ont que l'Espace Membre, sans accès d'équipe dans un hub. Tu ouvres leur Espace Membre tel qu'elles le voient, sans pouvoir y agir en
+        leur nom.
+      </p>
+      <ul aria-labelledby={`${uid}-t`} className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
+        {candidats.map((c) => {
+          const cle = `membre-${c.member_id}`;
+          const ici = entrant === cle;
+          return (
+            <li key={cle} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-3" data-testid="prise-identite-membre">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-encre">{c.name}</span>
+                {c.email && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{c.email}</span>}
+                {c.hubs.length > 0 && (
+                  <span className="block text-xs font-semibold text-encre-douce" data-testid="prise-identite-membre-hubs">
+                    {c.hubs.map((h) => h.name).join(", ")}
+                  </span>
+                )}
+              </span>
+              <span className="flex flex-none items-center gap-2">
+                <span className="rounded-full bg-tuile-pousse px-2.5 py-0.5 text-xs font-semibold text-encre-douce" data-testid="prise-identite-membre-role">
+                  {c.role_label}
+                </span>
+                <button
+                  ref={refBouton(cle)}
+                  type="button"
+                  onClick={() => ouvrir(c)}
+                  aria-disabled={occupe || undefined}
+                  aria-label={`Ouvrir l'Espace Membre de ${c.name}`}
+                  data-testid="prise-identite-ouvrir-espace"
+                  className={`${bouton} bg-encre text-sm text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+                >
+                  {ici ? "Ouverture…" : "Ouvrir son Espace Membre"}
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
