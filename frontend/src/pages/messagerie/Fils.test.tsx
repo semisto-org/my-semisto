@@ -147,7 +147,7 @@ describe("Messagerie : les fils de discussion", () => {
     const racine = await ligne("On plante samedi ?");
     const resume = within(racine).getByRole("link", { name: /^2 réponses dans le fil, dernière / });
     expect(resume).toHaveAttribute("href", "/messagerie/canal/40/fil/11");
-    expect(resume).toHaveTextContent("dernière");
+    expect(resume).toHaveTextContent("Dernière réponse");
     expect(within(await ligne("Les tuteurs sont là.")).queryByRole("link", { name: /réponse/ })).toBeNull();
     const reponse = screen.getByRole("link", { name: "A répondu dans le fil de Julie" });
     expect(reponse).toHaveAttribute("href", "/messagerie/canal/40/fil/11");

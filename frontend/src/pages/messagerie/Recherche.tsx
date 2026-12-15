@@ -76,9 +76,9 @@ export function RechercheConversation({ hubId, c }: { hubId: number | null; c: C
         aria-label={etiquette}
         title={etiquette}
         onClick={() => setOuvert(true)}
-        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste ${focus}`}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste md:h-[29px] md:w-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:text-prune md:hover:bg-canevas md:hover:text-encre-douce ${focus}`}
       >
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>

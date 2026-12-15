@@ -67,6 +67,18 @@ const PATHS = {
   bibliotheque: "M4 5h3v14H4zM9 5h3v14H9zM14 5h6l-1.5 14H15.5zM5.5 8h0M10.5 8h0",
   // « Messages » du collectif : un porte-voix (annonces, veille, nouvelles).
   annonces: "M4 10v4h3l6 4V6L7 10zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10",
+  // Messagerie: a channel (#), a new direct message (pencil on a sheet),
+  // a thread (two speech lines), a muted channel (bell struck out), a star,
+  // a moon (do not disturb), a paperclip and a reply arrow.
+  canal: "M9 4 7 20M17 4l-2 16M4.5 9h15M3.5 15h15",
+  nouveauMessage: "M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z",
+  fil: "M5 5h14a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-7l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9h8M8 11.5h5",
+  sourdine: "M6 16V11a6 6 0 0 1 9.6-4.8M18 10.5V16l1.5 2H8M10 20a2 2 0 0 0 4 0M4 4l16 16",
+  etoile: "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z",
+  lune: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  trombone: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7",
+  repondre: "M10 8 5 12.5l5 4.5M5.5 12.5H15a4 4 0 0 1 4 4V18",
+  fermer: "M6 6l12 12M18 6 6 18",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -296,9 +296,9 @@ describe("Messagerie : gérer ses conversations", () => {
     // Un groupe n'a pas « une » personne en ligne ; il dit sa sourdine.
     expect(within(nav).getByRole("link", { name: /Équipe verger/ })).not.toHaveTextContent("(en ligne)");
     expect(within(nav).getByRole("link", { name: /Équipe verger/ })).toHaveTextContent("(en sourdine)");
-    // Dans l'en-tête, « en ligne » s'écrit en clair à côté de la pastille.
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: /Julie Exemple.*en ligne/ })).toBeInTheDocument());
-    expect(within(screen.getByRole("heading", { level: 2, name: /Julie Exemple/ })).getByText("en ligne")).toBeVisible();
+    // Dans l'en-tête, « en ligne » s'écrit en clair sous le nom, à côté de la pastille.
+    const titre = await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
+    await waitFor(() => expect(within(titre.closest("header")!).getByText("en ligne")).toBeVisible());
     expect(appels.find((a) => a.url.endsWith("/presence"))?.body).toEqual({ ids: [2] });
   });
 });

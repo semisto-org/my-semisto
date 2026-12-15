@@ -320,6 +320,12 @@ describe("Messagerie", () => {
     const cadre = champ.closest("[data-composer=conversation]");
     expect(cadre).not.toBeNull();
     const dans = within(cadre as HTMLElement);
+    // One line at first: the format bar waits behind « Aa ».
+    const forme = dans.getByRole("button", { name: "Mise en forme" });
+    expect(forme).toHaveAttribute("aria-expanded", "false");
+    expect(dans.queryByRole("toolbar", { name: "Mise en forme" })).toBeNull();
+    fireEvent.click(forme);
+    expect(forme).toHaveAttribute("aria-expanded", "true");
     const barre = dans.getByRole("toolbar", { name: "Mise en forme" });
     expect(within(barre).getAllByRole("button").map((o) => o.getAttribute("aria-label") ?? o.textContent?.trim())).toEqual([
       "Gras", "Italique", "Souligné", "Barré", "Titres", "Lien", "Liste à puces", "Liste numérotée", "Citer", "Code",
@@ -332,8 +338,6 @@ describe("Messagerie", () => {
     expect(dans.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
     expect(dans.getByRole("button", { name: "Emoji" })).toBeInTheDocument();
     expect(dans.getByRole("button", { name: "Citer quelqu'un" })).toBeInTheDocument();
-    const forme = dans.getByRole("button", { name: "Mise en forme" });
-    expect(forme).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(forme);
     expect(dans.queryByRole("toolbar", { name: "Mise en forme" })).toBeNull();
     expect(forme).toHaveAttribute("aria-expanded", "false");
