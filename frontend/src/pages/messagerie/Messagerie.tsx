@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
-import { Breadcrumb } from "../../ui/Navigation";
-import { NouveauCanal, NouveauDirect, PastilleEnLigne } from "./Gestion";
+import { Avatar } from "../../ui/Avatar";
+import { Icon } from "../../ui/Icon";
+import { NouveauCanal, NouveauDirect } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
 import { phraseEcrit, useEcrivent, useTempsReel } from "./TempsReel";
@@ -99,96 +100,101 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
     setRefocus(false);
   }, [refocus, sommaire.isFetching, sommaire.status]);
 
+  const entete = (
+    <h1 ref={titre} tabIndex={-1} className="m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre focus:outline-none">
+      Messagerie
+    </h1>
+  );
+
   return (
-    // The conversation stays put: this column is exactly the content area
-    // (viewport minus the shell's top padding and the My Bar reserve), and
-    // the thread scrolls inside it.
-    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] max-w-[1280px] flex-col gap-3 overflow-hidden md:h-[calc(100dvh-var(--spacing-page-haut)-var(--spacing-reserve-bas))]">
-      <div className={`shrink-0 ${aDroite ? "sr-only md:not-sr-only" : ""}`}>
-        <Breadcrumb items={[{ libelle: "Messagerie" }]} />
-      </div>
-      <h1
-        ref={titre}
-        tabIndex={-1}
-        className={`m-0 shrink-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
-      >
-        Messagerie
-      </h1>
+    // The whole screen is the content area (viewport minus the shell's top
+    // padding and the My Bar reserve): the list scrolls on its own, the
+    // conversation is a full-height card whose messages scroll inside it.
+    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:h-[calc(100dvh-var(--spacing-page-haut)-var(--spacing-reserve-bas))] md:flex-row md:gap-5">
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-6">
-        <div className={`flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
-          {hubs.length > 1 && (
-            <label className="flex flex-col gap-1 text-sm font-bold text-texte-discret">
-              Hub
-              <select
-                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub?.id ?? "")}
-                onChange={(e) => setParams({ hub: e.target.value })}
-                className="min-h-11 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
-              >
-                {hubs.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {sommaire.isPending ? (
-            <p role="status" className="m-0 text-texte-discret">
+      <div className={`flex min-h-0 min-w-0 flex-col md:w-[264px] md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
+        {hubs.length > 1 && (
+          <label className="mb-2 flex flex-col gap-1 px-2 text-pastille font-bold text-texte-discret">
+            Hub
+            <select
+              value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub?.id ?? "")}
+              onChange={(e) => setParams({ hub: e.target.value })}
+              className="h-9 rounded-ligne border border-filet-champ bg-white px-2.5 text-courant font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
+            >
+              {hubs.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {sommaire.isPending ? (
+          <>
+            <div className="flex min-h-[29px] items-center px-2">{entete}</div>
+            <p role="status" className="m-0 mt-3 px-2 text-courant text-texte-discret">
               Chargement des conversations…
             </p>
-          ) : sommaire.isError && !sommaire.data ? (
-            <div role="alert" className="flex flex-wrap items-center gap-3">
-              <p className="m-0">Impossible de charger tes conversations.</p>
+          </>
+        ) : sommaire.isError && !sommaire.data ? (
+          <>
+            <div className="flex min-h-[29px] items-center px-2">{entete}</div>
+            <div role="alert" className="mt-3 flex flex-col items-start gap-2 px-2">
+              <p className="m-0 text-courant">Impossible de charger tes conversations.</p>
               <button
                 type="button"
                 onClick={() => {
                   setRefocus(true);
                   void sommaire.refetch();
                 }}
-                className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
+                className="inline-flex min-h-9 items-center rounded-full bg-encre px-4 text-courant font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
               >
                 Réessayer
               </button>
             </div>
-          ) : (
-            <Colonne s={sommaire.data} ouverte={ouverte} vue={vue} hubId={hubId} />
-          )}
-        </div>
+          </>
+        ) : (
+          <Colonne s={sommaire.data} ouverte={ouverte} vue={vue} hubId={hubId} entete={entete} />
+        )}
+      </div>
 
-        <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${aDroite ? "" : "hidden md:flex"}`}>
-          {vue === "fils" ? (
-            <VueFils hubId={hubId} />
-          ) : vue === "gardes" ? (
-            <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />
-          ) : ouverte ? (
-            me.data ? (
-              <div className="flex h-full min-h-0 min-w-0 gap-4">
-                <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${racine ? "hidden lg:flex" : ""}`}>
-                  <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={racine ? null : cible} />
-                </div>
-                {racine && (
-                  <div className="flex h-full min-h-0 w-full min-w-0 flex-col lg:w-[26rem] lg:flex-none">
-                    <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} cible={cible} />
-                  </div>
-                )}
+      <div className={`relative flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-carte md:bg-white md:shadow-carte-douce ${aDroite ? "" : "hidden md:flex"}`}>
+        {vue === "fils" ? (
+          <VueFils hubId={hubId} />
+        ) : vue === "gardes" ? (
+          <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />
+        ) : ouverte ? (
+          me.data ? (
+            <>
+              <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${racine ? "hidden lg:flex" : ""}`}>
+                <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={racine ? null : cible} />
               </div>
-            ) : (
-              <p role="status" className="m-0 text-texte-discret">
-                Chargement de la conversation…
-              </p>
-            )
+              {racine && (
+                // The open thread: a 420 px drawer laid over the conversation
+                // on a large screen, the whole card on a smaller one.
+                <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:z-20 lg:w-[420px] lg:border-l lg:border-encre/10 lg:shadow-menu">
+                  <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} cible={cible} />
+                </div>
+              )}
+            </>
           ) : (
-            <div className="rounded-2xl border border-encre/10 bg-white p-6">
-              <h2 className="m-0 text-xl font-black text-encre">Choisis un canal ou une conversation</h2>
-              <p className="mb-0 mt-2 text-encre-douce">
-                Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
-              </p>
-            </div>
-          )}
-        </div>
+            <p role="status" className="m-0 p-6 text-texte-discret">
+              Chargement de la conversation…
+            </p>
+          )
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+            <span aria-hidden="true" className="mb-2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-tuile-lavande text-prune">
+              <Icon name="messagerie" size={22} />
+            </span>
+            <h2 className="m-0 text-h2 font-black text-encre">Choisis un canal ou une conversation</h2>
+            <p className="m-0 max-w-sm text-courant text-texte-discret">
+              Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -199,18 +205,22 @@ const nonLus = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "
 // `choisir` : dans le panneau de la barre de navigation, un clic simple sur une
 // conversation l'ouvre dans le panneau ; le lien garde son adresse (⌘-clic,
 // clic molette ouvrent la pleine page dans un onglet).
+// `entete` : the page's title, set on the left of the « new » buttons; the
+// side panel has its own header, so the buttons sit beside the search there.
 export function Colonne({
   s,
   ouverte,
   vue,
   hubId,
   choisir,
+  entete,
 }: {
   s: Sommaire;
   ouverte: { lieu: Lieu; id: number } | null;
   vue: Vue | null;
   hubId: number | null;
   choisir?: (l: { lieu: Lieu; id: number }) => void;
+  entete?: ReactNode;
 }) {
   const [recherche, setRecherche] = useState("");
   const motif = plat(recherche.trim());
@@ -244,120 +254,164 @@ export function Colonne({
   };
   const rien = motif && visibles.length === 0 && directs.length === 0 && archivesVisibles.length === 0;
 
+  const nouveaux = (
+    <span className="flex flex-none items-center gap-0.5">
+      <NouveauCanal compact hubId={hubId} lien={(id) => lienMessagerie("canal", id, hubId)} />
+      <NouveauDirect compact hubId={hubId} lien={(id) => lienMessagerie("direct", id, hubId)} />
+    </span>
+  );
+  const champ = (
+    <label className="relative flex min-w-0 flex-1 items-center">
+      <span className="sr-only">Rechercher un canal ou une personne</span>
+      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 text-texte-discret">
+        <Icon name="recherche" size={15} />
+      </span>
+      <input
+        type="search"
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+        placeholder="Chercher une conversation"
+        className="h-[34px] w-full rounded-ligne border border-encre/12 bg-white pl-8 pr-2.5 text-courant text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune"
+      />
+    </label>
+  );
+
   return (
-    <nav aria-label="Conversations" className="flex flex-col gap-1">
-      <label className="flex items-center">
-        <span className="sr-only">Rechercher un canal ou une personne</span>
-        <input
-          type="search"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Aller à…"
-          className="min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune"
-        />
-      </label>
+    <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex-none">
+        {entete ? (
+          <>
+            <div className="flex min-h-[29px] items-center gap-2 pl-2">
+              {entete}
+              {nouveaux}
+            </div>
+            <div className="mt-3 flex">{champ}</div>
+          </>
+        ) : (
+          <div className="flex items-center gap-1">
+            {champ}
+            {nouveaux}
+          </div>
+        )}
+      </div>
       <p role="status" className="sr-only">
         {rien ? `Aucune conversation ne correspond à « ${recherche.trim()} ».` : ""}
       </p>
 
-      <ul className="m-0 mt-2 list-none p-0">
-        <li>
-          <Link
-            to={lienVue("gardes", hubId)}
-            aria-current={vue === "gardes" ? "page" : undefined}
-            className={`${classeLigne} ${vue === "gardes" ? "bg-tuile-lavande font-bold text-encre" : "text-encre-douce"}`}
-          >
-            <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
-            {s.gardes_a_traiter > 0 && (
-              <span className="flex-none rounded-full bg-encre/7 px-1.5 text-xs font-bold leading-5 text-encre-douce">
-                {s.gardes_a_traiter}
-                <span className="sr-only"> à traiter</span>
-              </span>
-            )}
-          </Link>
-        </li>
-        {s.fils_non_lus !== null && (
+      <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
+        <ul className="m-0 list-none p-0">
+          {s.fils_non_lus !== null && (
+            <li>
+              <Link
+                to={lienVue("fils", hubId)}
+                aria-current={vue === "fils" ? "page" : undefined}
+                className={`${classeLigne} ${vue === "fils" ? actif : s.fils_non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
+              >
+                <span aria-hidden="true" className={glyphe}>
+                  <Icon name="fil" size={15} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">Fils</span>
+                {s.fils_non_lus > 0 && <Pastille n={s.fils_non_lus} />}
+              </Link>
+            </li>
+          )}
           <li>
             <Link
-              to={lienVue("fils", hubId)}
-              aria-current={vue === "fils" ? "page" : undefined}
-              className={`${classeLigne} ${vue === "fils" ? "bg-tuile-lavande font-bold text-encre" : s.fils_non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
+              to={lienVue("gardes", hubId)}
+              aria-current={vue === "gardes" ? "page" : undefined}
+              className={`${classeLigne} ${vue === "gardes" ? actif : "text-encre-douce"}`}
             >
-              <span className="min-w-0 flex-1 truncate">Fils</span>
-              {s.fils_non_lus > 0 && <Pastille n={s.fils_non_lus} />}
+              <span aria-hidden="true" className={glyphe}>
+                <Icon name="signets" size={15} />
+              </span>
+              <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
+              {s.gardes_a_traiter > 0 && <span className="flex-none text-pastille text-texte-discret">{s.gardes_a_traiter} à traiter</span>}
             </Link>
           </li>
+        </ul>
+
+        {rien && <p className="m-0 mt-3 px-2 text-courant text-texte-discret">Aucune conversation ne correspond à « {recherche.trim()} ».</p>}
+
+        {visibles.map((g) => (
+          <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
+            <h2 id={`messagerie-${g.cle}`} className={titreSection}>
+              {g.etoile && (
+                <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
+                  <Icon name="etoile" size={11} />
+                </span>
+              )}
+              {g.couleur && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.couleur }} />}
+              <span className="truncate">{g.titre}</span>
+            </h2>
+            <ul className="m-0 list-none p-0">
+              {g.lignes.map((l) => (
+                <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        {archivesVisibles.length > 0 && (
+          <section aria-labelledby="messagerie-archives">
+            <h2 id="messagerie-archives" className={titreSection}>
+              Projets archivés
+            </h2>
+            <ul className="m-0 list-none p-0">
+              {archivesVisibles.map((l) => (
+                <LienConversation key={`archive-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={false} archive choisir={choisir} />
+              ))}
+            </ul>
+          </section>
         )}
-      </ul>
 
-      {rien && <p className="m-0 px-2 text-sm text-texte-discret">Aucune conversation ne correspond à « {recherche.trim()} ».</p>}
+        {!motif && s.aucun_canal && (
+          <p className="m-0 mt-4 px-2 text-courant text-texte-discret">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
+        )}
 
-      {visibles.map((g) => (
-        <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
-          <h2 id={`messagerie-${g.cle}`} className="mb-1 mt-4 flex items-center gap-1.5 px-2 text-xs font-bold text-texte-discret">
-            {g.etoile && (
-              <span aria-hidden="true" className="text-point-miel">
-                ★
-              </span>
-            )}
-            {g.couleur && <span aria-hidden="true" className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ background: g.couleur }} />}
-            <span className="truncate [overflow-wrap:anywhere]">{g.titre}</span>
-          </h2>
-          <ul className="m-0 list-none p-0">
-            {g.lignes.map((l) => (
-              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <div className="mt-1 px-0">
-        <NouveauCanal hubId={hubId} lien={(id) => lienMessagerie("canal", id, hubId)} />
-      </div>
-
-      {archivesVisibles.length > 0 && (
-        <section aria-labelledby="messagerie-archives">
-          <h2 id="messagerie-archives" className="mb-1 mt-4 px-2 text-xs font-bold text-texte-discret">
-            Projets archivés
-          </h2>
-          <ul className="m-0 list-none p-0">
-            {archivesVisibles.map((l) => (
-              <LienConversation key={`archive-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={false} archive choisir={choisir} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!motif && s.aucun_canal && (
-        <p className="m-0 mt-4 px-2 text-sm text-texte-discret">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
-      )}
-
-      <section aria-labelledby="messagerie-directs">
-        <div className="mb-1 mt-4 flex items-center justify-between gap-2 px-2">
-          <h2 id="messagerie-directs" className="m-0 text-xs font-bold text-texte-discret">
+        <section aria-labelledby="messagerie-directs">
+          <h2 id="messagerie-directs" className={titreSection}>
             Messages directs
           </h2>
-          <NouveauDirect hubId={hubId} lien={(id) => lienMessagerie("direct", id, hubId)} />
-        </div>
-        <ul className="m-0 list-none p-0">
-          {directs.map((l) => (
-            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
-          ))}
-        </ul>
-        {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-texte-discret">Aucun message direct pour l'instant.</p>}
-      </section>
+          <ul className="m-0 list-none p-0">
+            {directs.map((l) => (
+              <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
+            ))}
+          </ul>
+          {!motif && s.aucun_direct && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
+        </section>
+      </div>
     </nav>
   );
 }
 
+// Rows: 44 px on a phone (touch), 32 px from md up, like the mock-up.
 const classeLigne =
-  "flex min-h-11 items-center gap-2 rounded-lg px-2 text-[15px] no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
+  "flex min-h-11 items-center gap-2 rounded-ligne px-2 text-courant no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
+const actif = "bg-tuile-lavande font-bold text-encre hover:bg-tuile-lavande";
+const glyphe = "flex w-5 flex-none items-center justify-center text-texte-discret";
+const titreSection = "mb-1 mt-5 flex items-center gap-1.5 px-2 text-[11px] font-black uppercase tracking-[0.06em] text-texte-discret";
 
-function Pastille({ n }: { n: number }) {
+function Pastille({ n, mention = false }: { n: number; mention?: boolean }) {
   return (
-    <span className="flex-none rounded-full bg-encre px-1.5 text-xs font-bold leading-5 text-white">
+    <span className={`flex-none rounded-full px-1.5 text-[11px] font-black leading-[18px] text-white ${mention ? "bg-alerte" : "bg-encre"}`}>
       <span aria-hidden="true">{n}</span>
       <span className="sr-only">{nonLus(n)}</span>
+    </span>
+  );
+}
+
+// « Projet · salon » (a project with several rooms): the room leads, the
+// project follows in a muted tone, so the list reads by room name.
+function NomDuCanal({ nom }: { nom: string }) {
+  const coupe = nom.indexOf(" · ");
+  if (coupe < 0) return <span className="truncate">{nom}</span>;
+  return (
+    <span className="truncate">
+      {nom.slice(coupe + 3)}
+      <span className="font-normal text-texte-discret">
+        {" · "}
+        {nom.slice(0, coupe)}
+      </span>
     </span>
   );
 }
@@ -381,7 +435,8 @@ function LienConversation({
   // « … écrit » sur la ligne, comme le signal de la My Bar en v1.
   const ecrivent = useEcrivent(l.lieu, l.id);
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
-  const teinte = courant ? "bg-tuile-lavande font-bold text-encre" : l.sourdine ? "text-texte-discret" : gras ? "font-bold text-encre" : "text-encre-douce";
+  const teinte = courant ? actif : l.sourdine ? "text-texte-discret" : gras ? "font-bold text-encre" : "text-encre-douce";
+  const personne = l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null;
   return (
     <li>
       <Link
@@ -391,17 +446,30 @@ function LienConversation({
           e.preventDefault();
           choisir({ lieu: l.lieu, id: l.id });
         }}
-        data-conversation={`${l.lieu}-${l.id}`} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
-        {l.lieu === "direct" && l.couverture ? (
-          <img src={l.couverture} alt="" className="h-5 w-5 flex-none rounded-full object-cover" />
+        title={l.nom}
+        data-conversation={`${l.lieu}-${l.id}`}
+        aria-current={courant ? "page" : undefined}
+        className={`${classeLigne} ${teinte}`}
+      >
+        {l.lieu === "direct" ? (
+          <span aria-hidden="true" className="relative flex w-5 flex-none items-center justify-center">
+            {l.couverture ? (
+              <img src={l.couverture} alt="" className="h-5 w-5 rounded-full object-cover" />
+            ) : personne ? (
+              <Avatar name={personne.name} size={20} outline={false} />
+            ) : (
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-encre/8 text-[10px] font-black text-encre-douce">{l.participants.length + 1}</span>
+            )}
+            {enLigne && <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-ton-succes ring-2 ring-canevas" />}
+          </span>
         ) : (
-          <span aria-hidden="true" className="w-4 flex-none text-center opacity-70">
-            {l.lieu === "canal" ? "#" : "@"}
+          <span aria-hidden="true" className={glyphe}>
+            <Icon name="canal" size={14} />
           </span>
         )}
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate">{l.nom}</span>
-          <PastilleEnLigne enLigne={enLigne} />
+          {l.lieu === "canal" ? <NomDuCanal nom={l.nom} /> : <span className="truncate">{l.nom}</span>}
+          {enLigne && <span className="sr-only"> (en ligne)</span>}
         </span>
         {ecrivent.length > 0 && (
           <span title={phraseEcrit(ecrivent)} data-testid="ecrit-colonne" className="flex flex-none items-center">
@@ -409,10 +477,10 @@ function LienConversation({
             <span className="sr-only"> ({phraseEcrit(ecrivent)})</span>
           </span>
         )}
-        {archive && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-xs font-bold leading-5 text-encre-douce">archivé</span>}
+        {archive && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-[11px] font-bold leading-[18px] text-encre-douce">archivé</span>}
         {l.sourdine && (
-          <span title="En sourdine" className="flex-none text-xs opacity-70">
-            <span aria-hidden="true">🔕</span>
+          <span title="En sourdine" className="flex flex-none items-center text-texte-discret">
+            <Icon name="sourdine" size={13} />
             <span className="sr-only"> (en sourdine)</span>
           </span>
         )}

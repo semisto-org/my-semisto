@@ -11,6 +11,8 @@ import { OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
 import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
+import { Avatar } from "../../ui/Avatar";
+import { Icon } from "../../ui/Icon";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -52,7 +54,6 @@ export const auTelephone = () => correspond("(max-width: 767px)");
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
-const lien = "font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
 
 const parOrdre = (a: Message, b: Message) => a.created_at.localeCompare(b.created_at) || a.id - b.id;
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -485,7 +486,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
 
   if (fil.isPending) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className={`flex flex-col gap-3 ${panneau ? "" : "p-4 md:p-6"}`}>
         {retour}
         <p role="status" className="m-0 text-texte-discret">
           Chargement de la conversation…
@@ -498,7 +499,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
   if (fil.isError && !donnees) {
     const introuvable = fil.error instanceof ApiError && fil.error.status === 404;
     return (
-      <div className="flex flex-col gap-3">
+      <div className={`flex flex-col gap-3 ${panneau ? "" : "p-4 md:p-6"}`}>
         {retour}
         <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
           {introuvable ? "Conversation introuvable" : "Conversation indisponible"}
@@ -525,60 +526,86 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
   }
 
   const c = donnees!.conversation;
+  // On the full page the conversation fills a white card: header, messages
+  // and composer get their own inner margins. The side panel stays compact.
+  const carte = !panneau;
+  const aideEnvoi = `${tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."} ${
+    c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."
+  }`;
+  const seul = !c.groupe && c.participants?.length === 1 ? c.participants[0]! : null;
+  const sousTitre = [
+    seul && enLigne(seul) ? <PastilleEnLigne key="en-ligne" enLigne visible /> : null,
+    c.participants && c.participants.length > 1 ? (
+      <span key="avec" className="min-w-0 truncate">
+        Avec{" "}
+        {c.participants.map((p, i) => (
+          <span key={p.id}>
+            {i > 0 && ", "}
+            <span className="inline-flex items-center gap-1">
+              {p.name}
+              <PastilleEnLigne enLigne={enLigne(p)} />
+            </span>
+          </span>
+        ))}
+      </span>
+    ) : null,
+    c.sourdine ? <span key="sourdine">En sourdine</span> : null,
+  ].filter(Boolean);
 
   return (
     <section
       aria-labelledby="fil-titre"
       {...depot.props}
-      className="relative flex h-full min-h-0 flex-col gap-2"
+      className={`relative flex h-full min-h-0 flex-col ${carte ? "" : "gap-2"}`}
     >
       <FournisseurVisionneuse fichiers={tousLesFichiers}>
       {depot.voile}
-      {retour}
-      <header className="flex shrink-0 flex-col gap-x-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
-        <div className="min-w-0">
+      <div className={carte ? "px-4 pt-2 md:hidden" : ""}>{retour}</div>
+      <header className={`flex shrink-0 items-center gap-3 ${carte ? "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6" : ""}`}>
+        <span aria-hidden="true" className="flex flex-none">
+          {c.couverture ? (
+            <img src={c.couverture} alt="" className="h-8 w-8 rounded-full object-cover" />
+          ) : seul ? (
+            <Avatar name={seul.name} size={32} present={enLigne(seul)} />
+          ) : c.lieu === "canal" ? (
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-icone bg-tuile-lavande text-prune">
+              <Icon name="canal" size={16} />
+            </span>
+          ) : (
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-icone bg-tuile-lavande text-pastille font-black text-prune">{(c.participants?.length ?? 0) + 1}</span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
           <h2
             id="fil-titre"
             ref={titre}
             tabIndex={-1}
             title={c.nom}
-            className="m-0 line-clamp-2 text-xl font-black text-encre [overflow-wrap:anywhere] focus:outline-none md:line-clamp-none md:text-2xl"
+            className="m-0 truncate text-[17px] font-black leading-tight text-encre focus:outline-none"
           >
-            {c.couverture ? (
-              <img src={c.couverture} alt="" className="mr-2 inline-block h-8 w-8 rounded-full object-cover align-middle" />
-            ) : (
-              <span aria-hidden="true" className="mr-1 opacity-60">
-                {c.lieu === "canal" ? "#" : "@"}
-              </span>
-            )}
             {c.nom}
-            {!c.groupe && c.participants?.length === 1 && (
-              <span className="ml-2 inline-flex align-middle">
-                <PastilleEnLigne enLigne={enLigne(c.participants[0]!)} visible />
-              </span>
-            )}
           </h2>
-          {c.sourdine && <p className="m-0 text-sm text-texte-discret">En sourdine</p>}
-          {c.participants && c.participants.length > 1 && (
-            <p className="m-0 text-sm text-texte-discret [overflow-wrap:anywhere]">
-              Avec{" "}
-              {c.participants.map((p, i) => (
-                <span key={p.id}>
-                  {i > 0 && ", "}
-                  <span className="inline-flex items-center gap-1">
-                    {p.name}
-                    <PastilleEnLigne enLigne={enLigne(p)} />
-                  </span>
+          {sousTitre.length > 0 && (
+            <p className="m-0 mt-0.5 flex min-w-0 items-center gap-1.5 text-pastille text-texte-discret">
+              {sousTitre.map((morceau, i) => (
+                <span key={i} className="flex min-w-0 items-center gap-1.5">
+                  {i > 0 && <span aria-hidden="true">·</span>}
+                  {morceau}
                 </span>
               ))}
             </p>
           )}
         </div>
-        <div className="flex flex-nowrap items-center gap-x-4 text-sm md:flex-wrap">
+        <div className="flex flex-none items-center gap-1.5">
           {c.projet && (
-            <Link to={`/projets/${c.projet.id}`} aria-label="Ouvrir le projet" className={`inline-flex min-h-11 min-w-11 items-center justify-center ${lien}`}>
-              <span className="md:hidden">Projet</span>
-              <span className="hidden md:inline">Ouvrir le projet</span>
+            <Link
+              to={`/projets/${c.projet.id}`}
+              aria-label="Ouvrir le projet"
+              title={`Ouvrir le projet ${c.projet.name}`}
+              className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-pastille font-bold text-prune no-underline hover:bg-survol-liste md:h-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:px-2.5 md:hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune`}
+            >
+              <Icon name="projets" size={14} />
+              <span className="hidden lg:inline">Projet</span>
             </Link>
           )}
           <RechercheConversation hubId={hubId} c={c} />
@@ -592,10 +619,12 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         tabIndex={0}
         role="region"
         aria-label={`Messages de ${c.nom}`}
-        className={`relative overflow-y-auto rounded-2xl border border-encre/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-prune ${
-          panneau ? "min-h-32 flex-1" : "min-h-0 flex-1"
+        className={`relative overflow-y-auto [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${
+          panneau ? "min-h-32 flex-1 rounded-2xl border border-encre/10 bg-white px-3 py-2" : "flex min-h-0 flex-1 flex-col px-2 py-3 md:px-3"
         }`}
       >
+        {/* A short conversation sits at the bottom, next to the composer. */}
+        {carte && <div aria-hidden="true" className="flex-1" />}
         {plusAnciens ? (
           <p className="m-0 flex justify-center py-2">
             <button type="button" onClick={() => chargerAnciens(true)} aria-disabled={anciens.enCours} className={`${bouton} text-prune underline aria-disabled:cursor-wait`}>
@@ -617,18 +646,30 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             {messages.map((m, i) => {
               const precedent = messages[i - 1];
               const nouveauJour = !precedent || jourDe(precedent.created_at) !== jourDe(m.created_at);
+              const suite =
+                !nouveauJour &&
+                premier?.frontiere !== m.id &&
+                precedent?.auteur?.id === m.auteur?.id &&
+                m.auteur !== null &&
+                new Date(m.created_at).getTime() - new Date(precedent!.created_at).getTime() < 5 * 60_000;
               return (
                 <li key={m.id} id={`message-${m.id}`} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-prune">
-                  {nouveauJour && <p className="m-0 mt-3 text-center text-xs font-bold text-texte-discret">{dateLongue(jourDe(m.created_at))}</p>}
+                  {nouveauJour && (
+                    <p className="m-0 mb-1 mt-4 flex items-center gap-3 px-3 first:mt-1">
+                      <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+                      <span className="rounded-full border border-encre/10 bg-white px-3 py-0.5 text-pastille font-bold text-texte-discret">{dateLongue(jourDe(m.created_at))}</span>
+                      <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+                    </p>
+                  )}
                   {premier?.frontiere === m.id && (
-                    <p className="m-0 my-2 flex items-center gap-2 text-xs font-bold text-ton-attention">
-                      <span aria-hidden="true" className="h-px flex-1 bg-point-miel" />
+                    <p className="m-0 my-2 flex items-center gap-2 px-3 text-[11px] font-black uppercase tracking-[0.06em] text-alerte">
+                      <span aria-hidden="true" className="h-px flex-1 bg-alerte/35" />
                       Nouveaux messages
-                      <span aria-hidden="true" className="h-px flex-1 bg-point-miel" />
                     </p>
                   )}
                   <LigneDuFil
                     m={m}
+                    suite={suite}
                     ecriture={!c.lecture_seule}
                     occupe={geste.isPending}
                     actions={actionsPour(m, i)}
@@ -655,26 +696,26 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         {annonceEcrit}
       </p>
       {ecrivent.length > 0 && (
-        <p aria-hidden="true" className="m-0 text-sm italic text-texte-discret" data-testid="ecrit">
+        <p aria-hidden="true" className={`m-0 text-pastille italic text-texte-discret ${carte ? "px-4 pb-1 md:px-6" : ""}`} data-testid="ecrit">
           {phraseEcrit(ecrivent)}
         </p>
       )}
 
       {c.lecture_seule ? (
-        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-encre">
+        <p className={`m-0 rounded-xl bg-tuile-ble px-4 py-3 text-encre ${carte ? "mx-4 mb-4 md:mx-6" : ""}`}>
           {c.archive
             ? "Ce projet est archivé, son canal est en lecture seule. Pour y écrire à nouveau, un membre du projet doit le désarchiver."
             : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
         </p>
       ) : (
-        <form onSubmit={envoyer} className="flex shrink-0 scroll-mb-28 flex-col gap-1">
+        <form onSubmit={envoyer} className={`flex shrink-0 scroll-mb-28 flex-col gap-1 ${carte ? "px-4 pb-4 md:px-6" : ""}`}>
           {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}
           {reponseA && (
-            <div className="flex items-center gap-2 rounded-lg border-l-4 border-prune/50 bg-encre/5 py-1 pl-3">
+            <div className="flex items-center gap-2 rounded-ligne border border-encre/10 bg-canevas py-1 pl-3">
               <p className="m-0 min-w-0 flex-1 text-sm text-encre [overflow-wrap:anywhere]" id="reponse-a">
                 En réponse à <span className="font-bold">{reponseA.mien ? "toi" : (reponseA.auteur?.name ?? "quelqu'un")}</span> :{" "}
                 {reponseA.corps.length > 80 ? `${reponseA.corps.slice(0, 79)}…` : reponseA.corps}
@@ -711,13 +752,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             pied={(forme) => (
               <>
                 <OutilsComposer pj={pj} note={note} editeur={champ} forme={forme} />
-                <BoutonEnvoyer inactif={ecrire.isPending || rienAEnvoyer || attente} envoi={ecrire.isPending} />
+                <BoutonEnvoyer inactif={ecrire.isPending || rienAEnvoyer || attente} envoi={ecrire.isPending} aide={tactile ? undefined : aideEnvoi} />
               </>
             )}
           />
-          <p id="aide-envoi" className="m-0 text-xs text-texte-discret">
-            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
-            {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}
+          {/* The keyboard help: the field's description, and the send button's tooltip. */}
+          <p id="aide-envoi" className="sr-only">
+            {aideEnvoi}
           </p>
         </form>
       )}

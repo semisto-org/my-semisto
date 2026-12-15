@@ -125,19 +125,16 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     expect(lien).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("le bouton rond flottant : hors de la barre latérale ; panneau ouvert, il est inerte et invisible", async () => {
+  it("dans la barre latérale, avec ses non lus ; plus de bouton rond flottant", async () => {
     stub();
     renderPage("/nulle-part");
-    const liens = await screen.findAllByRole("link", { name: "Messagerie, 5 non lus" });
-    const bouton = liens.find((l) => l.closest("[data-shell-fond]:not(nav)"))!;
-    expect(bouton).toBeDefined();
-    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
-    expect(within(rail).queryByRole("link", { name: /^Messagerie/ })).toBeNull();
-    fireEvent.click(bouton);
+    const rail = (await screen.findAllByRole("navigation", { name: "Navigation principale" }))[0]!;
+    const lien = await within(rail).findByRole("link", { name: "Messagerie, 5 non lus" });
+    expect(within(lien).getByTestId("entree-non-lus")).toHaveTextContent("5");
+    expect(screen.getAllByRole("link", { name: "Messagerie, 5 non lus" }).filter((l) => l.closest("[data-shell-fond]:not(nav)"))).toHaveLength(0);
+    fireEvent.click(lien);
     await trouverDialogue("Messagerie");
-    const conteneur = bouton.closest("div")!;
-    expect(conteneur).toHaveAttribute("inert");
-    expect(conteneur).toHaveClass("invisible");
+    expect(lien).toHaveAttribute("aria-expanded", "true");
   });
 
   it("une conversation s'ouvre dans le panneau, avec son champ ; « Conversations » rend la colonne et le focus à sa ligne", async () => {

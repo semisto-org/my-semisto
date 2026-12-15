@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { type Mentionnable, type Message } from "../../api/messagerie";
 import { FUSEAU, heure, ilYa } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
+import { Icon } from "../../ui/Icon";
 import { FichiersDuMessage, LecteurNoteVocale } from "./Pieces";
 import { ChoixReaction, PastillesReactions, REACTIONS_RAPIDES } from "./Reactions";
 
@@ -24,6 +25,8 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 // assaini) : mise en forme, liens qui s'ouvrent à côté, mentions surlignées.
 const corpsRiche =
   "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:text-prune [&_a]:underline [&_a[data-mention]]:no-underline [&_blockquote]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:m-0 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6";
+const raccourci =
+  "hidden h-7 w-7 items-center justify-center rounded-md text-[15px] leading-none text-texte-discret no-underline hover:bg-survol-liste hover:text-encre md:inline-flex";
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 export type Actions = {
@@ -53,9 +56,12 @@ type Props = {
   // Vrai si le Fil a repris le focus (édition ouverte par flèche haut).
   rendreLeFocus?: () => boolean;
   dansLeFil?: boolean;
+  // Same author a few minutes after the previous message: no avatar nor
+  // name line, the time shows in the gutter on hover (Slack-like grouping).
+  suite?: boolean;
 };
 
-export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus, dansLeFil }: Props) {
+export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus, dansLeFil, suite = false }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
@@ -99,29 +105,48 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
   }, [modifierMaintenant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <article className="flex gap-3 py-2">
-      <span className="flex-none pt-0.5">
-        <Avatar name={nom} size={32} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-bold text-encre">{m.mien ? "Toi" : nom}</span>
+    <article className={`group/msg relative flex gap-3 rounded-ligne px-3 hover:bg-canevas/70 focus-within:bg-canevas/70 ${suite ? "py-0.5" : "mt-1.5 pb-0.5 pt-1.5"}`}>
+      <span className="w-9 flex-none">
+        {suite ? (
           <time
             dateTime={m.created_at}
-            className="text-xs text-texte-discret"
-            title={new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeStyle: "short", timeZone: FUSEAU }).format(new Date(m.created_at))}
+            aria-hidden="true"
+            className="hidden pt-[3px] text-right text-[11px] leading-5 text-texte-discret group-hover/msg:block group-focus-within/msg:block"
           >
             {heure(m.created_at)}
           </time>
-        </p>
+        ) : (
+          <span className="block pt-0.5">
+            <Avatar name={nom} size={36} />
+          </span>
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        {suite ? (
+          <p className="sr-only">
+            {m.mien ? "Toi" : nom}, {heure(m.created_at)}
+          </p>
+        ) : (
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-courant font-black text-encre">{m.mien ? "Toi" : nom}</span>
+            <time
+              dateTime={m.created_at}
+              className="text-pastille text-texte-discret"
+              title={new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeStyle: "short", timeZone: FUSEAU }).format(new Date(m.created_at))}
+            >
+              {heure(m.created_at)}
+            </time>
+          </p>
+        )}
         {m.garde_id !== null && (
-          <p className="m-0 text-xs font-bold text-prune">
-            <span aria-hidden="true">🔖 </span>Gardé de côté
+          <p className="m-0 inline-flex items-center gap-1 text-pastille font-bold text-prune">
+            <Icon name="signets" size={12} />
+            Gardé de côté
           </p>
         )}
         {!dansLeFil && m.fil_de && m.fil_racine_id && actions.lienFil && (
           <p className="m-0 text-xs text-texte-discret">
-            <Link to={actions.lienFil(m.fil_racine_id)} className={`inline-flex min-h-11 items-center ${lien}`}>
+            <Link to={actions.lienFil(m.fil_racine_id)} className={`inline-flex min-h-11 items-center md:min-h-6 ${lien}`}>
               A répondu dans le fil de {m.fil_de}
             </Link>
           </p>
@@ -187,26 +212,46 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
             to={actions.lienFil(m.id)}
             data-resume-fil={m.id}
             aria-label={`${pluriel(m.reponses, "réponse", "réponses")} dans le fil${m.derniere_reponse_at ? `, dernière ${ilYa(m.derniere_reponse_at)}` : ""}`}
-            className={`mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-md pr-2 text-sm no-underline hover:bg-survol-liste ${focus}`}
+            className={`group/fil mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-ligne border border-transparent py-1 pl-1 pr-3 text-pastille no-underline hover:border-encre/10 hover:bg-white md:min-h-8 ${focus}`}
           >
             <span aria-hidden="true" className="flex flex-none -space-x-1">
               {m.derniers_repondants.map((p) => (
-                <Avatar key={p.id} name={p.name} size={20} />
+                <Avatar key={p.id} name={p.name} size={22} />
               ))}
             </span>
-            <span className="font-bold text-prune underline">{pluriel(m.reponses, "réponse", "réponses")}</span>
-            {m.derniere_reponse_at && <span className="min-w-0 truncate text-xs text-texte-discret">dernière {ilYa(m.derniere_reponse_at)}</span>}
+            <span className="font-black text-prune">{pluriel(m.reponses, "réponse", "réponses")}</span>
+            {m.derniere_reponse_at && <span className="min-w-0 truncate text-texte-discret">Dernière réponse {ilYa(m.derniere_reponse_at)}</span>}
+            <span aria-hidden="true" className="hidden text-prune group-hover/fil:inline">
+              Voir le fil ›
+            </span>
           </Link>
         )}
       </div>
-      <MenuDuMessage
+      <div className="flex-none self-start md:absolute md:-top-3.5 md:right-3 md:z-10 md:flex md:items-center md:gap-0.5 md:rounded-icone md:border md:border-encre/12 md:bg-white md:p-0.5 md:opacity-0 md:shadow-carte-douce md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:has-[[aria-expanded=true]]:opacity-100">
+        {/* Mouse shortcuts of the ··· menu: out of the tab order, the menu keeps every gesture for the keyboard. */}
+        {ecriture && actions.reagir &&
+          ["👍", "❤️"].map((emoji) => (
+            <button key={emoji} type="button" tabIndex={-1} title={`Réagir ${emoji}`} aria-label={`Réagir ${emoji}`} onClick={() => actions.reagir?.(emoji)} className={raccourci}>
+              {emoji}
+            </button>
+          ))}
+        {ecriture && !dansLeFil && actions.lienFil && (
+          <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} state={{ composer: true }} tabIndex={-1} title="Répondre dans le fil" aria-label="Répondre dans le fil" className={raccourci}>
+            <Icon name="fil" size={15} />
+          </Link>
+        )}
+        <button type="button" tabIndex={-1} title={m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"} aria-label={m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"} onClick={actions.garder} className={raccourci}>
+          <Icon name="signets" size={15} />
+        </button>
+        <MenuDuMessage
         m={m}
         nom={nom}
         ecriture={ecriture}
         bouton={menu}
         actions={actions}
         modifier={ouvrirEdition}
-      />
+        />
+      </div>
     </article>
   );
 }
@@ -407,7 +452,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
   );
 
   return (
-    <div className="flex-none self-start">
+    <div className="flex">
       <button
         ref={bouton}
         type="button"
@@ -416,7 +461,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
         aria-expanded={ouvert}
         aria-label={`Actions sur ${auteur}`}
         onClick={basculer}
-        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focus}`}
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste md:h-7 md:w-7 md:rounded-md md:text-base ${focus}`}
       >
         <span aria-hidden="true">···</span>
       </button>

@@ -163,7 +163,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
     expect(FauxXHR.tous).toHaveLength(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByText("Image de couverture posée.")).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector(`h2 img[src="${COUV}"]`)).not.toBeNull());
+    await waitFor(() => expect(document.querySelector(`header img[src="${COUV}"]`)).not.toBeNull());
     const nav = screen.getByRole("navigation", { name: "Conversations" });
     await waitFor(() => expect(within(nav).getByRole("link", { name: /Équipe verger/ }).querySelector("img")).toHaveAttribute("src", COUV));
   });

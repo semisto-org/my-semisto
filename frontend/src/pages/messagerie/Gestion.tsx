@@ -14,6 +14,7 @@ import {
   type Conversation,
 } from "../../api/messagerie";
 import { ListeCherchable } from "../../ui/ListeCherchable";
+import { Icon, type IconName } from "../../ui/Icon";
 import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 
 // Gérer ses conversations, comme la v1 :
@@ -321,24 +322,48 @@ export function ChoixDePersonnes({
   );
 }
 
+// A 29 px icon button with its dark tooltip below (like ui/Button IconButton),
+// which keeps a ref so the dialog can give the focus back to it.
+function BoutonIcone({ ref, libelle, icone, onClick }: { ref: RefObject<HTMLButtonElement | null>; libelle: string; icone: IconName; onClick: () => void }) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-label={libelle}
+      className={`group relative inline-flex h-[29px] w-[29px] flex-none items-center justify-center rounded-icone text-encre-douce transition-colors hover:bg-survol-liste hover:text-encre ${focus}`}
+    >
+      <Icon name={icone} size={16} />
+      <span aria-hidden="true" className="absolute right-0 top-full z-50 hidden pt-2 group-hover:block group-focus-visible:block">
+        <span className="block whitespace-nowrap rounded-md bg-encre px-[9px] py-1.5 text-pastille font-bold leading-tight text-white shadow-infobulle">{libelle}</span>
+      </span>
+    </button>
+  );
+}
+
 // ── Nouveau message direct ────────────────────────────────────────────────
-export function NouveauDirect({ hubId, lien }: { hubId: number | null; lien: (id: number) => string }) {
+export function NouveauDirect({ hubId, lien, compact = false }: { hubId: number | null; lien: (id: number) => string; compact?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button
-        ref={declencheur}
-        type="button"
-        onClick={() => setOuvert(true)}
-        aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
-      >
-        <span aria-hidden="true" className="text-base leading-none">
-          +
-        </span>
-        Nouveau message direct
-      </button>
+      {compact ? (
+        <BoutonIcone ref={declencheur} libelle="Nouveau message direct" icone="nouveauMessage" onClick={() => setOuvert(true)} />
+      ) : (
+        <button
+          ref={declencheur}
+          type="button"
+          onClick={() => setOuvert(true)}
+          aria-haspopup="dialog"
+          className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
+        >
+          <span aria-hidden="true" className="text-base leading-none">
+            +
+          </span>
+          Nouveau message direct
+        </button>
+      )}
       {ouvert && <DialogueNouveauDirect hubId={hubId} lien={lien} fermer={() => setOuvert(false)} retour={declencheur} />}
     </>
   );
@@ -405,23 +430,27 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
 // ── Nouveau canal ──────────────────────────────────────────────────────────
 // Comme `messaging_channels#new` : le projet (seulement ceux dont on est
 // membre), puis le nom ; le canal créé s'ouvre, le focus sur son titre.
-export function NouveauCanal({ hubId, lien }: { hubId: number | null; lien: (id: number) => string }) {
+export function NouveauCanal({ hubId, lien, compact = false }: { hubId: number | null; lien: (id: number) => string; compact?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button
-        ref={declencheur}
-        type="button"
-        onClick={() => setOuvert(true)}
-        aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
-      >
-        <span aria-hidden="true" className="text-base leading-none">
-          +
-        </span>
-        Nouveau canal
-      </button>
+      {compact ? (
+        <BoutonIcone ref={declencheur} libelle="Nouveau canal" icone="canal" onClick={() => setOuvert(true)} />
+      ) : (
+        <button
+          ref={declencheur}
+          type="button"
+          onClick={() => setOuvert(true)}
+          aria-haspopup="dialog"
+          className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
+        >
+          <span aria-hidden="true" className="text-base leading-none">
+            +
+          </span>
+          Nouveau canal
+        </button>
+      )}
       {ouvert && <DialogueNouveauCanal hubId={hubId} lien={lien} fermer={() => setOuvert(false)} retour={declencheur} />}
     </>
   );
@@ -607,7 +636,7 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
           }
           setOuvert((o) => !o);
         }}
-        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focus}`}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste md:h-[29px] md:w-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:text-prune md:hover:bg-canevas md:hover:text-encre-douce text-xl leading-none md:text-base ${focus}`}
       >
         <span aria-hidden="true">···</span>
       </button>

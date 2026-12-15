@@ -20,6 +20,7 @@ import { annonceDesNouveaux, centrer, correspond, lienMessagerie } from "./Fil";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { texteDe } from "./riche";
+import { Icon } from "../../ui/Icon";
 
 // Le panneau d'un fil de discussion, d'après `messagerie/_panneau_fil` de la v1 :
 // la racine en tête, ses réponses dans l'ordre, le composer au pied (sans barre
@@ -285,17 +286,17 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
 
   const fermer = lienMessagerie(lieu, id, hubId);
   const enTete = (nom: string | null) => (
-    <div className="flex items-start gap-2 border-b border-encre/10 px-3 py-2">
+    <div className="flex shrink-0 items-center gap-2 border-b border-encre/8 px-4 py-2 lg:min-h-[60px] lg:pl-5">
       <Link to={fermer} className={`inline-flex min-h-11 flex-none items-center gap-1 font-bold text-prune no-underline hover:underline lg:hidden ${focus}`}>
         <span aria-hidden="true">‹</span> Retour
       </Link>
-      <div className="min-w-0 flex-1 py-1.5">
-        <h2 id="panneau-fil-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
+      <div className="min-w-0 flex-1">
+        <h2 id="panneau-fil-titre" ref={titre} tabIndex={-1} className="m-0 text-[17px] font-black leading-tight text-encre focus:outline-none">
           Fil
         </h2>
         {nom && (
-          <p className="m-0 truncate text-sm text-texte-discret">
-            {lieu === "canal" && <span aria-hidden="true"># </span>}
+          <p className="m-0 mt-0.5 truncate text-pastille text-texte-discret">
+            {lieu === "canal" ? <span aria-hidden="true"># </span> : "Avec "}
             {nom}
           </p>
         )}
@@ -307,9 +308,9 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           aria-disabled={suivre.isPending}
           data-suivi={donnees.suivi}
           title={donnees.suivi ? "Ne plus être notifié·e des réponses de ce fil, sauf si l'on te mentionne" : "Être de nouveau notifié·e des réponses de ce fil"}
-          className={`inline-flex min-h-11 flex-none items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-survol-liste aria-disabled:cursor-wait ${focus} ${donnees.suivi ? "text-texte-discret" : "font-bold text-prune"}`}
+          className={`inline-flex min-h-11 flex-none items-center gap-1.5 rounded-icone px-2 text-pastille font-bold hover:bg-survol-liste aria-disabled:cursor-wait lg:min-h-[29px] ${focus} ${donnees.suivi ? "text-texte-discret" : "text-prune"}`}
         >
-          <span aria-hidden="true">{donnees.suivi ? "🔔" : "🔕"}</span>
+          <Icon name={donnees.suivi ? "sourdine" : "cloche"} size={14} />
           {donnees.suivi ? "Ne plus suivre" : "Suivre le fil"}
         </button>
       )}
@@ -317,14 +318,14 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
         to={fermer}
         aria-label="Fermer le fil"
         title="Fermer le fil"
-        className={`hidden min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-texte-discret no-underline hover:bg-survol-liste lg:inline-flex ${focus}`}
+        className={`hidden h-[29px] w-[29px] flex-none items-center justify-center rounded-icone border border-encre/20 bg-white text-prune no-underline hover:bg-canevas lg:inline-flex ${focus}`}
       >
-        <span aria-hidden="true">✕</span>
+        <Icon name="fermer" size={14} />
       </Link>
     </div>
   );
 
-  const cadre = "flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-encre/10 bg-white";
+  const cadre = "flex h-full min-h-0 min-w-0 flex-col bg-white";
 
   if (fil.isPending) {
     return (
@@ -397,11 +398,17 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           const z = zone.current;
           if (z) auBas.current = z.scrollHeight - z.scrollTop - z.clientHeight < 48;
         }}
-        className={`relative min-h-0 flex-1 overflow-y-auto px-3 py-2 [overflow-anchor:none] ${focus}`}
+        className={`relative min-h-0 flex-1 overflow-y-auto px-2 py-3 [overflow-anchor:none] ${focus}`}
       >
-        <div data-message-fil={d.racine.id} tabIndex={-1} className={`border-b border-encre/10 pb-1 ${focus}`}>
+        <div data-message-fil={d.racine.id} tabIndex={-1} className={focus}>
           {ligne(d.racine, 0)}
         </div>
+        {d.reponses.length > 0 && (
+          <p aria-hidden="true" className="m-0 my-2 flex items-center gap-3 px-3 text-pastille font-bold text-texte-discret">
+            {d.reponses.length} réponse{d.reponses.length > 1 ? "s" : ""}
+            <span className="h-px flex-1 bg-encre/8" />
+          </p>
+        )}
         {d.reponses.length === 0 ? (
           <p className="m-0 py-4 text-center text-sm text-texte-discret">Aucune réponse pour l'instant.</p>
         ) : (
@@ -427,7 +434,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           {c.archive ? "Ce projet est archivé, son canal est en lecture seule." : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
         </p>
       ) : (
-        <form onSubmit={envoyer} className="flex flex-col gap-1 border-t border-encre/10 px-3 py-2">
+        <form onSubmit={envoyer} className="flex flex-col gap-1 px-4 pb-3 pt-1">
           {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
@@ -455,20 +462,21 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
                 <BoutonEnvoyer
                   inactif={ecrire.isPending || attente || (!texteDe(html) && pj.signedIds.length === 0 && !note.signedId)}
                   envoi={ecrire.isPending}
+                  aide={tactile ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne."}
                 />
               </>
             )}
           />
-          <label className="flex min-h-11 items-center gap-2 text-sm text-encre-douce">
+          <label className="flex min-h-11 items-center gap-2 text-pastille text-encre-douce lg:min-h-8">
             <input
               type="checkbox"
               checked={aussi}
               onChange={(e) => setAussi(e.target.checked)}
-              className={`h-5 w-5 flex-none rounded border-filet-champ accent-prune ${focus}`}
+              className={`h-4 w-4 flex-none rounded border-filet-champ accent-prune ${focus}`}
             />
             <span className="min-w-0 [overflow-wrap:anywhere]">Envoyer aussi dans {c.lieu === "canal" ? `# ${c.nom}` : c.nom}</span>
           </label>
-          <p id={`aide-fil-${racine}`} className="m-0 text-xs text-texte-discret">
+          <p id={`aide-fil-${racine}`} className="sr-only">
             {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
           </p>
         </form>
