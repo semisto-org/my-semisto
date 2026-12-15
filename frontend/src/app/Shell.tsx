@@ -24,6 +24,7 @@ const ENTRIES: Entry[] = [
   // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
   // « Missions » is injected just above Playbook when `me.espace_membre` (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },

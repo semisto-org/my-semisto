@@ -247,6 +247,8 @@ import { Bienvenue } from "../pages/bienvenue/Bienvenue";
 import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
+import { Bibliotheque } from "../pages/bibliotheque/Bibliotheque";
+import { VisionneuseDocument, VisionneuseFichier, VisionneuseLien } from "../pages/bibliotheque/Visionneuse";
 
 export const routes = [
   {
@@ -396,6 +398,11 @@ export const routes = [
       { path: "network/hubs", element: <ReseauHubs /> },
       { path: "network/hubs/new", element: <NouveauHubPage /> },
       { path: "network/hubs/:id", element: <FicheHub key="fiche" /> },
+      { path: "bibliotheque", element: <Bibliotheque /> },
+      { path: "bibliotheque/dossiers/:dossierId", element: <Bibliotheque /> },
+      { path: "bibliotheque/documents/:id", element: <VisionneuseDocument /> },
+      { path: "bibliotheque/fichiers/:id", element: <VisionneuseFichier /> },
+      { path: "bibliotheque/liens/:id", element: <VisionneuseLien /> },
       { path: "playbook", element: <PlaybookAccueil /> },
       { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
       { path: "playbook/pages/:id", element: <PlaybookPage /> },

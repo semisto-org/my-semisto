@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_224200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1456,6 +1456,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.string "target_table", null: false
     t.datetime "updated_at", null: false
     t.index ["from_table", "from_legacy_id", "fk_column"], name: "index_legacy_unresolved_uniqueness", unique: true
+  end
+
+  create_table "libraries", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "root_recording_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hub_id"], name: "index_libraries_on_hub_id", unique: true
   end
 
   create_table "link_previews", force: :cascade do |t|
@@ -3314,9 +3322,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.string "title"
     t.datetime "trashed_at"
     t.datetime "updated_at", null: false
-    t.index ["bucket_id", "spotlighted_at"], name: "index_recordings_on_bucket_and_spotlighted_at", where: "(spotlighted_at IS NOT NULL)"
-    t.index ["bucket_id", "status"], name: "index_recordings_on_bucket_id_and_status"
-    t.index ["bucket_id"], name: "index_recordings_on_bucket_id"
+    t.string "bucket_type", null: false
+    t.index ["bucket_type", "bucket_id", "spotlighted_at"], name: "index_recordings_on_bucket_and_spotlighted_at", where: "(spotlighted_at IS NOT NULL)"
+    t.index ["bucket_type", "bucket_id", "status"], name: "index_recordings_on_bucket_and_status"
+    t.index ["bucket_type", "bucket_id"], name: "index_recordings_on_bucket"
     t.index ["creator_id"], name: "index_recordings_on_creator_id"
     t.index ["parent_id"], name: "index_recordings_on_parent_id"
     t.index ["recordable_type", "recordable_id"], name: "index_recordings_on_recordable_type_and_recordable_id", unique: true
@@ -4367,6 +4376,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.check_constraint "quarter >= 1 AND quarter <= 4", name: "vat_declarations_quarter_check"
   end
 
+  create_table "vault_group_grants", force: :cascade do |t|
+    t.bigint "recording_id", null: false
+    t.bigint "group_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_vault_group_grants_on_group_id"
+    t.index ["recording_id", "group_id"], name: "index_vault_group_grants_uniqueness", unique: true
+    t.index ["recording_id"], name: "index_vault_group_grants_on_recording_id"
+  end
+
   create_table "vaults", force: :cascade do |t|
     t.datetime "archive_requested_at"
     t.string "color"
@@ -4667,6 +4686,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   add_foreign_key "invoice_email_templates", "hubs"
   add_foreign_key "invoice_email_templates", "poles"
   add_foreign_key "invoice_email_templates", "structures"
+  add_foreign_key "libraries", "hubs"
+  add_foreign_key "libraries", "recordings", column: "root_recording_id", on_delete: :nullify
   add_foreign_key "login_codes", "users", on_delete: :cascade
   add_foreign_key "marketplace_listings", "hubs"
   add_foreign_key "marketplace_listings", "members"
@@ -4886,7 +4907,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   add_foreign_key "recording_references", "recordings", column: "target_recording_id"
   add_foreign_key "recording_visits", "recordings"
   add_foreign_key "recording_visits", "users"
-  add_foreign_key "recordings", "projects", column: "bucket_id"
   add_foreign_key "recordings", "recordings", column: "parent_id"
   add_foreign_key "recordings", "users", column: "creator_id"
   add_foreign_key "recordings", "users", column: "spotlighted_by_id"
@@ -5018,6 +5038,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   add_foreign_key "vat_declarations", "hubs"
   add_foreign_key "vat_declarations", "structures"
   add_foreign_key "vat_declarations", "users", column: "filed_by_id"
+  add_foreign_key "vault_group_grants", "groups"
+  add_foreign_key "vault_group_grants", "recordings"
   add_foreign_key "voice_prints", "hubs"
   add_foreign_key "voice_prints", "users"
   add_foreign_key "volunteer_allowances", "expenses", on_delete: :nullify

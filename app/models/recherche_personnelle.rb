@@ -206,7 +206,9 @@ class RecherchePersonnelle
     lignes = lignes.where(creator_id: personne_id) if personne_id
     lignes = lignes.where("campfire_lines.created_at >= ?", 12.months.ago) if periode == "last_12_months"
     if projet_ids.any?
-      salons = Campfire.joins(recording: :bucket).where(projects: { id: projet_ids }).select(:id)
+      salons = Campfire.joins(:recording)
+                       .where(recordings: { bucket_type: "Project", bucket_id: projet_ids })
+                       .select(:id)
       lignes = lignes.where(campfire_id: salons)
     end
 

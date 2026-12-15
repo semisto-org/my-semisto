@@ -42,8 +42,11 @@ class Vault < ApplicationRecord
   #
   # Vivait dans `VaultsController#reorder` ; parité interface ↔ API (2026-10-05).
   def self.reorder_children!(vault_recording, ids, actor:)
-    projet = vault_recording.bucket
-    raise Project::ReadOnlyAccess, projet unless projet&.writable_by?(actor)
+    seau = vault_recording.bucket
+    unless seau&.writable_by?(actor)
+      raise Project::ReadOnlyAccess, seau if seau.is_a?(Project)
+      raise Bibliotheque::AccesRefuse, seau
+    end
 
     ids = Array(ids).map(&:to_i)
     permis = vault_recording.children.where(id: ids).pluck(:id).to_set

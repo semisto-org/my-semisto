@@ -1,0 +1,210 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    # Bibliothèque du collectif — hors projet. Membres actifs seulement.
+    class MyBibliothequeController < BaseController
+      before_action -> { require_scope!(:projecto) }
+      before_action :exiger_membre_actif!
+      rescue_from Bibliotheque::AccesRefuse, with: :render_acces_refuse
+
+      # GET /my/bibliotheque — racine
+      def show
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        render json: { bibliotheque: page.as_json_dossier(page.dossier!) }
+      end
+
+      # GET /my/bibliotheque/dossiers/:id
+      def dossier
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        render json: { bibliotheque: page.as_json_dossier(page.dossier!(params[:id])) }
+      end
+
+      # POST /my/bibliotheque/dossiers
+      def create_dossier
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        parent = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(parent)
+        recording = Recording.compose!(
+          bucket: page.library, creator: Current.user, parent: parent,
+          recordable: Vault.new(color: color_param), title: title_param
+        )
+        render json: { dossier: page.as_json_item(recording) }, status: :created
+      end
+
+      # PATCH /my/bibliotheque/dossiers/:id — titre, couleur, groupes
+      def update_dossier
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        dossier = page.dossier!(params[:id])
+        refute_lecture_seule!(dossier)
+        raise ActiveRecord::RecordNotFound if dossier.id == page.library.root_recording_id && params.key?(:group_ids)
+
+        Recording.transaction do
+          dossier.update!(title: title_param) if params.key?(:title)
+          dossier.recordable.update!(color: color_param) if params.key?(:color)
+          if params.key?(:group_ids)
+            ids = Array(params[:group_ids]).map(&:to_i).uniq
+            groupes = current_hub.groups.where(id: ids)
+            raise ActiveRecord::RecordInvalid, dossier if groupes.size != ids.size
+
+            VaultGroupGrant.where(recording_id: dossier.id).where.not(group_id: ids).delete_all
+            ids.each { |gid| VaultGroupGrant.find_or_create_by!(recording_id: dossier.id, group_id: gid) }
+          end
+        end
+        render json: { bibliotheque: page.as_json_dossier(dossier.reload) }
+      end
+
+      # POST /my/bibliotheque/uploads
+      def create_uploads
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        parent = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(parent)
+        ids = Array(params[:signed_ids]).compact_blank
+        return render_error("files_required", :unprocessable_content) if ids.empty?
+        return render_error("too_many_files", :unprocessable_content, max: 50) if ids.size > 50
+
+        poses = []
+        echecs = []
+        ids.each do |signed_id|
+          blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub,
+                                                       purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
+          recording = Recording.compose!(
+            bucket: page.library, creator: Current.user, parent: parent,
+            recordable: Upload.new, title: blob.filename.to_s
+          )
+          recording.recordable.file.attach(blob)
+          recording.recordable.save!
+          poses << recording
+        rescue ApiDirectUpload::Refused, ActiveRecord::RecordInvalid => e
+          echecs << { signed_id: signed_id, code: e.respond_to?(:code) ? e.code : "invalid" }
+        end
+        return render json: { uploads: poses.map { page.as_json_item(_1) }, failures: echecs }, status: :created if poses.any?
+
+        render json: { error: { code: "no_file_added" }, uploads: [], failures: echecs }, status: :unprocessable_content
+      end
+
+      # GET /my/bibliotheque/uploads/:id
+      def show_upload
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "Upload")
+        render json: { upload: page.as_json_upload(recording) }
+      end
+
+      # POST /my/bibliotheque/cloud_links
+      def create_cloud_link
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        parent = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(parent)
+        return render_error("url_required", :unprocessable_content, field: "url") if params[:url].blank?
+
+        recording = CloudLink.post!(
+          parent, creator: Current.user,
+          url: UrlWeb.normaliser(params[:url]),
+          service: params[:service].presence,
+          notes: params[:notes].to_s,
+          title: params[:title].to_s.strip,
+          notify: "none"
+        )
+        # CloudLink.post! uses the vault's bucket — parent is already in the library.
+        render json: { cloud_link: page.as_json_item(recording) }, status: :created
+      rescue ActiveRecord::RecordInvalid
+        render_error("url_invalid", :unprocessable_content, field: "url")
+      end
+
+      # GET /my/bibliotheque/cloud_links/:id
+      def show_cloud_link
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "CloudLink")
+        render json: { cloud_link: page.as_json_cloud_link(recording) }
+      end
+
+      # POST /my/bibliotheque/documents
+      def create_document
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        parent = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(parent)
+        return render_error("title_required", :unprocessable_content) if params[:title].blank?
+
+        recording = Document.post!(
+          parent, creator: Current.user,
+          title: params[:title], body: params[:body].to_s, notify: "none"
+        )
+        render json: { document: { id: recording.id } }, status: :created
+      end
+
+      # GET /my/bibliotheque/documents/:id
+      def show_document
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "Document")
+        render json: { document: page.as_json_document(recording) }
+      end
+
+      # POST /my/bibliotheque/importer — détacher un élément du coffre projet
+      def importer
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        destination = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(destination)
+
+        source = Recording.openable_by(Current.user, current_hub)
+                         .where(bucket_type: "Project", recordable_type: Recording::LIBRARY_MIGRATABLE_TYPES)
+                         .find(params[:recording_id])
+        source.move_to_library!(destination, actor: Current.user)
+        render json: { item: page.as_json_item(source.reload) }, status: :ok
+      rescue ArgumentError => e
+        render_error("import_refused", :unprocessable_content, message: e.message)
+      rescue Project::ReadOnlyAccess
+        render_error("read_only_project", :forbidden)
+      end
+
+      # PATCH /my/bibliotheque/documents/:id — titre + corps HTML (co-édition Yjs synce aussi)
+      def update_document
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "Document")
+        refute_lecture_seule!(recording)
+        return render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
+
+        doc = recording.recordable
+        body = params.key?(:body) ? params[:body].to_s : doc.body&.body
+        # Background flush (leave page): never wipe existing ActionText with empty HTML.
+        if params[:background].present? && html_vide?(body) && doc.body&.to_plain_text.to_s.strip.present?
+          return render json: { document: page.as_json_document(recording) }
+        end
+
+        doc.revise!(author: Current.user, title: params[:title], body: body)
+        render json: { document: page.as_json_document(recording.reload) }
+      end
+
+      private
+
+      def exiger_membre_actif!
+        return if Bibliotheque.membre_actif?(Current.user, current_hub)
+
+        render_error("bibliotheque_forbidden", :forbidden)
+      end
+
+      def refute_lecture_seule!(recording)
+        raise Bibliotheque::AccesRefuse, recording.bucket unless Bibliotheque.peut_ecrire?(Current.user, recording)
+      end
+
+      def render_acces_refuse
+        render_error("bibliotheque_forbidden", :forbidden)
+      end
+
+      def title_param
+        params.require(:title).to_s.strip.presence || raise(ActionController::ParameterMissing, :title)
+      end
+
+      def color_param
+        color = params[:color].presence
+        return nil if color.nil?
+        return color if Vault::COLORS.include?(color)
+
+        raise ActionController::ParameterMissing, :color
+      end
+
+      def html_vide?(html)
+        ActionText::Content.new(html.to_s).to_plain_text.strip.empty?
+      end
+    end
+  end
+end

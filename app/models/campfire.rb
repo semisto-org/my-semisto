@@ -48,7 +48,8 @@ class Campfire < ApplicationRecord
           ON recordings.recordable_type = 'Campfire'
          AND recordings.recordable_id = campfire_lines.campfire_id
         LEFT JOIN project_memberships
-          ON project_memberships.project_id = recordings.bucket_id
+          ON recordings.bucket_type = 'Project'
+         AND project_memberships.project_id = recordings.bucket_id
          AND project_memberships.user_id = #{user.id.to_i}
       SQL
       .where(<<~SQL.squish)

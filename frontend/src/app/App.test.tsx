@@ -164,6 +164,7 @@ describe("App", () => {
       expect(within(feuille).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Projets",
+        "Bibliothèque",
         "Playbook",
         "Outils d'équipe",
         "Academy",

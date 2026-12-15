@@ -31,8 +31,8 @@ class SchedulesController < ApplicationController
     user = params[:token].present? ? User.find_signed!(params[:token], purpose: :calendar_feed) : Current.user
     return head(:not_found) unless user
 
-    schedule = Recording.joins(:bucket).find_by(id: params[:id])
-    return head(:not_found) unless schedule && user.hubs.exists?(id: schedule.bucket.hub_id)
+    schedule = Recording.find_by(id: params[:id])
+    return head(:not_found) unless schedule&.bucket && user.hubs.exists?(id: schedule.bucket.hub_id)
 
     Current.user = user
     Current.hub  = schedule.bucket.hub

@@ -71,7 +71,7 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=up-next]", wait: ATTENTE_SERVEUR
     # …et une tâche de moins.
     assert_equal 2, Recording.where(recordable_type: "Todo", status: "active")
-                             .joins(:bucket).where(projects: { hub_id: @hub.id })
+                             .where(bucket_type: "Project", bucket_id: Project.where(hub_id: @hub.id).select(:id))
                              .count { |r| r.recordable.assignees.include?(@user) }
     capture_ecran("884-apres-archivage")
   end
