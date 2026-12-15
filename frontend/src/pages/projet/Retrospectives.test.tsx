@@ -93,7 +93,6 @@ const RETRO: RetrospectivePage = {
     max_actions: 3,
     actions: [],
     comments: [],
-    comments_closed: false,
     can_comment: true,
     boosts: [],
     can_boost: true,

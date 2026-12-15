@@ -4,7 +4,7 @@ import { api } from "./client";
 
 // Le fil d'un recording (commentaires, abonnés), tel que le rendent les pages
 // v2 d'un message et d'un document (app/models/fil_du_recording.rb), et ses
-// gestes par la spine, dans le hub du projet : commenter, suivre, clore.
+// gestes par la spine, dans le hub du projet : commenter, suivre.
 
 export type Personne = { id: number | null; name: string };
 
@@ -40,7 +40,6 @@ export type ReferenceDuRecording = { id: number; titre: string; genre: string; p
 
 export type FilDuRecording = {
   commentaires: CommentaireDuRecording[];
-  commentaires_clos: boolean;
   boosts: { id: number; content: string; auteur: Personne | null; mine?: boolean }[];
   abonnes: Personne[];
   abonne: boolean;
@@ -74,13 +73,6 @@ export function useCommenterRecording(recordingId: number, cles: readonly QueryK
 export function useSuivreRecording(recordingId: number, cles: readonly QueryKey[]) {
   return useGesteDuFil(cles, (s: { hubId: number; suivre: boolean }) =>
     api(`/recordings/${recordingId}/subscription`, { method: s.suivre ? "POST" : "DELETE", hubId: s.hubId }),
-  );
-}
-
-// Clore or reopen comments: spine gestures in the project's hub.
-export function useClorreCommentaires(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (c: { hubId: number; clore: boolean }) =>
-    api(`/recordings/${recordingId}/${c.clore ? "close_comments" : "reopen_comments"}`, { method: "POST", hubId: c.hubId }),
   );
 }
 

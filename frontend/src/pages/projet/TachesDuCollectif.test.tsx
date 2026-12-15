@@ -54,7 +54,7 @@ const LISTE_PROJET: ProjectTodolist = {
     taches: [tache(21, "Tailler les pommiers")], groupes: [], terminees: [],
   },
   fraction: { done: 0, total: 1 },
-  commentaires: [], commentaires_clos: false, boosts: [], abonnes: [], abonne: false, edit: null,
+  commentaires: [], boosts: [], abonnes: [], abonne: false, edit: null,
 } as unknown as ProjectTodolist;
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | undefined };

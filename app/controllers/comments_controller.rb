@@ -32,9 +32,9 @@ class CommentsController < ApplicationController
       comment = CommentPosting.post!(recording, creator: Current.user, body: body, hub: current_hub,
                                                 kind: params.dig(:comment, :kind))
     rescue ActiveRecord::RecordInvalid
-      # ISC-160 — fil clos (ou reply hors d'un forward) : la naissance est
-      # refusée au MODÈLE ; ici on le dit.
-      return redirect_back fallback_location: root_path, alert: t("ui.commentaires_clos"), status: :see_other
+      # Une réponse hors d'un e-mail transféré : la naissance est refusée au
+      # MODÈLE ; ici on le dit.
+      return redirect_back fallback_location: root_path, alert: t("flash.comments.refused"), status: :see_other
     end
     # #110 — a comment may carry a voice note (HasVoiceNote). update! runs the
     # audio content-type guard on the write path.

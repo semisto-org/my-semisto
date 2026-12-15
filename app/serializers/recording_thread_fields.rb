@@ -12,8 +12,7 @@ module RecordingThreadFields
     {
       # Chaque commentaire porte ce que lit son ••• (v1 `shared/_comment_menu`).
       comments: commentaires(recording, viewer, writable),
-      comments_closed: recording.comments_closed?,
-      can_comment: writable && !recording.comments_closed?,
+      can_comment: writable,
       # Lisible par tous, posé et retiré par qui écrit au projet (`Boost` garde la frontière).
       boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
       can_boost: writable,

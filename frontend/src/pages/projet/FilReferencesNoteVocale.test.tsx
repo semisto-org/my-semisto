@@ -26,7 +26,6 @@ const DONNEES: MessageDuProjet = {
     created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", epingle: false, note_vocale: null,
   },
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [],
   abonne: false,

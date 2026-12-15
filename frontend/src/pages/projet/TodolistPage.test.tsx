@@ -60,7 +60,6 @@ const BASE: ProjectTodolist = {
   },
   fraction: { done: 1, total: 4 },
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [{ id: 5, name: "Julie Exemple" }],
   abonne: false,

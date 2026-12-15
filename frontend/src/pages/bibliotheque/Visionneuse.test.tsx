@@ -19,7 +19,7 @@ const commentaire = (id: number, body_html: string) => ({
   id, body_html, auteur: { id: 2, name: "Noé Petit" }, created_at: "2026-12-01T10:00:00Z", nature: "internal", note_vocale: null,
 });
 
-function renderPage({ clos = false, writable = true } = {}) {
+function renderPage() {
   const commentaires = [commentaire(90, "<p>Déjà là</p>")];
   const postes: unknown[] = [];
   vi.stubGlobal(
@@ -31,9 +31,9 @@ function renderPage({ clos = false, writable = true } = {}) {
         return Promise.resolve(new Response("{}", { status: 201 }));
       }
       const fichier = {
-        id: 80, title: "plan.zip", caption: null, parent_id: 71, writable, comments_closed: clos,
+        id: 80, title: "plan.zip", caption: null, parent_id: 71, writable: true,
         file: { url: "/plan.zip", content_type: "application/zip" },
-        commentaires, commentaires_clos: clos, boosts: [], abonnes: [], abonne: false, references: [],
+        commentaires, boosts: [], abonnes: [], abonne: false, references: [],
       };
       const corps = url.endsWith("/me") ? ME : /bibliotheque\/uploads\/80$/.test(url) ? { upload: fichier } : null;
       return Promise.resolve(new Response(JSON.stringify(corps ?? {}), { status: corps ? 200 : 404 }));
@@ -68,10 +68,14 @@ describe("Bibliothèque : les commentaires d'un fichier", () => {
     expect(postes).toEqual([{ body: "<p>Tout neuf</p>" }]);
   });
 
-  it("clos : plus d'éditeur, une phrase le dit", async () => {
-    renderPage({ clos: true });
-    expect(await screen.findByText("Les commentaires sont clos.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Ajouter un commentaire" })).toBeNull();
+  it("ni note vocale, ni clôture des commentaires", async () => {
+    // L'enregistrement est possible ici : son absence ne vient pas du navigateur.
+    vi.stubGlobal("MediaRecorder", class { static isTypeSupported() { return true; } });
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia: vi.fn() } }));
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Commenter" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enregistrer une note vocale" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clore les commentaires" })).toBeNull();
   });
 });
 

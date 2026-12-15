@@ -70,7 +70,6 @@ const FICHIER: FichierDuProjet = {
   versions: [{ id: 501, filename: "scan0007.pdf", auteur: JULIE, created_at: "2026-11-18T09:00:00Z", file: signe("scan0007.pdf") }],
   voisins: { precedent: { id: 201, title: "Bornage.pdf" }, suivant: null },
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [JULIE],
   abonne: false,

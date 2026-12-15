@@ -10,7 +10,6 @@ module FilDuRecording
   def fil(recording, user)
     {
       commentaires: commentaires_de(recording, user),
-      commentaires_clos: recording.comments_closed?,
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
         { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
       end,

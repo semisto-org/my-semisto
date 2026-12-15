@@ -551,8 +551,7 @@ function Historique({ ctx }: { ctx: Ctx }) {
 }
 
 // Archiver ou restaurer la carte, comme le menu ••• de la v1. Déplacer, copier, mettre en
-// avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
-// clore les commentaires vient du fil (`Commentaires`).
+// avant, lien public et historique viennent de `GestesDeLElement` (partagé).
 function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const { carte } = ctx.page;
   const archive = carte.status === "archived";

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
-  useClorreCommentaires,
   useCommenterRecording,
   useSuivreRecording,
   type CommentaireDuRecording,
@@ -25,7 +24,7 @@ import { texteDe } from "../messagerie/riche";
 // le fil de commentaires et son composeur. Les gestes passent par la spine,
 // dans le hub du projet ; `cles` dit quelles requêtes recharger.
 
-// Ce qu'il faut pour un geste sur le fil d'un élément (clore les commentaires).
+// Ce qu'il faut pour un geste sur le fil d'un élément (commenter, suivre).
 export type CibleDuFil = {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
@@ -57,64 +56,16 @@ const prevenus = (n: number) =>
     ? "Personne ne sera prévenu quand quelqu'un commentera."
     : `${n} personne${n > 1 ? "s seront prévenues" : " sera prévenue"} quand quelqu'un commentera.`;
 
-// Un refus du serveur (projet passé en lecture seule, fil clos entre-temps) :
+// Un refus du serveur (projet passé en lecture seule entre-temps) :
 // la page rechargée ne propose plus le geste.
-const estUnRefus = (e: unknown) => e instanceof ApiError && (e.code === "read_only_project" || e.status === 422);
+const estUnRefus = (e: unknown) => e instanceof ApiError && e.code === "read_only_project";
 
 const refus = (e: unknown, defaut: string) =>
   e instanceof ApiError && e.code === "read_only_project"
     ? "Tu lis ce projet sans pouvoir y écrire."
-    : e instanceof ApiError && e.status === 422
-      ? "Les commentaires sont clos."
-      : defaut;
+    : defaut;
 
 export type Annoncer = (t: string) => void;
-
-// Clore le fil d'un élément (il reste lisible, plus personne n'y ajoute) ou le
-// rouvrir, pour qui écrit dans le projet, comme le menu ••• de la v1.
-export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDuFil; clos: boolean; annoncer: Annoncer }) {
-  const clore = useClorreCommentaires(cible.recordingId, cible.cles);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [nErreur, setNErreur] = useState(0);
-  const basculer = () => {
-    if (clore.isPending) return;
-    setErreur(null);
-    const voulu = !clos;
-    clore.mutate(
-      { hubId: cible.projet.hub_id, clore: voulu },
-      {
-        onSuccess: () => annoncer(voulu ? "Commentaires clos : plus personne ne peut commenter." : "Commentaires rouverts."),
-        onError: (e) => {
-          setErreur(
-            e instanceof ApiError && e.code === "read_only_project"
-              ? "Tu lis ce projet sans pouvoir y écrire."
-              : voulu
-                ? "Les commentaires n'ont pas pu être clos."
-                : "Les commentaires n'ont pas pu être rouverts.",
-          );
-          setNErreur((n) => n + 1);
-        },
-      },
-    );
-  };
-  return (
-    <>
-      <button
-        type="button"
-        aria-disabled={clore.isPending || undefined}
-        onClick={basculer}
-        className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60 print:hidden`}
-      >
-        {clos ? "Rouvrir les commentaires" : "Clore les commentaires"}
-      </button>
-      {erreur && (
-        <p key={nErreur} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
-          {erreur}
-        </p>
-      )}
-    </>
-  );
-}
 
 export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer }) {
   const suivre = useSuivreRecording(cible.recordingId, cible.cles);
@@ -228,6 +179,8 @@ function SuivreLeFil({ cible, annoncer }: { cible: Cible; annoncer: Annoncer }) 
 
 export { idDuCommentaireDuLien } from "../../lib/atteindreLeCommentaire";
 
+const SANS_NOTE_VOCALE: CibleDuFil["genre"][] = ["document", "fichier", "lien"];
+
 type PropsCommentaires = {
   cible: Cible;
   annoncer: Annoncer;
@@ -236,9 +189,8 @@ type PropsCommentaires = {
   // Sous un e-mail transféré dont l'expéditeur est connu : le commentaire peut
   // aussi lui partir en réponse (v1 `inbox_forwards/_comment_kind_fields`).
   reponseA?: string | null;
-  // « suivre » : à la place de « Clore les commentaires », le bouton pour suivre l'élément
-  // et son aide (la page d'une liste de tâches).
-  gesteDuFil?: "clore" | "suivre";
+  // Le bouton pour suivre l'élément et son aide, au niveau du titre (la page d'une liste de tâches).
+  suivreAuTitre?: boolean;
 };
 
 // « Référencé dans » (v1 `shared/_recording_references`) : chaque endroit qui lie cet
@@ -269,7 +221,7 @@ export function References({ references }: { references: ReferenceDuRecording[] 
   );
 }
 
-export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, gesteDuFil = "clore" }: PropsCommentaires) {
+export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, suivreAuTitre = false }: PropsCommentaires) {
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
   // envoyée tout de suite, elle part avec le texte, ou seule.
@@ -281,8 +233,9 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
-  const clos = useRef<HTMLParagraphElement>(null);
   const ecrire = cible.projet.writable;
+  // Pas de note vocale sous un document, un fichier ou un lien.
+  const vocal = !SANS_NOTE_VOCALE.includes(cible.genre);
   const [nature, setNature] = useState<"internal" | "reply">("internal");
 
   // Le lien direct `#comment-<id>` : défilement et focus sur le commentaire.
@@ -314,7 +267,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
     const html = editeur.current?.html() ?? "";
     if (!texteDe(html) && !note.signedId) {
       // Le focus sur le champ fait entendre aria-invalid et la phrase liée.
-      setErreur("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
+      setErreur(vocal ? "Écris ton commentaire ou enregistre une note vocale avant de le publier." : "Écris ton commentaire avant de le publier.");
       setNErreur((n) => n + 1);
       editeur.current?.focus();
       return;
@@ -338,10 +291,10 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
           if (!estUnRefus(err)) return; // l'alerte suffit, une seule annonce
           annoncer(phrase);
           // La page est déjà rechargée : si le formulaire a disparu, le focus
-          // va à la phrase « clos » ou au titre du fil ; sinon il reste en place.
+          // va au titre du fil ; sinon il reste en place.
           window.setTimeout(() => {
             if (document.getElementById("nouveau-commentaire")) return;
-            (clos.current ?? titre.current)?.focus();
+            titre.current?.focus();
           });
         },
       },
@@ -356,11 +309,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
         <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Commentaires
         </h2>
-        {gesteDuFil === "suivre" ? (
-          <SuivreLeFil cible={cible} annoncer={annoncer} />
-        ) : (
-          ecrire && <CloreLesCommentaires cible={cible} clos={cible.commentaires_clos} annoncer={annoncer} />
-        )}
+        {suivreAuTitre && <SuivreLeFil cible={cible} annoncer={annoncer} />}
       </div>
       {cible.commentaires.length === 0 ? (
         <p className="m-0 text-texte-discret">Aucun commentaire.</p>
@@ -379,15 +328,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
         </ol>
       )}
 
-      {!ecrire ? null : cible.commentaires_clos ? (
-        <p
-          ref={clos}
-          tabIndex={-1}
-          className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce focus-visible:outline-2 focus-visible:outline-prune"
-        >
-          Les commentaires sont clos.
-        </p>
-      ) : (
+      {ecrire && (
         <form onSubmit={envoyer} className="flex flex-col gap-2 print:hidden" noValidate>
           <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
             Ajouter un commentaire
@@ -425,12 +366,12 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, geste
               {erreur}
             </p>
           )}
-          <NoteDuComposer note={note} />
+          {vocal && <NoteDuComposer note={note} />}
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {commenter.isPending ? "Publication…" : reponseA && nature === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
-            {note.possible && note.etat === "repos" && (
+            {vocal && note.possible && note.etat === "repos" && (
               <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale

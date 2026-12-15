@@ -38,7 +38,6 @@ const DONNEES: MessageDuProjet = {
       ...MENU, can_edit: false, can_trash: false, source_html: null,
     },
   ],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [],
   abonne: false,

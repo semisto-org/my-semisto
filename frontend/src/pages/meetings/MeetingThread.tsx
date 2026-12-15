@@ -74,7 +74,7 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
         Commentaires
       </h2>
       {m.comments.length === 0 ? (
-        <EtatVide>{m.can_comment && !m.comments_closed ? "Aucun commentaire pour l'instant. Ouvre la discussion ci-dessous." : "Aucun commentaire pour l'instant."}</EtatVide>
+        <EtatVide>{m.can_comment ? "Aucun commentaire pour l'instant. Ouvre la discussion ci-dessous." : "Aucun commentaire pour l'instant."}</EtatVide>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
           {avecSeparateurs(m.comments, m.thread_separators ?? []).map((x) =>
@@ -92,37 +92,33 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
           )}
         </ol>
       )}
-      {m.comments_closed ? (
-        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">La discussion est close : on ne peut plus commenter.</p>
-      ) : (
-        m.can_comment && (
-          <form onSubmit={publier} className="flex flex-col gap-2" noValidate>
-            <span id="meeting-comment-label" className="text-sm font-bold text-encre">
-              Ajouter un commentaire
-            </span>
-            <div className="min-w-0">
-              <EditeurDocument
-                ref={editeur}
-                id="meeting-comment"
-                label="Ajouter un commentaire"
-                labelledBy="meeting-comment-label"
-                invalid={vide || undefined}
-                describedBy={erreur ? "meeting-comment-error" : undefined}
-                initial=""
-              />
-            </div>
-            {erreur && (
-              <p id="meeting-comment-error" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
-                {erreur}
-              </p>
-            )}
-            <div>
-              <button type="submit" aria-disabled={comment.isPending || undefined} className={secondaire}>
-                {comment.isPending ? "Publication…" : "Commenter"}
-              </button>
-            </div>
-          </form>
-        )
+      {m.can_comment && (
+        <form onSubmit={publier} className="flex flex-col gap-2" noValidate>
+          <span id="meeting-comment-label" className="text-sm font-bold text-encre">
+            Ajouter un commentaire
+          </span>
+          <div className="min-w-0">
+            <EditeurDocument
+              ref={editeur}
+              id="meeting-comment"
+              label="Ajouter un commentaire"
+              labelledBy="meeting-comment-label"
+              invalid={vide || undefined}
+              describedBy={erreur ? "meeting-comment-error" : undefined}
+              initial=""
+            />
+          </div>
+          {erreur && (
+            <p id="meeting-comment-error" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
+              {erreur}
+            </p>
+          )}
+          <div>
+            <button type="submit" aria-disabled={comment.isPending || undefined} className={secondaire}>
+              {comment.isPending ? "Publication…" : "Commenter"}
+            </button>
+          </div>
+        </form>
       )}
       <SubscriptionBlock recordingId={m.id} s={m.subscription} hubId={place?.hubId} queryKey={place?.queryKey ?? meetingKey(m.id)} announce={feedback.announce} />
     </section>

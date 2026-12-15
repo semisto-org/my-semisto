@@ -1037,7 +1037,7 @@ class OpenapiGenerator
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale ({url, type, taille} or null)}, commentaires [{id, auteur, " \
                      "created_at, body_html, nature, note_vocale ({url, type, taille} or null), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
                      "source_html (sanitized source with attached files, or null: only when I may edit it and every attachment is a file)}], " \
-                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), " \
+                     "boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), " \
                      "lecteurs {vus [{id, name, first_seen_at}], pas_vus [{id, name}]} (who read the message, author and Nova excluded, as the v1 \"Vu par\"), " \
                      "edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
                      "the body carries an element the editor cannot keep, which stays as is), body_source_html (sanitized, attached files kept as " \
@@ -1070,7 +1070,7 @@ class OpenapiGenerator
                      "when the list is trashed, is the loose-to-dos system list, or lives outside the project's To-dos tool). Requires " \
                      "projecto, checked in the project's hub. date, projet {id, name, hub_id, archived, read_only, writable}, todoset {id, title}, " \
                      "liste (the list shape of GET /my/projects/{project_id}/todoset, plus status, auteur, created_at and description_html " \
-                     "rendered by ActionText, sanitized), fraction {done, total}, commentaires, commentaires_clos, boosts, abonnes, abonne, " \
+                     "rendered by ActionText, sanitized), fraction {done, total}, commentaires, boosts, abonnes, abonne, " \
                      "edit {description_editable, description_source_html} or null when read-only. Gestures stay on PATCH /todolists/{id}, " \
                      "POST /todolists/{id}/todos, PATCH /recordings/{id} and the recordings spine, with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1088,7 +1088,7 @@ class OpenapiGenerator
         "summary" => "The discussion page of one Hill Chart snapshot (v1 hill_chart_snapshots#show), resolved like the Tasks tab (404 when the " \
                      "project cannot be opened, has no To-dos tool, or the snapshot is not under it). Requires projecto. " \
                      "projet {id, name, hub_id, archived, writable}, todoset {id, title}, instantane {id, created_at, auteur, note_html, " \
-                     "commentaires, points [{liste_id, title, couleur, position}]}, commentaires, commentaires_clos, boosts, abonnes, abonne. " \
+                     "commentaires, points [{liste_id, title, couleur, position}]}, commentaires, boosts, abonnes, abonne. " \
                      "Comments and subscriptions stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1169,7 +1169,7 @@ class OpenapiGenerator
                      "repeat {rule, until, options [{value, label}]} or null (the « Repeat » field: only to a writer, on a to-do with a due date that is not an occurrence), " \
                      "up_next {on} or null (« Tâche prioritaire »: offered to a writer on a to-do neither completed nor a series; on says whether it is in the bearer's list; POST|DELETE /recordings/{id}/up_next), " \
                      "nest_hosts [{id, title}] (« Ranger sous une tâche »: the sibling to-dos that can host this one, empty for a series, an occurrence, a to-do with subtasks, a subtask or a reader; POST /todos/{id}/nest {host_id})}, subtasks " \
-                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], comments_closed, " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], " \
                      "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), people (who can be assigned; empty when read only). Gestures stay on " \
                      "PATCH /todos/{id} (notes keep their attached files; a screen session writing notes the editor cannot keep gets 422 notes_not_editable; recurrence and recurrence_until set the rule), /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
@@ -1252,7 +1252,7 @@ class OpenapiGenerator
                        "the project cannot be opened, or when the document is trashed or outside the project's visible vaults): projet " \
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
                        "created_at, body_html (rendered by ActionText, sanitized), note_vocale ({url, type, taille} or null)}, versions [{id, auteur, created_at, " \
-                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), edit (null unless I can " \
+                       "body_html}] (newest first), commentaires, boosts, abonnes, abonne, references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), edit (null unless I can " \
                        "write in the project; else {body_editable (false only when the body carries an element the editor cannot keep), body_source_html (attached files kept " \
                        "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
@@ -1300,7 +1300,7 @@ class OpenapiGenerator
                        "notes_html (sanitized), file {filename, content_type, byte_size, checksum, download_url, preview_url, " \
                        "expires_at} (signed links that open without a session and expire), transcribable}, versions [{id, filename, " \
                        "auteur, created_at, file}] (newest first), voisins {precedent, suivant} ({id, title} or null, the files next to " \
-                       "it in its folder), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can write; else " \
+                       "it in its folder), commentaires, boosts, abonnes, abonne, edit (null unless I can write; else " \
                        "{notes_editable, notes_source_html}). Gestures stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
@@ -1382,7 +1382,7 @@ class OpenapiGenerator
         "summary" => "One forwarded e-mail (v1 inbox_forwards#show), resolved like the inbox; opening it marks it read. project, " \
                      "inbox {id, title}, forward {id, title, status, forwarded_by, from_name, from_email, created_at, body_html, " \
                      "attachments [{id, name, size, url}]}, can_reply (I write to the project and the sender is known), " \
-                     "commentaires (each with nature internal|reply|inbound), commentaires_clos, boosts, abonnes, abonne. Comment " \
+                     "commentaires (each with nature internal|reply|inbound), boosts, abonnes, abonne. Comment " \
                      "with POST /recordings/{id}/comments; kind \"reply\" answers the sender by e-mail.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1393,7 +1393,7 @@ class OpenapiGenerator
                        "project cannot be opened, or when the link is trashed or outside the project's visible vaults): projet {id, " \
                        "name, hub_id, archived, writable}, dossier {id, title}, lien {id, title, status, auteur, created_at, url, " \
                        "url_sure (the address when it is http(s), else null), service, service_effectif, service_libelle, notes_html}, " \
-                       "commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can write; else {notes_editable, " \
+                       "commentaires, boosts, abonnes, abonne, edit (null unless I can write; else {notes_editable, " \
                        "notes_source_html, services}). Gestures stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
@@ -4090,7 +4090,7 @@ class OpenapiGenerator
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
                      "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note (true when the comment carries a voice note, played on the full screen), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
-                     "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
+                     "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), can_comment, thread_separators [{label, at}], " \
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
                      "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, can_opt_out (false when the bearer is a participant or organizer: the meeting circle is always notified of comments), can_manage_people (false on meetings/events: notified people are the participants; change them there), candidates [{id, name, subscribed, locked (true for participants and organizers; they cannot be unsubscribed)}] (who can see the meeting; empty unless can_subscribe)}, " \
@@ -4099,7 +4099,7 @@ class OpenapiGenerator
                      "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
                      "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync), " \
                      "can_move (writes in the project and another project can take the event; GET /my/meetings/{id}/move_targets then PATCH /my/meetings/{id}/move), archived and can_archive (POST /recordings/{id}/archive and /restore), " \
-                     "spotlighted, can_spotlight, can_unspotlight (POST and DELETE /recordings/{id}/spotlight), can_close_comments (POST /my/meetings/{id}/close_comments and /reopen_comments), notified (names of who was notified)}. " \
+                     "spotlighted, can_spotlight, can_unspotlight (POST and DELETE /recordings/{id}/spotlight), notified (names of who was notified)}. " \
                      "Also read by the event page /app/events/{id}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4111,14 +4111,6 @@ class OpenapiGenerator
       "/my/meetings/{id}/move" => { "patch" => {
         "summary" => "Move the event to another project of the move_targets list (same tool, children follow; an occurrence leaves its series). Returns {meeting} as the page reads it. " \
                      "Param target_project_id. 403 read_only_project; 422 target_project_not_found when the project is not in move_targets (another hub, read only, archived); 422 not_movable.",
-        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
-      } },
-      "/my/meetings/{id}/close_comments" => { "post" => {
-        "summary" => "Close the comments of the event (v1 « Clore les commentaires »; idempotent). Returns {meeting}. 403 read_only_project.",
-        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
-      } },
-      "/my/meetings/{id}/reopen_comments" => { "post" => {
-        "summary" => "Reopen the comments of the event (idempotent). Returns {meeting}. 403 read_only_project.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/meetings/{id}/meet_presence" => { "get" => {

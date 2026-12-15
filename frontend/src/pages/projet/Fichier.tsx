@@ -34,8 +34,7 @@ import { Abonnes, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cib
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
 // Chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
 // La transcription d'un fichier audio (lancer, suivre, relancer, retranscrire) a son
-// bloc ; clore les commentaires vient du fil (déplacer, copier,
-// lien public et historique, de `GestesDeLElement`).
+// bloc. Déplacer, copier, lien public et historique viennent de `GestesDeLElement`.
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
 const refusFichier = (e: unknown, defaut: string) => {

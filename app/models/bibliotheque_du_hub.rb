@@ -86,7 +86,6 @@ class BibliothequeDuHub
       updated_at: recording.updated_at.iso8601,
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?,
       **fil(recording, user)
     }
   end
@@ -100,7 +99,6 @@ class BibliothequeDuHub
       file: fichier_json(upload),
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?,
       **fil(recording, user)
     }
   end
@@ -115,7 +113,6 @@ class BibliothequeDuHub
       notes_html: link.notes&.body&.to_s,
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?,
       **fil(recording, user)
     }
   end

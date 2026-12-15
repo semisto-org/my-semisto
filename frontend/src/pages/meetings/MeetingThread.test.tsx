@@ -32,7 +32,7 @@ const BASE: MeetingPage = {
   minutes: null,
   minutes_gestures: null,
   creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
-  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  comments: [], can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
@@ -162,18 +162,12 @@ describe("Meeting thread", () => {
     expect(document.activeElement).toBe(titre);
   });
 
-  it("a separator with nothing before it is not drawn; a reader reads without a composer; a closed thread says so", async () => {
+  it("a separator with nothing before it is not drawn; a reader reads without a composer", async () => {
     serve({ ...BASE, comments: COMMENTS.slice(1, 2), thread_separators: SEPARATORS });
     renderPage();
     const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
     expect(fil.queryByTestId("thread-separator")).not.toBeInTheDocument();
     expect(fil.queryByRole("textbox")).not.toBeInTheDocument();
-    cleanup();
-
-    serve({ ...BASE, comments_closed: true });
-    renderPage();
-    expect(await screen.findByText("La discussion est close : on ne peut plus commenter.")).toBeInTheDocument();
-    expect(screen.getByText("Aucun commentaire pour l'instant.")).toBeInTheDocument();
   });
 
   it("a server refusal on a comment is said without marking the field invalid", async () => {

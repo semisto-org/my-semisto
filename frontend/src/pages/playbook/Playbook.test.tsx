@@ -68,7 +68,7 @@ const PAGE: PagePlaybook = {
   suivante: null,
   invite_commentaire: "Tu vois quelque chose à améliorer ? Propose ta modification en commentaire.",
   hub_id: 1,
-  fil: { commentaires: [], commentaires_clos: false, boosts: [], abonnes: [], abonne: false },
+  fil: { commentaires: [], boosts: [], abonnes: [], abonne: false },
   fil_ouvert: true,
   gestes: { modifier: false },
 };

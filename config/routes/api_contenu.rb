@@ -7,8 +7,6 @@
 
 # ── Gestes de spine sur tout recording ─────────────────────────────────────────
 get    "recordings/:id/gestures",               to: "contenu/recording_gestures#gestures"
-post   "recordings/:id/close_comments",         to: "contenu/recording_gestures#close_comments"
-post   "recordings/:id/reopen_comments",        to: "contenu/recording_gestures#reopen_comments"
 post   "recordings/:id/subscribers",            to: "contenu/recording_gestures#add_subscriber"
 delete "recordings/:id/subscribers/:user_id",   to: "contenu/recording_gestures#remove_subscriber"
 post   "recordings/:id/public_link",            to: "contenu/recording_gestures#create_public_link"

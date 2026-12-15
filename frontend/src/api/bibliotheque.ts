@@ -28,7 +28,6 @@ export type DetailCommun = FilDuRecording & {
   title: string;
   writable: boolean;
   parent_id: number;
-  comments_closed: boolean;
 };
 
 export type DetailDocument = DetailCommun & {

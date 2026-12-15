@@ -55,7 +55,7 @@ const BASE: MeetingPage = {
   agenda: [point(1, "Budget", { state: "current" }), point(2, "Verger", { note_html: "<p>Déjà vu</p>", note_source: "<p>Déjà vu</p>" }), { ...point(3, "Pause", { can_note: false, note_source: null }), kind: "pause", state: "pause" }],
   meeting_notes: [], actions: [action()], minutes: null, minutes_gestures: null,
   creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
-  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  comments: [], can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
