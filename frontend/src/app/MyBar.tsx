@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Link, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { useMyBar, type MyBarSummary, type NextEvent } from "../api/myBar";
+import { useMesSemos } from "../api/mySemos";
+import { montant } from "../lib/semos";
 import { ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
@@ -21,11 +23,10 @@ import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 //     the avatar, the Pour toi notification count (same tally as the bell) and a
 //     dot when an event starts within the hour; a right arrow unfolds it, the
 //     left arrow at its end folds it;
-//   · unfolded: the name (it opens account settings), Tâches (today's count,
-//     written in the bar's type, never a red ball),
-//     Pour toi (notifications side panel), Agenda, Signets, Notes, Heures, and
-//     the pill of the next event (« Bientôt », then « En cours », with the video
-//     button);
+//   · unfolded: the name (it opens account settings), Tâches, Agenda, Signets,
+//     Notes, Heures; then, on the right, the pill of the next event (« Bientôt »,
+//     then « En cours », with the video button), the Semos wallet and its balance,
+//     and Pour toi (notifications side panel);
 //   · each tray button opens its panel above the bar without leaving the page,
 //     one at a time; Escape, a click elsewhere or a second click closes it, and
 //     focus goes back to the button;
@@ -100,23 +101,29 @@ export function MyBar({ docked = false, bouton = false, pourToi }: { docked?: bo
   return <DesktopBar docked={docked} bouton={bouton} pourToi={pourToi} />;
 }
 
-// Today's tally beside « Tâches ». A red ball would read as overdue; late
-// tasks stay in the panel, and this line only says how many are for today.
-function TodayCount({ count }: { count: number }) {
-  if (count <= 0) return null;
-  const shown = count > 99 ? "99+" : String(count);
-  // The space lives with the figure: a leading space inside the screen-reader
-  // span is trimmed away, and the name would become « Tâches3pour aujourd'hui ».
+// The Semos wallet: its balance, and the way to « Mes Semos ».
+function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }) {
+  const balance = montant(cents);
   return (
-    <span className="tabular-nums">
-      {shown} <span className="sr-only">pour aujourd'hui</span>
-    </span>
+    <Link
+      to="/semos"
+      data-testid="my-bar-semos"
+      aria-label={`Mon portefeuille, ${balance} Semos`}
+      title="Mon portefeuille en Semos"
+      className="inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold text-texte-rail no-underline hover:bg-white/8"
+    >
+      <Icon name="portefeuille" size={17} />
+      <span className="tabular-nums">{balance}</span>
+      <span className={labelClass}>Semos</span>
+    </Link>
   );
 }
 
 function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: boolean; pourToi?: BarrePourToi }) {
   const me = useMe();
   const summary = useMyBar(true);
+  // Association members only, like the API; nothing to show before the wallet is open.
+  const wallet = useMesSemos(me.data?.asbl_member === true).data?.portefeuille;
   const now = useNow();
   const location = useLocation();
   const [expanded, setExpandedState] = useState(readExpanded);
@@ -197,7 +204,6 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
   }, [open, close]);
 
   const data = summary.data;
-  const todayCount = data?.tasks.today ?? 0;
   // Same number as the « Pour toi » bell: unread lines, not today's tasks.
   const notifCount = pourToi?.total ?? 0;
   // One source: the server's next event; the clock only retires it once over,
@@ -285,9 +291,11 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
           >
             <Icon name={b.icon} size={17} />
             <span className={label}>{b.label}</span>
-            {b.key === "tasks" && <TodayCount count={todayCount} />}
           </button>
         ))}
+        <span className="flex-1" />
+        {next && <EventPill next={next} now={now} compact={docked} />}
+        {wallet && <WalletLink cents={wallet.balance_cents} labelClass={label} />}
         {pourToi && (
           <EntreePourToi
             barre={{
@@ -303,11 +311,10 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
             actif="bg-white text-encre"
             taille={17}
             label="Pour toi"
-            labelClass={label}
+            // Room for the count, which sits over the bell's right edge.
+            labelClass={`${label} ${notifCount > 0 ? "lg:pl-1.5" : ""}`}
           />
         )}
-        <span className="flex-1" />
-        {next && <EventPill next={next} now={now} compact={docked} />}
         <button
           type="button"
           aria-label="Replier My Bar"

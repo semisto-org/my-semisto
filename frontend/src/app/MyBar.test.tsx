@@ -142,7 +142,7 @@ describe("the My Bar", () => {
     expect(badge).toHaveTextContent("4");
     expect(badge.className).toContain("relative");
     expect(badge.className).toContain("z-10");
-    // Today's tasks (3) stay on the unfolded Tâches button, not on this circle.
+    // Today's tasks (3) are not counted on the bar.
     expect(within(trigger).queryByText("3")).toBeNull();
     expect(trigger.querySelector("path")).toHaveAttribute("d", "M9 5l7 7-7 7");
     expect(within(b).queryByTestId("my-bar-dot")).toBeNull();
@@ -201,13 +201,33 @@ describe("the My Bar", () => {
     expect(await bar()).toHaveAttribute("data-state", "expanded");
   });
 
-  it("counts today's tasks on Tâches, without a red ball for what is overdue", async () => {
+  it("does not count tasks on Tâches", async () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
-    const tasks = await within(await bar()).findByRole("button", { name: /Tâches\s*3 pour aujourd'hui/ });
-    expect(tasks.querySelector(".bg-alerte")).toBeNull();
-    // The summary's overdue tally (1) is not a badge on this button.
-    expect(within(tasks).queryByText("1")).toBeNull();
+    const b = await bar();
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/my/bar"))).toBe(true));
+    await act(async () => {});
+    expect(within(b).getByRole("button", { name: "Tâches" })).toHaveTextContent(/^Tâches$/);
+    // Not a member of the association: no wallet, and the server is not asked.
+    expect(within(b).queryByTestId("my-bar-semos")).toBeNull();
+    expect(calls.some((c) => c.url.endsWith("/my/semos/wallet"))).toBe(false);
+  });
+
+  it("shows the Semos balance, which opens the wallet", async () => {
+    window.localStorage.setItem(EXPANDED_KEY, "1");
+    const semos = { my_semos: { etat: "portefeuille", aujourdhui: "2026-12-01", portefeuille: { balance_cents: 1250 }, activation: null } };
+    const rest = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify({ me: { ...ME.me, asbl_member: true } }), { status: 200 }));
+        if (String(url).endsWith("/my/semos/wallet")) return Promise.resolve(new Response(JSON.stringify(semos), { status: 200 }));
+        return rest(url, init);
+      }),
+    );
+    renderBar();
+    const link = await within(await bar()).findByRole("link", { name: "Mon portefeuille, 12,5 Semos" });
+    expect(link).toHaveAttribute("href", "/semos");
   });
 
   it("the name opens account settings", async () => {
