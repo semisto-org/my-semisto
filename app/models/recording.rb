@@ -170,7 +170,6 @@ class Recording < ApplicationRecord
   # The web controller returns 403 first, but the polymorphic API write path shares this
   # spine — so the matrix must reject here too (Reference/Basecamp §3.8: "the model must reject them too").
   validate :card_column_matrix_locks
-  validate :parent_accepts_comments, on: :create, if: -> { recordable_type == "Comment" }
   # 1100 §4.7 — un commentaire-RÉPONSE (kind "reply") n'existe que sous un
   # forward qui connaît son expéditeur : c'est lui le destinataire, toujours
   # dérivé du parent, jamais du client. Posé sur la SPINE (pas au contrôleur) :
@@ -979,11 +978,6 @@ class Recording < ApplicationRecord
     end
   end
 
-  # Un fil clos refuse la naissance — pas l'affichage.
-  def parent_accepts_comments
-    errors.add(:base, "les commentaires sont clos") if parent&.comments_closed?
-  end
-
   def reply_comment_under_forward
     unless parent&.recordable_type == "InboxForward" && parent.recordable&.from_email.present?
       errors.add(:base, "une réponse n'existe que sous un e-mail transféré dont l'expéditeur est connu")
@@ -1781,22 +1775,6 @@ class Recording < ApplicationRecord
       recordable: Todo.new(due_on: src.due_on), title: title,
       position: (list.children.where(recordable_type: "Todo").maximum(:position) || -1) + 1
     )
-  end
-
-  # Clore les commentaires (ISC-160, it. 6 loop) — une discussion aboutie se
-  # FERME : plus personne n'ajoute, le fil reste LISIBLE, et ça se rouvre.
-  # La règle vit à la NAISSANCE d'un Comment (validation ci-dessous) : l'écran,
-  # un POST forgé et la spine API tombent dessus pareil.
-  def comments_closed? = comments_closed_at.present?
-
-  def close_comments!(by:)
-    update!(comments_closed_at: Time.current)
-    record_event!(actor: by, action: "comments_closed")
-  end
-
-  def reopen_comments!(by:)
-    update!(comments_closed_at: nil)
-    record_event!(actor: by, action: "comments_reopened")
   end
 
   # ── #1062 (ISC-960/961) — MIS EN AVANT ──────────────────────────────────────

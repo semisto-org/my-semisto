@@ -188,20 +188,6 @@ describe("Page d'une tâche", () => {
     expect(defile).toHaveBeenCalledTimes(1);
   });
 
-  it("clore les commentaires s'offre sur la tâche ; un fil clos ne montre plus le formulaire", async () => {
-    stub();
-    renderPage("/projets/7/todos/101");
-    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
-    expect(screen.getByRole("button", { name: "Clore les commentaires" })).toBeInTheDocument();
-    cleanup();
-    stub({ ...DONNEES, comments_closed: true });
-    renderPage("/projets/7/todos/101");
-    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
-    expect(screen.getByRole("button", { name: "Rouvrir les commentaires" })).toBeInTheDocument();
-    expect(screen.getByText("Les commentaires sont clos.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Commenter" })).toBeNull();
-  });
-
   it("montre la tâche : titre, fil d'Ariane, assignées, notes, sous-tâches, commentaires", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");

@@ -28,7 +28,7 @@ import {
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
-import { CloreLesCommentaires, References } from "./FilDuRecording";
+import { References } from "./FilDuRecording";
 import { LienCorbeille } from "./LienCorbeille";
 import { COLLECTIF, ecranDesTaches, estCollectif, pagesDuSeau, seauDeLaRoute, type Seau } from "./seauDesTaches";
 import { envoyerFichier } from "../../api/envoiDirect";
@@ -1676,13 +1676,6 @@ function Comments({ ctx }: { ctx: Ctx }) {
         <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
           Commentaires
         </h2>
-        {ctx.writable && (
-          <CloreLesCommentaires
-            cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: data.todo.id, cles: [projectTodoKey(seauDe(data), data.todo.id)], genre: "tâche" }}
-            clos={Boolean(data.comments_closed)}
-            annoncer={ctx.announce}
-          />
-        )}
       </div>
       {data.comments.length === 0 ? (
         <p className="m-0 text-texte-discret">Aucun commentaire.</p>
@@ -1704,10 +1697,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
           ))}
         </ol>
       )}
-      {ctx.writable && data.comments_closed && (
-        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">Les commentaires sont clos.</p>
-      )}
-      {ctx.writable && !data.comments_closed && (
+      {ctx.writable && (
         <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
           <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire

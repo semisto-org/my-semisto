@@ -263,7 +263,6 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "🙌", true ] ], r["boosts"].map { _1.values_at("content", "mine") }
     assert r["can_comment"]
     assert r["can_boost"]
-    assert_not r["comments_closed"]
     assert r.dig("subscription", "can_subscribe")
   end
 

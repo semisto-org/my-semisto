@@ -9,6 +9,7 @@ import { repondreSommaireVide } from "../test/sommaireVide";
 const ME = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    active_member: true,
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
@@ -136,7 +137,7 @@ describe("Recherche, en spotlight", () => {
   it("depuis une autre page, la loupe ouvre le même overlay sans naviguer", async () => {
     const urls = stub();
     const router = renderPage("/nulle-part");
-    fireEvent.click(screen.getByRole("button", { name: "Recherche" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Recherche" }));
     expect(screen.getByRole("dialog", { name: "Recherche" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/nulle-part");
     fireEvent.change(champ(), { target: { value: "pommiers" } });

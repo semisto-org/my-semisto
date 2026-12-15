@@ -1027,9 +1027,6 @@ fr:
     # _confirm_delete), jamais « es-tu sûr ? ».
     corbeille_annonce: "« %{title} » part à la corbeille du projet, d'où elle peut être restaurée."
     envoyer_a_la_corbeille: Envoyer à la corbeille
-    clore_commentaires: Clore les commentaires
-    rouvrir_commentaires: Rouvrir les commentaires
-    commentaires_clos: "Les commentaires sont clos."
     corbeille_purge_30j: "Tout ce qui est ici depuis plus de 30 jours est supprimé définitivement."
     corbeille_confirm_defaut: "Envoyer à la corbeille ? Récupérable depuis la corbeille du projet."
     # #656 — les confirmations de suppression ANNONCENT le prix ou la

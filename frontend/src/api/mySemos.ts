@@ -55,8 +55,9 @@ export const PAGE_RELEVE = 200;
 
 const base = ["my-semos"] as const;
 
-export function useMesSemos() {
+export function useMesSemos(enabled = true) {
   return useQuery<MesSemos>({
+    enabled,
     queryKey: [...base, "portefeuille"],
     queryFn: ({ signal }) => api<{ my_semos: MesSemos }>("/my/semos/wallet", { signal }).then((r) => r.my_semos),
   });

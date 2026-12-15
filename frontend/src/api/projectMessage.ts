@@ -28,7 +28,6 @@ export type MessageDuProjet = {
     note_vocale: NoteVocale | null;
   };
   commentaires: CommentaireDuMessage[];
-  commentaires_clos: boolean;
   boosts: { id: number; content: string; auteur: Personne | null }[];
   abonnes: Personne[];
   abonne: boolean;

@@ -26,7 +26,7 @@ import { Abonnes, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type Annoncer
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
 // « Vu par » se lit ici ; chaque commentaire a son menu ••• (modifier, réagir, signet, lien,
-// corbeille). Clore les commentaires et enregistrer une note vocale viennent du fil.
+// corbeille). Enregistrer une note vocale vient du fil.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";

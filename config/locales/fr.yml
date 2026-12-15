@@ -3448,8 +3448,6 @@ fr:
       added: "Plante ajoutée."
     recordings:
       trashed: "Déplacé dans la corbeille."
-      comments_closed: "Commentaires clos."
-      comments_reopened: "Commentaires rouverts."
       archived: "Archivé."
       restored: "Restauré."
       moved: "Message déplacé vers « %{target} »."
@@ -3477,6 +3475,7 @@ fr:
     comments:
       added: "Commentaire ajouté."
       updated: "Commentaire modifié."
+      refused: "Le commentaire n'a pas pu être publié."
     questions:
       created: "Question créée."
       updated: "Question mise à jour."

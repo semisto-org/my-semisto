@@ -48,7 +48,6 @@ const LIEN: LienCloudDuProjet = {
     notes_html: "<p>La version signée.</p>",
   },
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [JULIE],
   abonne: false,

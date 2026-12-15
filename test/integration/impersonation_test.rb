@@ -50,9 +50,10 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_equal @target, imp.target_user
     assert_equal @hub, imp.hub
     assert imp.open?, "la session d'origine reste ouverte/identifiable"
-    assert_redirected_to root_path
+    assert_redirected_to "/app"
 
-    follow_redirect!
+    # L'app lit le bandeau dans /me (`api_impersonations_test`) ; une page v1 encore servie le porte aussi.
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=impersonation-banner]"
     assert_select "[data-testid=impersonation-quit]"
@@ -66,7 +67,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_difference -> { ImpersonationSession.count }, 1 do
       start_impersonation
     end
-    assert_redirected_to root_path
+    assert_redirected_to "/app"
     assert_equal "admin", ImpersonationSession.order(:id).last.target_role
   end
 
@@ -136,13 +137,13 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "le bandeau d'un simple membre impersoné est joignable depuis TOUTE page" do
+  test "le bandeau d'un simple membre impersoné est joignable depuis toute page v1 encore servie" do
     sign_in_superadmin
     project = Project.create!(hub: @hub, name: "Bandeau", kind: "circle", creator: @superadmin)
     project.project_memberships.create!(user: @target)
     start_impersonation
 
-    [ root_path, project_path(project) ].each do |chemin|
+    [ root_path(ancienne: 1), project_path(project, ancienne: 1) ].each do |chemin|
       get chemin
       assert_response :success, "#{chemin} doit rester joignable par l'impersoné"
       assert_select "[data-testid=impersonation-banner]", { count: 1 }, "pas de bandeau sur #{chemin}"

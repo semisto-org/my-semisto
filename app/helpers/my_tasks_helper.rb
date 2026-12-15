@@ -1,7 +1,6 @@
 module MyTasksHelper
   # Une page v1 de « Mes tâches » lue en `?ancienne=1` le reste d'un lien à l'autre (onglets, dépliant des terminées,
-  # « Déplacer ») : sans cela le premier clic partirait vers l'écran React. Vide pour la page servie normalement
-  # (prise d'identité) et pour la popup, dont les liens visent ses propres cadres.
+  # « Déplacer ») : sans cela le premier clic partirait vers l'écran React. Vide pour la popup, dont les liens visent ses propres cadres.
   def ancienne_de_la_page
     params[:ancienne].present? ? { ancienne: 1 } : {}
   end

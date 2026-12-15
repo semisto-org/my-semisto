@@ -22,11 +22,11 @@ class ProjectsController < ApplicationController
 
   def index
     # L'accueil des projets est l'écran React (`/app/projets` : QG, « À lire », projets mis en avant, dossiers,
-    # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1 en prise d'identité
-    # (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285) et sur `?ancienne=1`, que mesurent les sondes
+    # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1
+    # sur `?ancienne=1`, que mesurent les sondes
     # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
     # La racine `/` ouvre l'accueil de l'app (`/app`), `/projects` l'accueil des projets (`/app/projets`).
-    return if params[:ancienne].blank? && !impersonating? && redirige_vers_react(racine: (request.path == "/" ? "1" : nil))
+    return if params[:ancienne].blank? && redirige_vers_react(racine: (request.path == "/" ? "1" : nil))
 
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
@@ -273,7 +273,7 @@ class ProjectsController < ApplicationController
   # viennent de `set_project`, comme pour toutes les autres portes.
   def edit
     # Les réglages d'un projet ordinaire sont l'écran React (`/app/projets/:id/reglages`), sauf un gabarit, une
-    # session Academy, la prise d'identité et `?ancienne=1`. Une description que l'éditeur de l'app ne sait pas
+    # session Academy et `?ancienne=1`. Une description que l'éditeur de l'app ne sait pas
     # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
     # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
     # (`set_project`, `require_manageable_project`) a déjà tranché.
@@ -282,7 +282,7 @@ class ProjectsController < ApplicationController
 
   def show
     # La page d'un projet ordinaire est l'accueil React. Jamais pour un gabarit ni une session
-    # Academy (leurs écrans ne sont pas ceux-là), jamais en prise d'identité, et `?ancienne=1`
+    # Academy (leurs écrans ne sont pas ceux-là), et `?ancienne=1`
     # garde la page v1 servie (la porte /ouvrir y mène pour les éléments sans écran React, ce qui
     # évite la boucle). La garde (`set_openable_project`) a déjà tranché : un autre hub est un 404.
     return if projet_a_son_accueil_react? && redirige_vers_react(id: @project.id)
@@ -493,7 +493,7 @@ class ProjectsController < ApplicationController
   # Ce qui reste fermé à tout le monde : la corbeille (#807) et les gabarits,
   # exclus par `readable_in_hub` lui-même.
   def projet_a_son_accueil_react?
-    params[:ancienne].blank? && !impersonating? && !@project.is_template? && !@project.academy?
+    params[:ancienne].blank? && !@project.is_template? && !@project.academy?
   end
 
   def set_openable_project

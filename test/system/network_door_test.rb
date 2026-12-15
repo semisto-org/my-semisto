@@ -46,24 +46,17 @@ class NetworkDoorTest < ApplicationSystemTestCase
     visit "/app/network/impersonations?q=Berger"
     assert_selector "[data-testid=prise-identite-entrer]", minimum: 1
     # v2 : « Entrer » est un bouton de l'écran React ; le serveur bascule la
-    # session et l'écran recharge la racine v1, où vit le bandeau.
+    # session et l'écran recharge l'accueil de l'app, bandeau compris.
     js_click "[data-testid=prise-identite-entrer]", match: :first
 
-    assert_selector "[data-testid=impersonation-banner]", wait: 10
-    within "[data-testid=impersonation-banner]" do
-      assert_selector "[data-testid=impersonation-quit]"
-    end
+    assert_selector "[data-testid=prise-identite-bandeau]"
+    assert_selector "[data-testid=prise-identite-quitter]"
     screenshot_responsive("impersonation-03-bandeau")
 
-    # Et la sortie ramène bien le superadmin chez lui — même filet de soumission.
-    find("[data-testid=impersonation-quit]").click
-    if has_selector?("[data-testid=impersonation-banner]", wait: ATTENTE_SERVEUR)
-      sur_le_noeud_vivant!("filet de soumission — quitter la peau") do
-        page.execute_script("arguments[0].closest('form').requestSubmit()",
-                            find("[data-testid=impersonation-quit]"))
-      end
-    end
-    assert_no_selector "[data-testid=impersonation-banner]", wait: 10
+    # Et la sortie ramène bien le superadmin chez lui.
+    js_click "[data-testid=prise-identite-quitter]"
+    assert_selector "[data-testid=prises-identite-recherche]"
+    assert_no_selector "[data-testid=prise-identite-bandeau]"
 
     # Et on est VRAIMENT ressorti, pas seulement sur un rendu sans bandeau : on
     # recharge et le bandeau reste absent.

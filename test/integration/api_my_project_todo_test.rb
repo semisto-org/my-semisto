@@ -90,7 +90,6 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_not_includes page["comments"].first["body_html"], "onerror"
     assert_equal [ "🌳" ], page["boosts"].map { _1["content"] }
     assert_equal [ false ], page["boosts"].map { _1["mine"] }
-    assert_equal false, page["comments_closed"]
     assert_includes page["subscribers"].map { _1["id"] }, @other.id
     assert_not page["subscribed"]
     assert_equal [ @me.id, @other.id ].sort, page["people"].map { _1["id"] }.sort

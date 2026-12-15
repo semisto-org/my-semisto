@@ -4,8 +4,7 @@
     que personne ne le remarque. Rendu par message, document, fichier et lien cloud.
 
     locals : comments (Recordings de Comment, ordonnés) · url (POST du composeur)
-             · recording (le porteur du fil — ISC-160 : un fil CLOS cache son
-               composeur et le dit ; optionnel pour ne rien casser d'exotique). %>
+             · recording (le porteur du fil ; optionnel pour ne rien casser d'exotique). %>
 <% porteur = local_assigns[:recording] %>
 <%# #651 — la section SŒUR du fil : ce qui LIE ce recording, juste avant la
     discussion (leur `thread--backlinks` vit dans la section discussion). %>
@@ -46,10 +45,7 @@
 
   <%# ISC-1071 (#1170) — pas de composeur pour qui ne fait que lire. Le fil
       au-dessus, lui, reste entier : c'est de la lecture. %>
-  <% if lecture_seule?(porteur) %>
-  <% elsif porteur&.comments_closed? %>
-    <p class="mt-4 max-w-2xl rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-500" data-testid="comments-closed-notice"><%= t("ui.commentaires_clos") %></p>
-  <% else %>
+  <% unless lecture_seule?(porteur) %>
   <%# `form_frame` (optionnel) : cible Turbo du composeur — un fil rendu DANS
       un frame (panneau de l'éditeur Conception) répond par une navigation
       pleine page ; absent, comportement historique inchangé. %>
@@ -77,18 +73,16 @@
         page large, la rangée reste sur une seule ligne. %>
     <div class="flex flex-wrap items-center gap-3">
       <%= f.submit t("ui.commenter"), class: "btn btn-primary" %>
-      <%= render "shared/voice_recorder", field: "comment[voice_note]" %>
+      <%# Pas de note vocale sous un document, un fichier ou un lien. %>
+      <% unless porteur&.recordable_type.in?(%w[Document Upload CloudLink]) %>
+        <%= render "shared/voice_recorder", field: "comment[voice_note]" %>
+      <% end %>
     </div>
   <% end %>
   <% end %>
 </section>
 <%# #740 — le bloc d'abonnés vit SOUS le fil, comme chez eux : on lit la
-    discussion, puis on décide qui la suit.
-
-    FRÈRE de la section du fil, jamais dedans. Un fil CLOS (ISC-160) remplace son
-    composeur par un avis, et le contrat de ce geste est qu'il ne reste AUCUN
-    formulaire dans la section — clore la discussion ne doit pas emporter le
-    réglage de ses notifications, qu'on veut encore pouvoir couper. %>
+    discussion, puis on décide qui la suit. %>
 <%# ISC-1071 (#1170) — s'abonner écrit sur le projet : rien à proposer à qui ne
     fait que lire. Le fil, lui, se lit entier. %>
 <%= render "shared/subscription_block", recording: porteur if porteur && !lecture_seule?(porteur) %>

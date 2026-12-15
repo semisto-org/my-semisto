@@ -39,29 +39,13 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
 
   test "sans le scope projecto, le domaine refuse" do
     sans = auth_for(@user, scopes: %w[administratio])
-    post "/api/v1/recordings/#{@message.id}/close_comments", headers: sans, as: :json
+    post "/api/v1/recordings/#{@message.id}/subscribers", params: { user_id: @autre.id }, headers: sans, as: :json
     assert_response :forbidden
     assert_equal "insufficient_scope", error_code
-    assert_not @message.reload.comments_closed?
+    assert_not @message.subscriptions.exists?(user: @autre)
   end
 
   # ── Gestes de spine ─────────────────────────────────────────────────────────
-
-  test "clore puis rouvrir les commentaires" do
-    post "/api/v1/recordings/#{@message.id}/close_comments", headers: @auth, as: :json
-    assert_response :success
-    assert @message.reload.comments_closed?
-
-    post "/api/v1/recordings/#{@message.id}/reopen_comments", headers: @auth, as: :json
-    assert_response :success
-    assert_not @message.reload.comments_closed?
-  end
-
-  test "clore les commentaires d'un projet qu'on ne fait que lire : 403" do
-    post "/api/v1/recordings/#{@message.id}/close_comments", headers: @auth_autre, as: :json
-    assert_includes [ 403, 404 ], response.status
-    assert_not @message.reload.comments_closed?
-  end
 
   test "abonner puis désabonner un tiers qui voit le recording" do
     @project.project_memberships.create!(user: @autre)

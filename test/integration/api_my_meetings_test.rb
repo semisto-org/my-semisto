@@ -330,7 +330,6 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_not c["voice_note"]
     assert_match(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}/, c["created_at"], "les heures du fil portent les millisecondes")
     assert m["can_comment"]
-    assert_not m["comments_closed"]
     assert_equal [ "Pendant la réunion", "Après la réunion" ], m["thread_separators"].map { |sep| sep["label"] }
     assert_equal @entry.meeting_ended_at.iso8601(3), m["thread_separators"].last["at"]
 
@@ -350,11 +349,6 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     orga_boost = lire["boosts"].find { |b| b["content"] == "👍" }
     delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: orga_boost["id"] }, headers: origine, as: :json
     assert_response :not_found, "someone else's boost is not mine to remove"
-
-    Current.set(user: @orga) { @rec.update!(comments_closed_at: Time.current) }
-    m = lire
-    assert m["comments_closed"]
-    assert_not m["can_comment"]
   end
 
   test "each comment carries what its ••• menu reads, and the subscribers block sits under the thread" do
@@ -826,7 +820,6 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal true, e["can_move"]
     assert_equal false, e["archived"]
     assert_equal true, e["can_archive"]
-    assert_equal true, e["can_close_comments"]
     assert_equal [ false, false ], [ e["spotlighted"], e["can_unspotlight"] ]
     assert_kind_of Array, e["notified"]
   end
@@ -904,19 +897,6 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/meetings/#{rec.id}/move", params: { target_project_id: @project.id }, as: :json, headers: ORIGIN
     assert_response :not_found
     assert_equal projet.id, rec.reload.bucket_id
-  end
-
-  test "close_comments and reopen_comments are idempotent and the page reads them" do
-    post "/api/v1/my/meetings/#{@rec.id}/close_comments", headers: ORIGIN
-    assert_response :success
-    assert_equal true, JSON.parse(response.body).dig("meeting", "comments_closed")
-    post "/api/v1/my/meetings/#{@rec.id}/close_comments", headers: ORIGIN
-    assert_response :success
-    assert @rec.reload.comments_closed?
-    post "/api/v1/my/meetings/#{@rec.id}/reopen_comments", headers: ORIGIN
-    assert_response :success
-    assert_equal false, JSON.parse(response.body).dig("meeting", "comments_closed")
-    assert_not @rec.reload.comments_closed?
   end
 
   test "archive and restore through the spine are read back by the page, and the spotlight toggles" do

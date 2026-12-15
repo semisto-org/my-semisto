@@ -142,7 +142,7 @@ describe("the My Bar", () => {
     expect(badge).toHaveTextContent("4");
     expect(badge.className).toContain("relative");
     expect(badge.className).toContain("z-10");
-    // Today's tasks (3) stay on the unfolded Tâches button, not on this circle.
+    // Today's tasks (3) are not counted on the bar.
     expect(within(trigger).queryByText("3")).toBeNull();
     expect(trigger.querySelector("path")).toHaveAttribute("d", "M9 5l7 7-7 7");
     expect(within(b).queryByTestId("my-bar-dot")).toBeNull();
@@ -201,13 +201,33 @@ describe("the My Bar", () => {
     expect(await bar()).toHaveAttribute("data-state", "expanded");
   });
 
-  it("counts today's tasks on Tâches, without a red ball for what is overdue", async () => {
+  it("does not count tasks on Tâches", async () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
-    const tasks = await within(await bar()).findByRole("button", { name: /Tâches\s*3 pour aujourd'hui/ });
-    expect(tasks.querySelector(".bg-alerte")).toBeNull();
-    // The summary's overdue tally (1) is not a badge on this button.
-    expect(within(tasks).queryByText("1")).toBeNull();
+    const b = await bar();
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/my/bar"))).toBe(true));
+    await act(async () => {});
+    expect(within(b).getByRole("button", { name: "Tâches" })).toHaveTextContent(/^Tâches$/);
+    // Not a member of the association: no wallet, and the server is not asked.
+    expect(within(b).queryByTestId("my-bar-semos")).toBeNull();
+    expect(calls.some((c) => c.url.endsWith("/my/semos/wallet"))).toBe(false);
+  });
+
+  it("shows the Semos balance, which opens the wallet", async () => {
+    window.localStorage.setItem(EXPANDED_KEY, "1");
+    const semos = { my_semos: { etat: "portefeuille", aujourdhui: "2026-12-01", portefeuille: { balance_cents: 1250 }, activation: null } };
+    const rest = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify({ me: { ...ME.me, asbl_member: true } }), { status: 200 }));
+        if (String(url).endsWith("/my/semos/wallet")) return Promise.resolve(new Response(JSON.stringify(semos), { status: 200 }));
+        return rest(url, init);
+      }),
+    );
+    renderBar();
+    const link = await within(await bar()).findByRole("link", { name: "Mon portefeuille, 12,5 Semos" });
+    expect(link).toHaveAttribute("href", "/semos");
   });
 
   it("the name opens account settings", async () => {
@@ -253,11 +273,11 @@ describe("the My Bar", () => {
     const agenda = within(b).getByRole("button", { name: "Agenda" });
     fireEvent.click(agenda);
     expect(agenda).toHaveAttribute("aria-expanded", "true");
-    const panel = await screen.findByRole("dialog", { name: "Agenda" });
-    await waitFor(() => expect(within(panel).getByRole("heading", { name: "Agenda" })).toHaveFocus());
+    const panel = await screen.findByRole("dialog", { name: "Mon agenda" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "Mon agenda" })).toHaveFocus());
 
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
-    expect(await screen.findByRole("dialog", { name: "Signets" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Mes signets" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(agenda).toHaveAttribute("aria-expanded", "false");
 
@@ -343,7 +363,7 @@ describe("the My Bar", () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
     fireEvent.click(within(await bar()).getByRole("button", { name: "Agenda" }));
-    const panel = await screen.findByRole("dialog", { name: "Agenda" });
+    const panel = await screen.findByRole("dialog", { name: "Mon agenda" });
     await within(panel).findByText("Aujourd'hui, mardi 1er décembre");
     expect(within(panel).getByText("Demain, mercredi 2")).toBeInTheDocument();
     const [past, next] = within(panel).getAllByTestId("my-bar-event");
@@ -362,7 +382,7 @@ describe("the My Bar", () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
     fireEvent.click(within(await bar()).getByRole("button", { name: /^Tâches/ }));
-    const panel = await screen.findByRole("dialog", { name: "Tâches" });
+    const panel = await screen.findByRole("dialog", { name: "Mes tâches" });
     expect(panel).toHaveAttribute("data-span", "bar");
     expect(panel.className).toContain("left-[88px]");
     expect(panel.className).toContain("right-6");
@@ -419,7 +439,7 @@ describe("the My Bar", () => {
     renderBar();
     const b = await bar();
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
-    const signets = await screen.findByRole("dialog", { name: "Signets" });
+    const signets = await screen.findByRole("dialog", { name: "Mes signets" });
     expect(await within(signets).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projets/3/messages/55");
 
     fireEvent.click(within(b).getByRole("button", { name: "Heures" }));
@@ -447,7 +467,7 @@ describe("the My Bar", () => {
     expect(within(panel).queryByRole("link", { name: /Ouvrir mes notes/ })).toBeNull();
 
     fireEvent.click(within(b).getByRole("button", { name: "Agenda" }));
-    const agenda = await screen.findByRole("dialog", { name: "Agenda" });
+    const agenda = await screen.findByRole("dialog", { name: "Mon agenda" });
     expect(agenda).toHaveAttribute("data-span", "button");
     expect(agenda.className).toContain("w-[440px]");
   });

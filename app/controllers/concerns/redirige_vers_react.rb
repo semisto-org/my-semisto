@@ -35,12 +35,11 @@ module RedirigeVersReact
   end
 
   # Une page v1 d'un OUTIL de projet (la racine d'un outil, une liste, une tâche, un composeur) : même chose que
-  # `redirige_recording_vers_react`, avec les exceptions de la page d'un projet (`projects#show`) : la prise
-  # d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285), `?ancienne=1` (que lisent les
+  # `redirige_recording_vers_react`, avec les exceptions de la page d'un projet (`projects#show`) : `?ancienne=1` (que lisent les
   # sondes des lentilles et les bancs de la barre permanente) et un cadre Turbo (la modale d'un composeur v1 :
   # une redirection y chargerait l'app React dans le cadre).
   def redirige_outil_vers_react(recording, **retenus)
-    return false if params[:ancienne].present? || impersonating? || turbo_frame_request?
+    return false if params[:ancienne].present? || turbo_frame_request?
 
     redirige_recording_vers_react(recording, **retenus)
   end
@@ -48,7 +47,7 @@ module RedirigeVersReact
   # La page v1 d'un coffre (sa racine ou un dossier) : les exceptions de `redirige_outil_vers_react` ET la garde du
   # coffre (`recording_du_coffre_lisible_en_react?`). `?ancienne=1` la garde servie (sondes, bancs).
   def redirige_coffre_vers_react(recording, **retenus)
-    return false if params[:ancienne].present? || impersonating? || turbo_frame_request?
+    return false if params[:ancienne].present? || turbo_frame_request?
 
     redirige_recording_du_coffre_vers_react(recording, **retenus)
   end
@@ -76,10 +75,12 @@ module RedirigeVersReact
 
   # Un écran transverse du hub (Tout, Rapports, Mes tâches, Mon activité, Boosts, Signets, Mes heures) : l'écran
   # React remplace la page v1, qui reste servie sur `?ancienne=1` (les bancs qui lisent la page v1 connectée, les sondes
-  # des lentilles) et en prise d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285). À appeler
+  # des lentilles). Une prise d'identité d'équipe redirige aussi : `start_impersonation!` a basculé la session, l'app
+  # s'ouvre donc bien au nom de la cible, avec son bandeau (`BandeauPriseIdentite`). Seul le portail, où l'admin garde
+  # SA session, reste en v1 (`MySemisto::BaseController#redirection_react_possible?`). À appeler
   # APRÈS la garde du hub et la lecture des paramètres bornés (`retenus`).
   def redirige_ecran_du_hub_vers_react(id: nil, **retenus)
-    return false if params[:ancienne].present? || impersonating?
+    return false if params[:ancienne].present?
 
     redirige_vers_react(id: id, **retenus)
   end

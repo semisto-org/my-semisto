@@ -59,7 +59,6 @@ const TRANSFERT: TransfertDuProjet = {
   },
   can_reply: true,
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [JULIE],
   abonne: false,

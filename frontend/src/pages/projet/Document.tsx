@@ -26,9 +26,8 @@ import { Abonnes, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cib
 // projet où l'on écrit, tout le monde peut le modifier (un document se corrige
 // à plusieurs, comme en v1), l'archiver ou le mettre à la corbeille. Déplacer,
 // copier, mettre en avant, lien public et historique viennent de
-// `GestesDeLElement` (partagé) ; clore les commentaires vient du fil,
-// et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
-// les notes vocales se posent depuis le fil.
+// `GestesDeLElement` (partagé),
+// et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
 
 export function Document() {
   const { id, documentId } = useParams();

@@ -11,8 +11,8 @@ class ReportingController < ApplicationController
     @project = Project.readable_in_hub(Current.user, current_hub).find(params[:id])
     # Le reporting d'un projet est son onglet React (heures, finances, rapport d'un projet de design, « Saisir du
     # temps » qui ouvre « Mes heures » réglé sur ce projet). Jamais une session Academy (ses écrans sont ceux de la
-    # lentille), ni la prise d'identité, ni `?ancienne=1`. La garde ci-dessus a tranché : un autre hub est un 404.
-    return if params[:ancienne].blank? && !impersonating? && !@project.academy? && redirige_vers_react(id: @project.id)
+    # lentille), ni `?ancienne=1`. La garde ci-dessus a tranché : un autre hub est un 404.
+    return if params[:ancienne].blank? && !@project.academy? && redirige_vers_react(id: @project.id)
 
     @timesheets = @project.recordings.where(recordable_type: "Timesheet").active.preload(:recordable).order(created_at: :desc)
     sheets = @timesheets.map(&:recordable)

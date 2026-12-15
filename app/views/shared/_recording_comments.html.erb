@@ -4,7 +4,7 @@
     deux écrans — la copie aurait dérivé comme toutes les copies.
 
     locals : comments (relation chargée) · post_url (cible du composeur)
-             · recording (le porteur — ISC-160 : fil clos = composeur remplacé par l'avis). %>
+             · recording (le porteur). %>
 <% porteur = local_assigns[:recording] %>
 <%# ISC-1071 (#1170) — sur un projet lu sans en être membre : le fil se LIT
     entier, le composeur ne se rend pas, et le bloc d'abonnés non plus
@@ -23,10 +23,7 @@
   <% comments.each do |c| %>
     <%= render "shared/comment_line", comment: c %>
   <% end %>
-  <% if lecture %>
-  <% elsif porteur&.comments_closed? %>
-    <p class="rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-500" data-testid="comments-closed-notice"><%= t("ui.commentaires_clos") %></p>
-  <% else %>
+  <% unless lecture %>
   <%= form_with url: post_url, class: "flex gap-3" do %>
     <%= render "shared/avatar", user: Current.user, size: "h-9 w-9 text-xs" %>
     <div class="min-w-0 flex-1 space-y-2">
@@ -40,10 +37,5 @@
   <% end %>
 </section>
 <%# #740 — le bloc d'abonnés vit SOUS le fil, comme chez eux : on lit la
-    discussion, puis on décide qui la suit.
-
-    FRÈRE de la section du fil, jamais dedans. Un fil CLOS (ISC-160) remplace son
-    composeur par un avis, et le contrat de ce geste est qu'il ne reste AUCUN
-    formulaire dans la section — clore la discussion ne doit pas emporter le
-    réglage de ses notifications, qu'on veut encore pouvoir couper. %>
+    discussion, puis on décide qui la suit. %>
 <%= render "shared/subscription_block", recording: porteur if porteur && !lecture %>

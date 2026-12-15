@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteMission, useMissionsMembre, type CarteMission, type Idee, type MissionsMembre, type Quete } from "../../api/memberMissions";
 import { useAnnouncer } from "../../lib/announce";
-import { Breadcrumb } from "../../ui/Navigation";
+import { classesBouton, ContenuBouton } from "../../ui/Button";
+import { PageHeader } from "../../ui/PageHeader";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/espace-membre.css";
 
@@ -231,17 +232,14 @@ export function refusMembre(code: string | null): ReactNode | null {
 
 function Cadre({ h1, liens, children }: { h1: React.RefObject<HTMLHeadingElement | null>; liens?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 max-w-6xl flex-col gap-6" data-testid="missions-membre">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions" }]} />
-      <header className="flex min-w-0 flex-col gap-2">
-        <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(2rem,6vw,2.9rem)] leading-tight focus:outline-none ${serif}`}>
-          Food Forest Heroes
-        </h1>
-        <p className="m-0 max-w-2xl text-encre-douce">
-          Les missions bénévoles du hub. Choisis celle qui te parle, dis « Ça m'intéresse » et l'équipe te recontacte.
-        </p>
-        {liens}
-      </header>
+    <div className="flex min-w-0 max-w-page flex-col gap-sections" data-testid="missions-membre">
+      <PageHeader
+        title="Food Forest Heroes"
+        titleRef={h1}
+        breadcrumb={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions" }]}
+        lead="Les missions bénévoles du hub. Choisis celle qui te parle, dis « Ça m'intéresse » et l'équipe te recontacte."
+        actions={liens}
+      />
       {children}
     </div>
   );
@@ -249,28 +247,30 @@ function Cadre({ h1, liens, children }: { h1: React.RefObject<HTMLHeadingElement
 
 function Liens({ d }: { d: MissionsMembre }) {
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="missions-liens">
+    <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0" data-testid="missions-liens">
       <li>
-        <Link to={d.links.journey.replace(/^\/app/, "")} className={piluleClaire}>
+        <Link to={d.links.journey.replace(/^\/app/, "")} className={classesBouton("secondary", true)}>
           Mon parcours
         </Link>
       </li>
       <li>
-        <Link to={d.links.propose.replace(/^\/app/, "")} className={piluleClaire} data-testid="mission-propose">
+        <Link to={d.links.propose.replace(/^\/app/, "")} className={classesBouton("secondary", true)} data-testid="mission-propose">
           Proposer une mission
         </Link>
       </li>
       {d.links.welcome && (
         <li>
-          <Link to={d.links.welcome.replace(/^\/app/, "")} className={piluleClaire} data-testid="missions-welcome-link">
+          <Link to={d.links.welcome.replace(/^\/app/, "")} className={classesBouton("secondary", true)} data-testid="missions-welcome-link">
             Welcome Day
           </Link>
         </li>
       )}
       {d.links.new && (
         <li>
-          <Link to="/member/missions/new" className={piluleFoncee} data-testid="mission-new">
-            Nouvelle mission
+          <Link to="/member/missions/new" className={classesBouton("create", true)} data-testid="mission-new">
+            <ContenuBouton variante="create" enTete>
+              Nouvelle mission
+            </ContenuBouton>
           </Link>
         </li>
       )}

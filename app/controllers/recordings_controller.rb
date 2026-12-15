@@ -175,20 +175,6 @@ class RecordingsController < ApplicationController
     respond_to_spotlight(recording, notice: t("flash.recordings.unspotlighted"))
   end
 
-  # ISC-160 (it. 6) — clore/rouvrir les commentaires d'un recording. Le geste
-  # vit ici (spine) : toute page d'item l'offre par le ··· partagé.
-  def close_comments
-    recording = openable_recordings.find(params[:id])
-    recording.close_comments!(by: Current.user)
-    redirect_back fallback_location: recording_destination(recording), notice: t("flash.recordings.comments_closed")
-  end
-
-  def reopen_comments
-    recording = openable_recordings.find(params[:id])
-    recording.reopen_comments!(by: Current.user)
-    redirect_back fallback_location: recording_destination(recording), notice: t("flash.recordings.comments_reopened")
-  end
-
   private
 
   # TF-b/TF-c — la requête vient-elle du cadre d'une LIGNE de tâche ou d'un

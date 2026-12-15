@@ -419,13 +419,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Projets : en prise d'identité, l'accueil reste la page v1 (l'écran React ne s'ouvre pas au nom d'un autre)" do
+  test "Projets : en prise d'identité, l'accueil mène aussi à l'app, qui porte le bandeau" do
     @user.update!(superadmin: true)
     cible = users(:two)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
-    get root_path
-    assert_response :success
-    assert_select "[data-testid=impersonation-banner]"
+    assert_redirected_to "/app"
+    [ root_path, projects_path ].each do |chemin|
+      get chemin
+      assert_match %r{\Ahttp://www.example.com/app}, response.location.to_s, chemin
+    end
   end
 
   test "Projets : le message d'un geste qui renvoie à la racine traverse la redirection et se lit dans l'app React" do
@@ -484,7 +486,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Projets : en prise d'identité, la page d'un projet reste la page v1" do
+  test "Projets : en prise d'identité, la page d'un projet mène à son écran React" do
     decor_projets
     superadmin = users(:one)
     superadmin.update!(superadmin: true)
@@ -492,7 +494,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.find_or_create_by!(user: cible)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
     get project_path(@projet)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@projet.id}"
   end
 
   test "la page v1 d'un dossier d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
@@ -875,7 +877,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "#{base}/retrospectives?board=#{@retros.id}"
   end
 
-  test "Outils : ?ancienne=1, un cadre Turbo et la prise d'identité gardent la page v1 servie" do
+  test "Outils : ?ancienne=1 et un cadre Turbo gardent la page v1 servie ; la prise d'identité mène à l'écran React" do
     decor_projets
     (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
       get v1, params: { ancienne: 1 }
@@ -893,9 +895,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     @projet.project_memberships.find_or_create_by!(user: cible)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
-    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+    lignes_outils.each do |cle, v1, react|
       get v1
-      assert_not_includes response.location.to_s, "/app/", "#{cle} en prise d'identité : jamais l'écran React"
+      assert_redirected_to react, "#{cle} en prise d'identité"
     end
   end
 
@@ -1267,18 +1269,16 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_not response.redirect?, "un événement à la corbeille ne mène pas à l'écran React"
   end
 
-  test "Événements : en prise d'identité, le composer reste la page v1" do
+  test "Événements : en prise d'identité, le composer est l'écran React" do
     decor_evenements
     @user.update!(superadmin: true)
     cible = users(:two)
     @projet_ev.project_memberships.find_or_create_by!(user: cible)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
     get edit_schedule_entry_path(@evenement)
-    assert_response :success
-    assert_select "[data-testid=schedule-entry-edit-form]", 1
+    assert_includes response.location.to_s, "/app/events/#{@evenement.id}/edit"
     get new_schedule_schedule_entry_path(@calendrier)
-    assert_response :success
-    assert_select "[data-testid=schedule-entry-new-form]", 1
+    assert_includes response.location.to_s, "/app/events/new"
   end
 
   test "Événements : sans connexion, la porte d'entrée, jamais l'écran React" do
@@ -1565,7 +1565,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Réglages fin : la modale Turbo, la prise d'identité, la corbeille et le CSV gardent leur page v1" do
+  test "Réglages fin : la modale Turbo, la corbeille et le CSV gardent leur page v1 ; la prise d'identité mène à l'écran React" do
     decor_reglages_fin
     get edit_schedule_entry_registration_form_path(@evenement), headers: { "Turbo-Frame" => "modal" }
     assert_not response.redirect?, "dans un cadre Turbo, une redirection chargerait l'app dans le cadre"
@@ -1577,9 +1577,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @projet_ev.project_memberships.find_or_create_by!(user: cible)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
     get schedule_entry_registrations_path(@evenement)
-    assert_not response.redirect?, "en prise d'identité, l'écran React ne s'ouvre pas au nom de quelqu'un d'autre"
-    get new_schedule_entry_page_path(@evenement)
-    assert_not response.redirect?
+    assert_includes response.location.to_s, "/app/events/#{@evenement.id}", "en prise d'identité"
   end
 
   test "Réglages fin : un événement à la corbeille ne mène pas à un écran React qui répondrait 404" do
@@ -1749,13 +1747,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
+  test "écrans transverses : en prise d'identité, l'écran React s'ouvre, avec le bandeau de l'app" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
     [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path, search_path(q: "pommiers") ].each do |chemin|
       get chemin
-      assert_response :success, chemin
-      assert_select "[data-testid=impersonation-banner]"
+      assert_includes response.location.to_s, "/app/", chemin
     end
   end
 
@@ -1882,7 +1879,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert flash[:alert].present?, "la garde dit pourquoi"
   end
 
-  test "Calendrier : ?ancienne=1 et la prise d'identité gardent la page v1, la modale Turbo et le flux iCal restent servis" do
+  test "Calendrier : ?ancienne=1 garde la page v1, la modale Turbo et le flux iCal restent servis, la prise d'identité mène à l'Agenda" do
     decor_calendrier
     get calendar_path(ancienne: 1)
     assert_response :success
@@ -1902,8 +1899,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
     get calendar_path
-    assert_response :success
-    assert_select "[data-testid=impersonation-banner]"
+    assert_includes response.location.to_s, "/app/agenda"
   end
 
   test "Calendrier : la création depuis la modale v1 garde la page v1 d'arrivée, sinon elle mène à l'Agenda" do
@@ -1964,7 +1960,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet_restes.id}/reglages/outils/#{@agenda.id}"
   end
 
-  test "restes : `?ancienne=1`, le cadre Turbo et la prise d'identité gardent la page v1" do
+  test "restes : `?ancienne=1` et le cadre Turbo gardent la page v1 ; la prise d'identité mène à l'écran React" do
     decor_restes
     [ edit_project_tool_path(@projet_restes, @salon), hubs_path, hub_settings_finance_categories_path,
       adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id), participant_list_path(@liste_vide) ].each do |chemin|
@@ -1977,10 +1973,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     @projet_restes.project_memberships.find_or_create_by!(user: @survivant)
     post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
-    [ hubs_path, hub_settings_finance_categories_path ].each do |chemin|
-      get chemin
-      assert_not response.redirect? && response.location.to_s.include?("/app/"), "#{chemin} en prise d'identité → #{response.location}"
-    end
+    get hubs_path
+    assert_redirected_to "/app/hubs"
   end
 
   test "restes : sans droit le refus reste un refus, sans connexion la porte d'entrée" do
@@ -2047,13 +2041,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_participant_path(@inscription, ancienne: 1)
   end
 
-  test "fiche d'inscription : en prise d'identité, la page v1 reste servie" do
+  test "fiche d'inscription : en prise d'identité, l'écran React s'ouvre" do
     decor_restes
     @user.update!(superadmin: true)
     @session_restes.project_memberships.find_or_create_by!(user: @survivant)
     post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
     get edit_participant_path(@inscription)
-    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+    assert_includes response.location.to_s, "/app/academy/"
   end
 
   # Un ancien outil Participants posé sur un projet qui n'est pas une session Academy : sa fiche d'inscription et sa liste
@@ -2084,7 +2078,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal message, flash[:notice] || flash[:alert], "le message survit à la redirection"
   end
 
-  test "fiche d'inscription d'un outil Participants : `?ancienne=1`, le cadre Turbo et la prise d'identité gardent la page v1" do
+  test "fiche d'inscription d'un outil Participants : `?ancienne=1` et le cadre Turbo gardent la page v1 ; la prise d'identité mène à l'écran React" do
     decor_outil_participants
     get edit_participant_path(@hors, ancienne: 1)
     assert_response :success
@@ -2096,7 +2090,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @projet_outil.project_memberships.find_or_create_by!(user: @survivant)
     post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
     get edit_participant_path(@hors)
-    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+    assert_includes response.location.to_s, "/app/projets/#{@projet_outil.id}/participants/"
   end
 
   test "fiche d'inscription d'un outil Participants : un outil éteint ou un gabarit gardent la page v1" do
@@ -2177,7 +2171,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet_restes.id}"
   end
 
-  test "un outil Participants qui porte des données garde la page v1 : `?ancienne=1`, le cadre Turbo, un gabarit, un outil éteint, la prise d'identité" do
+  test "un outil Participants qui porte des données garde la page v1 : `?ancienne=1`, le cadre Turbo, un gabarit, un outil éteint ; la prise d'identité mène à l'écran React" do
     decor_outil_participants
     Recording.compose!(bucket: @projet_outil, creator: @user, parent: @liste_outil,
                        recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 25000, quota: 8), title: "Plein tarif")
@@ -2195,7 +2189,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @projet_outil.project_memberships.find_or_create_by!(user: @survivant)
     post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
     get participant_list_path(@liste_outil)
-    assert_response :success, "en prise d'identité, la page v1 reste servie"
+    assert_includes response.location.to_s, "/app/projets/#{@projet_outil.id}/participants/", "en prise d'identité"
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do

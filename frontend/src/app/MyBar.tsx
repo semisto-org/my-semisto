@@ -2,15 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Link, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { useMyBar, type MyBarSummary, type NextEvent } from "../api/myBar";
+import { useMesSemos } from "../api/mySemos";
+import { montant } from "../lib/semos";
 import { ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { EntreePourToi, type BarrePourToi } from "../pages/PanneauPourToi";
 import { AgendaPanel } from "./myBar/AgendaPanel";
 import { BookmarksPanel } from "./myBar/BookmarksPanel";
+import { playFold, playLanding, playUnfold } from "./myBar/foldMotion";
 import { HoursPanel } from "./myBar/HoursPanel";
 import { NotesPanel } from "./myBar/NotesPanel";
 import { Panel } from "./myBar/Panel";
+import { Sprouts } from "./myBar/Sprouts";
 import { TasksPanel } from "./myBar/TasksPanel";
 import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 
@@ -21,22 +25,26 @@ import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 //     the avatar, the Pour toi notification count (same tally as the bell) and a
 //     dot when an event starts within the hour; a right arrow unfolds it, the
 //     left arrow at its end folds it;
-//   · unfolded: the name (it opens account settings), Tâches (today's count,
-//     written in the bar's type, never a red ball),
-//     Pour toi (notifications side panel), Agenda, Signets, Notes, Heures, and
-//     the pill of the next event (« Bientôt », then « En cours », with the video
-//     button);
+//   · unfolded: the name (it opens account settings), Tâches, Agenda, Signets,
+//     Notes, Heures; then, on the right, the pill of the next event (« Bientôt »,
+//     then « En cours », with the video button), the Semos wallet and its balance,
+//     and Pour toi (notifications side panel);
 //   · each tray button opens its panel above the bar without leaving the page,
 //     one at a time; Escape, a click elsewhere or a second click closes it, and
 //     focus goes back to the button;
 //   · « Pour toi » docks on the right like Messagerie (not a tray above the bar);
 //   · the Messagerie stays on its floating bubble; when a side panel is docked
 //     on the right, the bar stops at its left;
+//   · folding and unfolding are played (myBar/foldMotion.ts), only when asked by
+//     a click: a page that loads unfolded shows the bar at rest;
 //   · on a phone the tab bar of the Shell is the only bottom bar: this one is
 //     not rendered at all below `md` (and asks nothing of the server there).
 
 export const EXPANDED_KEY = "my-bar-expanded";
 const DESKTOP = "(min-width: 768px)";
+// The bar is 44 px high, folded or not. Its buttons show a 36 px pill, and this
+// invisible layer keeps them clickable over the whole height.
+const fullTarget = "before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-['']";
 // The panel's left edge never goes under the rail (16 px + 56 px + a gap).
 const LEFT = 88;
 
@@ -49,9 +57,9 @@ const BUTTONS: { key: PanelKey; label: string; icon: IconName }[] = [
   { key: "hours", label: "Heures", icon: "heures" },
 ];
 const PANELS: Record<PanelKey, { title: string; more?: { to: string; label: string; button?: boolean }; wide?: boolean; fullBar?: boolean }> = {
-  tasks: { title: "Tâches", more: { to: "/taches", label: "Toutes mes tâches", button: true }, fullBar: true },
-  agenda: { title: "Agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
-  bookmarks: { title: "Signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
+  tasks: { title: "Mes tâches", more: { to: "/taches", label: "Toutes mes tâches", button: true }, fullBar: true },
+  agenda: { title: "Mon agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
+  bookmarks: { title: "Mes signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
   notes: { title: "Mes notes", fullBar: true },
   hours: { title: "Mes heures", more: { to: "/my/timesheets", label: "Mes heures" } },
 };
@@ -100,23 +108,39 @@ export function MyBar({ docked = false, bouton = false, pourToi }: { docked?: bo
   return <DesktopBar docked={docked} bouton={bouton} pourToi={pourToi} />;
 }
 
-// Today's tally beside « Tâches ». A red ball would read as overdue; late
-// tasks stay in the panel, and this line only says how many are for today.
-function TodayCount({ count }: { count: number }) {
-  if (count <= 0) return null;
-  const shown = count > 99 ? "99+" : String(count);
-  // The space lives with the figure: a leading space inside the screen-reader
-  // span is trimmed away, and the name would become « Tâches3pour aujourd'hui ».
+// The Semos wallet, drawn as one: a stitched leather pouch, its strap and
+// button on the right, a note sticking out that rises under the pointer.
+function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }) {
+  const balance = montant(cents);
   return (
-    <span className="tabular-nums">
-      {shown} <span className="sr-only">pour aujourd'hui</span>
-    </span>
+    <Link
+      to="/semos"
+      data-testid="my-bar-semos"
+      aria-label={`Mon portefeuille, ${balance} Semos`}
+      title="Mon portefeuille en Semos"
+      className="group relative mx-1.5 inline-flex h-11 min-w-11 flex-none items-center rounded-[10px] no-underline focus-visible:outline-2 focus-visible:outline-bourgeon"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-2.5 top-[5px] h-5 rounded-t-[4px] bg-bourgeon transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-focus-visible:-translate-y-[3px] motion-reduce:transition-none"
+      />
+      <span className="relative inline-flex h-[30px] translate-y-[2px] items-center gap-1 whitespace-nowrap rounded-[9px] bg-terre pl-3 pr-7 text-secondaire font-bold text-encre">
+        <span aria-hidden="true" className="absolute inset-[3px] rounded-[6px] border border-dashed border-encre/30" />
+        <span className="relative tabular-nums">{balance}</span>
+        <span className={`relative ${labelClass}`}>Semos</span>
+        <span aria-hidden="true" className="absolute right-0 top-1/2 flex h-[14px] w-5 -translate-y-1/2 items-center rounded-l-full bg-prune pl-1">
+          <span className="size-1.5 rounded-full bg-point-miel" />
+        </span>
+      </span>
+    </Link>
   );
 }
 
 function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: boolean; pourToi?: BarrePourToi }) {
   const me = useMe();
   const summary = useMyBar(true);
+  // Association members only, like the API; nothing to show before the wallet is open.
+  const wallet = useMesSemos(me.data?.asbl_member === true).data?.portefeuille;
   const now = useNow();
   const location = useLocation();
   const [expanded, setExpandedState] = useState(readExpanded);
@@ -128,12 +152,42 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
   const panel = useRef<HTMLDivElement>(null);
   const focusAfter = useRef<"unfold" | "first" | null>(null);
 
+  const nav = useRef<HTMLElement>(null);
+  const sprouts = useRef<HTMLDivElement>(null);
+  const motion = useRef<Animation[]>([]);
+  const folding = useRef(false);
+  // The folded bar's width, read when it unfolds (a count or a dot widens it).
+  const foldedWidth = useRef(78);
+  const stopMotion = () => {
+    motion.current.forEach((a) => a.cancel());
+    motion.current = [];
+  };
+  useEffect(() => stopMotion, []);
+
   const setExpanded = (v: boolean) => {
+    if (folding.current) return;
     writeExpanded(v);
     setOpen(null);
-    focusAfter.current = v ? "first" : "unfold";
-    setExpandedState(v);
+    const commit = () => {
+      folding.current = false;
+      focusAfter.current = v ? "first" : "unfold";
+      setExpandedState(v);
+    };
+    stopMotion();
+    if (v) {
+      foldedWidth.current = nav.current?.offsetWidth || foldedWidth.current;
+      commit();
+    } else {
+      folding.current = true;
+      motion.current = playFold({ nav: nav.current, sprouts: sprouts.current, closed: foldedWidth.current }, commit);
+    }
   };
+  // Before paint: the unfolded bar never shows at full width first.
+  useLayoutEffect(() => {
+    if (focusAfter.current === "first") motion.current = playUnfold({ nav: nav.current, sprouts: sprouts.current, closed: foldedWidth.current });
+    // The leaves are still falling: they go on, the landing joins them.
+    if (focusAfter.current === "unfold") motion.current = [...motion.current, ...playLanding(nav.current)];
+  }, [expanded]);
   useEffect(() => {
     if (focusAfter.current === "unfold") unfold.current?.focus();
     if (focusAfter.current === "first") firstButton.current?.focus();
@@ -197,7 +251,6 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
   }, [open, close]);
 
   const data = summary.data;
-  const todayCount = data?.tasks.today ?? 0;
   // Same number as the « Pour toi » bell: unread lines, not today's tasks.
   const notifCount = pourToi?.total ?? 0;
   // One source: the server's next event; the clock only retires it once over,
@@ -210,58 +263,74 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
   }, [retired, data?.next_event?.id, refetch]);
   const soon = !!next && startsSoon(next, now);
   const name = me.data?.name ?? "";
-  const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full bg-encre text-white shadow-my-bar md:flex print:hidden`;
+  const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full text-white md:flex print:hidden`;
   const barEdge = docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6";
+
+  // The painted bar, apart from its content so that its width can move alone.
+  const surface = (
+    <span aria-hidden="true" data-fold-surface="" className="absolute inset-y-0 left-0 -z-10 w-full overflow-hidden rounded-full bg-encre shadow-my-bar">
+      <span data-fold-sap="" className="absolute inset-y-0 right-0 w-44 bg-linear-to-r from-transparent to-bourgeon opacity-0" />
+    </span>
+  );
 
   if (!expanded) {
     const parts = [notifCount > 0 ? `${notifCount} notification${notifCount > 1 ? "s" : ""}` : null, soon && next ? `${next.title} à ${clock(next.starts_at)}` : null].filter(Boolean);
     return (
-      <nav aria-label="My Bar" data-testid="my-bar" data-state="collapsed" className={`${shell} left-[88px] p-0`}>
-        <button
-          ref={unfold}
-          type="button"
-          aria-expanded={false}
-          aria-label={`Dérouler My Bar${parts.length ? `, ${parts.join(", ")}` : ""}`}
-          title="Dérouler My Bar"
-          onClick={() => setExpanded(true)}
-          className="relative inline-flex h-11 items-center gap-2 rounded-full pl-[7px] pr-3 hover:bg-white/8"
-        >
-          <span className="relative z-0 inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
-            <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
-          </span>
-          {notifCount > 0 && (
-            <span aria-hidden="true" data-testid="my-bar-notifications" className="relative z-10 -ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
-              {notifCount > 99 ? "99+" : notifCount}
+      <>
+        <Sprouts key="sprouts" ref={sprouts} edge={barEdge} />
+        <nav key="folded" ref={nav} aria-label="My Bar" data-testid="my-bar" data-state="collapsed" className={`${shell} left-[88px] p-0`}>
+          {surface}
+          <button
+            ref={unfold}
+            type="button"
+            aria-expanded={false}
+            aria-label={`Dérouler My Bar${parts.length ? `, ${parts.join(", ")}` : ""}`}
+            title="Dérouler My Bar"
+            onClick={() => setExpanded(true)}
+            className="relative inline-flex h-11 items-center gap-2 rounded-full pl-[7px] pr-3 hover:bg-white/8"
+          >
+            <span className="relative z-0 inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
+              <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
             </span>
-          )}
-          {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon ring-[3px] ring-bourgeon/25" />}
-          <span aria-hidden="true" className="inline-flex text-texte-sur-encre">
-            <Icon name="chevronDroite" size={16} />
-          </span>
-        </button>
-      </nav>
+            {notifCount > 0 && (
+              <span aria-hidden="true" data-testid="my-bar-notifications" className="relative z-10 -ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
+                {notifCount > 99 ? "99+" : notifCount}
+              </span>
+            )}
+            {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon ring-[3px] ring-bourgeon/25" />}
+            <span aria-hidden="true" className="inline-flex text-texte-sur-encre">
+              <Icon name="chevronDroite" size={16} />
+            </span>
+          </button>
+        </nav>
+      </>
     );
   }
 
   const label = docked ? "sr-only" : "sr-only lg:not-sr-only";
   return (
     <>
+      <Sprouts key="sprouts" ref={sprouts} edge={barEdge} />
       <nav
+        key="unfolded"
+        ref={nav}
         aria-label="My Bar"
         data-testid="my-bar"
         data-state="expanded"
         data-docked={docked ? "" : undefined}
-        className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6"}`}
+        className={`${shell} left-[88px] h-11 gap-1 px-1 ${barEdge}`}
       >
+        {surface}
         <Link
           to="/account"
+          data-fold-anchor=""
           aria-label={me.data?.first_name || name ? `${me.data?.first_name || name}, compte et réglages` : "Compte et réglages"}
-          className={`flex h-11 min-w-0 flex-none items-center gap-2.5 rounded-full pl-1 pr-3 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
+          className={`relative flex h-9 min-w-0 flex-none items-center gap-2.5 rounded-full pl-[3px] pr-3 ${fullTarget} hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
         >
-          <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
-            <Avatar name={name || "?"} src={me.data?.avatar_url} size={32} outline={false} />
+          <span data-fold-avatar="" className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
+            <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
           </span>
-          <b className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
+          <b data-fold-name="" className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
         </Link>
         {BUTTONS.map((b, i) => (
           <button
@@ -279,15 +348,17 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
               if (pourToi?.ouvert) pourToi.fermer(false);
               setOpen((o) => (o === b.key ? null : b.key));
             }}
-            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
               open === b.key ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
           >
             <Icon name={b.icon} size={17} />
             <span className={label}>{b.label}</span>
-            {b.key === "tasks" && <TodayCount count={todayCount} />}
           </button>
         ))}
+        <span aria-hidden="true" className="flex-1" />
+        {next && <EventPill next={next} now={now} compact={docked} />}
+        {wallet && <WalletLink cents={wallet.balance_cents} labelClass={label} />}
         {pourToi && (
           <EntreePourToi
             barre={{
@@ -297,23 +368,22 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
                 pourToi.ouvrir();
               },
             }}
-            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
               pourToi.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
             actif="bg-white text-encre"
             taille={17}
             label="Pour toi"
-            labelClass={label}
+            // Room for the count, which sits over the bell's right edge.
+            labelClass={`${label} ${notifCount > 0 ? "lg:pl-1.5" : ""}`}
           />
         )}
-        <span className="flex-1" />
-        {next && <EventPill next={next} now={now} compact={docked} />}
         <button
           type="button"
           aria-label="Replier My Bar"
           title="Replier My Bar"
           onClick={() => setExpanded(false)}
-          className="ml-1 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white"
+          className={`relative ml-1 inline-flex h-9 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white ${fullTarget}`}
         >
           <Icon name="chevronGauche" size={18} />
         </button>
@@ -359,7 +429,7 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
       </span>
     </>
   );
-  const pill = "inline-flex h-11 min-w-0 items-center gap-2 rounded-full pl-3 pr-3 text-secondaire font-bold text-bourgeon no-underline";
+  const pill = `relative inline-flex h-[33px] min-w-0 items-center gap-2 rounded-full pl-3 pr-3 text-secondaire font-bold text-bourgeon no-underline ${fullTarget}`;
   return (
     <span
       data-testid="my-bar-event-pill"
@@ -383,7 +453,7 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
           target="_blank"
           rel="noreferrer noopener"
           title="Rejoindre la visio"
-          className="-my-px -mr-px inline-flex h-11 flex-none items-center gap-1.5 rounded-full bg-vert-action px-3 text-xs font-bold text-white no-underline hover:bg-vert-action-fort"
+          className={`relative -my-[1.5px] -mr-px inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-vert-action px-3 text-xs font-bold text-white no-underline hover:bg-vert-action-fort ${fullTarget}`}
         >
           <Icon name="visio" size={15} />
           <span className="sr-only">Rejoindre la visio « {next.title} »</span>

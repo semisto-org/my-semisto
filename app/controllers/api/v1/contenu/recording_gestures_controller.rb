@@ -4,7 +4,7 @@ module Api
       # Les gestes de SPINE que l'écran offre sur tout recording et que l'API
       # n'avait pas : clore/rouvrir un fil, abonner un TIERS, le lien public, la
       # liste « À suivre ». Polymorphes par conception, comme leurs pendants web
-      # (`recordings#close_comments`, `subscriptions`, `public_links`, `my_tasks`).
+      # (`subscriptions`, `public_links`, `my_tasks`).
       class RecordingGesturesController < BaseController
         # Un lien public ouvre la chose au dehors : ce geste se fait en son nom
         # propre, jamais pendant une prise d'identité (ni l'ouvrir, ni le rouvrir).
@@ -52,20 +52,6 @@ module Api
             # Réservé à qui peut écrire (la v1 n'affiche pas les abonnés en lecture seule).
             notified: writable ? recording.notified_users.map(&:display_name) : nil
           }
-        end
-
-        # ISC-160 — clore les commentaires : le fil reste lisible, plus personne
-        # n'ajoute. La règle vit à la naissance d'un Comment (spine).
-        def close_comments
-          recording = openable_recordings.find(params[:id])
-          recording.close_comments!(by: Current.user)
-          render_recording(recording.reload)
-        end
-
-        def reopen_comments
-          recording = openable_recordings.find(params[:id])
-          recording.reopen_comments!(by: Current.user)
-          render_recording(recording.reload)
         end
 
         # #740 — abonner QUELQU'UN (« Ajouter des personnes… » du bloc d'abonnés).

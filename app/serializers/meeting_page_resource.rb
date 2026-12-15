@@ -178,7 +178,7 @@ class MeetingPageResource
         # vers un autre projet (GET /my/meetings/:id/move_targets, offert quand il y
         # a une destination ; il n'y a pas de « Copier » : la v1 n'en offre pas pour
         # un événement, `Recording#copyable?`), archiver et désarchiver, mettre en
-        # avant sur la page du projet, clore et rouvrir les commentaires, et la
+        # avant sur la page du projet, et la
         # ligne « qui a été prévenu ».
         can_move: (ecrit && recording.movable? && destinations?(recording, viewer) ? true : false),
         archived: recording.status == "archived",
@@ -186,7 +186,6 @@ class MeetingPageResource
         spotlighted: recording.spotlighted?,
         can_spotlight: !recording.spotlighted? && recording.spotlightable_by?(viewer),
         can_unspotlight: recording.spotlighted? && recording.spotlight_manageable_by?(viewer),
-        can_close_comments: ecrit,
         notified: recording.notified_users.map(&:display_name)
       }
     end

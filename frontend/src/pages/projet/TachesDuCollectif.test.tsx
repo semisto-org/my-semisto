@@ -12,6 +12,7 @@ import type { ProjectTodolist } from "../../api/projectTodolist";
 const ME = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    active_member: true,
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
@@ -54,7 +55,7 @@ const LISTE_PROJET: ProjectTodolist = {
     taches: [tache(21, "Tailler les pommiers")], groupes: [], terminees: [],
   },
   fraction: { done: 0, total: 1 },
-  commentaires: [], commentaires_clos: false, boosts: [], abonnes: [], abonne: false, edit: null,
+  commentaires: [], boosts: [], abonnes: [], abonne: false, edit: null,
 } as unknown as ProjectTodolist;
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | undefined };
@@ -127,6 +128,7 @@ describe("Tâches du collectif", () => {
     const liste = await screen.findByRole("region", { name: "Rangement de la grange" });
     expect(within(liste).getByRole("link", { name: "Trier les outils" })).toHaveAttribute("href", "/tasks/todos/601");
     expect(screen.queryByRole("link", { name: "Utiliser un modèle de liste" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Filtrer les tâches" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Onglets du projet" })).toBeNull();
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/hub_tasks/todoset"))).toBe(true);
     // L'entrée de la barre latérale mène à la section.

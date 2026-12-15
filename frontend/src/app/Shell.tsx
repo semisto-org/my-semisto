@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { VisagesProvider } from "./Visages";
 import { ShellMembre } from "./ShellMembre";
@@ -15,29 +15,31 @@ import { SpotlightRecherche } from "./Spotlight";
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
 type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" });
 
-const ENTRIES: Entry[] = [
+// The menu, group by group. First what is personal, for everyone.
+const PERSONAL_ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
-  // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
-  { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
-  { label: "Agenda", icon: "agenda", to: "/agenda" },
   // Still listed so the mobile tab (tasks) can find it. The desktop rail skips it:
   // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
   { label: "Mes tâches", icon: "taches", to: "/taches" },
+];
+// Active members of the hub only (`me.active_member`).
+const ACTIVE_MEMBER_ENTRIES: Entry[] = [
+  // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
+  { label: "Recherche", icon: "recherche", action: "recherche" },
+  { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
   // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "listes", to: "/tasks" },
   // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
   { label: "Messages", icon: "annonces", to: "/messages" },
-  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
-  // « Missions » is injected just above Playbook when `me.espace_membre` (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
-  // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
-  // elle reste allumée sur leurs sous-pages (les Sondages).
+  // « Outils d'équipe » : l'entrée reste allumée sur ses sous-pages (les Sondages).
   { label: "Outils d'équipe", icon: "outils", to: "/outils" },
-  { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
+const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications" };
 
 // L'Academy n'apparaît qu'à qui a la lentille `academio` dans ce hub (la même
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
@@ -56,9 +58,11 @@ const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" }
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
 // Member depth entries (no separate « Espace membre » home: everyone lands on `/`).
-// « Missions » : Food Forest Heroes; in the main rail / « Plus », just above Playbook,
-// when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
+// « Missions » : Food Forest Heroes; in the main rail / « Plus », when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
 const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
+// « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`).
+const DIRECTORY: Entry = { label: "Annuaire", icon: "annuaire", to: "/member/directory" };
+const MARKETPLACE: Entry = { label: "Marketplace", icon: "marketplace", to: "/marketplace" };
 // « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
 // activities (`me.espace_formateur`).
 const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
@@ -98,6 +102,7 @@ const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
 // Desktop rail (DESIGN.md, « Layout ») : 36 px items on the floating ink pill,
 // the current page on a white square.
+const RAIL_ICON_SIZE = 18.75;
 const railItem =
   "group relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] text-texte-rail hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon";
 // `!` wins over the idle colours of railItem, which share the same specificity.
@@ -109,8 +114,9 @@ const itemClass =
   "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-extrabold text-texte-discret focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
 const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
-// The rail groups: personal tools, then the team's, then the lenses.
-const TEAM_START = "/projets";
+// The menu groups, separated by a rule on the rail. `hint`: who the group is for,
+// read from the dot on its rule.
+type EntryGroup = { hint: string | null; entries: Entry[] };
 
 // Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
 const bulleMessagerie =
@@ -150,6 +156,8 @@ function ShellEquipe() {
   const parAdresse = location.pathname === "/recherche";
   const [demande, setDemande] = useState(false);
   const rechercheOuverte = demande || parAdresse;
+  // The shortcut follows the menu entry: active members only (open until /me answers).
+  const searchShortcut = me.data?.active_member !== false;
   const fermerRecherche = () => {
     setDemande(false);
     if (location.pathname === "/recherche") navigate("/", { replace: true });
@@ -163,7 +171,7 @@ function ShellEquipe() {
       if (location.pathname === "/recherche") navigate("/", { replace: true });
     };
     const raccourci = (e: KeyboardEvent) => {
-      if (e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
+      if (!searchShortcut || e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "j") return;
       // Ctrl+J opens downloads in Chrome: cancel it, this shortcut owns the key.
       e.preventDefault();
@@ -182,7 +190,7 @@ function ShellEquipe() {
       document.removeEventListener("keydown", raccourci, true);
       document.removeEventListener("keydown", echap, true);
     };
-  }, [rechercheOuverte, location.pathname, navigate]);
+  }, [rechercheOuverte, searchShortcut, location.pathname, navigate]);
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
@@ -194,15 +202,21 @@ function ShellEquipe() {
   // Admin du hub courant : même règle que CadreReglages / Adminland (rôle
   // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
   const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
-  // Les lentilles se rangent juste avant « Pour toi ».
-  // « Missions » (espace membre) sits in the main nav, immediately above Playbook.
-  const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
-  const base = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
-  const avantPlaybook = base.findIndex((e) => e.label === "Playbook");
-  const entrees =
-    me.data?.espace_membre && avantPlaybook >= 0
-      ? [...base.slice(0, avantPlaybook), MISSIONS, ...base.slice(avantPlaybook)]
-      : base;
+  const groups: EntryGroup[] = [
+    { hint: null, entries: PERSONAL_ENTRIES },
+    { hint: "Réservé aux membres actifs du hub", entries: me.data?.active_member ? ACTIVE_MEMBER_ENTRIES : [] },
+    {
+      hint: "Accessible à tous les membres du hub",
+      entries: [
+        ...(me.data?.asbl_member ? [DIRECTORY] : []),
+        ...(me.data?.espace_membre ? [MISSIONS] : []),
+        ...(me.data?.asbl_member ? [MARKETPLACE] : []),
+      ],
+    },
+    // « Changer de hub » is no lens: alone in this group, it gets no hint.
+    { hint: lentilles.every((e) => e === CHANGER_DE_HUB) ? null : "Réservé à certains membres, selon leur fonction dans le hub", entries: lentilles },
+  ].filter((g) => g.entries.length > 0);
+  const entrees = [...groups.flatMap((g) => g.entries), POUR_TOI];
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
@@ -224,43 +238,20 @@ function ShellEquipe() {
         aria-label="Navigation principale"
         className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 scroll-py-2 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin] md:flex print:hidden"
       >
-        <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
-        {entrees.map((entry, i) => (
-          <Fragment key={entry.label}>
-            {/* A short rule between groups: before the team's tools, then before the lenses. */}
-            {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
-              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
-            )}
-            {/* Messagerie, Mes tâches and Mes notes left the rail (floating button, My Bar). */}
-            {"action" in entry ? (
-              <button
-                type="button"
-                onClick={basculerRecherche}
-                className={`${railItem} ${rechercheOuverte ? railActive : ""}`}
-                aria-label={entry.label}
-                aria-expanded={rechercheOuverte}
-                aria-haspopup="dialog"
-                aria-controls="recherche-spotlight"
-                aria-keyshortcuts="Meta+J Control+J"
-                data-tip="Recherche · ⌘J"
-              >
-                <Icon name={entry.icon} size={15} />
-              </button>
-            ) : "to" in entry && RAIL_HIDDEN.has(entry.to) ? null : "to" in entry ? (
-              <NavLink
-                to={entry.to}
-                end
-                className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
-                aria-label={entry.label}
-                data-tip={entry.label}
-              >
-                <Icon name={entry.icon} size={15} />
-              </NavLink>
-            ) : (
-              <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
-                <Icon name={entry.icon} size={15} />
-              </a>
-            )}
+        <Link
+          to="/"
+          aria-label="Semisto, retour à l'accueil"
+          data-tip="Accueil"
+          className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune no-underline hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
+        >
+          <span aria-hidden="true">S</span>
+        </Link>
+        {groups.map((group, i) => (
+          <Fragment key={group.entries[0]!.label}>
+            {i > 0 && <RailGroupStart hint={group.hint} />}
+            {group.entries.map((entry) => (
+              <RailEntry key={entry.label} entry={entry} rechercheOuverte={rechercheOuverte} onRecherche={basculerRecherche} />
+            ))}
           </Fragment>
         ))}
         {/* Trainer / Experience / Adminland stay at the bottom of the rail. */}
@@ -271,7 +262,7 @@ function ShellEquipe() {
             aria-label={ESPACE_FORMATEUR.label}
             data-tip={ESPACE_FORMATEUR.label}
           >
-            <Icon name={ESPACE_FORMATEUR.icon} size={15} />
+            <Icon name={ESPACE_FORMATEUR.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_experience && (
@@ -283,7 +274,7 @@ function ShellEquipe() {
             aria-label={ESPACE_EXPERIENCE.label}
             data-tip={ESPACE_EXPERIENCE.label}
           >
-            <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
+            <Icon name={ESPACE_EXPERIENCE.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
         {/* Adminland : dernier élément de la rail, admins du hub uniquement. */}
@@ -299,7 +290,7 @@ function ShellEquipe() {
             aria-label={ADMINLAND.label}
             data-tip={ADMINLAND.label}
           >
-            <Icon name={ADMINLAND.icon} size={15} />
+            <Icon name={ADMINLAND.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
       </nav>
@@ -365,6 +356,7 @@ function ShellEquipe() {
           s'attache une fois pour toutes à ce nœud. */}
       <div
         ref={bulle}
+        data-my-bar-neighbor=""
         data-shell-fond=""
         inert={barre.ouvert || pourToi.ouvert || undefined}
         className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
@@ -377,6 +369,63 @@ function ShellEquipe() {
       <PanneauPourToi barre={pourToi} />
       {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
+  );
+}
+
+// One entry of the desktop rail. Messagerie, Mes tâches and « Pour toi » are not
+// there (floating button, My Bar).
+function RailEntry({ entry, rechercheOuverte, onRecherche }: { entry: Entry; rechercheOuverte: boolean; onRecherche: () => void }) {
+  const icon = <Icon name={entry.icon} size={RAIL_ICON_SIZE} />;
+  if ("action" in entry) {
+    return (
+      <button
+        type="button"
+        onClick={onRecherche}
+        className={`${railItem} ${rechercheOuverte ? railActive : ""}`}
+        aria-label={entry.label}
+        aria-expanded={rechercheOuverte}
+        aria-haspopup="dialog"
+        aria-controls="recherche-spotlight"
+        aria-keyshortcuts="Meta+J Control+J"
+        data-tip="Recherche · ⌘J"
+      >
+        {icon}
+      </button>
+    );
+  }
+  if ("href" in entry) {
+    return (
+      <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
+        {icon}
+      </a>
+    );
+  }
+  if (RAIL_HIDDEN.has(entry.to)) return null;
+  return (
+    <NavLink to={entry.to} end className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
+      {icon}
+    </NavLink>
+  );
+}
+
+// The rule between two rail groups. A dot on it says who the group is for, in the
+// rail's tooltip (hover or keyboard focus): the rule then widens and the dot lights
+// up. Same 13 px as a plain rule.
+function RailGroupStart({ hint }: { hint: string | null }) {
+  const rule = "block h-px w-5 bg-white/[.18]";
+  if (!hint) return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
+  return (
+    <span
+      role="img"
+      tabIndex={0}
+      aria-label={hint}
+      data-tip={hint}
+      className="group relative flex h-[13px] w-9 flex-none cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-bourgeon"
+    >
+      <span className={`${rule} transition-[width,background-color] duration-200 ease-out group-hover:w-8 group-hover:bg-white/45 group-focus-visible:w-8 group-focus-visible:bg-white/45 motion-reduce:transition-none`} />
+      {/* The ink ring cuts the rule around the dot. */}
+      <span className="absolute size-1 rounded-full bg-texte-rail/70 ring-2 ring-encre transition-[scale,background-color] duration-200 ease-out group-hover:scale-175 group-hover:bg-bourgeon group-focus-visible:scale-175 group-focus-visible:bg-bourgeon motion-reduce:transition-none" />
+    </span>
   );
 }
 
