@@ -1,6 +1,7 @@
-import { FormEvent, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { FormEvent, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { tailleLisible } from "../../api/envoiDirect";
 import { useMe } from "../../api/me";
 import {
   useBibliotheque,
@@ -8,33 +9,32 @@ import {
   useCreerDossier,
   useCreerLien,
   useDeposerFichiersBibliotheque,
+  useRechercheBibliotheque,
+  type DossierBibliotheque,
   type ItemBibliotheque,
 } from "../../api/bibliotheque";
+import { SearchInput, SegmentedControl } from "../../ui/Champs";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { AccesDuDossier } from "./AccesDuDossier";
+import { ArbreBibliotheque } from "./ArbreBibliotheque";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-prune px-4 text-bouton font-bold text-white no-underline hover:bg-prune-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-prune px-4 text-bouton font-bold text-white no-underline hover:bg-prune-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune disabled:opacity-60 md:min-h-10";
 const boutonSecondaire =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-encre/20 bg-white px-4 text-bouton font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-encre/20 bg-white px-4 text-bouton font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune md:min-h-10";
+
+type Tri = "nom" | "recents" | "taille";
+const TRIS: { valeur: Tri; libelle: string }[] = [
+  { valeur: "nom", libelle: "Nom" },
+  { valeur: "recents", libelle: "Récents" },
+  { valeur: "taille", libelle: "Taille" },
+];
 
 export function Bibliotheque() {
   const { dossierId } = useParams();
-  const navigate = useNavigate();
-  const { data: me } = useMe();
   const { data, isLoading, error } = useBibliotheque(dossierId);
-  const creerDossier = useCreerDossier();
-  const creerDocument = useCreerDocument();
-  const creerLien = useCreerLien();
-  const deposer = useDeposerFichiersBibliotheque();
-  const fichierRef = useRef<HTMLInputElement>(null);
-  const [menu, setMenu] = useState<"dossier" | "document" | "lien" | null>(null);
-  const [titre, setTitre] = useState("");
-  const [url, setUrl] = useState("");
-  const [refus, setRefus] = useState<string | null>(null);
-  const annonce = useAnnonceRecue();
 
   if (isLoading) {
     return (
@@ -53,6 +53,46 @@ export function Bibliotheque() {
       </p>
     );
   }
+  return <PageDossier key={data.id} data={data} />;
+}
+
+function PageDossier({ data }: { data: DossierBibliotheque }) {
+  const navigate = useNavigate();
+  const { data: me } = useMe();
+  const creerDossier = useCreerDossier();
+  const creerDocument = useCreerDocument();
+  const creerLien = useCreerLien();
+  const deposer = useDeposerFichiersBibliotheque();
+  const fichierRef = useRef<HTMLInputElement>(null);
+  const [menuNouveau, setMenuNouveau] = useState(false);
+  const [menu, setMenu] = useState<"dossier" | "document" | "lien" | null>(null);
+  const [titre, setTitre] = useState("");
+  const [url, setUrl] = useState("");
+  const [refus, setRefus] = useState<string | null>(null);
+  const [nouveaux, setNouveaux] = useState<Set<number>>(new Set());
+  const [params, setParams] = useSearchParams();
+  const tri: Tri = TRIS.some((t) => t.valeur === params.get("tri")) ? (params.get("tri") as Tri) : "nom";
+  const [terme, setTerme] = useState("");
+  const [termeDiffere, setTermeDiffere] = useState("");
+  const annonce = useAnnonceRecue();
+
+  useEffect(() => {
+    const t = setTimeout(() => setTermeDiffere(terme), 250);
+    return () => clearTimeout(t);
+  }, [terme]);
+  const enRecherche = termeDiffere.trim().length >= 2;
+  const recherche = useRechercheBibliotheque(termeDiffere, data.root ? undefined : data.id);
+
+  const changerTri = (t: Tri) => {
+    const suite = new URLSearchParams(params);
+    if (t === "nom") suite.delete("tri");
+    else suite.set("tri", t);
+    setParams(suite, { replace: true });
+  };
+
+  const dossiers = useMemo(() => trier(data.items.filter((i) => i.type === "vault"), tri), [data.items, tri]);
+  const fichiers = useMemo(() => trier(data.items.filter((i) => i.type !== "vault"), tri), [data.items, tri]);
+  const resultats = useMemo(() => trier(recherche.data ?? [], tri), [recherche.data, tri]);
 
   const soumettre = (e: FormEvent) => {
     e.preventDefault();
@@ -82,157 +122,425 @@ export function Bibliotheque() {
     }
   };
 
-  const envoyerFichiers = (liste: FileList | null) => {
-    if (!liste?.length || !me?.current_hub?.id) return;
+  const envoyerFichiers = (liste: FileList | File[] | null) => {
+    const tous = liste ? Array.from(liste) : [];
+    if (!tous.length || !me?.current_hub?.id) return;
     setRefus(null);
     deposer.mutate(
-      { parentId: data.id, hubId: me.current_hub.id, fichiers: Array.from(liste) },
+      { parentId: data.id, hubId: me.current_hub.id, fichiers: tous },
       {
         onError: (err) => setRefus(err instanceof ApiError ? err.code : "Erreur"),
         onSuccess: (r) => {
+          setNouveaux(new Set(r.poses.map((p) => p.id)));
           if (r.echecs.length) setRefus(r.echecs.map((e) => `${e.nom} (${e.code})`).join(" · "));
         },
       },
     );
   };
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
-      <nav className="mb-4 flex flex-wrap gap-2 text-sm text-texte-discret">
-        {data.breadcrumb.map((m, i) => (
-          <span key={m.id} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden>/</span>}
-            {i === data.breadcrumb.length - 1 ? (
-              <span className="font-semibold text-encre">{m.title}</span>
-            ) : (
-              <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-prune underline-offset-2 hover:underline">
-                {m.title}
-              </Link>
-            )}
-          </span>
-        ))}
-      </nav>
+  const ouvrir = (quoi: "dossier" | "document" | "lien") => {
+    setMenuNouveau(false);
+    setMenu(quoi);
+  };
 
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="m-0 text-secondaire font-black uppercase tracking-widest text-vert-action-fort">Bibliothèque</p>
+        <div className="min-w-0">
+          {data.root ? (
+            <p className="m-0 text-secondaire font-black uppercase tracking-widest text-vert-action-fort">Le collectif</p>
+          ) : (
+            <FilDAriane chemin={data.breadcrumb} />
+          )}
           <h1 className="m-0 mt-1 text-h1 font-black text-encre">{data.title}</h1>
+          <p className="m-0 mt-1 text-texte-discret">{resume(data.items)}</p>
         </div>
         {data.writable && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu("dossier")}>
-              Nouveau dossier
+          <div className="relative flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={boutonSecondaire}
+              aria-expanded={menuNouveau}
+              aria-haspopup="menu"
+              onClick={() => setMenuNouveau((v) => !v)}
+            >
+              <Icon name="ajouter" size={17} />
+              Nouveau
             </button>
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu("document")}>
-              Nouveau document
-            </button>
-            <button type="button" className={boutonSecondaire} onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
-              {deposer.isPending ? "Envoi…" : "Déposer un fichier"}
+            {menuNouveau && (
+              <div role="menu" className="absolute left-0 top-12 z-20 w-60 rounded-2xl border border-encre/10 bg-white p-1.5 shadow-lg">
+                <ElementDeMenu onClick={() => ouvrir("dossier")} icone="dossier">Nouveau dossier</ElementDeMenu>
+                <ElementDeMenu onClick={() => ouvrir("document")} icone="notes">Nouveau document</ElementDeMenu>
+                <ElementDeMenu onClick={() => ouvrir("lien")} icone="lien">Lien Google Drive</ElementDeMenu>
+              </div>
+            )}
+            <button type="button" className={bouton} onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
+              <Icon name="envoyer" size={17} />
+              {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
             </button>
             <input
               ref={fichierRef}
               type="file"
               className="sr-only"
               multiple
+              aria-label="Fichiers à envoyer"
               onChange={(e) => {
                 envoyerFichiers(e.target.files);
                 e.target.value = "";
               }}
             />
-            <button type="button" className={bouton} onClick={() => setMenu("lien")}>
-              Lien Google Drive
-            </button>
           </div>
         )}
       </header>
 
       <BandeauAnnonce texte={annonce} />
 
-      {!data.root && <AccesDuDossier key={data.id} dossier={data} />}
+      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+        <ArbreBibliotheque courantId={data.id} />
 
-      {menu && (
-        <form onSubmit={soumettre} className="mb-8 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm">
-          <p className="m-0 mb-3 font-bold text-encre">
-            {menu === "dossier" ? "Nouveau dossier" : menu === "document" ? "Nouveau document" : "Lien Google Drive"}
-          </p>
-          <label className="mb-3 block text-sm font-medium text-encre">
-            Titre
-            <input className="mt-1 w-full rounded-lg border border-encre/20 px-3 py-2" value={titre} onChange={(e) => setTitre(e.target.value)} required={menu !== "lien"} />
-          </label>
-          {menu === "lien" && (
-            <label className="mb-3 block text-sm font-medium text-encre">
-              Adresse
-              <input className="mt-1 w-full rounded-lg border border-encre/20 px-3 py-2" value={url} onChange={(e) => setUrl(e.target.value)} required type="url" placeholder="https://drive.google.com/…" />
-            </label>
+        <section className="min-w-0 flex-1">
+          {!data.root && <AccesDuDossier key={data.id} dossier={data} />}
+
+          {menu && (
+            <form onSubmit={soumettre} className="mb-6 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm">
+              <p className="m-0 mb-3 font-bold text-encre">
+                {menu === "dossier" ? "Nouveau dossier" : menu === "document" ? "Nouveau document" : "Lien Google Drive"}
+              </p>
+              <label className="mb-3 block text-sm font-medium text-encre">
+                Titre
+                <input className="mt-1 w-full rounded-lg border border-encre/20 px-3 py-2" value={titre} onChange={(e) => setTitre(e.target.value)} required={menu !== "lien"} autoFocus />
+              </label>
+              {menu === "lien" && (
+                <label className="mb-3 block text-sm font-medium text-encre">
+                  Adresse
+                  <input className="mt-1 w-full rounded-lg border border-encre/20 px-3 py-2" value={url} onChange={(e) => setUrl(e.target.value)} required type="url" placeholder="https://drive.google.com/…" />
+                </label>
+              )}
+              <div className="flex gap-2">
+                <button type="submit" className={bouton}>
+                  Créer
+                </button>
+                <button type="button" className={boutonSecondaire} onClick={() => setMenu(null)}>
+                  Annuler
+                </button>
+              </div>
+            </form>
           )}
-          {refus && <p className="mb-3 text-sm text-rouge">{refus}</p>}
-          <div className="flex gap-2">
-            <button type="submit" className={bouton}>
-              Créer
-            </button>
-            <button type="button" className={boutonSecondaire} onClick={() => setMenu(null)}>
-              Annuler
-            </button>
-          </div>
-        </form>
-      )}
+          {refus && (
+            <p role="alert" className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-rouge">
+              {refus}
+            </p>
+          )}
 
-      {data.items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">
-          Ce dossier est vide. Ajoute un document, un fichier ou un lien.
-        </p>
-      ) : (
-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4">
-          {data.items.map((item) => (
-            <li key={item.id}>
-              <Carte item={item} />
-            </li>
-          ))}
-        </ul>
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <SearchInput
+              label="Chercher un élément par son nom"
+              placeholder={data.root ? "Chercher dans toute la Bibliothèque…" : "Chercher dans ce dossier et ses sous-dossiers…"}
+              value={terme}
+              onChange={(e) => setTerme(e.target.value)}
+              className="min-w-0 flex-[1_1_20rem]"
+            />
+            <SegmentedControl label="Trier" valeur={tri} onChange={changerTri} choix={TRIS} />
+          </div>
+
+          {enRecherche ? (
+            <Resultats terme={termeDiffere.trim()} items={resultats} chargement={recherche.isLoading} />
+          ) : data.items.length === 0 ? (
+            <ZoneDeDepot ecriture={data.writable} onChoisir={() => fichierRef.current?.click()} onDeposer={envoyerFichiers} onCreer={ouvrir} />
+          ) : (
+            <>
+              {dossiers.length > 0 && (
+                <>
+                  <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Dossiers</h2>
+                  <ul className="m-0 mb-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+                    {dossiers.map((d) => (
+                      <li key={d.id}>
+                        <TuileDossier item={d} />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {fichiers.length > 0 && (
+                <>
+                  <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Fichiers</h2>
+                  <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0">
+                    {fichiers.map((f) => (
+                      <li key={f.id} className="border-t border-encre/10 first:border-t-0">
+                        <LigneFichier item={f} nouveau={nouveaux.has(f.id)} />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ElementDeMenu({ onClick, icone, children }: { onClick: () => void; icone: "dossier" | "notes" | "lien"; children: string }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
+    >
+      <Icon name={icone} size={17} />
+      {children}
+    </button>
+  );
+}
+
+function FilDAriane({ chemin }: { chemin: { id: number; title: string }[] }) {
+  return (
+    <nav aria-label="Chemin" className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-texte-discret">
+      {chemin.slice(0, -1).map((m, i) => (
+        <span key={m.id} className="flex items-center gap-1.5">
+          {i > 0 && <Icon name="chevronDroite" size={13} />}
+          <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-texte-discret no-underline hover:text-encre hover:underline">
+            {m.title}
+          </Link>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function TuileDossier({ item }: { item: ItemBibliotheque }) {
+  return (
+    <Link
+      to={`/bibliotheque/dossiers/${item.id}`}
+      className="flex min-h-20 items-center gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-3 text-encre no-underline shadow-sm transition hover:border-prune/40 focus-visible:outline-2 focus-visible:outline-prune"
+    >
+      <DossierJaune />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 font-black">
+          <span className="truncate">{item.title}</span>
+          {item.restricted && (
+            <span className="shrink-0 text-texte-discret">
+              <Icon name="cadenas" size={14} label="Accès restreint" />
+            </span>
+          )}
+        </span>
+        <span className="block text-sm text-texte-discret">{contenu(item.contents)}</span>
+      </span>
+    </Link>
+  );
+}
+
+function DossierJaune() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="var(--color-point-miel)" stroke="var(--color-data-depenses)" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const lienDe = (item: ItemBibliotheque) =>
+  item.type === "vault"
+    ? `/bibliotheque/dossiers/${item.id}`
+    : item.type === "document"
+      ? `/bibliotheque/documents/${item.id}`
+      : item.type === "upload"
+        ? `/bibliotheque/fichiers/${item.id}`
+        : `/bibliotheque/liens/${item.id}`;
+
+function LigneFichier({ item, nouveau = false, avecDossier = false }: { item: ItemBibliotheque; nouveau?: boolean; avecDossier?: boolean }) {
+  const octets = item.file?.byte_size;
+  const telecharger = item.type === "upload" ? item.file?.download_url : null;
+  return (
+    <div className={`flex items-center gap-3 px-4 py-3 ${nouveau ? "bg-carte-journee" : ""}`}>
+      {item.type === "vault" ? <DossierJaune /> : <Pastille item={item} />}
+      <Link to={lienDe(item)} className="min-w-0 flex-1 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
+        <span className="block truncate font-bold">{item.title}</span>
+        <span className="block truncate text-sm text-texte-discret">
+          {avecDossier && item.folder ? `Dans ${[ ...item.folder.path.slice(1), item.folder.title ].join(" › ") || item.folder.title} · ` : ""}
+          {meta(item)}
+        </span>
+      </Link>
+      {octets != null && <span className="hidden w-20 shrink-0 text-right text-sm text-texte-discret sm:block">{tailleLisible(octets)}</span>}
+      {telecharger && (
+        <a
+          href={telecharger}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
+          aria-label={`Télécharger ${item.title}`}
+          title="Télécharger"
+        >
+          <Icon name="telecharger" size={18} />
+        </a>
       )}
     </div>
   );
 }
 
-function Carte({ item }: { item: ItemBibliotheque }) {
-  const href =
-    item.type === "vault"
-      ? `/bibliotheque/dossiers/${item.id}`
-      : item.type === "document"
-        ? `/bibliotheque/documents/${item.id}`
-        : item.type === "upload"
-          ? `/bibliotheque/fichiers/${item.id}`
-          : `/bibliotheque/liens/${item.id}`;
-
-  const vignette = item.file?.thumbnail_url;
-  const type = item.file?.content_type ?? "";
-
+// Le type d'un élément, en pastille de couleur : PDF, image, tableur, Drive…
+function Pastille({ item }: { item: ItemBibliotheque }) {
+  const { libelle, couleur } = genre(item);
+  const [casse, setCasse] = useState(false);
+  // Une image se montre en vignette ; tout le reste (et une vignette qui ne
+  // charge pas) garde sa pastille de type, plus lisible qu'une page de PDF réduite.
+  const vignette = item.file?.content_type?.startsWith("image/") ? item.file.thumbnail_url : null;
+  if (vignette && !casse)
+    return <img src={vignette} alt="" onError={() => setCasse(true)} className="h-12 w-11 shrink-0 rounded-lg border border-encre/10 object-cover" />;
   return (
-    <Link
-      to={href}
-      className="flex flex-col overflow-hidden rounded-2xl border border-encre/10 bg-white text-encre no-underline shadow-sm transition hover:border-prune/40 focus-visible:outline-2 focus-visible:outline-prune"
+    <span className="flex h-12 w-11 shrink-0 items-end justify-center rounded-lg border-[1.5px] bg-white pb-1.5" style={{ borderColor: couleur }}>
+      <span className="rounded px-1 text-[10px] font-black leading-4 text-white" style={{ background: couleur }}>
+        {libelle}
+      </span>
+    </span>
+  );
+}
+
+function genre(item: ItemBibliotheque): { libelle: string; couleur: string; nom: string } {
+  if (item.type === "document") return { libelle: "Doc", couleur: "var(--color-prune)", nom: "Document" };
+  if (item.type === "cloud_link") return { libelle: "Drive", couleur: "#1a73e8", nom: "Lien Google Drive" };
+  const type = item.file?.content_type ?? "";
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(item.file?.filename ?? item.title)?.[1]?.toUpperCase();
+  if (type === "application/pdf") return { libelle: "PDF", couleur: "#a3271f", nom: "PDF" };
+  if (type.startsWith("image/")) return { libelle: ext ?? "IMG", couleur: "var(--color-vert-action)", nom: "Image" };
+  if (/sheet|excel|csv/.test(type)) return { libelle: ext ?? "XLS", couleur: "var(--color-vert-action-fort)", nom: "Tableur" };
+  if (/word|opendocument\.text/.test(type)) return { libelle: ext ?? "DOC", couleur: "#234766", nom: "Texte" };
+  if (type.startsWith("video/")) return { libelle: ext ?? "VID", couleur: "#234766", nom: "Vidéo" };
+  if (type.startsWith("audio/")) return { libelle: ext ?? "SON", couleur: "#234766", nom: "Son" };
+  return { libelle: ext ?? "FIC", couleur: "var(--color-texte-discret)", nom: ext ? `Fichier ${ext}` : "Fichier" };
+}
+
+function meta(item: ItemBibliotheque): string {
+  const morceaux = [ item.type === "vault" ? "Dossier" : genre(item).nom ];
+  if (item.file?.byte_size != null) morceaux.push(tailleLisible(item.file.byte_size));
+  const quand = quandLisible(item.type === "document" ? item.updated_at : item.created_at);
+  const verbe = item.type === "document" ? "modifié" : "ajouté";
+  const qui = item.creator?.name ? ` par ${item.creator.name}` : "";
+  if (quand) morceaux.push(`${verbe}${qui} ${quand}`);
+  return morceaux.join(" · ");
+}
+
+// « aujourd'hui à 16:37 », « hier à 9:05 », « le 16 nov. », « le 3 mars 2025 ».
+export function quandLisible(iso: string, maintenant = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const heure = d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" });
+  const jour = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ecart = Math.round((jour(maintenant) - jour(d)) / 86_400_000);
+  if (ecart === 0) return `aujourd’hui à ${heure}`;
+  if (ecart === 1) return `hier à ${heure}`;
+  const options: Intl.DateTimeFormatOptions =
+    d.getFullYear() === maintenant.getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
+  return `le ${d.toLocaleDateString("fr-BE", options)}`;
+}
+
+function contenu(c?: { folders: number; files: number }): string {
+  if (!c || (c.folders === 0 && c.files === 0)) return "Vide";
+  const parts = [];
+  if (c.folders) parts.push(`${c.folders} dossier${c.folders > 1 ? "s" : ""}`);
+  if (c.files) parts.push(`${c.files} fichier${c.files > 1 ? "s" : ""}`);
+  return parts.join(" · ");
+}
+
+// Sous le titre : « 4 dossiers · 8 fichiers (7,7 Mo) », ou « Ce dossier est vide. »
+export function resume(items: ItemBibliotheque[]): string {
+  const nbDossiers = items.filter((i) => i.type === "vault").length;
+  const autres = items.filter((i) => i.type !== "vault");
+  if (nbDossiers === 0 && autres.length === 0) return "Ce dossier est vide.";
+  const octets = autres.reduce((s, i) => s + (i.file?.byte_size ?? 0), 0);
+  const parts = [];
+  if (nbDossiers) parts.push(`${nbDossiers} dossier${nbDossiers > 1 ? "s" : ""}`);
+  if (autres.length) parts.push(`${autres.length} fichier${autres.length > 1 ? "s" : ""}${octets ? ` (${tailleLisible(octets)})` : ""}`);
+  return parts.join(" · ");
+}
+
+const poids = (i: ItemBibliotheque) => i.file?.byte_size ?? (i.contents ? i.contents.files + i.contents.folders : 0);
+
+export function trier(items: ItemBibliotheque[], tri: Tri): ItemBibliotheque[] {
+  const parNom = (a: ItemBibliotheque, b: ItemBibliotheque) => a.title.localeCompare(b.title, "fr", { sensitivity: "base", numeric: true });
+  const copie = [ ...items ];
+  if (tri === "recents") return copie.sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : parNom(a, b)));
+  if (tri === "taille") return copie.sort((a, b) => poids(b) - poids(a) || parNom(a, b));
+  return copie.sort(parNom);
+}
+
+function Resultats({ terme, items, chargement }: { terme: string; items: ItemBibliotheque[]; chargement: boolean }) {
+  if (chargement) return <Skeleton label="Recherche en cours" lignes={3} />;
+  if (items.length === 0)
+    return (
+      <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">
+        Rien ne s’appelle « {terme} » ici.
+      </p>
+    );
+  return (
+    <>
+      <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">
+        {items.length} résultat{items.length > 1 ? "s" : ""}
+      </h2>
+      <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0">
+        {items.map((i) => (
+          <li key={i.id} className="border-t border-encre/10 first:border-t-0">
+            <LigneFichier item={i} avecDossier />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// Un dossier vide : une grande zone où glisser des fichiers depuis l'ordinateur.
+function ZoneDeDepot({
+  ecriture,
+  onChoisir,
+  onDeposer,
+  onCreer,
+}: {
+  ecriture: boolean;
+  onChoisir: () => void;
+  onDeposer: (f: File[]) => void;
+  onCreer: (quoi: "document" | "lien") => void;
+}) {
+  const [survol, setSurvol] = useState(false);
+  if (!ecriture)
+    return <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">Ce dossier est vide.</p>;
+  const avecFichiers = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  return (
+    <div
+      onDragOver={(e) => {
+        if (!avecFichiers(e)) return;
+        e.preventDefault();
+        setSurvol(true);
+      }}
+      onDragLeave={() => setSurvol(false)}
+      onDrop={(e) => {
+        if (!avecFichiers(e)) return;
+        e.preventDefault();
+        setSurvol(false);
+        onDeposer(Array.from(e.dataTransfer.files));
+      }}
+      className={`flex min-h-80 flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center ${survol ? "border-prune bg-tuile-lavande" : "border-encre/15 bg-fond-vide"}`}
     >
-      <div className="flex aspect-square items-center justify-center bg-fond-vide">
-        {vignette ? (
-          <img src={vignette} alt="" className="h-full w-full object-cover" />
-        ) : item.type === "vault" ? (
-          <Icon name="projets" size={40} label="Dossier" />
-        ) : item.type === "document" ? (
-          <Icon name="notes" size={40} label="Document" />
-        ) : item.type === "cloud_link" ? (
-          <span className="rounded-full bg-[#1a73e8] px-3 py-2 text-sm font-bold text-white">Drive</span>
-        ) : type.startsWith("image/") ? (
-          <Icon name="oeil" size={40} label="Image" />
-        ) : type === "application/pdf" ? (
-          <span className="text-lg font-black text-prune">PDF</span>
-        ) : (
-          <Icon name="brouillons" size={40} label="Fichier" />
-        )}
-      </div>
-      <div className="flex items-start gap-1 p-3">
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.title}</span>
-        {item.restricted && <span className="shrink-0 text-xs text-texte-discret">restreint</span>}
-      </div>
-    </Link>
+      <span className="text-prune">
+        <Icon name="envoyer" size={40} />
+      </span>
+      <h2 className="m-0 mt-3 text-h3 font-black text-encre">Glisse des fichiers ici</h2>
+      <p className="m-0 mt-2 max-w-md text-texte-discret">
+        ou{" "}
+        <button type="button" onClick={onChoisir} className="font-bold text-prune underline underline-offset-2">
+          choisis-les sur ton ordinateur
+        </button>
+        . PDF, photos, tableurs : tout passe.
+      </p>
+      <p className="m-0 mt-3 text-sm text-texte-discret">
+        Tu peux aussi créer un{" "}
+        <button type="button" onClick={() => onCreer("document")} className="font-bold text-prune underline underline-offset-2">
+          document
+        </button>{" "}
+        ou ajouter un{" "}
+        <button type="button" onClick={() => onCreer("lien")} className="font-bold text-prune underline underline-offset-2">
+          lien Google Drive
+        </button>
+        .
+      </p>
+    </div>
   );
 }

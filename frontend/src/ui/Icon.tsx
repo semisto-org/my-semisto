@@ -63,6 +63,12 @@ const PATHS = {
   bibliotheque: "M4 5h3v14H4zM9 5h3v14H9zM14 5h6l-1.5 14H15.5zM5.5 8h0M10.5 8h0",
   // « Messages » du collectif : un porte-voix (annonces, veille, nouvelles).
   annonces: "M4 10v4h3l6 4V6L7 10zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10",
+  // Bibliothèque : envoyer (flèche qui monte), télécharger (qui descend), ajouter.
+  envoyer: "M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+  telecharger: "M12 4v11M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+  ajouter: "M12 5v14M5 12h14",
+  dossier: "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
+  cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
 } as const;
 
 export type IconName = keyof typeof PATHS;
