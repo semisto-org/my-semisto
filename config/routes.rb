@@ -2948,6 +2948,7 @@ end
       post   "my/bibliotheque/documents",               to: "my_bibliotheque#create_document"
       get    "my/bibliotheque/documents/:id",           to: "my_bibliotheque#show_document"
       patch  "my/bibliotheque/documents/:id",           to: "my_bibliotheque#update_document"
+      post   "my/bibliotheque/importer",                to: "my_bibliotheque#importer"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"

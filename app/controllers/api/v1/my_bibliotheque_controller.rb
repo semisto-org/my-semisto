@@ -139,6 +139,23 @@ module Api
         render json: { document: page.as_json_document(recording) }
       end
 
+      # POST /my/bibliotheque/importer — détacher un élément du coffre projet
+      def importer
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        destination = page.dossier!(params[:parent_id])
+        refute_lecture_seule!(destination)
+
+        source = Recording.openable_by(Current.user, current_hub)
+                         .where(bucket_type: "Project", recordable_type: Recording::LIBRARY_MIGRATABLE_TYPES)
+                         .find(params[:recording_id])
+        source.move_to_library!(destination, actor: Current.user)
+        render json: { item: page.as_json_item(source.reload) }, status: :ok
+      rescue ArgumentError => e
+        render_error("import_refused", :unprocessable_content, message: e.message)
+      rescue Project::ReadOnlyAccess
+        render_error("read_only_project", :forbidden)
+      end
+
       # PATCH /my/bibliotheque/documents/:id — titre + corps HTML (co-édition Yjs synce aussi)
       def update_document
         page = BibliothequeDuHub.new(Current.user, current_hub)
