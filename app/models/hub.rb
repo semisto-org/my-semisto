@@ -143,9 +143,10 @@ class Hub < ApplicationRecord
   has_many :administrative_deadlines, dependent: :destroy # échéancier administratif (2026-10-29)
   has_many :coda_imports, dependent: :destroy # imports d'extraits CODA (priorité 7)
   has_many :budgets, dependent: :destroy # budget annuel par structure (audit 2026-10-20, priorité 6)
+  # Avant `structures` : une adhésion référence sa structure (FK), donc elle se détruit d'abord.
+  has_many :member_enrollments, dependent: :destroy # Epic #355 — membres de l'ASBL rattachés au hub
   has_many :structures, dependent: :destroy # structures juridiques (ASBL…)
   has_many :transactions, through: :cash_accounts # grand livre du hub (via les comptes)
-  has_many :member_enrollments, dependent: :destroy # Epic #355 — membres de l'ASBL rattachés au hub
   has_many :membership_applications, dependent: :destroy # adhésion en autonomie (/join/:hub)
   has_many :membership_fee_rates, dependent: :destroy # Epic #355 — barème des cotisations
   has_many :general_assemblies, dependent: :destroy # Epic #355 (P5) — Assemblées Générales

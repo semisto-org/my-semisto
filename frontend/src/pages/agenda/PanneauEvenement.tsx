@@ -111,7 +111,7 @@ export function PanneauEvenement({
             L'événement ne s'ouvre pas ici. Sa page dira pourquoi.
           </p>
         )}
-        {m && <Contenu m={m} memeHub={memeHub} />}
+        {m && <Contenu m={m} />}
 
         {m ? (
           <Gestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} />
@@ -144,7 +144,7 @@ function VoirLeDetail({ id, memeHub }: { id: number; memeHub: boolean }) {
   );
 }
 
-function Contenu({ m, memeHub }: { m: MeetingPage; memeHub: boolean }) {
+function Contenu({ m }: { m: MeetingPage }) {
   const lignes = [
     (m.location || m.video_url) && (
       <div key="lieu" className={LIGNE}>

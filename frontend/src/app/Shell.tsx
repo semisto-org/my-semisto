@@ -7,7 +7,7 @@ import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
-import { EntreePourToi, PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
+import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
 import { SpotlightRecherche } from "./Spotlight";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :

@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { useMe } from "../../api/me";
-import { useCommenterRecording } from "../../api/recordingThread";
+import { texteEnHtml, useCommenterRecording } from "../../api/recordingThread";
 import {
   useDocumentBibliotheque,
   useLienBibliotheque,
@@ -54,7 +54,7 @@ function Visionneuse({ genre }: { genre: Genre }) {
     e.preventDefault();
     if (!me?.current_hub?.id || !texte.trim()) return;
     commenter.mutate(
-      { hubId: me.current_hub.id, texte },
+      { hubId: me.current_hub.id, html: texteEnHtml(texte) },
       { onSuccess: () => setTexte("") },
     );
   };

@@ -10,6 +10,7 @@ const champs = (starts_at: string, ends_at: string): EventFields => ({
   starts_at,
   ends_at,
   all_day: false,
+  location: "",
   meeting_mode: true,
   participant_ids: [],
   public_registrations: false,
