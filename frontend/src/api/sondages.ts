@@ -45,6 +45,8 @@ export type Sondage = {
   reponses_libelle: string;
   echeance: string | null;
   lien_public: string;
+  // La personne connectée a déjà répondu : le grand bouton devient « Modifier ma réponse ».
+  j_ai_repondu: boolean;
   gerable: boolean;
   liens: { modifier: string; outils: string };
   suppression: { titre: string; impact: string };

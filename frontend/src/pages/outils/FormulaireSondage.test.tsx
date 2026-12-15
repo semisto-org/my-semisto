@@ -54,7 +54,7 @@ const edition = vierge({
 const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 9, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "", reponses: 0, reponses_libelle: "Aucune réponse", echeance: null,
-  lien_public: "http://localhost/poll/abc123", gerable: true,
+  lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
   liens: { modifier: "/app/outils/sondages/9/modifier", outils: "/app/outils" },
   suppression: { titre: "Supprimer ?", impact: "" },
   dates: { colonnes: [], lignes: [] }, questions: null, invites: [],

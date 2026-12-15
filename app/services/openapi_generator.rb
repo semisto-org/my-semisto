@@ -4557,7 +4557,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
                        "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
-                       "lien_public (the open answer link), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
+                       "lien_public (the open answer link), j_ai_repondu (the bearer has already answered), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
                        "liens {modifier (v2), outils (v1 url)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
                        "lignes [{id, nom, choix (yes|maybe|no per column)}]} or null, questions [{id, libelle, reponses [{id, nom, texte}]}] or null, " \
                        "invites [{id, nom, a_repondu}]}.",
