@@ -30,7 +30,8 @@ const ENTRIES: Entry[] = [
   // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
   { label: "Messages", icon: "annonces", to: "/messages" },
   { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
-  // « Missions » is injected just above Playbook when `me.espace_membre` (see ShellEquipe).
+  // « Annuaire » and « Marketplace » (`me.asbl_member`), then « Missions » (`me.espace_membre`),
+  // are injected just above Playbook (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
@@ -59,6 +60,10 @@ const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hub
 // « Missions » : Food Forest Heroes; in the main rail / « Plus », just above Playbook,
 // when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
 const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
+// « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`),
+// just above « Missions ».
+const DIRECTORY: Entry = { label: "Annuaire", icon: "annuaire", to: "/member/directory" };
+const MARKETPLACE: Entry = { label: "Marketplace", icon: "marketplace", to: "/marketplace" };
 // « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
 // activities (`me.espace_formateur`).
 const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
@@ -195,14 +200,15 @@ function ShellEquipe() {
   // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
   const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
   // Les lentilles se rangent juste avant « Pour toi ».
-  // « Missions » (espace membre) sits in the main nav, immediately above Playbook.
+  // The member entries sit in the main nav, above Playbook; « Missions » immediately above it.
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const base = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
   const avantPlaybook = base.findIndex((e) => e.label === "Playbook");
-  const entrees =
-    me.data?.espace_membre && avantPlaybook >= 0
-      ? [...base.slice(0, avantPlaybook), MISSIONS, ...base.slice(avantPlaybook)]
-      : base;
+  const memberEntries = [
+    ...(me.data?.asbl_member ? [DIRECTORY, MARKETPLACE] : []),
+    ...(me.data?.espace_membre ? [MISSIONS] : []),
+  ];
+  const entrees = [...base.slice(0, avantPlaybook), ...memberEntries, ...base.slice(avantPlaybook)];
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 

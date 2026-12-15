@@ -22,6 +22,8 @@ export type Me = {
   grants: string[];
   // Une porte sur l'Espace Membre (l'interrupteur « Membre / Hub » de la v1).
   espace_membre: boolean;
+  // Membre de l'association : les entrées « Annuaire » et « Marketplace » du menu.
+  asbl_member?: boolean;
   // L'entrée « Espace formateur » (v1 `academy_trainer_only`) : j'anime une activité Academy.
   espace_formateur?: boolean;
   // L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.

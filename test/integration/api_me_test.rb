@@ -55,10 +55,12 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     get "/api/v1/me", headers: @auth
     assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "espace_membre")
     assert JSON.parse(response.body).dig("me", "espace_membre"), "users(:one) est membre de l'association"
+    assert_equal true, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.member.member_enrollments.destroy_all
     get "/api/v1/me", headers: @auth
     assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+    assert_equal false, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.update_columns(member_id: nil)
     get "/api/v1/me", headers: @auth

@@ -197,6 +197,28 @@ describe("la barre d'une session du portail", () => {
     expect(libelles.indexOf("Missions")).toBe(libelles.indexOf("Playbook") - 1);
   });
 
+  it("montre Annuaire et Marketplace à un membre de l'association, dans le rail et dans « Plus »", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true } }));
+    renderAt("/");
+    const [rail, mobile] = screen.getAllByRole("navigation", { name: "Navigation principale" });
+    await waitFor(() => expect(within(rail!).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/member/directory"));
+    expect(within(rail!).getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/marketplace");
+    fireEvent.click(within(mobile!).getByRole("button", { name: "Plus" }));
+    const feuille = within(mobile!).getByRole("dialog", { name: "Plus de destinations" });
+    const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
+    const debut = libelles.indexOf("Annuaire");
+    expect(libelles.slice(debut, debut + 4)).toEqual(["Annuaire", "Marketplace", "Missions", "Playbook"]);
+  });
+
+  it("cache Annuaire et Marketplace à qui n'est pas membre de l'association", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: false } }));
+    renderAt("/");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Missions" }).length).toBeGreaterThan(0));
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    expect(within(rail).queryByRole("link", { name: "Annuaire" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Marketplace" })).toBeNull();
+  });
+
   it("cache Missions dans le rail d'équipe sans espace membre", async () => {
     vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, espace_membre: false } }));
     renderAt("/");
