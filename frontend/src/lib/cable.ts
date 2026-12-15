@@ -16,7 +16,11 @@ export type Rappels = {
   refuse?: () => void;
 };
 
-export type Abonnement = { fermer: () => void };
+export type Abonnement = {
+  fermer: () => void;
+  // Send a channel action (Action Cable `message` command with `action`).
+  dire?: (action: string, data?: Record<string, unknown>) => void;
+};
 
 export interface Consommateur {
   abonner(identifiant: Record<string, unknown>, rappels: Rappels): Abonnement;
@@ -85,6 +89,14 @@ export class ConsommateurCable implements Consommateur {
         this.entrees.delete(entree);
         if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "unsubscribe", identifier: entree.identifiant });
         this.eteindreSiPersonne();
+      },
+      dire: (action, data = {}) => {
+        if (this.ws?.readyState !== WebSocket.OPEN) return;
+        this.envoyer({
+          command: "message",
+          identifier: entree.identifiant,
+          data: JSON.stringify({ action, ...data }),
+        });
       },
     };
   }

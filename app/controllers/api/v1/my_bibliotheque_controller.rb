@@ -148,6 +148,11 @@ module Api
 
         doc = recording.recordable
         body = params.key?(:body) ? params[:body].to_s : doc.body&.body
+        # Background flush (leave page): never wipe existing ActionText with empty HTML.
+        if params[:background].present? && html_vide?(body) && doc.body&.to_plain_text.to_s.strip.present?
+          return render json: { document: page.as_json_document(recording) }
+        end
+
         doc.revise!(author: Current.user, title: params[:title], body: body)
         render json: { document: page.as_json_document(recording.reload) }
       end
@@ -178,6 +183,10 @@ module Api
         return color if Vault::COLORS.include?(color)
 
         raise ActionController::ParameterMissing, :color
+      end
+
+      def html_vide?(html)
+        ActionText::Content.new(html.to_s).to_plain_text.strip.empty?
       end
     end
   end

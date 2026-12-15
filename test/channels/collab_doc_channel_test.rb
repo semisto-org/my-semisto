@@ -133,4 +133,32 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
       perform :update, payload: "pas du base64 !!", client: "c1"
     end
   end
+
+  # ── Document (Bibliothèque) ────────────────────────────────────────────────
+
+  test "un document de Bibliothèque s'abonne et sème son HTML" do
+    assert Bibliotheque.membre_actif?(@orga, @hub), "fixture users(:one) must be an active member of wallonie"
+    library = Library.ensure_for!(@hub, creator: @orga)
+    parent = library.root_recording
+    recording = Document.post!(parent, creator: @orga, title: "Charte", body: "<p>Forêt comestible</p>", notify: "none")
+    doc = recording.recordable
+
+    stub_connection current_user: @orga
+    subscribe subject_type: "Document", subject_id: doc.id
+    assert subscription.confirmed?
+    init = transmissions.last
+    assert_equal "init", init[:type]
+    assert_equal false, init[:readonly]
+    assert_equal true, init[:seed]
+    assert_includes init[:html], "Forêt comestible"
+  end
+
+  test "un document de projet s'abonne quand le projet est écrivable" do
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @orga).root_recording
+    recording = Document.post!(vault, creator: @orga, title: "Note projet", body: "<p>x</p>", notify: "none")
+    stub_connection current_user: @orga
+    subscribe subject_type: "Document", subject_id: recording.recordable.id
+    assert subscription.confirmed?
+    assert_equal false, transmissions.last[:readonly]
+  end
 end
