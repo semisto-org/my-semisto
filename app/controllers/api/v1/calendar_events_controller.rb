@@ -31,9 +31,13 @@ module Api
 
       private
 
+      # Calendrier unique (2026-12-15) : sans cible, ou `"hub"`, l'événement va à
+      # l'Agenda du hub. Une cible encore envoyée (ancien client, API) est lue
+      # dans la même liste qu'avant, puis ramenée au calendrier unique par
+      # `create_schedule_entry!` : seule une session Academy garde ses séances.
       def resolve_target_project
         id = params[:target_project_id].presence || params[:project_id]
-        return Current.hub.ensure_hq!(Current.user) if id.to_s == "hub"
+        return Current.hub.ensure_hq!(Current.user) if id.blank? || id.to_s == "hub"
 
         Project.calendar_targets_for(Current.user, Current.hub).find_by(id: id)
       end

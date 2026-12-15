@@ -15,9 +15,8 @@ import { StackedSectionTabs } from "../../../ui/Navigation";
 // l'identité d'un contact (`_identity`), ses indicateurs (`_indicators`), la pagination.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+export const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const ACCENT = "var(--color-pole-academy)";
 
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
 export function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
@@ -61,12 +60,12 @@ export function Cadre<T extends Donnees>({
   const donnees = requete.data;
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
-        {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
+        {donnees && !refuse && actions && <div data-page-actions="" className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
       </header>
 
       {refuse ? (

@@ -15,9 +15,9 @@ import { StackedSectionTabs } from "../../ui/Navigation";
 // d'activité), sinon à l'écran v1.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 // The create gesture (DESIGN.md, Button variant="create"): action green, 8 px radius, not the pill.
-const boutonCreer = `inline-flex min-h-11 items-center justify-center rounded-icone bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort ${focus}`;
+const boutonCreer = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-icone bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort md:min-h-[38px] md:text-bouton ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
 
@@ -52,9 +52,9 @@ export function Activites() {
   const refuse = lentille === false || (accueil.error instanceof ApiError && accueil.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
         {accueil.data && (
@@ -63,7 +63,7 @@ export function Activites() {
               Ajouter un type d'activité
             </Lien>
             <Lien url={accueil.data.actions.ajouter_activite} className={boutonCreer}>
-              Ajouter une activité
+              <span aria-hidden="true">+</span>Nouvelle activité
             </Lien>
           </div>
         )}
@@ -452,7 +452,7 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
         </h2>
         <p className="mb-4 mt-2 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
         <Lien url={ajouter} className={boutonCreer}>
-          Ajouter une activité
+          <span aria-hidden="true">+</span>Nouvelle activité
         </Lien>
       </section>
     );

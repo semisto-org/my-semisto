@@ -8,7 +8,7 @@ import { focus } from "../academy/CadreAcademy";
 export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-[15px] text-encre ${focus}`;
 export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-encre-douce";
 export const boutonSecondaire = `inline-flex min-h-11 items-center justify-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`;
-export const boutonPrincipal = `inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-pole-heroes)] px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`;
+export const boutonPrincipal = `inline-flex min-h-11 items-center justify-center rounded-full bg-encre px-4 hover:bg-encre-douce text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`;
 export const boutonDanger = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte aria-disabled:opacity-50 ${focus}`;
 
 // L'annonce d'un geste réussi, dans une région toujours rendue. Une espace

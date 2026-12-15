@@ -40,6 +40,8 @@ class AgendaProposal < ApplicationRecord
   class NotAuthor < StandardError; end          # 403 author_or_organizers_only
   class EventCancelled < StandardError; end     # 409 event_cancelled
   class Closed < StandardError; end             # 409 proposals_closed (réunion terminée ou passée)
+  class NotSupporter < StandardError; end       # 403 supporters_only (pas participant, ou son propre point)
+  class NotRefused < StandardError; end         # 409 not_refused (note d'un point qui n'est pas refusé)
 
   # ISC-1580 — « s'il n'y a pas encore de réunion du même type dans le futur,
   # l'utilisateur doit être prévenu de l'impossibilité de déplacer ». Le refus
@@ -61,15 +63,21 @@ class AgendaProposal < ApplicationRecord
 
   TITLE_MAX = 200
   DESCRIPTION_MAX = 2000
+  REFUSAL_NOTE_MAX = 2000
 
   belongs_to :schedule_entry
   belongs_to :author, class_name: "User"
   belongs_to :postponed_from, class_name: "ScheduleEntry", optional: true
+  belongs_to :refused_by, class_name: "User", optional: true
+  has_many :supports, class_name: "AgendaProposalSupport", dependent: :delete_all
+  has_many :supporters, through: :supports, source: :user
 
   validates :title, presence: true, length: { maximum: TITLE_MAX }
   validates :description, length: { maximum: DESCRIPTION_MAX }, allow_blank: true
+  validates :refusal_note, length: { maximum: REFUSAL_NOTE_MAX }, allow_blank: true
   normalizes :title, with: ->(t) { t.to_s.squish }
   normalizes :description, with: ->(d) { d.to_s.strip.presence }
+  normalizes :refusal_note, with: ->(d) { d.to_s.strip.presence }
 
   scope :ordered, -> { order(:created_at, :id) }
 
@@ -128,11 +136,72 @@ class AgendaProposal < ApplicationRecord
     raise NoNextMeeting, schedule_entry.meeting_type unless cible
 
     @origine = schedule_entry
-    update!(schedule_entry: cible, postponed_from: schedule_entry, postponed_at: Time.current)
+    # Reporter, c'est redonner sa chance au point : un refus porté ici ne
+    # suit pas la proposition dans l'autre réunion.
+    update!(schedule_entry: cible, postponed_from: schedule_entry, postponed_at: Time.current,
+            refused_at: nil, refused_by: nil, refusal_note: nil)
     # La notification pointe la réunion CIBLE : c'est elle que la phrase nomme
     # (« a reporté ton point à « Semisto Day — hiver » ») et là que tout se joue.
     prevenir_l_auteur("agenda_proposal_postponed", cible.recording, user)
     cible
+  end
+
+  # ── REFUSER, AVEC SA NOTE (Michael, 2026-12-15) ──────────────────────────────
+  # « L'organisateur doit pouvoir ajouter une note pour indiquer pourquoi il
+  # refuse de mettre un point à l'ordre du jour. L'utilisateur qui a ajouté le
+  # point doit être notifié. Il faut pouvoir modifier/supprimer la note. »
+  #
+  # Refuser ne SUPPRIME pas : la proposition reste dans la liste, marquée
+  # « Refusé », avec la note, pour que l'auteur et les participants lisent le
+  # pourquoi. Les gestes d'organisateur restent ouverts sur un point refusé
+  # (l'ajouter quand même, le reporter, le supprimer) : on peut changer d'avis.
+  # Garde : `organized_by?`, comme reporter et supprimer.
+  def refuse!(user, note = nil)
+    raise NotOrganizer unless user && schedule_entry.organized_by?(user)
+
+    update!(refused_at: Time.current, refused_by: user, refusal_note: note)
+    prevenir_l_auteur("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
+    self
+  end
+
+  # Modifier la note (ou la supprimer : `note` vide). Le point reste refusé.
+  # L'auteur est prévenu quand une note nouvelle ou changée l'attend ; une
+  # notification remplace la précédente, jamais deux pour le même refus.
+  def update_refusal_note!(user, note)
+    raise NotOrganizer unless user && schedule_entry.organized_by?(user)
+    raise NotRefused unless refused?
+
+    avant = refusal_note
+    update!(refusal_note: note)
+    if refusal_note.present? && refusal_note != avant
+      prevenir_l_auteur("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
+    end
+    self
+  end
+
+  def refused? = refused_at.present?
+
+  # ── SOUTENIR (« 👍 », Michael, 2026-12-15) ───────────────────────────────────
+  # Qui peut proposer peut soutenir (participants et organisateurs, réunion
+  # ouverte), sauf l'auteur pour son propre point. Idempotent dans les deux sens.
+  def supportable_by?(user)
+    user.present? && author_id != user.id && schedule_entry.proposable_by?(user)
+  end
+
+  def support!(user)
+    raise EventCancelled if schedule_entry.cancelled?
+    raise Closed if schedule_entry.proposals_closed?
+    raise NotSupporter unless supportable_by?(user)
+
+    supports.find_or_create_by!(user: user)
+  rescue ActiveRecord::RecordNotUnique
+    supports.find_by!(user: user)
+  end
+
+  def unsupport!(user)
+    raise NotSupporter unless user
+
+    supports.where(user: user).destroy_all
   end
 
   # ── SUPPRIMER / RETIRER (ISC-1581) ───────────────────────────────────────────
@@ -223,10 +292,10 @@ class AgendaProposal < ApplicationRecord
   # prévient les organisateurs (`Recording#notify!`, donc mute, Chut… et portée
   # respectés). Jamais quand l'auteur agit lui-même — retirer sa propre
   # proposition, ou décider en organisateur de la sienne.
-  def prevenir_l_auteur(kind, recording, acteur)
+  def prevenir_l_auteur(kind, recording, acteur, replace: false)
     return if recording.nil? || acteur.nil? || acteur.id == author_id || author.ai?
 
-    recording.notify!(kind: kind, actor: acteur, recipients: [ author ])
+    recording.notify!(kind: kind, actor: acteur, recipients: [ author ], replace: replace)
   end
 
   def diffuser

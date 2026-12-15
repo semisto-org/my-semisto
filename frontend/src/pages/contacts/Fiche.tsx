@@ -43,7 +43,7 @@ export function Fiche() {
   const introuvable = !Number.isInteger(id) || id <= 0 || (requete.error instanceof ApiError && requete.error.status === 404);
 
   return (
-    <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <ArianeContacts courant={d?.contact.nom ?? "Contact"} />
       {refuse ? (
         <AccesReserveContacts />

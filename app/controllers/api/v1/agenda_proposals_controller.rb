@@ -18,6 +18,8 @@ module Api
       rescue_from AgendaProposal::NotAuthor, with: -> { render_error("author_or_organizers_only", :forbidden) }
       rescue_from AgendaProposal::EventCancelled, with: -> { render_error("event_cancelled", :conflict) }
       rescue_from AgendaProposal::Closed, with: -> { render_error("proposals_closed", :conflict) }
+      rescue_from AgendaProposal::NotSupporter, with: -> { render_error("supporters_only", :forbidden) }
+      rescue_from AgendaProposal::NotRefused, with: -> { render_error("not_refused", :conflict) }
       rescue_from AgendaProposal::NoNextMeeting do |e|
         render_error("no_next_meeting", :unprocessable_content, message: e.message)
       end
@@ -26,7 +28,7 @@ module Api
       # réunion où un report atterrirait (nulle quand il n'y en a pas), et ses
       # deux droits. Un client n'a pas à recalculer les règles du modèle.
       def index
-        proposals = entry.agenda_proposals.includes(:author, postponed_from: :recording)
+        proposals = entry.agenda_proposals.includes(:author, :refused_by, :supporters, postponed_from: :recording)
         cible = entry.postpone_target(Current.user)
         render json: {
           agenda_proposals: proposals.map { |p| serialize(p) },
@@ -61,6 +63,27 @@ module Api
         render json: { agenda_proposal: serialize(proposal.reload), postponed_to: edition(cible) }
       end
 
+      # Michael, 2026-12-15 — refuser avec une note (facultative), puis la
+      # modifier ou la supprimer (`note` vide). L'auteur est prévenu.
+      def refuse
+        render json: { agenda_proposal: serialize(proposal.refuse!(Current.user, params[:note])) }
+      end
+
+      def refusal_note
+        render json: { agenda_proposal: serialize(proposal.update_refusal_note!(Current.user, params[:note])) }
+      end
+
+      # « 👍 » : soutenir un point proposé, ou retirer son soutien.
+      def support
+        proposal.support!(Current.user)
+        render json: { agenda_proposal: serialize(proposal.reload) }
+      end
+
+      def unsupport
+        proposal.unsupport!(Current.user)
+        render json: { agenda_proposal: serialize(proposal.reload) }
+      end
+
       private
 
       # `openable_recordings` et non `visible_recordings` : la fiche d'une réunion
@@ -86,6 +109,10 @@ module Api
           author: RecordingResource::PERSONNE.call(p.author),
           postponed_from: p.postponed_from&.then { |e| edition(e) },
           postponed_at: p.postponed_at,
+          refused_at: p.refused_at,
+          refused_by: p.refused_by&.then { |u| RecordingResource::PERSONNE.call(u) },
+          refusal_note: p.refusal_note,
+          supporters: p.supporters.map { |u| RecordingResource::PERSONNE.call(u) },
           created_at: p.created_at,
           updated_at: p.updated_at
         }

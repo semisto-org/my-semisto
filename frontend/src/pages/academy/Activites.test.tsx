@@ -124,7 +124,7 @@ describe("Academy, Activités", () => {
     expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Prochainement", "Types d'activité", "Experience"]);
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
 
-    expect(screen.getByRole("link", { name: "Ajouter une activité" })).toHaveAttribute("href", "/academy/nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle activité" })).toHaveAttribute("href", "/academy/nouvelle");
     expect(screen.getByRole("link", { name: "Ajouter un type d'activité" })).toHaveAttribute("href", "/academy/types/new");
     // Pas de texte d'intro sous le titre (v1, 2026-10-28).
     expect(screen.queryByText(/Bienvenue|Retrouve ici/)).toBeNull();

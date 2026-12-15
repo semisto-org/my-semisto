@@ -11,7 +11,7 @@ import { carte, CadreRapport, dateLongue, enEchec, focus, saisie } from "./commu
 
 const SEMAINES = [4, 8, 12, 26];
 const PAS_EN_JOURS = 28;
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste ${focus}`;
 const NATURES = { todo: "To-do", card: "Carte", event: "Événement" } as const;
 
 export function RapportFrise() {

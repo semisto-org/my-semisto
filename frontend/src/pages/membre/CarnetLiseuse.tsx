@@ -54,7 +54,7 @@ export function CarnetLiseuse() {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-10">
         {retour}
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-3xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none">
+        <h1 data-free-title="" ref={titre} tabIndex={-1} className="m-0 text-3xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none">
           {refus?.status === 404 ? "Carnet introuvable" : "Carnet"}
         </h1>
         {refus?.status === 404 ? (
@@ -78,6 +78,7 @@ export function CarnetLiseuse() {
       {retour}
       <section className="mt-4">
         <h1
+          data-free-title=""
           ref={titre}
           tabIndex={-1}
           className="m-0 break-words text-3xl font-medium [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none"

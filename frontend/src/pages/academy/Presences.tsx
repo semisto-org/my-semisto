@@ -13,7 +13,7 @@ import { useBasculer, usePresences, type EtatPresence, type PagePresences, type 
 // lire voit la grille sans pouvoir la changer.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 
 export const LIBELLE_ETAT: Record<EtatPresence, string> = { present: "Présent·e", absent: "Absent·e", unmarked: "Non renseigné" };
@@ -66,7 +66,7 @@ export function Presences() {
   const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <FilSession id={id} nom={page.data?.session.nom} page="Présences" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">

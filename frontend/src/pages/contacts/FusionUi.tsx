@@ -98,7 +98,6 @@ export function EnTete({ titre, sousTitre, titreRef, actions }: { titre: string;
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <p className="m-0 text-xs font-bold uppercase tracking-wider text-prune">Contacts</p>
         <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>

@@ -23,7 +23,8 @@ class RecurringEventsWebTest < ActionDispatch::IntegrationTest
                      .find { |r| r.recordable.series? }
     assert entry.recordable.recurring?
 
-    get ical_schedule_path(@schedule)
+    # Calendrier unique (2026-12-15) : la série vit dans l'Agenda du hub, son flux est celui de ce calendrier.
+    get ical_schedule_path(entry.parent)
     assert_match "RRULE:FREQ=WEEKLY", response.body
   end
 end

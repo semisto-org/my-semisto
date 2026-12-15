@@ -470,3 +470,37 @@ html.grille-glisse-hors * {
     outline: none;
   }
 }
+
+/* One page title everywhere (design audit 2026-12-15). Unlayered on purpose:
+   it wins over the utility classes each screen used to pick (36, 41, 46 px,
+   prune or grenade), so every h1 of the app looks the same. A title that is
+   not a page title (a printed sheet, a public page) sets data-free-title. */
+#contenu h1:not([data-free-title]) {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  color: var(--color-encre);
+}
+@media (min-width: 768px) {
+  #contenu h1:not([data-free-title]):not(.sr-only) {
+    font-size: var(--text-h1);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Header actions are 29 px (DESIGN.md, « Layout »; audit 2026-12-15, lot 2).
+   PageHeaderActions already sizes the Button component; the screens that
+   still build their own header put data-page-actions on the action row, and
+   this rule brings their links and buttons to the same height. */
+@media (min-width: 768px) {
+  [data-page-actions] > :is(a, button),
+  [data-page-actions] > details > summary,
+  #contenu header:has(h1) > :is(div, nav):not(:has(h1, h2, p)) > :is(a, button),
+  #contenu header:has(h1) > :is(div, nav):not(:has(h1, h2, p)) > details > summary {
+    min-height: 29px;
+    height: 29px;
+    padding-inline: 11px;
+    font-size: var(--text-libelle);
+    gap: 6px;
+  }
+}

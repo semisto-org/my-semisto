@@ -19,7 +19,7 @@ export function Formateurs() {
       requete={requete}
       actions={(d) => (
         <Lien url={d.actions.ajouter} className={boutonCreer}>
-          Ajouter un·e formateur·rice
+          <span aria-hidden="true">+</span>Ajouter un·e formateur·rice
         </Lien>
       )}
     >

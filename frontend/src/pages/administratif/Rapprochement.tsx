@@ -622,7 +622,7 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
         aria-describedby={verrou}
         onClick={onRapprocher}
         className={`inline-flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-bold aria-disabled:opacity-50 ${focus} ${
-          meilleure ? "bg-[var(--color-pole-heroes)] text-white" : "border border-encre/10 bg-white text-encre"
+          meilleure ? "bg-encre text-white hover:bg-encre-douce" : "border border-encre/10 bg-white text-encre"
         }`}
       >
         {envoi === cle ? "Un instant…" : (VERBES[p.kind] ?? "Rapprocher")}

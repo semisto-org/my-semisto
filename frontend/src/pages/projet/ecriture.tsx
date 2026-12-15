@@ -12,7 +12,7 @@ import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche"
 // tentative refusée, au clic comme à Entrée.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+export const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 export const boutonSecondaire = `${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`;
 export const etiquette = "text-sm font-bold text-encre";
 export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;

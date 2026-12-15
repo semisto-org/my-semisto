@@ -39,7 +39,7 @@ export function Fusion() {
   }, [contactId, pret, introuvable, d]);
 
   return (
-    <div className="flex min-w-0 max-w-[1100px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <EnTete
         titre="Fusionner des contacts"
         titreRef={titre}

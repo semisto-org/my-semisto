@@ -17,7 +17,7 @@ import { Breadcrumb } from "../../ui/Navigation";
 const INSECABLE = "\u00a0";
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const titreSection = "m-0 text-xl font-black text-encre";
@@ -40,7 +40,6 @@ export function MesSemos() {
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: activation ? "Activer mon portefeuille" : "Mes Semos" }]} />
       <header className="flex flex-col gap-1">
-        <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-encre">La monnaie de la communauté</p>
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activation ? "Activer mon portefeuille" : "Mes Semos"}
         </h1>

@@ -104,6 +104,8 @@ export function EventForm({
   targets,
   target: targetInitial,
   targetLabel,
+  poles = [],
+  pole: poleInitial = null,
   logistics = LOGISTIQUE_VIDE,
   facilitators = [],
   oldVersionUrl,
@@ -126,6 +128,11 @@ export function EventForm({
   targets: ProjectOption[];
   target: string;
   targetLabel: string;
+  // Calendrier unique (2026-12-15): the event's pole (its colour and filter in
+  // the Agenda), optional; empty = Transversal. No pole list: no field (an
+  // Academy seance keeps its session's pole).
+  poles?: { value: string; label: string }[];
+  pole?: string | null;
   // The Academy logistics as they stand (empty on a new event), the contacts that can facilitate, and
   // the v1 composer that keeps what the rich text editor cannot (an edited event only).
   logistics?: EventLogistics;
@@ -148,6 +155,7 @@ export function EventForm({
   const [multiDay, setMultiDay] = useState(false);
   const duree = useRef<number | null>(null);
   const [target, setTarget] = useState(targetInitial);
+  const [pole, setPole] = useState(poleInitial ?? "");
 
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [recurrence, setRecurrence] = useState("none");
@@ -289,6 +297,7 @@ export function EventForm({
       ...(organizers.length > 0 ? { organizer_ids: organizers } : {}),
       participant_ids: participants,
       ...(meetingMode && meetingTypes.length > 0 ? { meeting_type_id: meetingType } : {}),
+      ...(poles.length > 0 ? { pole_id: pole } : {}),
       // The v1 form posts the logistics only on an Academy activity; a rich text it cannot keep is not sent back.
       ...(academy
         ? {
@@ -310,7 +319,7 @@ export function EventForm({
   return (
     <form onSubmit={envoyer} noValidate className="flex max-w-xl flex-col gap-5" data-testid="event-form">
       {before}
-      {targets.length > 0 && (
+      {targets.length > 1 && (
         <ListeCherchable
           etiquette={targetLabel}
           etiquetteVisible={etiquette}
@@ -345,6 +354,17 @@ export function EventForm({
           </p>
         )}
       </div>
+
+      {poles.length > 0 && (
+        <ListeCherchable
+          etiquette="Pôle (facultatif)"
+          etiquetteVisible={etiquette}
+          options={[{ valeur: "", libelle: "Transversal" }, ...poles.map((p) => ({ valeur: p.value, libelle: p.label }))]}
+          valeur={pole}
+          onChoisir={setPole}
+          testId="event-pole"
+        />
+      )}
 
       <div className="flex flex-col gap-4">
         <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">

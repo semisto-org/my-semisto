@@ -8,7 +8,7 @@ import { texteDe } from "../../messagerie/riche";
 import { FUSEAU, plageCourte } from "../../../lib/dates";
 import { Avatar } from "../../../ui/Avatar";
 import { bouton, carte, euros, focus, Lien, pluriel, useLentille } from "../annuaire/Cadre";
-import { AccesReserve, ACCENT, Ariane, Message, OngletsAcademy } from "./Commun";
+import { AccesReserve, Ariane, Message, OngletsAcademy } from "./Commun";
 
 // La fiche d'un contact vue depuis l'Academy, d'après l'écran v1
 // `/academio/contacts/:id` (`contacts/_detail` puis `academio/contacts/_history`) :
@@ -52,7 +52,7 @@ export function Fiche() {
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
 
   return (
-    <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Ariane etapes={[{ libelle: "Annuaire", url: "/app/academy/annuaire" }]} courant={donnees?.contact.nom ?? "Contact"} />
       {refuse ? (
         <AccesReserve />
@@ -96,7 +96,7 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
               ref={titre}
               tabIndex={-1}
               className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none"
-              style={{ color: ACCENT }}
+             
             >
               {c.nom}
             </h1>

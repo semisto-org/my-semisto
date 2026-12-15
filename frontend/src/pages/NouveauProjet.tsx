@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Breadcrumb } from "../ui/Navigation";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useCreerDepuisModele, useCreerProjet, useFormulaireNouveauProjet, type FormulaireNouveauProjet } from "../api/newProject";
@@ -37,12 +38,7 @@ export function NouveauProjet() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={RETOUR} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
-          <span aria-hidden="true">←</span>
-          Projets
-        </Link>
-      </nav>
+      <Breadcrumb items={[{ libelle: "Projets", to: RETOUR }, { libelle: "Nouveau projet" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Nouveau projet
       </h1>

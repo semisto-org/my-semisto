@@ -55,6 +55,9 @@ class ScheduleEntry < ApplicationRecord
   # Phase 12 T1 (ISC-810/D1) — le type de réunion, OPTIONNEL : sans type,
   # l'événement reste un événement ordinaire et la fiche n'en dit rien.
   belongs_to :meeting_type, optional: true
+  # Calendrier unique (2026-12-15) : le pôle de l'événement (couleur et filtre de
+  # l'agenda), nul = Transversal. Sur une série, ses occurrences le recopient.
+  belongs_to :pole, optional: true
 
   # ISC-1038 (#1161) — QUI a annulé. L'état, lui, se dérive de `cancelled_at`.
   belongs_to :cancelled_by, class_name: "User", optional: true

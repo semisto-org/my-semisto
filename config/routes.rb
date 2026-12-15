@@ -2476,6 +2476,12 @@ resources :agenda_proposals, only: [ :index, :create, :destroy ] do
   member do
     post :accept
     post :postpone
+    # Michael, 2026-12-15 : refuser avec une note (modifiable, supprimable
+    # par PATCH avec une note vide) et soutenir un point (« 👍 »).
+    post :refuse
+    patch :refusal_note
+    post :support
+    delete :support, action: :unsupport
   end
 end
         # T3 (ISC-828/822) — le point courant par la spine : PATCH le pose,

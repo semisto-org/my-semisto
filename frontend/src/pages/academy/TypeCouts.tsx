@@ -29,7 +29,7 @@ export function TypeCouts() {
   const absent = !Number.isInteger(id) || (couts.error instanceof ApiError && couts.error.status === 404);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },

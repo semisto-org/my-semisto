@@ -18,7 +18,7 @@ import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 // archivés » : un dossier appartient à UN hub.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 
@@ -41,7 +41,7 @@ export function DossierDeProjets() {
   const introuvable = !Number.isInteger(dossierId) || dossierId <= 0 || (err !== null && [403, 404].includes(err.status));
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>

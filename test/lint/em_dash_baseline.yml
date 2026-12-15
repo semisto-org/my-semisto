@@ -761,7 +761,7 @@ app/services/openapi_generator.rb: 128
 app/services/openapi_generator/paths/academy.rb: 23
 app/services/openapi_generator/paths/administratio.rb: 17
 app/services/openapi_generator/paths/contenu.rb: 4
-app/services/openapi_generator/paths/projets.rb: 13
+app/services/openapi_generator/paths/projets.rb: 12
 app/services/openapi_generator/paths/reglages.rb: 4
 app/services/openapi_generator/paths/reunions.rb: 7
 app/services/plant_detection.rb: 2

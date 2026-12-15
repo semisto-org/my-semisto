@@ -60,9 +60,9 @@ export function TachesAcademy() {
             aria-expanded={ouvert}
             aria-controls="nouvelle-tache-academy"
             onClick={() => (ouvert ? fermer(false) : setOuvert(true))}
-            className={`${bouton} bg-encre text-white`}
+            className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}
           >
-            Ajouter une tâche
+            <span aria-hidden="true">+</span>Nouvelle tâche
           </button>
         ) : null
       }
