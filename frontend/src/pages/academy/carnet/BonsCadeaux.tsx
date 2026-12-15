@@ -317,7 +317,7 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
       </div>
       <label className="flex flex-col gap-1">
         <span className={etiquette}>Description sur la page d'achat</span>
-        <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans la forêt comestible de Naninne." />
+        <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans notre jardin-forêt à Naninne (Namur)." />
       </label>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
