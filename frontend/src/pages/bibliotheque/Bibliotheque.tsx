@@ -192,7 +192,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
             data.writable && (
               <>
                 <span className="relative">
-                  <Button aria-expanded={menuNouveau} aria-haspopup="menu" onClick={() => setMenuNouveau((v) => !v)}>
+                  <Button aria-expanded={menuNouveau} aria-haspopup="menu" onClick={() => setMenuNouveau((v) => !v)} icone={<Icon name="ajouter" size={15} />}>
                     Nouveau
                   </Button>
                   {menuNouveau && (
@@ -203,7 +203,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                     </span>
                   )}
                 </span>
-                <Button variant="primary" onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
+                <Button variant="primary" onClick={() => fichierRef.current?.click()} disabled={deposer.isPending} icone={<Icon name="envoyer" size={15} />}>
                   {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
                 </Button>
                 <input
@@ -338,7 +338,7 @@ function ElementDeMenu({ onClick, icone, children }: { onClick: () => void; icon
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
+      className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
     >
       <Icon name={icone} size={17} />
       {children}

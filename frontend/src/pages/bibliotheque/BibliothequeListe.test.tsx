@@ -103,7 +103,7 @@ describe("Bibliothèque, vue d'un dossier", () => {
     expect(within(arbre).getByRole("link", { name: /PV/ })).toBeInTheDocument();
     expect(within(arbre).queryByRole("link", { name: /Supports/ })).toBeNull();
     fireEvent.click(within(arbre).getByRole("button", { name: "Déplier Academy" }));
-    expect(within(arbre).getByRole("link", { name: /Supports.*3/ })).toBeInTheDocument();
+    expect(within(arbre).getByRole("link", { name: /^Supports$/ })).toBeInTheDocument();
   });
 
   it("trie par taille et cherche dans les sous-dossiers", async () => {

@@ -5,7 +5,7 @@ import { Icon } from "../../ui/Icon";
 
 // L'arbre des dossiers, à gauche (comme les Documents de Claudy) : on déplie
 // dossier par dossier, le dossier ouvert est surligné, et le chemin qui y mène
-// est déplié d'office. Le nombre à droite compte ses fichiers, documents et liens.
+// est déplié d'office.
 // Chaque dossier reçoit aussi des fichiers glissés depuis l'ordinateur (`data-drop-folder`) ;
 // `cible` est celui qu'on survole.
 export function ArbreBibliotheque({ courantId, cible = null }: { courantId: number; cible?: number | null }) {
@@ -83,7 +83,6 @@ export function ArbreBibliotheque({ courantId, cible = null }: { courantId: numb
                   <Icon name="cadenas" size={14} label="Accès restreint" />
                 </span>
               )}
-              {!!d.files_count && <span className="text-xs font-bold text-texte-discret">{d.files_count}</span>}
             </Link>
           </div>
           {ouvert && enfants.length > 0 && <ul className="m-0 list-none p-0">{branche(d.id, profondeur + 1)}</ul>}
