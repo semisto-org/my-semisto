@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteDuRecording, useGestesDuRecording, type EvenementDeLElement, type GestesDuRecording } from "../../api/gestesDuRecording";
@@ -56,19 +56,25 @@ type Props = {
   nom: string;
   // La page où l'on tombe après un déplacement hors du projet.
   apresDeplacement?: (projetCibleId: number) => string;
+  // Le signet vit ailleurs sur la page (l'icône à côté du titre d'une liste).
+  sansSignet?: boolean;
+  // « Copier le lien » vit ailleurs sur la page (l'icône à côté du titre d'une liste).
+  sansCopieDuLien?: boolean;
+  // L'historique s'ouvre depuis un menu de la page : chaque nouvelle `demande` l'ouvre, et le focus revient à `retour`.
+  historique?: { demande: number; retour: RefObject<HTMLElement | null> };
 };
 
-export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement }: Props) {
+export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props) {
   const requete = useGestesDuRecording(recordingId, hubId);
   const gestes = requete.data;
   // Les écrans voisins (ou une réponse inattendue) ne doivent rien casser.
   if (!gestes || typeof gestes.writable !== "boolean") return null;
-  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} />;
+  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} sansCopieDuLien={sansCopieDuLien} historique={historique} />;
 }
 
 type Panneau = "deplacer" | "copier" | "lien" | "historique" | null;
 
-function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: Props & { gestes: GestesDuRecording }) {
+function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props & { gestes: GestesDuRecording }) {
   const geste = useGesteDuRecording(recordingId);
   const navigate = useNavigate();
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -99,8 +105,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   const fermer = () => {
     const p = panneau;
     setPanneau(null);
-    if (p) window.setTimeout(() => declencheurs.current[p]?.focus());
+    if (p === "historique" && historique) window.setTimeout(() => historique.retour.current?.focus());
+    else if (p) window.setTimeout(() => declencheurs.current[p]?.focus());
   };
+  const demande = historique?.demande ?? 0;
+  useEffect(() => {
+    if (demande > 0) setPanneau("historique");
+  }, [demande]);
   useEffect(() => {
     if (panneau) titrePanneau.current?.focus();
   }, [panneau]);
@@ -136,11 +147,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   return (
     <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2 print:hidden">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
-        <li>
-          <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
-            {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
-          </button>
-        </li>
+        {!sansSignet && (
+          <li>
+            <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
+              {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
+            </button>
+          </li>
+        )}
         {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>
             <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={bouton}>
@@ -169,16 +182,20 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
             </button>
           </li>
         )}
-        <li>
-          <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
-            Copier le lien
-          </button>
-        </li>
-        <li>
-          <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
-            Historique des modifications
-          </button>
-        </li>
+        {!sansCopieDuLien && (
+          <li>
+            <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
+              Copier le lien
+            </button>
+          </li>
+        )}
+        {!historique && (
+          <li>
+            <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
+              Historique des modifications
+            </button>
+          </li>
+        )}
       </ul>
 
       {(panneau === "deplacer" || panneau === "copier") && (

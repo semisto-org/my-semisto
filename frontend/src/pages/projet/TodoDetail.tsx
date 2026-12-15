@@ -30,6 +30,7 @@ import { dateLongue, FUSEAU } from "../../lib/dates";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { CloreLesCommentaires, References } from "./FilDuRecording";
 import { LienCorbeille } from "./LienCorbeille";
+import { COLLECTIF, ecranDesTaches, estCollectif, pagesDuSeau, seauDeLaRoute, type Seau } from "./seauDesTaches";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -39,6 +40,9 @@ import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche"
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
 import { DEPUIS_ACADEMY, TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
+
+// Le seau de la tâche : son projet, ou la section « Tâches » du collectif.
+const seauDe = (data: ProjectTodo): Seau => (data.project.collectif ? COLLECTIF : data.project.id);
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
@@ -107,9 +111,11 @@ type Ctx = {
 
 export function TodoDetail() {
   const { id, todoId } = useParams();
-  const projectId = Number(id);
+  // Sans `id` dans la route (/tasks/todos/:todoId) : la section « Tâches » du collectif.
+  const seau = seauDeLaRoute(id);
+  const projectId: Seau = estCollectif(seau) ? COLLECTIF : Number(id);
   const tId = Number(todoId);
-  const valid = [projectId, tId].every((n) => Number.isInteger(n) && n > 0);
+  const valid = (estCollectif(projectId) || (Number.isInteger(projectId) && Number(projectId) > 0)) && Number.isInteger(tId) && tId > 0;
   const query = useProjectTodo(projectId, tId);
   const heading = useRef<HTMLHeadingElement>(null);
   const data = query.data;
@@ -139,7 +145,7 @@ export function TodoDetail() {
   // Data already shown stays if a reload fails.
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
   const depuisAcademy = useDepuisAcademy();
-  const back = depuisAcademy ? TACHES_ACADEMY : `/projets/${projectId}/taches`;
+  const back = depuisAcademy ? TACHES_ACADEMY : ecranDesTaches(projectId);
   const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
 
   return (
@@ -154,11 +160,11 @@ export function TodoDetail() {
         </Link>
         {data && (
           <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
-            {data.project.name}
+            {!data.project.collectif && data.project.name}
             {data.list && (
               <>
                 {" · "}
-                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-encre-douce underline hover:text-encre ${focus}`}>
+                <Link to={`${pagesDuSeau(seauDe(data))}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-encre-douce underline hover:text-encre ${focus}`}>
                   {data.list.title}
                 </Link>
               </>
@@ -180,10 +186,10 @@ export function TodoDetail() {
           <p className="m-0 text-encre-douce">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
             <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-prune underline ${focus}`}>
-              {depuisAcademy ? "Voir les tâches d'Academy" : valid ? "Voir les tâches du projet" : "Voir les projets"}
+              {depuisAcademy ? "Voir les tâches d'Academy" : valid ? (estCollectif(projectId) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>
-          {valid && <LienCorbeille projetId={projectId} classe={quiet} />}
+          {valid && !estCollectif(projectId) && <LienCorbeille projetId={Number(projectId)} classe={quiet} />}
         </>
       ) : data ? (
         <Page key={data.todo.id} data={data} heading={heading} announce={announce} depuisAcademy={depuisAcademy} />
@@ -233,7 +239,7 @@ function Page({
           {data.parent_todo && (
             <span className="text-texte-discret">
               Sous-tâche de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
+              <Link to={`${pagesDuSeau(seauDe(data))}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {data.parent_todo.title}
               </Link>
             </span>
@@ -241,7 +247,7 @@ function Page({
           {todo.recurrence?.role === "instance" && todo.recurrence.series && (
             <span className="text-texte-discret" data-testid="todo-instance-series">
               Occurrence de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
+              <Link to={`${pagesDuSeau(seauDe(data))}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {todo.recurrence.series.title}
               </Link>
               {todo.recurrence.label && <span className="text-texte-discret"> · {todo.recurrence.label}</span>}
@@ -285,7 +291,7 @@ function Page({
               {todo.recurrence.instances.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 text-[15px]">
                   <Link
-                    to={`/projets/${data.project.id}/todos/${o.id}${suite}`}
+                    to={`${pagesDuSeau(seauDe(data))}/todos/${o.id}${suite}`}
                     className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
                   >
                     {o.title}
@@ -328,7 +334,7 @@ function awayText(away: NonNullable<TodoUpdateResult["absent_assignees"]>) {
 
 // Every field edit goes through PATCH /todos/:id; it answers who is away.
 function useSave(ctx: Ctx) {
-  const update = useUpdateTodo(ctx.data.project.id, ctx.data.todo.id);
+  const update = useUpdateTodo(seauDe(ctx.data), ctx.data.todo.id);
   const save = (fields: TodoFields, done: string, onOk?: () => void, onFail?: (t: string) => void) =>
     update.mutate(
       { hubId: ctx.hubId, fields },
@@ -972,7 +978,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
 function Subtasks({ ctx }: { ctx: Ctx }) {
   const focusLater = useFocusAfterRender();
   const { data } = ctx;
-  const projectId = data.project.id;
+  const projectId = seauDe(data);
   const add = useAddSubtask(projectId, data.todo.id);
   const trash = useTrashSubtask(projectId, data.todo.id);
   const update = useUpdateTodo(projectId, data.todo.id);
@@ -1096,7 +1102,7 @@ function SubtaskLine({
   onRemove,
 }: {
   s: TodoSubtask;
-  projectId: number;
+  projectId: Seau;
   writable: boolean;
   busy: boolean;
   failed: boolean;
@@ -1135,7 +1141,7 @@ function SubtaskLine({
         </span>
       )}
       <Link
-        to={`/projets/${projectId}/todos/${s.id}`}
+        to={`${pagesDuSeau(projectId)}/todos/${s.id}`}
         className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${done ? "text-texte-discret" : "text-encre"} ${focus} ${flourish.title}`}
       >
         {s.title}
@@ -1175,7 +1181,7 @@ const notified = (n: number) =>
 
 function Subscribers({ ctx }: { ctx: Ctx }) {
   const { data } = ctx;
-  const follow = useFollowTodo(data.project.id, data.todo.id);
+  const follow = useFollowTodo(seauDe(data), data.todo.id);
   const [error, setError, alertKey] = useAlertText();
   return (
     <div className="mt-6 flex flex-col gap-2 border-t border-encre/10 pt-4">
@@ -1235,9 +1241,9 @@ function Gestures({ ctx }: { ctx: Ctx }) {
   const idMenu = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const trash = useTrashTodo(data.project.id);
-  const archive = useArchiveTodo(data.project.id, data.todo.id);
-  const upNext = useUpNextTodo(data.project.id, data.todo.id);
+  const trash = useTrashTodo(seauDe(data));
+  const archive = useArchiveTodo(seauDe(data), data.todo.id);
+  const upNext = useUpNextTodo(seauDe(data), data.todo.id);
   const archived = data.todo.status === "archived";
   const hasHosts = data.todo.nest_hosts.length > 0;
 
@@ -1380,9 +1386,12 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             <button type="button" role="menuitem" aria-disabled={archive.isPending || undefined} onClick={toggleArchive} className={menuItem}>
               {archived ? "Restaurer" : "Archiver"}
             </button>
-            <button type="button" role="menuitem" onClick={() => pickPanel("trash")} className={menuItem}>
-              Mettre à la corbeille
-            </button>
+            {/* La section « Tâches » du collectif n'a pas encore de corbeille où la récupérer : on archive. */}
+            {!data.project.collectif && (
+              <button type="button" role="menuitem" onClick={() => pickPanel("trash")} className={menuItem}>
+                Mettre à la corbeille
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -1409,7 +1418,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
               {
-                onSuccess: () => navigate(ctx.depuisAcademy ? TACHES_ACADEMY : `/projets/${data.project.id}/taches`, { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
+                onSuccess: () => navigate(ctx.depuisAcademy ? TACHES_ACADEMY : ecranDesTaches(seauDe(data)), { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
                 onError: (x) => setError(failure(x, "La tâche n'a pas pu être mise à la corbeille.")),
               },
             )
@@ -1431,7 +1440,7 @@ function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDon
   const { data } = ctx;
   const id = useId();
   const champ = `${id}-hote`;
-  const nest = useNestTodo(data.project.id, data.todo.id);
+  const nest = useNestTodo(seauDe(data), data.todo.id);
   const [host, setHost] = useState("");
   const [error, setError, alertKey] = useAlertText();
   useEffect(() => {
@@ -1503,9 +1512,9 @@ function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDon
 function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; onClose: () => void }) {
   const { data } = ctx;
   const id = useId();
-  const query = useTodoDestinations(data.project.id, data.todo.id, true);
-  const move = useMoveTodo(data.project.id, data.todo.id);
-  const copy = useCopyTodo(data.project.id, data.todo.id);
+  const query = useTodoDestinations(seauDe(data), data.todo.id, true);
+  const move = useMoveTodo(seauDe(data), data.todo.id);
+  const copy = useCopyTodo(seauDe(data), data.todo.id);
   const navigate = useNavigate();
   const [target, setTarget] = useState("");
   const [withComments, setWithComments] = useState(false);
@@ -1527,13 +1536,15 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
     if (!target) return setError("Choisis une liste.");
     setError(null);
     const where = labelOf(target);
-    const elsewhere = groups.find((g) => g.entries.some((e) => String(e.id) === target))?.project.id;
+    const groupe = groups.find((g) => g.entries.some((e) => String(e.id) === target));
+    // La section « Tâches » du collectif est un seau à part, comme un autre projet.
+    const elsewhere: Seau | undefined = groupe && (groupe.project.collectif ? COLLECTIF : groupe.project.id);
     const options = {
       onSuccess: () => {
         const said = mode === "move" ? `Tâche déplacée dans ${where}.` : `Tâche copiée dans ${where}.`;
         // Moved to another project: the page follows the to-do there.
-        if (mode === "move" && elsewhere && elsewhere !== data.project.id) {
-          navigate(`/projets/${elsewhere}/todos/${data.todo.id}`, { replace: true, state: { annonce: said } });
+        if (mode === "move" && elsewhere && elsewhere !== seauDe(data)) {
+          navigate(`${pagesDuSeau(elsewhere)}/todos/${data.todo.id}`, { replace: true, state: { annonce: said } });
           return;
         }
         ctx.announce(said);
@@ -1573,7 +1584,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
           >
             <option value="">Choisis une liste</option>
             {groups.map((g) => (
-              <optgroup key={g.project.id} label={g.project.name}>
+              <optgroup key={`${g.project.collectif ? "c" : "p"}-${g.project.id}`} label={g.project.name}>
                 {g.entries.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.label}
@@ -1611,7 +1622,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
 
 function Comments({ ctx }: { ctx: Ctx }) {
   const { data } = ctx;
-  const comment = useCommentTodo(data.project.id, data.todo.id);
+  const comment = useCommentTodo(seauDe(data), data.todo.id);
   const editor = useRef<EditeurHandle>(null);
   const list = useRef<HTMLOListElement>(null);
   useAtteindreLeCommentaire(data.comments);
@@ -1667,7 +1678,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
         </h2>
         {ctx.writable && (
           <CloreLesCommentaires
-            cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: data.todo.id, cles: [projectTodoKey(data.project.id, data.todo.id)], genre: "tâche" }}
+            cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: data.todo.id, cles: [projectTodoKey(seauDe(data), data.todo.id)], genre: "tâche" }}
             clos={Boolean(data.comments_closed)}
             annoncer={ctx.announce}
           />
@@ -1686,7 +1697,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               body={c.body_html && <div className={richText} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
               extra={c.voice_note && <LecteurNoteVocale note={c.voice_note} />}
               hubId={ctx.hubId}
-              queryKey={projectTodoKey(data.project.id, data.todo.id)}
+              queryKey={projectTodoKey(seauDe(data), data.todo.id)}
               announce={ctx.announce}
               onTrashed={() => heading.current?.focus()}
             />

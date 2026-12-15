@@ -41,6 +41,8 @@ class TachesDuProjet
   # L'outil Tâches du projet, s'il est installé, actif, et offert par le hub.
   def todoset
     return @todoset if defined?(@todoset)
+    # « Tâches » du collectif : le todoset hors projet du seau `Library`.
+    return @todoset = projet.ensure_todoset!(user) if collectif?
 
     # Le premier outil Tâches installé (ordre d'id) : sans ordre, PostgreSQL rend l'un ou l'autre.
     outil = projet.tools.enabled.where(kind: "todoset").order(:id).first
@@ -49,13 +51,17 @@ class TachesDuProjet
     @todoset
   end
 
+  # La section « Tâches » du hub (hors projet) plutôt que l'onglet d'un projet.
+  def collectif? = projet.is_a?(Library)
+
   def as_json(*)
     {
       date: Date.current.iso8601,
       projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
+        id: projet.id, name: (collectif? ? todoset&.title : projet.name), hub_id: projet.hub_id,
         archived: projet.status == "archived",
         read_only: projet.read_only_for?(user),
+        collectif: collectif?,
         outils: outils
       },
       todoset: todoset && tableau
@@ -66,6 +72,8 @@ class TachesDuProjet
 
   # Les onglets voisins s'ouvrent dans la v1, par la racine de leur outil.
   def outils
+    return {} if collectif?
+
     racines = projet.tools.visible(projet.hub).where(kind: %w[message_board vault]).includes(:root_recording)
     racines.to_h { |t| [ t.kind == "vault" ? :documents : :messages, t.root_recording&.id ] }
   end
@@ -127,7 +135,7 @@ class TachesDuProjet
   end
 
   def destinations
-    return [] if projet.read_only_for?(user)
+    return [] if collectif? || projet.read_only_for?(user)
 
     Project.accessible_to(user, projet.hub).where.not(id: projet.id).order(:name)
            .map { |p| { id: p.id, name: p.name, hq: p.hq? } }.sort_by { |d| d[:hq] ? 0 : 1 }

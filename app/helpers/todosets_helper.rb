@@ -69,7 +69,7 @@ module TodosetsHelper
   # du projet, deux entrées « Montée » de deux listes seraient indiscernables.
   def list_destinations(exclure: nil)
     # La matière vit dans `TodoDestinations`, que la page tâche v2 lit aussi.
-    TodoDestinations.new(Current.user, Current.hub).lists(exclude: exclure).map { |d| [ d[:project].name, d[:entries] ] }
+    TodoDestinations.new(Current.user, Current.hub).lists(exclude: exclure).map { |d| [ d[:label] || d[:project].name, d[:entries] ] }
   end
 
   # #647 — déplacer une LISTE : sa destination est un PROJET, pas une liste (elle

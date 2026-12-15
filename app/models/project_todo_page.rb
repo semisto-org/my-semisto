@@ -36,7 +36,8 @@ class ProjectTodoPage
     writable = project.writable_by?(user)
     t = todo.recordable
     {
-      project: { id: project.id, name: project.name, hub_id: project.hub_id, archived: project.status == "archived", writable: writable },
+      project: { id: project.id, name: (collectif? ? @todoset.title : project.name), hub_id: project.hub_id,
+                 archived: project.status == "archived", writable: writable, collectif: collectif? },
       todoset: { id: @todoset.id, title: @todoset.title },
       list: list_ref,
       group: (todo.parent if todo.parent&.recordable_type == "TodoGroup")&.then { { id: _1.id, title: _1.title } },
@@ -75,6 +76,9 @@ class ProjectTodoPage
       people: writable ? people : []
     }
   end
+
+  # A to-do of the hub's « Tâches » section (no project), not of a project's tab.
+  def collectif? = project.is_a?(Library)
 
   private
 

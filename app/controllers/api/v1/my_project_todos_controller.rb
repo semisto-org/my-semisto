@@ -24,17 +24,11 @@ module Api
         in_project_hub do |project, hub|
           page = ProjectTodoPage.new(Current.user, project, hub, params[:id])
           lists = TodoDestinations.new(Current.user, hub)
-          render json: { destinations: { move: serialize(lists.lists(exclude: page.todo.parent_id)), copy: serialize(lists.lists) } }
+          render json: { destinations: { move: TodoDestinations.serialize(lists.lists(exclude: page.todo.parent_id)), copy: TodoDestinations.serialize(lists.lists) } }
         end
       end
 
       private
-
-      def serialize(groups)
-        groups.map do |g|
-          { project: { id: g[:project].id, name: g[:project].name }, entries: g[:entries].map { |(label, id)| { id: id, label: label } } }
-        end
-      end
 
       # Like `todos#show` in v1: opening the to-do counts as a visit. A comfort
       # trace never fails the read.

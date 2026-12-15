@@ -14,16 +14,49 @@ class TodoDestinations
     @hub = hub
   end
 
-  # [{ project: Project, entries: [[label, container_id], ...] }, ...], by project name.
+  # The JSON of `lists` for the v2 to-do page: the group of the hub's « Tâches »
+  # section carries `collectif: true` (its id is the Library's, not a project's).
+  def self.serialize(groups)
+    groups.map do |g|
+      collectif = g[:project].is_a?(Library)
+      { project: { id: g[:project].id, name: collectif ? g[:label] : g[:project].name, collectif: collectif },
+        entries: g[:entries].map { |(label, id)| { id: id, label: label } } }
+    end
+  end
+
+  # [{ project: Project | Library, entries: [[label, container_id], ...] }, ...]: the
+  # hub's « Tâches » section first (for its active members), then projects by name.
   def lists(exclude: nil)
+    [ hub_tasks(exclude) ].compact + project_lists(exclude)
+  end
+
+  private
+
+  def entries_of(set, exclude)
+    lists = set.children.where(recordable_type: "Todolist").without_loose_todolist.active.order(:position, :created_at)
+    entries = lists.flat_map { |l| [ [ l.title, l.id ] ] + l.todo_groups.map { |g| [ "#{l.title} › #{g.title}", g.id ] } }
+    exclude ? entries.reject { |(_, id)| id == exclude } : entries
+  end
+
+  def hub_tasks(exclude)
+    return nil unless Bibliotheque.membre_actif?(@user, @hub)
+
+    set = Library.find_by(hub_id: @hub.id)&.todoset_recording
+    return nil unless set&.status == "active"
+
+    entries = entries_of(set, exclude)
+    return nil if entries.empty?
+
+    { project: set.bucket, label: set.title, entries: entries }
+  end
+
+  def project_lists(exclude)
     Project.accessible_to(@user, @hub).where.not(status: %w[archived trashed]).where(is_template: false)
            .order(:name).filter_map do |project|
       set = project.tools.find_by(kind: "todoset")&.root_recording
       next unless set
 
-      lists = set.children.where(recordable_type: "Todolist").without_loose_todolist.active.order(:position, :created_at)
-      entries = lists.flat_map { |l| [ [ l.title, l.id ] ] + l.todo_groups.map { |g| [ "#{l.title} › #{g.title}", g.id ] } }
-      entries = entries.reject { |(_, id)| id == exclude } if exclude
+      entries = entries_of(set, exclude)
       next if entries.empty?
 
       { project: project, entries: entries }

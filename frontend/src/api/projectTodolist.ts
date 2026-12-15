@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import { apiDuSeau } from "../pages/projet/seauDesTaches";
 import { homeQueryKey } from "./home";
 import { projectTodosetKey, type ListeTaches } from "./projectTodoset";
 import type { FilDuRecording, Personne } from "./recordingThread";
@@ -37,7 +38,7 @@ export function useProjectTodolist(projetId: string, todolistId: string) {
   return useQuery({
     queryKey: projectTodolistKey(projetId, todolistId),
     queryFn: ({ signal }) =>
-      api<{ project_todolist: ProjectTodolist }>(`/my/projects/${encodeURIComponent(projetId)}/todolists/${encodeURIComponent(todolistId)}`, { signal }).then(
+      api<{ project_todolist: ProjectTodolist }>(`${apiDuSeau(projetId)}/todolists/${encodeURIComponent(todolistId)}`, { signal }).then(
         (r) => r.project_todolist,
       ),
     enabled: Boolean(projetId && todolistId),

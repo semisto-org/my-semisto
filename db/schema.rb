@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1443,7 +1443,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.bigint "root_recording_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "todoset_recording_id"
     t.index ["hub_id"], name: "index_libraries_on_hub_id", unique: true
+    t.index ["todoset_recording_id"], name: "index_libraries_on_todoset_recording_id"
   end
 
   create_table "link_previews", force: :cascade do |t|
@@ -4664,6 +4666,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   add_foreign_key "invoice_email_templates", "structures"
   add_foreign_key "libraries", "hubs"
   add_foreign_key "libraries", "recordings", column: "root_recording_id", on_delete: :nullify
+  add_foreign_key "libraries", "recordings", column: "todoset_recording_id", on_delete: :nullify
   add_foreign_key "login_codes", "users", on_delete: :cascade
   add_foreign_key "marketplace_listings", "hubs"
   add_foreign_key "marketplace_listings", "members"

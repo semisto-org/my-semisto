@@ -31,8 +31,8 @@ class ProjectTodolistPage < TachesDuProjet
     {
       date: Date.current.iso8601,
       projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", read_only: lecture_seule,
+        id: projet.id, name: (collectif? ? todoset.title : projet.name), hub_id: projet.hub_id,
+        archived: projet.status == "archived", read_only: lecture_seule, collectif: collectif?,
         # `writable` : ce que lisent les blocs partagés du fil (suivre, commenter).
         writable: !lecture_seule
       },

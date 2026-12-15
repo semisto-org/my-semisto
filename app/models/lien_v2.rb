@@ -79,6 +79,15 @@ module LienV2
     "TrainingPack"        => ->(r) { page_de_session(r) || page_de_participants(r) }
   }.freeze
 
+  # « Tâches » du collectif (seau `Library`, hors projet) : leurs pages React sous
+  # `/tasks`. Seul le todoset de la section y répond ; un groupe et un
+  # commentaire suivent leur parent par `CHEMINS`.
+  CHEMINS_TACHES_DU_COLLECTIF = {
+    "Todo"     => ->(r) { "/tasks/todos/#{r.id}" if r.ancestor_todoset&.id == r.bucket.todoset_recording_id },
+    "Todolist" => ->(r) { "/tasks/todolists/#{r.id}" if r.ancestor_todoset&.id == r.bucket.todoset_recording_id && !r.recordable.loose? },
+    "Todoset"  => ->(r) { "/tasks" if r.id == r.bucket.todoset_recording_id }
+  }.freeze
+
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
   # PAS encore d'écran React, avec la raison. Ils gardent leur lien v1. Sans
   # cette table, « pas encore » et « oublié » seraient indiscernables : le test
@@ -126,12 +135,24 @@ module LienV2
     # un canal de la Messagerie (`/app/messagerie/canal/:id`, id du recording).
     return "/messagerie/canal/#{recording.id}" if recording.recordable_type == "Campfire"
 
+    return chemin_du_collectif(recording) if recording.bucket.is_a?(Library)
+
     construire = CHEMINS[recording.recordable_type]
     return nil unless construire && recording.bucket.is_a?(Project)
     # Un projet modèle (gabarit) n'a aucun écran React : ses pages répondraient 404. L'élément garde sa page v1.
     return nil if recording.bucket.is_template?
 
     construire.call(recording)
+  end
+
+  # Un élément des « Tâches » du collectif. Les dossiers de la Bibliothèque,
+  # eux, ne passent pas par ici (nil : l'appelant garde son chemin).
+  def self.chemin_du_collectif(recording)
+    return nil if Bibliotheque.dans_les_dossiers?(recording)
+
+    construire = CHEMINS_TACHES_DU_COLLECTIF[recording.recordable_type]
+    construire ||= CHEMINS[recording.recordable_type] if %w[TodoGroup Comment].include?(recording.recordable_type)
+    construire&.call(recording)
   end
 
   # Le même, depuis la racine du site : ce que lit une redirection ou un e-mail.

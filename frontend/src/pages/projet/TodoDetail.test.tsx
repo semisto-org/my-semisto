@@ -207,8 +207,8 @@ describe("Page d'une tâche", () => {
     renderPage("/projets/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/todos/101"))).toBe(true);
-    expect(screen.getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
     expect(ariane).toHaveTextContent(/Forêt comestible d'Erpent · Plantation/);
     // La liste mène à sa page v2.
     expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71");

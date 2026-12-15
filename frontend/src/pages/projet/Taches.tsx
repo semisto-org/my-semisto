@@ -17,17 +17,25 @@ import {
 } from "../../api/projectTodoset";
 import { deplacerDansLOrdre, useOrdonnerGroupes, useOrdonnerListes } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
+import { useNavigate } from "react-router";
 import { ecartEnJours, echeance } from "../../lib/dates";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { DEPUIS_ACADEMY } from "./depuisAcademy";
+import { COLLECTIF, estCollectif, pagesDuSeau, seauDeLaRoute } from "./seauDesTaches";
 import { Corps, champ } from "./ecriture";
 import { BarreGroupee } from "./TachesGestesGroupes";
 import { useFocusApres } from "./cartes";
 import { copierTexte } from "./GestesDeLElement";
 import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, RenommerGroupe } from "./OrganisationTaches";
+import { Empreinte, GlisserDeposer, useGlisser } from "./TachesGlisser";
+import { MenuContextuel, itemMenuContextuel } from "./MenuContextuel";
+import { useArchiveTodo, useMoveTodo, useTodoDestinations, useTrashTodo, useUpdateTodo } from "../../api/projectTodo";
+import { useUpdateTodolist } from "../../api/projectTodolist";
+import { ListeCherchable } from "../../ui/ListeCherchable";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
@@ -65,6 +73,10 @@ type Ecran = {
   versListe: (id: number) => string;
   enReact: boolean;
   deplacerLOutil: boolean;
+  // La section « Tâches » du collectif (hors projet) : ni modèles, ni déplacement de l'outil, ni « Déplacer vers Tâches ».
+  collectif: boolean;
+  // Une liste d'un projet peut rejoindre la section « Tâches » (le geste vit sur la page de la liste).
+  migrable: boolean;
   // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
   basculerSelection: (id: number) => void;
@@ -109,7 +121,10 @@ function atteignable(el: HTMLElement | null): el is HTMLElement {
 }
 
 export function Taches() {
-  const { id = "" } = useParams();
+  // Sans `id` dans la route (/tasks) : la section « Tâches » du collectif, hors projet.
+  const { id: idDeRoute } = useParams();
+  const id = seauDeLaRoute(idDeRoute);
+  const collectif = estCollectif(id);
   // Le « Filtrer… » vit dans l'adresse (?q=) : on le partage, on y revient ; la frappe attend 300 ms.
   const [params, setParams] = useSearchParams();
   const q = (params.get("q") ?? "").trim();
@@ -135,6 +150,7 @@ export function Taches() {
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
+  const reservee = collectif && requete.error instanceof ApiError && requete.error.status === 403;
   // Ce qu'a dit la page d'une tâche en y renvoyant (la tâche mise à la corbeille).
   const lieu = useLocation();
   const [retour, setRetour] = useState("");
@@ -148,12 +164,14 @@ export function Taches() {
 
   return (
     <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
-      <EnTete donnees={donnees} titre={titre} />
+      {collectif ? <EnTeteDuCollectif donnees={donnees} titre={titre} /> : <EnTete donnees={donnees} titre={titre} />}
 
       {requete.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
         </p>
+      ) : reservee ? (
+        <p className="m-0 text-encre-douce">Les tâches du collectif sont réservées à ses membres actifs.</p>
       ) : introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
@@ -346,10 +364,12 @@ export function OutilTaches({
         echec,
         basculer,
         niveau,
-        versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}${depuisAcademy ? DEPUIS_ACADEMY : ""}` : ouvrirRecording(tache)),
-        versListe: (liste: number) => `/projets/${projetId}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
+        versTache: (tache: number) => (pageTache ? `${pagesDuSeau(projetId)}/todos/${tache}${depuisAcademy ? DEPUIS_ACADEMY : ""}` : ouvrirRecording(tache)),
+        versListe: (liste: number) => `${pagesDuSeau(projetId)}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
         enReact: pageTache,
-        deplacerLOutil,
+        deplacerLOutil: deplacerLOutil && !estCollectif(projetId),
+        collectif: estCollectif(projetId),
+        migrable: pageTache && !estCollectif(projetId) && !depuisAcademy && !donnees.projet.read_only,
         selection: groupes ? selection : null,
         basculerSelection,
       }}
@@ -357,8 +377,38 @@ export function OutilTaches({
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} onVider={() => setSelection([])} titre={titre} />}
+      <GlisserDeposer donnees={donnees} projetId={projetId} actif={pageTache && !donnees.projet.read_only && !donnees.todoset!.filtre} annoncer={annoncer}>
+        {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} onVider={() => setSelection([])} titre={titre} />}
+      </GlisserDeposer>
     </EcranCtx.Provider>
+  );
+}
+
+// L'en-tête de la section « Tâches » du collectif : pas de projet, pas d'onglets.
+function EnTeteDuCollectif({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
+  const p = donnees?.projet;
+  const todoset = donnees?.todoset;
+  const [annonce, setAnnonce] = useState("");
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(message), 50);
+  };
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+  return (
+    <header className="flex flex-col gap-2">
+      <h1 ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre ${titreFocus}`}>
+        {p?.name ?? "Tâches"}
+      </h1>
+      <p className="m-0 max-w-[60ch] text-encre-douce">Les listes et les tâches du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner.</p>
+      {p && todoset && <GestesDeLOutil todoset={todoset} hubId={p.hub_id} projetId={COLLECTIF} lectureSeule={p.read_only} annoncer={annoncer} />}
+      {annonce !== "" && (
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
+      )}
+    </header>
   );
 }
 
@@ -488,7 +538,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 
   return (
     <>
-      {!ecran.lectureSeule && (
+      {!ecran.lectureSeule && !ecran.collectif && (
         <div className="flex flex-wrap items-center gap-x-4 text-sm">
           <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
@@ -538,7 +588,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 
       {rien && (
         <p className="m-0 text-encre-douce">
-          {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
+          {ecran.lectureSeule ? (ecran.collectif ? "Aucune tâche pour l'instant." : "Aucune tâche dans ce projet.") : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
         </p>
       )}
 
@@ -807,6 +857,11 @@ function MenuActionsListe({
           >
             Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
           </Link>
+          {ecran.migrable && (
+            <Link role="menuitem" to={`${ecran.versListe(liste.id)}#deplacer-vers-taches`} onClick={() => setOuvert(false)} className={`${itemMenu} no-underline`}>
+              Déplacer vers Tâches <span className="sr-only">la liste {liste.title}</span>
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -894,12 +949,11 @@ function Liste({
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
-  // « Insérer une tâche » du menu de la liste (v1 `insertion_tete`) : le formulaire s'ouvre en tête de liste.
-  const [enTete, setEnTete] = useState(false);
   const [groupeOuvert, setGroupeOuvert] = useState(false);
-  const declencheurEnTete = useRef<HTMLButtonElement>(null);
+  // Double clic sur le nom : on le change sur place.
+  const [renommage, setRenommage] = useState(false);
+  const renommerListe = useUpdateTodolist(ecran.projetId, liste.id);
   const declencheurMenu = useRef<HTMLButtonElement>(null);
-  const apresEnTete = useFocusApres();
   const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
   const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
   const libelleMenu = `Actions de la liste ${liste.title}`;
@@ -907,10 +961,27 @@ function Liste({
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
       <div className="flex items-start justify-between gap-2">
         <TitreListe id={titreId} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-xl font-black text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
-          {ecran.enReact ? (
-            <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
+          {ecran.enReact && renommage ? (
+            <TitreEnEdition
+              valeur={liste.title}
+              libelle={`Nom de la liste ${liste.title}`}
+              className="text-xl font-black"
+              onFermer={() => setRenommage(false)}
+              enregistrer={(title, fin) =>
+                renommerListe.mutate(
+                  { hubId: ecran.hubId, title },
+                  { onSuccess: () => ecran.annoncer(`Liste renommée « ${title} ».`), onError: () => ecran.annoncer("La liste n'a pas pu être renommée."), onSettled: fin },
+                )
+              }
+            />
+          ) : ecran.enReact ? (
+            <LienDoubleClic
+              to={ecran.versListe(liste.id)}
+              onDoubleClic={ecran.lectureSeule ? undefined : () => setRenommage(true)}
+              className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}
+            >
               {liste.title}
-            </Link>
+            </LienDoubleClic>
           ) : (
             <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
               {liste.title}
@@ -931,19 +1002,6 @@ function Liste({
         )}
       </div>
       {liste.description && <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{liste.description}</p>}
-      {!ecran.lectureSeule && (
-        <div className="flex flex-wrap items-start gap-2">
-          <button
-            ref={declencheurEnTete}
-            type="button"
-            aria-expanded={enTete}
-            onClick={() => setEnTete((v) => !v)}
-            className={`${bouton} border border-encre/14 bg-white text-encre-douce hover:text-encre`}
-          >
-            Insérer une tâche en tête <span className="sr-only">de la liste {liste.title}</span>
-          </button>
-        </div>
-      )}
       {organiser && (
         <AjouterGroupe
           listeId={liste.id}
@@ -955,19 +1013,6 @@ function Liste({
           onOuvertChange={setGroupeOuvert}
           sansBouton
           focusRetour={declencheurMenu}
-        />
-      )}
-      {enTete && !ecran.lectureSeule && (
-        <FormulaireAjout
-          conteneur={{ kind: "liste", id: liste.id }}
-          nom={`en tête de la liste « ${liste.title} »`}
-          champId={`insertion-tete-${liste.id}`}
-          position={{ enTete: true }}
-          onFermer={(nouvelle) => {
-            setEnTete(false);
-            apresEnTete(() => declencheurEnTete.current);
-            suivreLaTache(nouvelle, declencheurEnTete);
-          }}
         />
       )}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} conteneurId={liste.id} />
@@ -1182,13 +1227,23 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
 
 // `conteneurId` : la liste ou le groupe où vivent ces tâches, pour « Insérer une tâche » sous l'une d'elles
 // (absent des accomplies repliées : une tâche née « à faire » n'a pas sa place sous une accomplie).
+// Sous le glisser-déposer, la liste est aussi une zone de dépôt (`data-depot`), même vide pendant le geste.
 function Lignes({ taches, replis, conteneurId }: { taches: TacheProjet[]; replis: string[]; conteneurId?: number }) {
-  if (taches.length === 0) return null;
+  const g = useGlisser();
+  const depot = g.actif && conteneurId !== undefined;
+  const tenu = depot && g.ordre?.[conteneurId!];
+  let affichees = tenu ? tenu.map((id) => g.parId.get(id)).filter((t): t is TacheProjet => Boolean(t)) : taches;
+  if (depot && g.glisse) affichees = affichees.filter((t) => t.id !== g.glisse!.tache.id);
+  const empreinte = depot && g.glisse && g.cible?.conteneurId === conteneurId ? Math.min(g.cible.index, affichees.length) : -1;
+  if (affichees.length === 0 && !(depot && g.glisse)) return null;
+  const lignes = affichees.map((t) => <Ligne key={t.id} t={t} voisines={affichees} replis={replis} conteneurId={conteneurId} />);
+  if (empreinte >= 0) lignes.splice(empreinte, 0, <Empreinte key="empreinte" hauteur={g.glisse!.hauteur} />);
   return (
-    <ul className="m-0 list-none p-0">
-      {taches.map((t) => (
-        <Ligne key={t.id} t={t} voisines={taches} replis={replis} conteneurId={conteneurId} />
-      ))}
+    <ul
+      data-depot={depot ? conteneurId : undefined}
+      className={`m-0 list-none p-0 ${depot && g.glisse && affichees.length === 0 && empreinte < 0 ? "min-h-11 rounded-xl border-2 border-dashed border-encre/10" : ""}`}
+    >
+      {lignes}
     </ul>
   );
 }
@@ -1213,6 +1268,14 @@ function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProje
 
 function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines: TacheProjet[]; replis: string[]; conteneurId?: number }) {
   const ecran = useEcran();
+  const glisser = useGlisser();
+  const ligne = useRef<HTMLLIElement>(null);
+  const poignee = useRef<HTMLButtonElement>(null);
+  // La poignée : glisser la ligne, ou cliquer pour son menu (modifier, déplacer, archiver, supprimer).
+  const avecPoignee = glisser.actif && conteneurId !== undefined && !t.completed;
+  const [renommage, setRenommage] = useState(false);
+  const [panneau, setPanneau] = useState<"deplacer" | "supprimer" | null>(null);
+  const renommer = useUpdateTodo(ecran.projetId, t.id);
   // « Insérer une tâche » sous celle-ci (v1 `apres`) : le formulaire s'ouvre juste dessous.
   const [insertion, setInsertion] = useState(false);
   const declencheurInsertion = useRef<HTMLButtonElement>(null);
@@ -1241,8 +1304,23 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
     else begin(() => ecran.basculer(t, voisines, replis, focusAtClick));
   };
 
+  const fermerPanneau = () => {
+    setPanneau(null);
+    window.setTimeout(() => poignee.current?.focus());
+  };
+
   return (
-    <li className={`flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
+    <li ref={ligne} data-tache={conteneurId !== undefined ? t.id : undefined} className={`group/ligne relative flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
+      {avecPoignee && (
+        <PoigneeTache
+          t={t}
+          poignee={poignee}
+          onPointerDown={(e) => ligne.current && glisser.commencer(e, t, conteneurId!, ligne.current)}
+          aGlisse={glisser.aGlisse}
+          onModifier={() => setRenommage(true)}
+          onPanneau={setPanneau}
+        />
+      )}
       {t.completable && !ecran.lectureSeule ? (
         <button
           id={`case-${t.id}`}
@@ -1273,12 +1351,27 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
-        <LienTache
-          id={t.id}
-          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed || completing ? "text-texte-discret" : "text-encre"} no-underline ${focusable} ${flourish.title}`}
-        >
-          {t.title}
-        </LienTache>
+        {renommage ? (
+          <TitreEnEdition
+            valeur={t.title}
+            libelle={`Titre de la tâche ${t.title}`}
+            onFermer={() => setRenommage(false)}
+            enregistrer={(title, fin) =>
+              renommer.mutate(
+                { hubId: ecran.hubId, fields: { title } },
+                { onSuccess: () => ecran.annoncer(`Tâche renommée « ${title} ».`), onError: () => ecran.annoncer("La tâche n'a pas pu être renommée."), onSettled: fin },
+              )
+            }
+          />
+        ) : (
+          <LienTache
+            id={t.id}
+            onDoubleClic={ecran.lectureSeule || !ecran.enReact ? undefined : () => setRenommage(true)}
+            className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed || completing ? "text-texte-discret" : "text-encre"} no-underline ${focusable} ${flourish.title}`}
+          >
+            {t.title}
+          </LienTache>
+        )}
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
           <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-alerte">
@@ -1310,6 +1403,12 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           <span className="sr-only">Insérer une tâche sous « {t.title} »</span>
         </button>
       )}
+      {panneau === "deplacer" && (
+        <div className="basis-full pl-8">
+          <DeplacerTache t={t} onFermer={fermerPanneau} />
+        </div>
+      )}
+      {panneau === "supprimer" && <SupprimerTache t={t} onFermer={fermerPanneau} />}
       {insertion && peutInserer && (
         <div className="basis-full pl-8">
           <FormulaireAjout
@@ -1329,12 +1428,12 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   );
 }
 
-function LienTache({ id, className, title, children }: { id: number; className: string; title?: string; children: ReactNode }) {
+function LienTache({ id, className, title, children, onDoubleClic }: { id: number; className: string; title?: string; children: ReactNode; onDoubleClic?: () => void }) {
   const ecran = useEcran();
   return ecran.enReact ? (
-    <Link to={ecran.versTache(id)} title={title} className={className}>
+    <LienDoubleClic to={ecran.versTache(id)} title={title} className={className} onDoubleClic={onDoubleClic}>
       {children}
-    </Link>
+    </LienDoubleClic>
   ) : (
     <a href={ecran.versTache(id)} title={title} className={className}>
       {children}
@@ -1551,5 +1650,340 @@ function FormulaireAjout({
         </p>
       )}
     </form>
+  );
+}
+
+// Un lien qu'un double clic met en édition : le simple clic attend un instant
+// qu'un second ne suive pas avant d'ouvrir la page. Au clavier (Entrée), il ouvre tout de suite.
+const DELAI_DOUBLE_CLIC = 250;
+function LienDoubleClic({
+  to,
+  className,
+  title,
+  children,
+  onDoubleClic,
+}: {
+  to: string;
+  className: string;
+  title?: string;
+  children: ReactNode;
+  onDoubleClic?: () => void;
+}) {
+  const navigate = useNavigate();
+  const minuteur = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  return (
+    <Link
+      to={to}
+      title={title ?? (onDoubleClic ? "Double clic pour renommer" : undefined)}
+      className={className}
+      onClick={(e) => {
+        if (!onDoubleClic || e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        window.clearTimeout(minuteur.current);
+        if (e.detail > 1) return;
+        minuteur.current = window.setTimeout(() => navigate(to), DELAI_DOUBLE_CLIC);
+      }}
+      onDoubleClick={(e) => {
+        if (!onDoubleClic) return;
+        e.preventDefault();
+        window.clearTimeout(minuteur.current);
+        onDoubleClic();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
+// Le titre changé sur place : Entrée ou un clic ailleurs enregistre, Échap renonce.
+export function TitreEnEdition({
+  valeur,
+  libelle,
+  className = "",
+  enregistrer,
+  onFermer,
+}: {
+  valeur: string;
+  libelle: string;
+  className?: string;
+  enregistrer: (titre: string, fin: () => void) => void;
+  onFermer: () => void;
+}) {
+  const [texte, setTexte] = useState(valeur);
+  const [envoi, setEnvoi] = useState(false);
+  const champ = useRef<HTMLInputElement>(null);
+  const fait = useRef(false);
+  useEffect(() => {
+    champ.current?.focus();
+    champ.current?.select();
+  }, []);
+  const valider = () => {
+    if (fait.current) return;
+    const titre = texte.trim();
+    fait.current = true;
+    if (!titre || titre === valeur) return onFermer();
+    setEnvoi(true);
+    enregistrer(titre, onFermer);
+  };
+  return (
+    <input
+      ref={champ}
+      type="text"
+      aria-label={libelle}
+      value={texte}
+      maxLength={500}
+      readOnly={envoi}
+      onChange={(e) => setTexte(e.target.value)}
+      onBlur={valider}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          valider();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          fait.current = true;
+          onFermer();
+        }
+      }}
+      className={`min-h-11 w-full min-w-0 flex-1 rounded-lg border border-prune/40 bg-white px-2 text-encre shadow-sm focus:outline-2 focus:outline-prune ${className}`}
+    />
+  );
+}
+
+// La poignée d'une tâche : on la saisit pour glisser la ligne, on la clique pour son menu.
+function PoigneeTache({
+  t,
+  poignee,
+  onPointerDown,
+  aGlisse,
+  onModifier,
+  onPanneau,
+}: {
+  t: TacheProjet;
+  poignee: RefObject<HTMLButtonElement | null>;
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+  aGlisse: () => boolean;
+  onModifier: () => void;
+  onPanneau: (p: "deplacer" | "supprimer") => void;
+}) {
+  const ecran = useEcran();
+  const [ouvert, setOuvert] = useState(false);
+  const idMenu = useId();
+  const archiver = useArchiveTodo(ecran.projetId, t.id);
+  const fermer = (rendre: boolean) => {
+    setOuvert(false);
+    if (rendre) window.setTimeout(() => poignee.current?.focus());
+  };
+  const libelle = `Actions de la tâche ${t.title}`;
+  return (
+    <div className="relative -ml-2 flex-none">
+      <button
+        ref={poignee}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label={libelle}
+        title="Glisser pour déplacer, cliquer pour le menu"
+        onPointerDown={onPointerDown}
+        onClick={() => {
+          if (aGlisse()) return;
+          setOuvert((o) => !o);
+        }}
+        className={`flex h-11 w-6 touch-none cursor-grab items-center justify-center rounded-md text-texte-discret transition-opacity hover:bg-survol-liste hover:text-encre active:cursor-grabbing md:opacity-0 md:group-hover/ligne:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${focusable}`}
+      >
+        <svg aria-hidden="true" width="10" height="16" viewBox="0 0 10 16" fill="currentColor">
+          <circle cx="2.5" cy="3" r="1.4" />
+          <circle cx="7.5" cy="3" r="1.4" />
+          <circle cx="2.5" cy="8" r="1.4" />
+          <circle cx="7.5" cy="8" r="1.4" />
+          <circle cx="2.5" cy="13" r="1.4" />
+          <circle cx="7.5" cy="13" r="1.4" />
+        </svg>
+      </button>
+      <MenuContextuel id={idMenu} ouvert={ouvert} libelle={libelle} declencheurRef={poignee} onFermer={fermer} aGauche>
+        <button
+          type="button"
+          role="menuitem"
+          className={itemMenuContextuel}
+          onClick={() => {
+            fermer(false);
+            onModifier();
+          }}
+        >
+          Modifier
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={itemMenuContextuel}
+          onClick={() => {
+            fermer(false);
+            onPanneau("deplacer");
+          }}
+        >
+          Déplacer dans une autre liste
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={archiver.isPending || undefined}
+          className={itemMenuContextuel}
+          onClick={() => {
+            if (archiver.isPending) return;
+            fermer(true);
+            archiver.mutate(
+              { hubId: ecran.hubId, archiver: true },
+              {
+                onSuccess: () => ecran.annoncer(`« ${t.title} » est archivée.`),
+                onError: () => ecran.annoncer(`« ${t.title} » n'a pas pu être archivée.`),
+              },
+            );
+          }}
+        >
+          Archiver
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={itemMenuContextuel.replace("text-encre", "text-alerte")}
+          onClick={() => {
+            fermer(false);
+            onPanneau("supprimer");
+          }}
+        >
+          Supprimer
+        </button>
+      </MenuContextuel>
+    </div>
+  );
+}
+
+// « Déplacer dans une autre liste » : les listes où ranger la tâche, ici et ailleurs, à chercher.
+function DeplacerTache({ t, onFermer }: { t: TacheProjet; onFermer: () => void }) {
+  const ecran = useEcran();
+  const id = useId();
+  const destinations = useTodoDestinations(ecran.projetId, t.id, true);
+  const deplacer = useMoveTodo(ecran.projetId, t.id);
+  const [choix, setChoix] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const groupes = destinations.data?.move ?? [];
+  const options = [
+    { valeur: "", libelle: "Choisis une liste" },
+    ...groupes.flatMap((g) => g.entries.map((e) => ({ valeur: String(e.id), libelle: e.label, groupe: g.project.name }))),
+  ];
+  useEffect(() => {
+    if (destinations.data) document.getElementById(`${id}-champ`)?.focus();
+  }, [destinations.data, id]);
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (deplacer.isPending) return;
+    if (!choix) return setErreur("Choisis une liste.");
+    const nom = options.find((o) => o.valeur === choix)?.libelle ?? "";
+    setErreur(null);
+    deplacer.mutate(
+      { hubId: ecran.hubId, destinationId: Number(choix) },
+      {
+        onSuccess: () => {
+          ecran.annoncer(`« ${t.title} » déplacée dans ${nom}.`);
+          onFermer();
+        },
+        onError: () => setErreur("La tâche n'a pas pu être déplacée."),
+      },
+    );
+  };
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          e.preventDefault();
+          onFermer();
+        }
+      }}
+      aria-label={`Déplacer « ${t.title} » dans une autre liste`}
+      className="my-2 flex flex-col gap-3 rounded-xl border border-encre/10 bg-canevas/60 p-3"
+    >
+      {destinations.isPending ? (
+        <p role="status" className="m-0 text-texte-discret">
+          Chargement des listes…
+        </p>
+      ) : destinations.isError ? (
+        <p role="alert" className="m-0 font-bold text-alerte">
+          Les listes n'ont pas pu être chargées.
+        </p>
+      ) : groupes.length === 0 ? (
+        <p className="m-0 text-encre-douce">Aucune autre liste où la déplacer.</p>
+      ) : (
+        <ListeCherchable
+          etiquette="Déplacer dans"
+          etiquetteVisible="text-sm font-bold text-encre"
+          options={options}
+          valeur={choix}
+          onChoisir={(v) => {
+            setChoix(v);
+            setErreur(null);
+          }}
+          inputId={`${id}-champ`}
+          invalid={erreur ? true : undefined}
+          describedBy={erreur ? `${id}-erreur` : undefined}
+          className="sm:max-w-md"
+          compact
+        />
+      )}
+      {erreur && (
+        <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {groupes.length > 0 && (
+          <button
+            type="submit"
+            aria-disabled={deplacer.isPending || undefined}
+            className={`${bouton} bg-vert-action text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          >
+            {deplacer.isPending ? "Déplacement…" : "Déplacer"}
+          </button>
+        )}
+        <button type="button" onClick={onFermer} className={`${bouton} border border-encre/14 bg-white text-encre`}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// « Supprimer » : la tâche part à la corbeille, après confirmation.
+function SupprimerTache({ t, onFermer }: { t: TacheProjet; onFermer: () => void }) {
+  const ecran = useEcran();
+  const supprimer = useTrashTodo(ecran.projetId);
+  return (
+    <div className="basis-full pl-8">
+      <ConfirmationEnLigne
+        texte={`Supprimer la tâche « ${t.title} » ?`}
+        libelle="Supprimer"
+        nommeeParLaQuestion
+        danger
+        envoi={supprimer.isPending}
+        onConfirmer={() => {
+          if (supprimer.isPending) return;
+          supprimer.mutate(
+            { hubId: ecran.hubId, id: t.id },
+            {
+              onSuccess: () => ecran.annoncer(`« ${t.title} » est supprimée.`),
+              onError: () => {
+                ecran.annoncer(`« ${t.title} » n'a pas pu être supprimée.`);
+                onFermer();
+              },
+            },
+          );
+        }}
+        onAnnuler={onFermer}
+      />
+    </div>
   );
 }
