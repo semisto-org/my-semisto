@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, Message } from "../../api/messagerie";
 
-// Agir sur un message : le menu ···, répondre en citant, modifier,
+// Agir sur un message : le menu ···, réagir, répondre en citant, modifier,
 // supprimer, masquer l'aperçu ; les droits viennent du serveur.
 
 const ME = {
@@ -131,14 +131,58 @@ describe("Messagerie : agir sur un message", () => {
     expect(document.activeElement).toBe(bouton);
   });
 
-  it("le menu d'autrui : Répondre, ni Modifier ni Supprimer", async () => {
+  it("le menu d'autrui : la grille de réaction et Répondre, ni Modifier ni Supprimer", async () => {
     stub();
     renderPage("/messagerie/canal/40");
     const { menu } = await ouvrirMenu("On plante samedi ?");
     expect(within(menu).getByRole("menuitem", { name: "Répondre" })).toBeInTheDocument();
-    expect(within(menu).queryByRole("menuitem", { name: /^Réagir/ })).toBeNull();
+    expect(within(menu).getAllByRole("menuitem", { name: /^Réagir avec/ })).toHaveLength(8);
+    expect(within(menu).getByRole("menuitem", { name: "Ajouter une réaction…" })).toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: "Modifier" })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: "Supprimer" })).toBeNull();
+  });
+
+  it("réagir : la réaction part, la pastille apparaît, l'annonce le dit et le focus revient au menu du message", async () => {
+    const { appels } = stub();
+    renderPage("/messagerie/canal/40");
+    const { menu } = await ouvrirMenu("On plante samedi ?");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Réagir avec 🎉" }));
+    expect(await screen.findByText("Réaction 🎉 ajoutée.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/api/v1/recordings/40/lines/11/boost"))?.body).toEqual({ content: "🎉" });
+    const li = await ligne("On plante samedi ?");
+    await waitFor(() => expect(within(li).getByRole("button", { name: "1 réaction 🎉 de toi. Retirer la tienne" })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(document.activeElement).toBe(within(li).getByRole("button", { name: /^Actions sur/ })));
+  });
+
+  it("les pastilles regroupent par emoji, disent qui ; un clic ajoute la sienne ou la retire", async () => {
+    const fil = structuredClone(CANAL);
+    fil.messages[0]!.boosts.push({ id: 71, contenu: "👍", auteur: LEA, mien: true }, { id: 72, contenu: "🌱", auteur: JULIE, mien: false });
+    const { appels } = stub(fil);
+    renderPage("/messagerie/canal/40");
+    const li = await ligne("On plante samedi ?");
+    const reactions = within(li).getByRole("list", { name: "Réactions" });
+    fireEvent.click(within(reactions).getByRole("button", { name: "2 réactions 👍 de Julie Exemple et toi. Retirer la tienne" }));
+    expect(await screen.findByText("Réaction 👍 retirée.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "DELETE" && a.url.endsWith("/lines/11/boost"))?.body).toEqual({ boost_id: 71 });
+    await waitFor(() => expect(within(li).getByRole("button", { name: "1 réaction 👍 de Julie Exemple. Réagir aussi" })).toBeInTheDocument());
+    fireEvent.click(within(li).getByRole("button", { name: "1 réaction 🌱 de Julie Exemple. Réagir aussi" }));
+    expect(await screen.findByText("Réaction 🌱 ajoutée.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/lines/11/boost"))?.body).toEqual({ content: "🌱" });
+  });
+
+  it("ajouter une réaction : le sélecteur complet cherche par nom, comme sur Slack", async () => {
+    const { appels } = stub();
+    renderPage("/messagerie/canal/40");
+    const li = await ligne("On plante samedi ?");
+    fireEvent.click(within(li).getByRole("button", { name: "Ajouter une réaction" }));
+    const choix = screen.getByRole("dialog", { name: "Choisir une réaction" });
+    const champ = within(choix).getByRole("searchbox", { name: "Chercher un emoji" });
+    expect(champ).toHaveFocus();
+    fireEvent.change(champ, { target: { value: "avocado" } });
+    fireEvent.click(await within(choix).findByRole("button", { name: "Réagir avec 🥑" }));
+    expect(await screen.findByText("Réaction 🥑 ajoutée.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/lines/11/boost"))?.body).toEqual({ content: "🥑" });
+    expect(screen.queryByRole("dialog", { name: "Choisir une réaction" })).toBeNull();
   });
 
   it("répondre en citant : le bandeau, l'envoi porte la citation, Annuler la retire", async () => {
@@ -384,6 +428,9 @@ describe("Messagerie : agir sur un message", () => {
     renderPage("/messagerie/canal/40");
     // Le message d'autrui garde son menu, réduit à « Garder de côté » (toujours offert en v1).
     const autre = await ouvrirMenu("On plante samedi ?");
+    // Les réactions se lisent, sans bouton : on ne réagit plus dans un canal archivé.
+    expect(within(autre.li).getByText("1 réaction 👍 de Julie Exemple")).toBeInTheDocument();
+    expect(within(autre.li).queryByRole("button", { name: /réaction/ })).toBeNull();
     expect(within(autre.menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Garder de côté"]);
     fireEvent.keyDown(autre.menu, { key: "Escape" });
     const { menu } = await ouvrirMenu("Oui, à 9 h.");

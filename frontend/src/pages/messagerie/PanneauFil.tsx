@@ -247,6 +247,16 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const tous = donnees ? [donnees.racine, ...donnees.reponses] : [];
   const actionsPour = (m: Message, i: number): Actions => ({
     garder: () => garder(m),
+    reagir: (emoji) => {
+      // Le même emoji déjà posé par moi se retire, comme un clic sur sa pastille chez Slack.
+      const mienne = m.boosts.find((b) => b.mien && b.contenu === emoji);
+      void lancer(
+        m,
+        mienne ? { quoi: "retirer_reaction", reaction: mienne.id } : { quoi: "reagir", emoji },
+        mienne ? `Réaction ${emoji} retirée.` : `Réaction ${emoji} ajoutée.`,
+        { id: m.id, menu: true },
+      );
+    },
     masquer: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
       void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
@@ -425,6 +435,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           )}
           <PiecesDuComposer pj={pj} note={note} />
           <EditeurRiche
+            emojis
             ref={champ}
             conversation
             onFichiers={pj.ajouter}

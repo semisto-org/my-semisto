@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Mentionnable } from "../../api/messagerie";
 import { ApiError } from "../../api/client";
 import { assainir, corpsVide, plier } from "./riche";
+import { chargerEmojis, chercherEmojis, emojiDuNom, emojisCharges, type Emoji } from "../../lib/emojis";
 import { contenuDeLEditeur, depouiller, estBloc, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./piecesEditeur";
 
 // The shared rich editor (Lexxy-equivalent): format bar, Ctrl/Cmd + B/I/U/K,
@@ -26,6 +27,10 @@ const NOTE =
 const SURLIGNE = "rgba(229, 223, 6, 0.3)";
 // « @ » en début de mot, puis ce qu'on a tapé du nom (sans espace).
 const ARROBASE = /(?:^|[\s(])@([\p{L}\p{N}._'-]{0,30})$/u;
+// « : » en début de mot, puis au moins deux lettres du nom d'un emoji (comme
+// Slack : « :th » propose 👍) ; et un nom refermé (« :wink: ») devient l'emoji.
+const DEUX_POINTS = /(?:^|[\s(]):([a-z0-9_+-]{2,40})$/i;
+const CODE_FERME = /:([a-z0-9_+-]{1,40}):$/i;
 
 export type EditeurHandle = {
   focus: () => void;
@@ -65,6 +70,8 @@ type Props = {
   onFlecheHaut?: () => boolean;
   mentionnables?: Mentionnable[];
   chargerMentionnables?: () => void;
+  // Les emojis « comme sur Slack » : « :nom » propose, « :nom: » remplace.
+  emojis?: boolean;
   // Sans le bouton « A » : le composer d'un fil v1 n'a pas de barre (le clavier
   // garde ses raccourcis, Ctrl/Cmd + K compris).
   sansBarre?: boolean;
@@ -138,7 +145,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, pied },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, emojis = false, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, pied },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -173,6 +180,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   // Là où est le curseur d'une note : dans un tableau, sur une case, sur du surlignage.
   const [lieu, setLieu] = useState({ tableau: false, tache: false, surligne: false });
   const [requete, setRequete] = useState<string | null>(null);
+  const [requeteEmoji, setRequeteEmoji] = useState<string | null>(null);
+  const [tableEmojis, setTableEmojis] = useState<Emoji[] | null>(emojisCharges);
   // Minuterie du blur : annulée au démontage, sinon elle touche un composant parti.
   const fermetureListe = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(fermetureListe.current), []);
@@ -298,6 +307,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         if (zone.current) zone.current.innerHTML = "";
         setVide(true);
         setRequete(null);
+        setRequeteEmoji(null);
       },
       html: lireHtml,
       enCours: () => nEnvois.current > 0,
@@ -462,10 +472,14 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   // ── La liste « @ » ──────────────────────────────────────────────────────
   const analyser = () => {
     const sel = document.getSelection();
-    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return setRequete(null);
+    const rien = () => {
+      setRequete(null);
+      setRequeteEmoji(null);
+    };
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return rien();
     const r = sel.getRangeAt(0);
     const noeud = r.startContainer;
-    if (noeud.nodeType !== Node.TEXT_NODE || !zone.current?.contains(noeud)) return setRequete(null);
+    if (noeud.nodeType !== Node.TEXT_NODE || !zone.current?.contains(noeud)) return rien();
     const avant = (noeud.textContent ?? "").slice(0, r.startOffset);
     const m = avant.match(ARROBASE);
     if (m) {
@@ -473,6 +487,41 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       if (m[1] !== requete) setActif(0);
     }
     setRequete(m ? m[1]! : null);
+    const e = !m && emojis ? avant.match(DEUX_POINTS) : null;
+    if (e) {
+      if (!tableEmojis) void chargerEmojis().then(setTableEmojis);
+      if (e[1] !== requeteEmoji) setActif(0);
+    }
+    setRequeteEmoji(e ? e[1]! : null);
+  };
+
+  // « :wink: » refermé juste avant le curseur : le nom devient son emoji.
+  const remplacerCode = () => {
+    if (!emojis || !tableEmojis) return;
+    const sel = document.getSelection();
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return;
+    const r = sel.getRangeAt(0);
+    const noeud = r.startContainer;
+    if (noeud.nodeType !== Node.TEXT_NODE || !zone.current?.contains(noeud)) return;
+    const avant = (noeud.textContent ?? "").slice(0, r.startOffset);
+    const m = avant.match(CODE_FERME);
+    const car = m ? emojiDuNom(tableEmojis, m[1]!) : null;
+    if (!m || !car) return;
+    remplacerAvantCurseur(noeud as Text, r.startOffset, m[0].length, car);
+  };
+
+  // Remplace les `longueur` caractères avant le curseur par `texte`, curseur après.
+  const remplacerAvantCurseur = (noeud: Text, fin: number, longueur: number, texte: string) => {
+    const sel = document.getSelection();
+    const tout = noeud.textContent ?? "";
+    const debut = fin - longueur;
+    noeud.textContent = tout.slice(0, debut) + texte + tout.slice(fin);
+    const apres = document.createRange();
+    apres.setStart(noeud, debut + texte.length);
+    apres.collapse(true);
+    sel?.removeAllRanges();
+    sel?.addRange(apres);
+    selection.current = apres.cloneRange();
   };
   analyserMention.current = analyser;
 
@@ -481,13 +530,17 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       ? []
       : (mentionnables ?? []).filter((p) => plier(`${p.cherche} ${p.nom}`).includes(plier(requete))).slice(0, MAX_PROPOSITIONS);
   const ouverte = requete !== null && propositions.length > 0;
+  const propositionsEmoji = !ouverte && requeteEmoji !== null && tableEmojis ? chercherEmojis(tableEmojis, requeteEmoji) : [];
+  const ouverteEmoji = propositionsEmoji.length > 0;
+  const listeOuverte = ouverte || ouverteEmoji;
+  const nOptions = ouverte ? propositions.length : propositionsEmoji.length;
 
   // La liste s'ouvre là où il y a de la place, bornée à ce que l'écran visible
   // (clavier ouvert compris, d'où `visualViewport`) laisse au-dessus ou
   // au-dessous du champ ; l'option active reste toujours à l'écran.
   const [place, setPlace] = useState<{ dessus: boolean; hauteur: number }>({ dessus: true, hauteur: 288 });
   useLayoutEffect(() => {
-    if (!ouverte) return;
+    if (!listeOuverte) return;
     const mesurer = () => {
       const champ = zone.current;
       if (!champ) return;
@@ -518,18 +571,18 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       window.removeEventListener("resize", mesurer);
       window.removeEventListener("scroll", mesurer, true);
     };
-  }, [ouverte]);
+  }, [listeOuverte]);
   // L'option active ramenée en vue en faisant défiler la LISTE seule : un
   // `scrollIntoView` ferait aussi défiler la page, et l'éditeur avec.
   useEffect(() => {
-    if (!ouverte) return;
+    if (!listeOuverte) return;
     const liste = document.getElementById(listeId);
-    const option = document.getElementById(`${listeId}-${Math.min(actif, propositions.length - 1)}`);
+    const option = document.getElementById(`${listeId}-${Math.min(actif, nOptions - 1)}`);
     if (!liste || !option) return;
     if (option.offsetTop < liste.scrollTop) liste.scrollTop = option.offsetTop;
     else if (option.offsetTop + option.offsetHeight > liste.scrollTop + liste.clientHeight)
       liste.scrollTop = option.offsetTop + option.offsetHeight - liste.clientHeight;
-  }, [ouverte, actif, listeId, propositions.length, place.hauteur]);
+  }, [listeOuverte, actif, listeId, nOptions, place.hauteur]);
 
   const choisir = (p: Mentionnable) => {
     const sel = document.getSelection();
@@ -550,23 +603,36 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     signaler();
   };
 
+  const choisirEmoji = (emoji: Emoji) => {
+    const sel = document.getSelection();
+    if (!sel || sel.rangeCount === 0 || requeteEmoji === null) return;
+    const r = sel.getRangeAt(0);
+    if (r.startContainer.nodeType !== Node.TEXT_NODE) return;
+    remplacerAvantCurseur(r.startContainer as Text, r.startOffset, requeteEmoji.length + 1, emoji.car);
+    setRequeteEmoji(null);
+    signaler();
+  };
+
   const surTouche = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (ouverte) {
+    if (listeOuverte) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const n = propositions.length;
+        const n = nOptions;
         setActif((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
         return;
       }
       if ((e.key === "Enter" && !e.metaKey && !e.ctrlKey) || e.key === "Tab") {
         e.preventDefault();
-        choisir(propositions[Math.min(actif, propositions.length - 1)]!);
+        const i = Math.min(actif, nOptions - 1);
+        if (ouverte) choisir(propositions[i]!);
+        else choisirEmoji(propositionsEmoji[i]!);
         return;
       }
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
         setRequete(null);
+        setRequeteEmoji(null);
         return;
       }
     }
@@ -1012,12 +1078,13 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
             aria-autocomplete="list"
-            aria-controls={ouverte ? listeId : undefined}
-            aria-activedescendant={ouverte ? `${listeId}-${Math.min(actif, propositions.length - 1)}` : undefined}
+            aria-controls={listeOuverte ? listeId : undefined}
+            aria-activedescendant={listeOuverte ? `${listeId}-${Math.min(actif, nOptions - 1)}` : undefined}
             contentEditable
             suppressContentEditableWarning
             tabIndex={0}
             onInput={() => {
+              remplacerCode();
               signaler();
               analyser();
             }}
@@ -1045,7 +1112,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             }}
             onBlur={() => {
               window.clearTimeout(fermetureListe.current);
-              fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
+              fermetureListe.current = window.setTimeout(() => {
+                setRequete(null);
+                setRequeteEmoji(null);
+              }, 150);
             }}
             onPaste={coller}
             className={`${zoneClasse} ${conversation ? "max-h-48 min-h-20 bg-transparent" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
@@ -1077,9 +1147,36 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               ))}
             </ul>
           )}
+          {ouverteEmoji && (
+            <ul
+              id={listeId}
+              role="listbox"
+              aria-label="Emojis proposés"
+              style={{ maxHeight: place.hauteur }}
+              className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-encre/10 bg-white p-1 shadow-lg ${place.dessus ? "bottom-full mb-1" : "top-full mt-1"}`}
+            >
+              {propositionsEmoji.map((p, i) => (
+                <li
+                  key={p.nom}
+                  id={`${listeId}-${i}`}
+                  role="option"
+                  aria-selected={i === actif}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    choisirEmoji(p);
+                  }}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-encre aria-selected:bg-tuile-lavande"
+                >
+                  <span aria-hidden="true" className="flex-none text-xl leading-none">{p.car}</span>
+                  <span className="min-w-0 truncate">:{p.nom}:</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p role="status" className="sr-only">
             {dit}
             {ouverte ? `${propositions.length} ${propositions.length > 1 ? "personnes proposées" : "personne proposée"} : flèches pour choisir, Entrée pour citer.` : ""}
+            {ouverteEmoji ? `${propositionsEmoji.length} ${propositionsEmoji.length > 1 ? "emojis proposés" : "emoji proposé"} : flèches pour choisir, Entrée pour l'insérer.` : ""}
           </p>
         </div>
       </div>

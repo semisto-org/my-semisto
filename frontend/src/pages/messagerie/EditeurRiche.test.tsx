@@ -143,6 +143,31 @@ describe("EditeurRiche", () => {
     expect(onChange).toHaveBeenLastCalledWith("<p>Salut @Jérôme&nbsp;</p>");
   });
 
+  it("« :nom » propose les emojis comme sur Slack ; Entrée insère, « :nom: » se remplace tout seul", async () => {
+    const { champ, onChange } = monter({ emojis: true });
+    taperAuCurseur(champ, "<p>Bravo :tad</p>");
+    const liste = await screen.findByRole("listbox", { name: "Emojis proposés" });
+    expect(within(liste).getAllByRole("option")[0]).toHaveTextContent("🎉:tada:");
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(champ.textContent).toBe("Bravo 🎉");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith("<p>Bravo 🎉</p>");
+
+    taperAuCurseur(champ, "<p>Merci :wink:</p>");
+    expect(champ.textContent).toBe("Merci 😉");
+    // Une heure n'est pas un code : « 10:30 » reste tel quel.
+    taperAuCurseur(champ, "<p>À 10:30</p>");
+    expect(champ.textContent).toBe("À 10:30");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("sans `emojis`, « : » ne propose rien (les champs hors Messagerie)", () => {
+    const { champ } = monter();
+    taperAuCurseur(champ, "<p>Merci :wink:</p>");
+    expect(champ.textContent).toBe("Merci :wink:");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   it("Échap ferme la liste sans rien d'autre ; @canal se propose aussi", () => {
     const onEchap = vi.fn().mockReturnValue(true);
     const onEntree = vi.fn();

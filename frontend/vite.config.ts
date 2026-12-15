@@ -39,7 +39,14 @@ export default defineConfig({
     port: 5173,
     // The self-hosted fonts live in the Rails app (app/assets/fonts), outside this folder:
     // without this, dev refuses the EB Garamond file that app.css imports.
-    fs: { allow: [".", resolve(fileURLToPath(new URL(".", import.meta.url)), "../app/assets/fonts")] },
+    // The emoji names table is shared with the Slack import (config/emoji_shortcodes.json).
+    fs: {
+      allow: [
+        ".",
+        resolve(fileURLToPath(new URL(".", import.meta.url)), "../app/assets/fonts"),
+        resolve(fileURLToPath(new URL(".", import.meta.url)), "../config/emoji_shortcodes.json"),
+      ],
+    },
     proxy: {
       // Keep the browser Host (localhost:5173): the API refuses cookie writes whose
       // Origin differs from the request base URL (#375). The string shorthand would

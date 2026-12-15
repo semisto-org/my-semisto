@@ -18,6 +18,7 @@ import { ApiError } from "../../api/client";
 import { envoyerFichier, tailleLisible, TAILLE_MAX } from "../../api/envoiDirect";
 import type { Fichier, NoteVocale } from "../../api/messagerie";
 import type { EditeurHandle, FormeComposer } from "./EditeurRiche";
+import { GrilleEmojis } from "./GrilleEmojis";
 
 // Les pièces jointes et les notes vocales de la Messagerie, comme le composer
 // v1 (`_composer_fil`, `chat_drop`, `attachment_preview`, `voice_recorder`,
@@ -552,8 +553,9 @@ export function BoutonEnvoyer({ inactif, envoi }: { inactif: boolean; envoi: boo
   );
 }
 
-// La palette courte de la v1 (`shared/_emoji_picker`) : la frappe rapide, les
-// claviers système offrent le reste.
+// La palette courte de la v1 (`shared/_emoji_picker`) : la frappe rapide. Le
+// reste se cherche par son nom dans le même sélecteur (`GrilleEmojis`), ou se
+// tape « :nom: » dans le message.
 export const EMOJIS = ["👍", "👏", "🙌", "🎉", "🚀", "🔥", "✅", "❤️", "😀", "😅", "😉", "😍", "🤔", "😮", "😢", "😴", "🙏", "💪", "👀", "🤝", "🌱", "🌳", "🍎", "🐝", "☀️", "🌧️", "⏰", "📅", "📌", "📎", "✏️", "❓"];
 // Huit colonnes dans la bulle, six dans la feuille : chaque case garde ses 44 px à 320.
 const COLONNES = 8;
@@ -588,7 +590,6 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
 
   useEffect(() => {
     if (!ouvert) return;
-    grille.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     const dehors = (e: PointerEvent) => {
       if (!grille.current?.contains(e.target as Node) && !bouton.current?.contains(e.target as Node)) setOuvert(false);
     };
@@ -604,26 +605,6 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
     setOuvert(false);
     editeur.current?.inserer(e);
   };
-  const clavier = (e: KeyboardEvent<HTMLDivElement>) => {
-    const items = [...(grille.current?.querySelectorAll<HTMLElement>("button") ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    const aller = (j: number) => items[(j + items.length) % items.length]?.focus();
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      fermer();
-    } else if (e.key === "ArrowRight") (e.preventDefault(), aller(i + 1));
-    else if (e.key === "ArrowLeft") (e.preventDefault(), aller(i - 1));
-    else if (e.key === "ArrowDown") (e.preventDefault(), aller(i + colonnes));
-    else if (e.key === "ArrowUp") (e.preventDefault(), aller(i - colonnes));
-    else if (e.key === "Tab") {
-      // Le Tab ne s'échappe pas en haut de la page (la grille est en portail) :
-      // il referme, et le focus revient sur « Emoji ».
-      e.preventDefault();
-      fermer();
-    }
-  };
-
   return (
     <>
       <button
@@ -655,15 +636,18 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
               ref={grille}
               role="dialog"
               aria-label="Choisir un emoji"
-              onKeyDown={clavier}
-              className={`z-50 grid gap-0.5 border border-encre/10 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
-              style={{ ...(feuille ? {} : place), gridTemplateColumns: `repeat(${colonnes}, minmax(2.75rem, 1fr))` }}
+              onKeyDown={(e) => {
+                // Échap et Tab referment aussi depuis le cadre lui-même.
+                if (e.key === "Escape" || e.key === "Tab") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  fermer();
+                }
+              }}
+              className={`z-50 border border-encre/10 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
+              style={feuille ? undefined : place}
             >
-              {EMOJIS.map((e) => (
-                <button key={e} type="button" onClick={() => choisir(e)} aria-label={e} className={`h-11 min-w-11 rounded-lg text-xl hover:bg-survol-liste ${focus}`}>
-                  {e}
-                </button>
-              ))}
+              <GrilleEmojis palette={EMOJIS} colonnes={colonnes} onChoisir={choisir} onFermer={fermer} />
             </div>
           </>,
           document.body,

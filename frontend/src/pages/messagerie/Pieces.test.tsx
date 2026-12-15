@@ -338,6 +338,13 @@ describe("Messagerie : fichiers et notes vocales", () => {
     expect(within(grille).getAllByRole("button")).toHaveLength(32);
     fireEvent.click(within(grille).getByRole("button", { name: "🌱" }));
     expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveTextContent("🌱");
+    // Le reste se cherche par son nom, comme sur Slack : le champ a le focus.
+    fireEvent.click(bouton);
+    const recherche = within(screen.getByRole("dialog", { name: "Choisir un emoji" })).getByRole("searchbox", { name: "Chercher un emoji" });
+    expect(recherche).toHaveFocus();
+    fireEvent.change(recherche, { target: { value: "sunflower" } });
+    fireEvent.click(await within(screen.getByRole("dialog", { name: "Choisir un emoji" })).findByRole("button", { name: "🌻" }));
+    expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveTextContent("🌱🌻");
     fireEvent.click(bouton);
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Choisir un emoji" }), { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Choisir un emoji" })).toBeNull();
