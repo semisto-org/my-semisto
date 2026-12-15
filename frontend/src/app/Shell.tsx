@@ -117,7 +117,7 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
 // The rail groups: personal tools, then the team's, then the lenses.
 const TEAM_START = "/projets";
-// Who the entries of each group are for, read from the small « i » under its rule.
+// Who the entries of each group are for, read from the dot on its rule.
 const GROUP_HINTS = {
   team: "Réservé aux membres actifs du hub",
   hub: "Accessible à tous les membres du hub",
@@ -408,25 +408,25 @@ function ShellEquipe() {
   );
 }
 
-// The rule between two rail groups, and the « i » that says who the group is for
-// (hover or keyboard focus, through InfobulleDeBarre).
+// The rule between two rail groups. A dot on it says who the group is for, in the
+// rail's tooltip (hover or keyboard focus): the rule then widens and the dot lights
+// up. Same 13 px as a plain rule.
 function RailGroupStart({ group }: { group: { hint: string | null } | null }) {
   if (!group) return null;
+  const rule = "block h-px w-5 bg-white/[.18]";
+  if (!group.hint) return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
   return (
-    <>
-      <span aria-hidden="true" className={`mt-1.5 block w-5 flex-none border-t border-white/[.18] ${group.hint ? "" : "mb-1.5"}`} />
-      {group.hint && (
-        <span
-          role="img"
-          tabIndex={0}
-          aria-label={group.hint}
-          data-tip={group.hint}
-          className="flex h-6 w-9 flex-none cursor-help items-center justify-center rounded-[11px] text-texte-rail/70 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
-        >
-          <Icon name="info" size={14} />
-        </span>
-      )}
-    </>
+    <span
+      role="img"
+      tabIndex={0}
+      aria-label={group.hint}
+      data-tip={group.hint}
+      className="group relative flex h-[13px] w-9 flex-none cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-bourgeon"
+    >
+      <span className={`${rule} transition-[width,background-color] duration-200 ease-out group-hover:w-8 group-hover:bg-white/45 group-focus-visible:w-8 group-focus-visible:bg-white/45 motion-reduce:transition-none`} />
+      {/* The ink ring cuts the rule around the dot. */}
+      <span className="absolute size-1 rounded-full bg-texte-rail/70 ring-2 ring-encre transition-[scale,background-color] duration-200 ease-out group-hover:scale-175 group-hover:bg-bourgeon group-focus-visible:scale-175 group-focus-visible:bg-bourgeon motion-reduce:transition-none" />
+    </span>
   );
 }
 

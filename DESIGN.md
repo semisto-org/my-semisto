@@ -445,7 +445,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 - **`DataTable`** : tableau blanc rayon 12, cadre de 1 px à 12 %, en-têtes en majuscules 12 px 700 interlettrés (.06em) en texte discret sur fond vide, lignes séparées d'un filet à 6 %, nombres alignés à droite en chiffres tabulaires, pied de total en 900 sur fond vide. Dans l'Administratif, façon Airtable (colonnes, édition en ligne, totaux, tiroir).
 - **`Breadcrumb`** : 14 px, texte discret, liens prune soulignés séparés par « › ».
 - **`Tabs`** : onglets 700 14 px en texte discret, l'actif en encre souligné de 2,5 px. Trop nombreux pour la largeur : fondu à droite et bouton rond « › ».
-- **Rail** : pilule encre flottante, icônes, `CountBadge` et `Dot` sur les icônes, sélecteur de hubs, avatar de la personne en bas. Sous le filet qui ouvre un groupe, un petit « i » (14 px, zone de 24 px) dit au survol et au focus à qui ce groupe est ouvert.
+- **Rail** : pilule encre flottante, icônes, `CountBadge` et `Dot` sur les icônes, sélecteur de hubs, avatar de la personne en bas. Le filet qui ouvre un groupe porte un point de 4 px : au survol et au focus, le filet s'élargit, le point passe en bourgeon et l'infobulle dit à qui ce groupe est ouvert.
 
 ### Feedback
 - **`Toast`** : encre, rayon 14, annoncé en `role="status"` sans prendre le focus. Sans action, 5 s, en pause sous la souris ou le focus. Avec « Annuler » (en bourgeon), il reste jusqu'à sa fermeture ; l'annulation reste possible ailleurs (corbeille, historique). Il ne recouvre jamais My Bar.

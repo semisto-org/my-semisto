@@ -24,8 +24,6 @@ const PATHS = {
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
   // « Outils d'équipe »: the v1 wrench (`cadre_icone(:outils_equipe)`).
   outils: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
-  // Une précision au survol : un « i » cerclé.
-  info: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8v.01",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   // « Plus » of the mobile tab bar: three bars, as in the Mobile mockup.
