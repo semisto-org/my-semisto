@@ -7,6 +7,8 @@ module Api
       #
       #   GET  /network/impersonations?q=  → sessions en cours, recherche, journal
       #   POST /network/impersonations     → démarre (user_id, hub_id) → { redirect, message }
+      #   POST /network/impersonations/member_portal → Espace Membre d'un membre
+      #        NON ACTIF (member_id) → { redirect } : l'adresse de connexion du portail
       #
       # Superadmin seulement, scope `network` (garde de `Network::BaseController`).
       # Le démarrage est un geste de l'écran (403 `screen_only` pour un jeton
@@ -28,6 +30,7 @@ module Api
         def index
           query = params[:q].to_s.strip
           found = query.present? ? search(query) : []
+          portal_found = query.present? ? search_portal_members(query) : []
           stale = ImpersonationSession.stale.pluck(:id).to_set
           render json: {
             impersonations: {
@@ -40,6 +43,11 @@ module Api
               # la recherche déborde, au lieu de laisser croire au compte.
               truncated: found.size > RESULTS_MAX,
               results_max: RESULTS_MAX,
+              # Les membres NON ACTIFS : ils n'ont que l'Espace Membre (aucune
+              # adhésion d'équipe dans un hub). On n'entre pas dans un hub en leur
+              # nom, on ouvre leur Espace Membre (`member_portal`).
+              portal_results: portal_found.first(RESULTS_MAX).map { |m| portal_candidate_json(m) },
+              portal_truncated: portal_found.size > RESULTS_MAX,
               journal: ImpersonationSession.closed.recent.includes(:superadmin, :target_user, :hub).limit(JOURNAL_MAX).map { |imp|
                 session_json(imp).merge(
                   ended_at: imp.ended_at.iso8601,
@@ -67,7 +75,64 @@ module Api
           render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
         end
 
+        # Un membre non actif (aucune adhésion d'équipe) n'a que l'Espace Membre :
+        # on lui ouvre CE portail, par le même jeton d'impersonation de 5 minutes
+        # que la fiche contact (`ContactsManageable#impersonate`). Le portail
+        # sait qu'il s'agit d'une prise d'identité : pas de visite marquée, les
+        # gestes du membre restent refusés, le bandeau est là. La trace est
+        # l'`Event` `my_semisto.impersonated` posé sur chaque fiche contact
+        # reliée, comme depuis la fiche contact.
+        def member_portal
+          member = Member.find(params.require(:member_id))
+          if Current.user.member_id == member.id
+            return render_error("not_self", :unprocessable_content, message: I18n.t("network.impersonation.not_self"))
+          end
+          unless portal_only?(member)
+            return render_error("has_team_access", :unprocessable_content, message: I18n.t("network.impersonation.has_team_access"))
+          end
+
+          member.contacts.each do |contact|
+            recording = contact.recording || contact.send(:ensure_recording) || contact.reload.recording
+            recording&.record_event!(actor: Current.user, action: "my_semisto.impersonated",
+                                     details: { member_id: member.id, contact_id: contact.id, via: "network" })
+          end
+          url = MySemisto::Routing.verify_url(token: MySemisto::Token.generate_impersonation_token(member))
+          # Sans adresse dédiée du portail, le portail est servi ICI (`/my`) : un
+          # chemin, pour ne pas dépendre de l'hôte des e-mails (`default_url_options`).
+          url = URI(url).request_uri unless MySemisto::Routing.dedicated_host
+          render json: { redirect: url }, status: :created
+        end
+
         private
+
+        # Les membres sans AUCUNE adhésion d'équipe : ni compte, ni compte sans
+        # hub. Ceux-là n'apparaissent jamais dans `search` (une ligne par
+        # adhésion), c'est précisément pour eux que cette liste existe.
+        def team_member_ids = User.joins(:memberships).where.not(member_id: nil).select(:member_id)
+
+        def portal_only?(member) = !team_member_ids.where(member_id: member.id).exists?
+
+        def search_portal_members(pattern)
+          like = "%#{Member.sanitize_sql_like(pattern)}%"
+          Member.where("members.name ILIKE :l OR members.email ILIKE :l", l: like)
+            .where.not(id: team_member_ids)
+            .where.not(id: Current.user.member_id)
+            .order(Arel.sql("LOWER(COALESCE(NULLIF(members.name, ''), members.email))"))
+            .limit(RESULTS_MAX + 1)
+            .preload(member_enrollments: :hub)
+            .to_a
+        end
+
+        def portal_candidate_json(member)
+          hubs = member.member_enrollments.map(&:hub).compact.uniq
+          {
+            member_id: member.id,
+            name: member.display_name,
+            email: member.name.present? ? member.email : nil,
+            hubs: hubs.map { |h| { id: h.id, name: h.name } },
+            role_label: I18n.t("network.impersonation.role_portal")
+          }
+        end
 
         # Une ligne par (personne, hub) : l'écran qu'on veut voir est celui d'UN
         # hub précis. Même recherche que la v1 (`User.nom_ou_email_like`, #1063).

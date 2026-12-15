@@ -510,7 +510,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       "DELETE /api/v1/impersonation",
       "GET /api/v1/network/impersonations",
       "PATCH /api/v1/impersonation/banner",
-      "POST /api/v1/network/impersonations"
+      "POST /api/v1/network/impersonations",
+      # Espace Membre d'un membre non actif : jeton du portail, écran seulement (`ApiImpersonationsTest`).
+      "POST /api/v1/network/impersonations/member_portal"
     ], routes
   end
 

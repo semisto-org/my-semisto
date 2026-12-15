@@ -3421,7 +3421,10 @@ end
       # v2 : « Prendre l'identité d'un utilisateur » dans l'app (v1 /network/impersonations) :
       # le journal, la recherche et le démarrage, superadmin + scope `network`.
       namespace :network do
-        resources :impersonations, only: %i[index create]
+        resources :impersonations, only: %i[index create] do
+          # Espace Membre d'un membre non actif (aucune adhésion d'équipe).
+          post :member_portal, on: :collection
+        end
         # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), superadmin,
         # geste d'écran, refusé en prise d'identité.
         resources :people_merges, only: %i[index create]

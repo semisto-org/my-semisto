@@ -5313,12 +5313,20 @@ class OpenapiGenerator
         "get" => { "summary" => "Superadmin impersonation (network scope, screen only: 403 screen_only for a Bearer token, since it lists members of every hub): open sessions [{id, superadmin {id, name}, target {id, name}, hub {id, name}, " \
                                 "started_at, stale (open for more than 24 h)}], query, results (one row per person AND hub, matched on first name, " \
                                 "last name or e-mail, never oneself nor a non-human account: [{user_id, name, display_name, email (null when it is " \
-                                "the name), hub, role, role_label}]), truncated, results_max (50), and the journal of closed sessions (50 latest, " \
+                                "the name), hub, role, role_label}]), truncated, results_max (50), portal_results (inactive members: member-space " \
+                                "access only, no team membership in any hub: [{member_id, name, email, hubs [{id, name}], role_label}]), " \
+                                "portal_truncated, and the journal of closed sessions (50 latest, " \
                                 "with ended_at and the target's frozen role).",
                    "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] },
         "post" => { "summary" => "Start impersonating user_id in hub_id (superadmin). Screen only: 403 screen_only for a Bearer token; it " \
                                  "switches THIS browser's session cookies, as v1 does. 422 not_self, not_human or not_member {message}; 409 " \
                                  "already_impersonating. Answers 201 {redirect, message}." }
+      },
+      "/network/impersonations/member_portal" => {
+        "post" => { "summary" => "Open the member space (My Semisto portal) of an inactive member, member_id: one with no team membership in any hub " \
+                                 "(superadmin, network scope). Screen only: 403 screen_only for a Bearer token. Issues the 5-minute portal " \
+                                 "impersonation token, as the contact record does, and records my_semisto.impersonated on each linked contact. " \
+                                 "422 not_self or has_team_access {message}; 404 unknown member. Answers 201 {redirect} (the portal sign-in URL)." }
       },
       # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), niveau réseau.
       "/network/people_merges" => {
