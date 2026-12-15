@@ -127,6 +127,7 @@ describe("Tâches du collectif", () => {
     const liste = await screen.findByRole("region", { name: "Rangement de la grange" });
     expect(within(liste).getByRole("link", { name: "Trier les outils" })).toHaveAttribute("href", "/tasks/todos/601");
     expect(screen.queryByRole("link", { name: "Utiliser un modèle de liste" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Filtrer les tâches" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Onglets du projet" })).toBeNull();
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/hub_tasks/todoset"))).toBe(true);
     // L'entrée de la barre latérale mène à la section.

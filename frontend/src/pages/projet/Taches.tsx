@@ -38,12 +38,13 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { AssignerTache, TransformerEnGroupe, usePromouvoir } from "./TachesGroupes";
 import { useArchiverGroupe, useRenommerGroupe, type GroupeTaches } from "../../api/projectTodoset";
+import { EmptyState } from "../../ui/Retours";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
 // leurs groupes, les accomplies repliées au pied de chaque liste, les listes
 // entièrement terminées repliées sous les autres.
-// « Filtrer les tâches » (?q=, fait au serveur), gestes d'outil derrière ··· (« Me notifier… », « Copier le lien »)
+// « Filtrer les tâches » (?q=, fait au serveur ; pas dans la section du collectif), gestes d'outil derrière ··· (« Me notifier… », « Copier le lien »)
 // et gestes groupés (cocher : assigner, échéance, décaler, déplacer, archiver, corbeille) sont portés (racines d'outil, 2/3).
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
@@ -133,9 +134,11 @@ export function Taches() {
   const collectif = estCollectif(id);
   // Le « Filtrer… » vit dans l'adresse (?q=) : on le partage, on y revient ; la frappe attend 300 ms.
   const [params, setParams] = useSearchParams();
-  const q = (params.get("q") ?? "").trim();
+  // La section « Tâches » du collectif n'a pas de filtre : un ?q= resté dans l'adresse y est ignoré.
+  const q = collectif ? "" : (params.get("q") ?? "").trim();
   const [saisie, setSaisie] = useState(params.get("q") ?? "");
   useEffect(() => {
+    if (collectif) return;
     const t = window.setTimeout(() => {
       const voulu = saisie.trim();
       if (voulu === q) return;
@@ -150,7 +153,7 @@ export function Taches() {
       );
     }, 300);
     return () => window.clearTimeout(t);
-  }, [saisie, q, setParams]);
+  }, [collectif, saisie, q, setParams]);
   const requete = useTachesDuProjet(id, q);
   const champFiltre = useRef<HTMLInputElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -203,32 +206,34 @@ export function Taches() {
         <p className="m-0 text-encre-douce">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
         <>
-          <div role="search" className="flex flex-wrap items-end gap-2">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-encre sm:max-w-sm">
-              Filtrer les tâches
-              <input
-                ref={champFiltre}
-                id="filtre-taches"
-                type="search"
-                value={saisie}
-                onChange={(e) => setSaisie(e.target.value)}
-                placeholder="Titre, liste ou notes"
-                className={champ}
-              />
-            </label>
-            {saisie && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSaisie("");
-                  champFiltre.current?.focus();
-                }}
-                className={`${bouton} border border-encre/20 bg-white text-encre`}
-              >
-                Effacer le filtre
-              </button>
-            )}
-          </div>
+          {!collectif && (
+            <div role="search" className="flex flex-wrap items-end gap-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-encre sm:max-w-sm">
+                Filtrer les tâches
+                <input
+                  ref={champFiltre}
+                  id="filtre-taches"
+                  type="search"
+                  value={saisie}
+                  onChange={(e) => setSaisie(e.target.value)}
+                  placeholder="Titre, liste ou notes"
+                  className={champ}
+                />
+              </label>
+              {saisie && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSaisie("");
+                    champFiltre.current?.focus();
+                  }}
+                  className={`${bouton} border border-encre/20 bg-white text-encre`}
+                >
+                  Effacer le filtre
+                </button>
+              )}
+            </div>
+          )}
           <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
         </>
       )}
@@ -584,7 +589,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
           {erreurOrdre}
         </p>
       )}
-      {!ecran.lectureSeule && <NouvelleListe donnees={todoset} />}
+      {!ecran.lectureSeule && <NouvelleListe donnees={todoset} vide={rien} />}
 
       {avecLibres && (
         <section aria-label="Tâches libres" className="flex flex-col">
@@ -594,10 +599,8 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
       )}
       {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
 
-      {rien && (
-        <p className="m-0 text-encre-douce">
-          {ecran.lectureSeule ? (ecran.collectif ? "Aucune tâche pour l'instant." : "Aucune tâche dans ce projet.") : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
-        </p>
+      {rien && ecran.lectureSeule && (
+        <EmptyState titre="Pas encore de tâche" phrase={ecran.collectif ? "Les tâches du collectif apparaîtront ici." : "Les tâches de ce projet apparaîtront ici."} />
       )}
 
       {nbTerminees > 0 && (
@@ -1241,7 +1244,8 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
 
 // « Nouvelle liste » (v1 todosets/_new_list_form) : un nom, une description
 // facultative. Créée, la liste prend sa place dans l'onglet, et le focus son titre.
-function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
+// `vide` : rien à montrer encore, le déclencheur est alors l'état vide du design system.
+function NouvelleListe({ donnees, vide }: { donnees: TodosetProjet; vide: boolean }) {
   const ecran = useEcran();
   const creer = useCreateTodolist(ecran.projetId);
   const ids = useId();
@@ -1250,7 +1254,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const [cible, setCible] = useState<string | null>(null);
-  const declencheur = useRef<HTMLButtonElement>(null);
+  const declencheur = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLInputElement>(null);
   const editeur = useRef<EditeurHandle>(null);
   const refermer = useRef(false);
@@ -1259,7 +1263,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
     if (ouvert) champ.current?.focus();
     else if (refermer.current) {
       refermer.current = false;
-      declencheur.current?.focus();
+      declencheur.current?.querySelector("button")?.focus();
     }
   }, [ouvert]);
 
@@ -1311,11 +1315,22 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
     );
   };
 
+  if (!ouvert && vide) {
+    return (
+      <div ref={declencheur}>
+        <EmptyState
+          titre="Pas encore de tâche"
+          phrase="Et si tu créais la première liste ? Tu peux aussi ajouter une tâche seule, juste en dessous."
+          action={{ libelle: "Nouvelle liste", onClick: () => setOuvert(true) }}
+        />
+      </div>
+    );
+  }
+
   if (!ouvert) {
     return (
-      <div>
+      <div ref={declencheur}>
         <button
-          ref={declencheur}
           type="button"
           onClick={() => setOuvert(true)}
           className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`}

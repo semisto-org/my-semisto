@@ -55,7 +55,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
     return (
       // Dans le flux, au-dessus du contenu : la languette réserve sa hauteur et ne
       // recouvre jamais le titre de la page.
-      <aside aria-label="Prise d'identité" className="-mt-6 mb-4 flex justify-center md:mt-0 print:hidden">
+      <aside aria-label="Prise d'identité" className="-mt-6 mb-4 flex justify-center md:-mt-page-haut print:hidden">
         <button
           ref={languette}
           type="button"
@@ -73,10 +73,11 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
 
   return (
     // Collant à partir de la tablette seulement : sur un téléphone, il prendrait
-    // une grande part de l'écran et cacherait l'élément qui reçoit le focus.
+    // une grande part de l'écran et cacherait l'élément qui reçoit le focus. La marge
+    // négative annule celle de <main> : il touche le haut de l'écran, page défilée ou non.
     <aside
       aria-label="Prise d'identité"
-      className="static -mx-4 -mt-6 mb-6 border-b border-ton-attention/30 bg-tuile-ble text-ton-attention md:sticky md:top-0 md:z-20 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
+      className="static -mx-3 -mt-6 mb-6 border-b border-ton-attention/30 bg-tuile-ble text-ton-attention md:sticky md:top-0 md:z-20 md:mx-0 md:-mt-page-haut md:mb-page-haut md:rounded-b-2xl md:border-x print:hidden"
       data-testid="prise-identite-bandeau"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm">

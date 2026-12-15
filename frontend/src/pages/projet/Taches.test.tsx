@@ -486,7 +486,11 @@ describe("Tâches d'un projet", () => {
     vide.todoset!.libres = { list_id: null, taches: [], terminees: [] };
     stub({ donnees: vide });
     renderPage();
-    expect(await screen.findByText(/Aucune liste pour l'instant/)).toBeInTheDocument();
+    expect(await screen.findByText("Pas encore de tâche")).toBeInTheDocument();
+    // Le bouton de l'état vide ouvre le formulaire ; « Annuler » lui rend le focus.
+    fireEvent.click(screen.getByRole("button", { name: "Nouvelle liste" }));
+    fireEvent.click(within(screen.getByRole("form", { name: "Nouvelle liste" })).getByRole("button", { name: "Annuler" }));
+    expect(screen.getByRole("button", { name: "Nouvelle liste" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Ajouter une tâche dans les tâches libres" })).toBeInTheDocument();
   });
 
