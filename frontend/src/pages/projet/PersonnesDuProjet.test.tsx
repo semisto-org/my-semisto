@@ -147,7 +147,7 @@ describe("Personnes du projet", () => {
     expect(within(julie).queryByRole("button", { name: /Retirer|Quitter/ })).not.toBeInTheDocument();
     // Le nom ouvre la fiche de la personne (v1 person_cards).
     expect(within(julie).getByRole("button", { name: "Julie Durand" })).toHaveAttribute("aria-haspopup", "dialog");
-    expect(within(liste).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(liste).queryByRole("group", { name: /^Rôle de / })).not.toBeInTheDocument();
     expect(within(liste).getByText("(toi)")).toBeInTheDocument();
     expect(within(liste).getByRole("button", { name: "Quitter ce projet" })).toBeInTheDocument();
     expect(screen.getByText(/demande à Alix Admin/)).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("Personnes du projet", () => {
     fireEvent.change(within(ajout).getByRole("searchbox"), { target: { value: "zo" } });
     fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter Zoé Zèbre" }));
     fireEvent.change(within(ajout).getByLabelText("Inviter par e-mail"), { target: { value: "Nouvelle@exemple.org\npas-une-adresse" } });
-    fireEvent.change(within(ajout).getByLabelText("Rôle dans le hub d'un nouveau compte"), { target: { value: "admin" } });
+    fireEvent.click(within(within(ajout).getByRole("group", { name: "Rôle dans le hub d'un nouveau compte" })).getByRole("button", { name: "Admin" }));
     fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter au projet" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")).toBeDefined());
     const post = appels.find((a) => a.method === "POST")!;
@@ -200,8 +200,8 @@ describe("Personnes du projet", () => {
   it("l'admin du hub change un rôle dans le projet, annoncé", async () => {
     const appels = stub(DONNEES({ admin_du_hub: true, admins_du_hub: [] }));
     renderPage();
-    const role = await screen.findByRole("combobox", { name: "Rôle de Marc Lenoir dans le projet" });
-    fireEvent.change(role, { target: { value: "admin" } });
+    const role = await screen.findByRole("group", { name: "Rôle de Marc Lenoir dans le projet" });
+    fireEvent.click(within(role).getByRole("button", { name: "Admin du projet" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Marc Lenoir est maintenant admin du projet."));
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.url).toMatch(/\/my\/hub\/reglages\/projets\/7\/members\/3\/role$/);
@@ -245,7 +245,7 @@ describe("Personnes du projet", () => {
     stub(d);
     renderPage();
     const liste = await screen.findByRole("region", { name: "Membres du projet" });
-    expect(within(liste).queryByRole("button", { name: /Quitter|du projet/ })).not.toBeInTheDocument();
+    expect(within(liste).queryByRole("button", { name: /Quitter|Retirer .* du projet/ })).not.toBeInTheDocument();
     expect(within(liste).getByText("Tu es le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet.")).toBeInTheDocument();
     expect(within(liste).getAllByText("Accès par le groupe « Équipe verger ».").length).toBeGreaterThan(0);
   });
@@ -274,15 +274,15 @@ describe("Personnes du projet", () => {
     renderPage();
     const liste = await screen.findByRole("region", { name: "Membres du projet" });
     const julie = within(liste).getByText("Julie Durand").closest("li")!;
-    expect(within(julie).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(julie).queryByRole("group", { name: /^Rôle de / })).not.toBeInTheDocument();
     expect(within(julie).queryByRole("button", { name: /Retirer|Quitter/ })).not.toBeInTheDocument();
     expect(within(julie).getByText("Admin du projet")).toBeInTheDocument();
     const lea = within(liste).getByText("Léa Martin").closest("li")!;
-    expect(within(lea).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(lea).queryByRole("group", { name: /^Rôle de / })).not.toBeInTheDocument();
     expect(within(lea).getByText("Membre")).toBeInTheDocument();
     const marc = within(liste).getByText("Marc Lenoir").closest("li")!;
     expect(within(marc).getByText("Admin du hub")).toBeInTheDocument();
-    expect(within(marc).getByRole("combobox", { name: "Rôle de Marc Lenoir dans le projet" })).toHaveValue("member");
+    expect(within(within(marc).getByRole("group", { name: "Rôle de Marc Lenoir dans le projet" })).getByRole("button", { name: "Membre" })).toHaveAttribute("aria-pressed", "true");
     expect(within(liste).getByRole("link", { name: "Changer le rôle dans le hub" })).toHaveAttribute("href", "/hub/reglages/personnes");
   });
 

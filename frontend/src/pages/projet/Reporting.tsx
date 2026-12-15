@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { OngletsDuProjet } from "./OngletsDuProjet";
+import { dateListe } from "../../lib/dates";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
@@ -27,7 +28,7 @@ const intertitre = "m-0 text-sm font-semibold uppercase tracking-wide text-texte
 const heures = (h: number) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(h);
 const euros = (cents: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
 // Comme la v1 : jj/mm/aaaa.
-const date = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : null);
+const date = (iso: string | null) => (iso ? dateListe(iso) : null);
 
 // Les libellés de la v1, tels quels (#1242 : la ligne hors forfait reste facturable).
 const NATURES: Record<NaturePointage, string> = {
