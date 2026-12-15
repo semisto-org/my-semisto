@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import { PageHeader } from "../../ui/PageHeader";
@@ -438,8 +439,6 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
     minuteur.current = setTimeout(() => setAnnonce(message), 50);
   };
   useEffect(() => () => clearTimeout(minuteur.current), []);
-  const onglet =
-    "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
   // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
@@ -451,26 +450,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
         {p?.read_only && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-pastille font-bold text-ton-attention">Lecture seule</span>}
         {p?.archived && <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-pastille font-bold text-encre-douce">Archivé</span>}
       </div>
-      {p && (
-        <nav aria-label="Onglets du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Accueil du projet
-          </Link>
-          {p.outils.messages && (
-            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Messages
-            </Link>
-          )}
-          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-prune text-encre`}>
-            Tâches
-          </Link>
-          {p.outils.documents && (
-            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Documents
-            </Link>
-          )}
-        </nav>
-      )}
+      {p && <OngletsDuProjet projetId={p.id} courant="taches" label="Onglets du projet" connus={{ messages: Boolean(p.outils.messages), documents: Boolean(p.outils.documents) }} />}
       {p && todoset && (
         <GestesDeLOutil
           todoset={todoset}

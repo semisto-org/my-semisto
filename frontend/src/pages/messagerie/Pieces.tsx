@@ -31,7 +31,7 @@ import { GrilleEmojis } from "./GrilleEmojis";
 //   ou se télécharge.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const outil = `inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[15px] text-encre-douce hover:bg-survol-liste ${focus}`;
+const outil = `inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[15px] text-encre-douce hover:bg-survol-liste md:h-8 md:min-w-8 md:px-1.5 ${focus}`;
 const lien = `font-bold text-prune underline ${focus}`;
 // Au plus autant de fichiers par message (la borne du serveur, `FICHIERS_MAX`).
 export const FICHIERS_MAX = 20;
@@ -472,7 +472,7 @@ export function OutilsComposer({
 }) {
   const champ = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+    <div className="flex min-w-0 flex-none items-center gap-0.5">
       <input
         ref={champ}
         type="file"
@@ -530,14 +530,16 @@ export function OutilsComposer({
 }
 
 // Send control: a paper-plane icon. The accessible name stays « Envoyer ».
-export function BoutonEnvoyer({ inactif, envoi }: { inactif: boolean; envoi: boolean }) {
+// `aide`: the keyboard help, shown in the send button's tooltip (the field
+// keeps it as its accessible description).
+export function BoutonEnvoyer({ inactif, envoi, aide }: { inactif: boolean; envoi: boolean; aide?: string }) {
   return (
     <button
       type="submit"
       aria-label={envoi ? "Envoi…" : "Envoyer"}
-      title={envoi ? "Envoi…" : "Envoyer"}
+      title={envoi ? "Envoi…" : aide ? `Envoyer\n${aide}` : "Envoyer"}
       aria-disabled={inactif || undefined}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-tuile-lavande text-prune hover:bg-prune hover:text-white aria-disabled:bg-transparent aria-disabled:text-texte-discret aria-disabled:hover:bg-transparent aria-disabled:hover:text-texte-discret ${focus}`}
+      className={`ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-tuile-lavande md:h-8 md:w-8 text-prune hover:bg-prune hover:text-white aria-disabled:bg-transparent aria-disabled:text-texte-discret aria-disabled:hover:bg-transparent aria-disabled:hover:text-texte-discret ${focus}`}
     >
       {envoi ? (
         <span aria-hidden="true" className="text-sm font-bold">

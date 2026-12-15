@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SearchInput } from "../../ui/Champs";
 import { Breadcrumb } from "../../ui/Navigation";
@@ -301,8 +302,6 @@ export function Messages() {
 }
 
 function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
-  const { id: projetId } = useParams();
-  const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
   const ecrire = donnees?.projet.writable && tableau;
   const tableaux = donnees?.tableaux ?? [];
@@ -327,34 +326,28 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         )}
       </div>
       {donnees && (
-        <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-          <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Accueil du projet
-          </Link>
-          {onglets.map((o) => {
-            const courant = tableaux.length <= 1 || o.id === tableau?.id;
-            return (
-              <Link
-                key={o.id}
-                to={o.to}
-                aria-current={courant ? "page" : undefined}
-                className={`${onglet} [overflow-wrap:anywhere] ${courant ? "border-prune text-encre" : "border-transparent text-texte-discret hover:text-encre"}`}
-              >
-                {o.title}
-              </Link>
-            );
-          })}
-          {outils?.taches && (
-            <Link to={`/projets/${projetId}/taches`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Tâches
-            </Link>
-          )}
-          {outils?.documents && (
-            <Link to={`/projets/${projetId}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Documents
-            </Link>
-          )}
-        </nav>
+        <OngletsDuProjet
+          projetId={donnees.projet.id}
+          courant="messages"
+          connus={{ taches: Boolean(donnees.outils.taches), documents: Boolean(donnees.outils.documents) }}
+          messages={
+            <>
+                {onglets.map((o) => {
+                  const courant = tableaux.length <= 1 || o.id === tableau?.id;
+                  return (
+                    <Link
+                      key={o.id}
+                      to={o.to}
+                      aria-current={courant ? "page" : undefined}
+                      className={`${onglet} [overflow-wrap:anywhere] ${courant ? "border-prune text-encre" : "border-transparent text-texte-discret hover:text-encre"}`}
+                    >
+                      {o.title}
+                    </Link>
+                  );
+                })}
+            </>
+          }
+        />
       )}
       {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
     </header>
