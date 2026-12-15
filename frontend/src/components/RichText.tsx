@@ -13,7 +13,7 @@ export const richTextClass =
   "[&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-prune " +
   "[&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 " +
   "[&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-extrabold [&_h4]:mt-3 [&_h4]:font-extrabold [&_h5]:mt-2 [&_h5]:font-bold [&_h6]:mt-2 [&_h6]:font-bold " +
-  "[&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "[&_img[data-agrandir]]:cursor-zoom-in [&_img[data-agrandir]:focus-visible]:outline-2 [&_img[data-agrandir]:focus-visible]:outline-prune [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 export function demoteHeadings(html: string, level: number): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
@@ -26,7 +26,22 @@ export function demoteHeadings(html: string, level: number): string {
   return doc.body.innerHTML;
 }
 
+// Une image du texte assaini (sans lien autour) se prend à la souris et au clavier :
+// la visionneuse de la coquille (`VisionneuseImages`) l'agrandit, demande de Mohammad.
+export function marquerImages(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  doc.body.querySelectorAll("img").forEach((img) => {
+    if (img.closest("a")) return;
+    const alt = img.getAttribute("alt")?.trim();
+    img.setAttribute("tabindex", "0");
+    img.setAttribute("role", "button");
+    img.setAttribute("data-agrandir", "");
+    img.setAttribute("aria-label", alt ? `Agrandir l'image « ${alt} »` : "Agrandir l'image");
+  });
+  return doc.body.innerHTML;
+}
+
 export function RichText({ html, level = 3, className = "", ...rest }: { html: string; level?: number } & Omit<HTMLAttributes<HTMLDivElement>, "dangerouslySetInnerHTML" | "children">) {
-  const propre = useMemo(() => demoteHeadings(assainir(html), level), [html, level]);
+  const propre = useMemo(() => marquerImages(demoteHeadings(assainir(html), level)), [html, level]);
   return <div className={`${richTextClass} ${className}`} dangerouslySetInnerHTML={{ __html: propre }} {...rest} />;
 }
