@@ -15,7 +15,7 @@ import {
   type Proposition,
 } from "../../api/academyExperience";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, Lien, majuscule, messagesErreur } from "./ExperienceCommun";
+import { AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, Lien, majuscule, messagesErreur } from "./ExperienceCommun";
 import type { EtatRetour } from "./Experience";
 
 // La page d'une date Semisto Experience, d'après l'écran v1
@@ -47,7 +47,7 @@ export function ExperienceDate() {
   const p = page.data;
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -72,7 +72,7 @@ export function ExperienceDate() {
         <>
           <header className="flex flex-col gap-1">
             <p className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">Date Semisto Experience</p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
               {majuscule(jourComplet(p.date.date))}
             </h1>
             <p className="m-0 text-encre-douce">{p.date.etat_libelle}</p>

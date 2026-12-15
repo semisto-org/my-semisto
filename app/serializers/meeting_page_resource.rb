@@ -180,7 +180,9 @@ class MeetingPageResource
         # un événement, `Recording#copyable?`), archiver et désarchiver, mettre en
         # avant sur la page du projet, et la
         # ligne « qui a été prévenu ».
-        can_move: (ecrit && recording.movable? && destinations?(recording, viewer) ? true : false),
+        # Calendrier unique (2026-12-15) : un événement ne change plus de projet,
+        # tous vivent dans l'Agenda du hub (les séances Academy restent dans leur session).
+        can_move: false,
         archived: recording.status == "archived",
         can_archive: ecrit,
         spotlighted: recording.spotlighted?,
@@ -188,10 +190,6 @@ class MeetingPageResource
         can_unspotlight: recording.spotlighted? && recording.spotlight_manageable_by?(viewer),
         notified: recording.notified_users.map(&:display_name)
       }
-    end
-
-    def destinations?(recording, viewer)
-      Project.event_move_targets_for(viewer, recording.bucket.hub, excluding: recording.bucket_id).any?
     end
 
     # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1
@@ -548,14 +546,23 @@ class MeetingPageResource
     def propositions(entry, viewer)
       organise = entry.organized_by?(viewer)
       cible = (entry.postpone_target(viewer) if organise)
+      soutient = entry.proposable_by?(viewer)
       {
-        items: entry.agenda_proposals.ordered.includes(:author, :postponed_from).map do |p|
+        items: entry.agenda_proposals.ordered.includes(:author, :postponed_from, :refused_by, :supporters).map do |p|
           {
             id: p.id,
             title: p.title,
             description: p.description,
             author: p.author&.display_name,
             mine: p.author_id == viewer&.id,
+            # Michael, 2026-12-15 — le refus motivé (la proposition reste
+            # visible, avec la note) et les soutiens (« 👍 »).
+            refused: p.refused?,
+            refused_by: p.refused_by&.display_name,
+            refusal_note: p.refusal_note,
+            supporters: p.supporters.map(&:display_name),
+            supported: p.supporters.any? { |u| u.id == viewer&.id },
+            can_support: soutient && p.author_id != viewer&.id,
             postponed_from: (I18n.t("agenda_proposals.reporte_de", date: I18n.l(p.postponed_from.starts_at.to_date, format: :long)) if p.postponed_from&.starts_at)
           }
         end,
@@ -570,7 +577,8 @@ class MeetingPageResource
         postpone_to: (cible && I18n.t("agenda_proposals.report_vers", title: cible.recording.title, date: I18n.l(cible.starts_at.to_date, format: :long))),
         postpone_unavailable: (report_impossible(entry) if organise && cible.nil?),
         title_max: AgendaProposal::TITLE_MAX,
-        description_max: AgendaProposal::DESCRIPTION_MAX
+        description_max: AgendaProposal::DESCRIPTION_MAX,
+        refusal_note_max: AgendaProposal::REFUSAL_NOTE_MAX
       }
     end
 

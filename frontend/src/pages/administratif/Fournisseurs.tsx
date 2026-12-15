@@ -447,7 +447,7 @@ function Fiche({
               type="button"
               aria-expanded={modifier}
               onClick={() => setModifier(!modifier)}
-              className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}
+              className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
             >
               Modifier
             </button>

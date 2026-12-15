@@ -22,7 +22,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { assainir, corpsGardable } from "../messagerie/riche";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
+import { AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
 
 // Le workflow d'un type d'activité, d'après la toile de l'écran v1
 // `/academio/types/:id/workflow` : les six phases dans l'ordre de vie d'une
@@ -103,7 +103,7 @@ export function TypeWorkflow() {
   const total = w ? w.phases.reduce((n, p) => n + p.etapes.length, 0) : 0;
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -129,7 +129,7 @@ export function TypeWorkflow() {
               <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.couleur }} />
               <span className="break-words">{w.type.nom}</span>
             </p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
               Workflow
             </h1>
             <p className="m-0 text-encre-douce">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>

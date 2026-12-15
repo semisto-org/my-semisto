@@ -79,8 +79,8 @@ export function Gouvernance() {
       actions={(g) =>
         g.admin &&
         g.structure && (
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-            Inscrire un mandat
+          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+            <span aria-hidden="true">+</span>Nouveau mandat
           </Link>
         )
       }
@@ -354,7 +354,7 @@ function Registre({ g }: { g: Tenue }) {
               tout membre qui le demande.
             </p>
           </div>
-          <a href={g.registre.pdf} className={`${bouton} self-start whitespace-nowrap bg-[var(--color-pole-heroes)] text-white`} data-testid="registre-pdf">
+          <a href={g.registre.pdf} className={`${bouton} self-start whitespace-nowrap bg-encre text-white hover:bg-encre-douce`} data-testid="registre-pdf">
             Registre des membres (PDF)
           </a>
         </div>

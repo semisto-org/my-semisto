@@ -464,7 +464,7 @@ describe("Academy › Tâches", () => {
   it("« Ajouter une tâche » : où, échéance, pour qui ; l'ajout l'annonce et rend le focus", async () => {
     const appels = stub();
     renderPage("/academy/taches");
-    fireEvent.click(await screen.findByRole("button", { name: "Ajouter une tâche" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle tâche" }));
     const champ = screen.getByRole("textbox", { name: "Tâche" });
     await waitFor(() => expect(document.activeElement).toBe(champ));
     fireEvent.change(champ, { target: { value: "Commander les greffons" } });
@@ -477,7 +477,7 @@ describe("Academy › Tâches", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ project_id: 7, title: "Commander les greffons", due_on: "2027-01-12", assignee_ids: [2] }));
     await waitFor(() => expect(screen.getAllByRole("status")[0]).toHaveTextContent("« Commander les greffons » ajoutée dans Taille des fruitiers."));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter une tâche" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nouvelle tâche" })));
   });
 
   it("« Nouvelle liste » d'une session sans outil Tâches : nom obligatoire, l'outil naît avec la liste, le focus rejoint le titre", async () => {

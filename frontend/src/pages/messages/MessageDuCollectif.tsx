@@ -15,7 +15,7 @@ import { PastilleRestreinte } from "./MessagesDuCollectif";
 // épingler : les admins ; archiver : qui peut modifier.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 
 export function MessageDuCollectif() {
   const { messageId } = useParams();

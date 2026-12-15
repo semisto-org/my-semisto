@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { euros, useCatalogue, type TypeDuCatalogue } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, bouton, carte, ErreurChargement, focus, Lien, OngletsAcademy } from "./Entete";
+import { AccesReserve, bouton, carte, ErreurChargement, focus, Lien, OngletsAcademy } from "./Entete";
 
 // Le catalogue des types d'activité de l'Academy, d'après l'écran v1
 // `/academio/types` et la maquette v2 « AcademyCatalogue » : une ligne par type
@@ -35,9 +35,9 @@ export function Types() {
   const refuse = lentille === false || (catalogue.error instanceof ApiError && catalogue.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
         {catalogue.data && (

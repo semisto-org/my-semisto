@@ -50,7 +50,7 @@ export function SessionDocuments() {
   const notFound = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Documents" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -121,7 +121,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             className={boutonCreer}
             data-testid="new-document"
           >
-            Ajouter des documents
+            <span aria-hidden="true">+</span>Ajouter des documents
           </button>
         )}
       </div>
@@ -154,7 +154,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             <>
               <p className="m-0 max-w-xl text-texte-discret">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
               <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={boutonCreer} data-testid="new-document">
-                Ajouter des documents
+                <span aria-hidden="true">+</span>Ajouter des documents
               </button>
             </>
           )}

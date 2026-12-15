@@ -87,7 +87,7 @@ export function ReseauHubs() {
           </h1>
           {d && (
             <Link to="/network/hubs/new" className={boutonCreer} data-testid="new-hub">
-              Nouveau hub
+              <span aria-hidden="true">+</span>Nouveau hub
             </Link>
           )}
         </div>

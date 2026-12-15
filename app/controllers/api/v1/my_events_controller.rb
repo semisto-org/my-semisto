@@ -23,12 +23,14 @@ module Api
 
       def new
         hub = Current.hub
-        cibles = Project.calendar_targets_for(Current.user, hub).includes(:pole).order(:name).to_a
+        # Calendrier unique (Michael, 2026-12-15) : on ne demande plus OÙ ranger
+        # l'événement, il naît dans l'Agenda du hub. Il reste à choisir son pôle
+        # (facultatif), prérempli par l'édition précédente ou par le projet d'où
+        # l'on compose (`target_project_id`, lu parmi ceux que l'on lit).
+        hq = hub.ensure_hq!(Current.user)
         precedente = edition_precedente(hub)
-        demandee = (precedente ? precedente.bucket_id : params[:target_project_id]).to_s
-        cible = cibles.any? { |p| p.id.to_s == demandee } ? demandee : "hub"
         debut = start_for(params[:date])
-        people = personnes(cibles.flat_map(&:members).uniq)
+        people = personnes(hq.people_candidates)
         # À l'ouverture du composer neuf : la personne courante comme
         # organisatrice et participante, si elle figure parmi les proposables.
         # « Planifier la prochaine » remplace via `prefill`.
@@ -37,18 +39,19 @@ module Api
         render json: { composer: {
           hub: { id: hub.id, name: hub.name },
           hubs: Current.user.memberships.includes(:hub).map(&:hub).sort_by(&:name).map { |h| { id: h.id, name: h.name } },
-          no_project: cibles.empty?,
-          targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar"), academy: false } ] + cibles.map { |p| projet(p) },
-          target: cible,
+          no_project: false,
+          targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar"), academy: false } ],
+          target: "hub",
+          poles: poles(hub),
+          pole_id: pole_prerempli(hub, precedente),
           starts: date_et_heure(debut),
           ends: date_et_heure(debut + 1.hour),
           people: people,
           organizer_ids: moi,
           participant_ids: moi,
-          # La logistique (v1 `_form`, `show_logistics`) : les animateurs proposables sont les contacts
-          # de l'annuaire Academy du hub ; chaque cible dit si elle est une activité Academy (`academy`). Sans
-          # aucune cible Academy, la section n'existe pas et l'annuaire ne sort pas : liste vide.
-          facilitators: cibles.any?(&:academy?) ? animateurs(hub) : [],
+          # La logistique Academy appartient aux séances d'une session, composées
+          # depuis la session : l'Agenda du hub n'en a pas.
+          facilitators: [],
           recurrences: recurrences,
           # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
           # titre, les organisateurs et les participants de l'édition donnée ; la
@@ -65,8 +68,9 @@ module Api
         entry = recording.recordable
         projet_actuel = recording.bucket
         serie = entry.instance? && entry.series_parent ? entry.series_parent : entry
-        projets = ([ projet_actuel ] | Project.accessible_to(Current.user, hub).active.where(is_template: false)
-                                              .with_calendar.includes(:pole).order(:name).to_a).compact
+        # Calendrier unique (2026-12-15) : un événement ne change plus de projet.
+        # Seule une séance Academy porte encore le sien, pour sa logistique.
+        projets = projet_actuel.academy? ? [ projet_actuel ] : []
 
         render json: { event: {
           id: recording.id,
@@ -94,6 +98,9 @@ module Api
           location: lieu_sans_visio(entry),
           video_url: entry.meeting_url,
           project_id: projet_actuel.id,
+          # Le pôle de l'événement (nul = Transversal) ; une séance Academy garde celui de sa session.
+          pole_id: entry.pole_id&.to_s,
+          poles: projet_actuel.academy? ? [] : poles(hub),
           can_write: projet_actuel.writable_by?(Current.user),
           projects: projets.map { |p| projet(p) },
           people: personnes(projet_actuel.people_candidates),
@@ -157,6 +164,19 @@ module Api
       # `academy` : la logistique (rendez-vous, hébergement, repas, à emporter, animateurs) ne concerne
       # que les activités Academy (v1 `schedule_entries/_form`, décision du 2026-08-01).
       # Pole stores its display string in `label` (never `name`).
+      # Les pôles allumés du hub, que l'on choisit pour un événement (vide = Transversal).
+      def poles(hub)
+        hub.poles.where(enabled: true).order(:position, :id).map { |p| { value: p.id.to_s, label: p.label } }
+      end
+
+      def pole_prerempli(hub, precedente)
+        pole_id = precedente&.recordable&.pole_id || precedente&.bucket&.pole_id
+        if pole_id.nil? && params[:target_project_id].present? && params[:target_project_id] != "hub"
+          pole_id = Project.readable_in_hub(Current.user, hub).find_by(id: params[:target_project_id])&.pole_id
+        end
+        hub.poles.where(enabled: true).find_by(id: pole_id)&.id&.to_s
+      end
+
       def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.label, academy: p.academy? }
 
       # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.

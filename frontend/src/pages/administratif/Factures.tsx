@@ -98,8 +98,8 @@ export function Factures() {
           <Link to="/administratif/modeles-factures" className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Message des factures
           </Link>
-          <Link to={avec(params, { piece: "nouvelle", mode: null, recette: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-            Nouvelle facture
+          <Link to={avec(params, { piece: "nouvelle", mode: null, recette: null, dupliquer: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+            <span aria-hidden="true">+</span>Nouvelle facture
           </Link>
         </>
       )}
@@ -378,7 +378,7 @@ function Fiche({
     );
   };
 
-  const principal = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-50`;
+  const principal = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-50`;
   const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
 
   return (
@@ -673,7 +673,7 @@ function Envoi({
   const [date, setDate] = useState(fiche.sent_at ? fiche.sent_at.slice(0, 10) : aujourdhuiLocal());
   const [formulaire, setFormulaire] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
-  const principal = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-50`;
+  const principal = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-50`;
   const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
   const echec = fiche.deliveries?.map((d) => d.failure?.message).find(Boolean);
   const texteEnvoi = fiche.direct_email

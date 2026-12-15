@@ -110,11 +110,11 @@ export function Depenses() {
       actions={(l) => (
         <>
           {/* La boîte Peppol se relève depuis son écran (v1 : le bouton « Récupérer » de la liste). */}
-          <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
+          <a href={l.liens.peppol} className={`${bouton} border border-encre/15 bg-white text-encre hover:bg-canevas`}>
             {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
           </a>
-          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-            Nouvelle dépense
+          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+            <span aria-hidden="true">+</span>Nouvelle dépense
           </Link>
         </>
       )}
@@ -371,7 +371,7 @@ function Fiche({
           HT {euros(fiche.ht_cents)} · TVA {euros(fiche.tva_cents)} ({fiche.taux})
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
             Modifier
           </button>
           <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-encre/10 bg-white text-encre`}>

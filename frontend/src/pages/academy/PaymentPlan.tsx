@@ -25,7 +25,7 @@ import { euros } from "./EnteteSession";
 // touches what is already paid: it covers the new installments in order.
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-prune";
-const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focusRing}`;
+const button = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focusRing}`;
 const secondary = `${button} border border-encre/14 bg-white text-sm text-prune aria-disabled:opacity-60`;
 const input = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focusRing}`;
 const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";

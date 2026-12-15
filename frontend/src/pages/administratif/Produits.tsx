@@ -63,7 +63,7 @@ export function Produits() {
       lentille={lentille}
       requete={requete}
       actions={() => (
-        <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+        <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
           Nouveau produit
         </Link>
       )}
@@ -326,7 +326,7 @@ function FormulaireProduit({
           <textarea value={v.description} onChange={(e) => poser("description", e.target.value)} rows={3} placeholder="Détail du produit (optionnel)" className={`${champ} py-2`} />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+          <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
             {envoi ? "Enregistrement…" : produit ? "Enregistrer" : "Enregistrer le produit"}
           </button>
           <button type="button" onClick={onFermer} className={secondaire}>

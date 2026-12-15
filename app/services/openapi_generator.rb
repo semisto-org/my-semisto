@@ -507,7 +507,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Agenda item PROPOSALS of a ScheduleEntry recording — kept apart from the agenda " \
                        "until an organizer decides. Returns `agenda_proposals` (id, title, description, " \
-                       "author, postponed_from, postponed_at), and for the token holder: `can_propose`, " \
+                       "author, postponed_from, postponed_at, refused_at, refused_by, refusal_note, supporters), and for the token holder: `can_propose`, " \
                        "`can_decide` (is an organizer), `proposals_closed` and `postpone_target` (the edition a postpone would " \
                        "land in, or null when there is none). 422 not_a_meeting when meeting mode is off."
         },
@@ -543,6 +543,33 @@ class OpenapiGenerator
                        "the proposal and `postponed_to`. ORGANIZERS only (403 organizers_only). " \
                        "422 no_next_meeting — with a human-readable `message` to show — when no such " \
                        "edition is planned yet, or when the event has no meeting type."
+        }
+      },
+      # Michael, 2026-12-15 — le refus MOTIVÉ et les soutiens (« 👍 »).
+      "/recordings/{recording_id}/agenda_proposals/{id}/refuse" => {
+        "post" => {
+          "summary" => "REFUSE a proposal with an optional `note` saying why (max 2000 characters). The " \
+                       "proposal STAYS listed, marked refused, with the note; organizers may still accept, " \
+                       "postpone or delete it. The author is notified (kind `agenda_proposal_refused`). " \
+                       "ORGANIZERS only (403 organizers_only)."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/refusal_note" => {
+        "patch" => {
+          "summary" => "Edit the refusal `note` of a refused proposal, or delete it with an empty `note` " \
+                       "(the proposal stays refused). The author is notified again when a new or changed " \
+                       "note awaits them (the previous notification is replaced). ORGANIZERS only " \
+                       "(403 organizers_only); 409 not_refused when the proposal is not refused."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/support" => {
+        "post" => {
+          "summary" => "SUPPORT (thumbs up) a proposal. Participants and organizers who could propose, " \
+                       "never the author on their own proposal (403 supporters_only); 409 proposals_closed " \
+                       "once the meeting has ended, 409 event_cancelled. Idempotent. Returns the proposal with `supporters`."
+        },
+        "delete" => {
+          "summary" => "Withdraw your support of a proposal. Idempotent. Returns the proposal with `supporters`."
         }
       },
       # ISC-1302 (#1259) — la transcription serveur d'un fichier audio/vidéo de
@@ -4054,7 +4081,8 @@ class OpenapiGenerator
       # v2 : la page d'une réunion.
       "/my/events/new" => { "get" => {
         "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
-                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole, academy (true for an Academy activity, where the logistics section belongs)}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "no_project (always false: every event lives in the hub agenda since the single calendar of 2026-12-15), targets [{value \"hub\", label, academy false}] (the hub agenda only), target (\"hub\"), " \
+                     "poles [{value, label}] (the hub's enabled poles; the event's optional pole, empty = Transversal), pole_id (prefilled from next_from's edition, else from target_project_id's project pole, else null), " \
                      "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
                      "facilitators [{id, name}] (the hub's Academy directory contacts, for the logistics « Animateurs »; [] when none of the targets is an Academy activity), recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
                      "The event is then created with POST /calendar/events.",
@@ -4072,7 +4100,7 @@ class OpenapiGenerator
                      "meeting_mode, meeting_type_id, organizer_ids, participant_ids, " \
                      "public_registrations (EventRegistrationForm#enabled: hydrates the composer checkbox), " \
                      "location (place alone; video URL stripped), video_url (recombined on save), " \
-                     "project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
+                     "project_id, can_write, projects [{value, label, pole, academy}] (an Academy seance's own session only, else []: an event no longer changes project), pole_id (the event's pole, null = Transversal), poles [{value, label}] ([] on an Academy seance, which keeps its session's pole), " \
                      "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
                      "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen; [] when neither the event's project nor any project it can move to is an Academy activity), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",

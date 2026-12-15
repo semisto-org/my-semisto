@@ -312,7 +312,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
             href={ca.pdf.url}
             target="_blank"
             rel="noopener"
-            className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-4 text-sm font-bold text-white no-underline ${focus}`}
+            className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white no-underline ${focus}`}
           >
             {ca.pdf.libelle}
             <span className="sr-only"> (nouvel onglet)</span>
@@ -534,7 +534,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
             aria-disabled={bloque || undefined}
             aria-describedby={bloque ? `${id}-bloque` : undefined}
             onClick={() => !bloque && setOuvert(true)}
-            className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}
+            className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
           >
             Clôturer {fiche.libelle.replace(/^Exercice/, "l'exercice")}
           </button>
@@ -734,7 +734,7 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
           </label>
           <Refus id={`${id}-erreur`} message={erreur} />
           <div>
-            <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+            <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
               {envoi ? "Enregistrement…" : "Enregistrer"}
             </button>
           </div>
@@ -840,7 +840,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
       <Refus id={`${id}-erreur`} message={erreur} />
       <div className="flex flex-wrap gap-2">
         {modifiable && (
-          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
             {envoi ? "Enregistrement…" : "Enregistrer l'annexe"}
           </button>
         )}

@@ -173,7 +173,7 @@ export function Taches() {
   }, [lieu.key, lieu.state]);
 
   return (
-    <div className={`flex flex-col gap-5 pb-10 ${collectif ? "max-w-page" : "max-w-[1008px]"}`}>
+    <div className={`flex flex-col gap-5 pb-10 ${collectif ? "max-w-page" : "max-w-page"}`}>
       {collectif ? <EnTeteDuCollectif donnees={donnees} titre={titre} /> : <EnTete donnees={donnees} titre={titre} />}
 
       {requete.isPending ? (

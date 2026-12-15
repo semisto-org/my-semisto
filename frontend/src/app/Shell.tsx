@@ -643,8 +643,8 @@ export function MessageDeNavigation() {
       className={
         visible
           ? courant?.alerte
-            ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur"
-            : "mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes"
+            ? "mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur"
+            : "mb-4 max-w-page rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes"
           : "sr-only"
       }
     >

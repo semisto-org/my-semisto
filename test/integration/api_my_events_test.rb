@@ -52,14 +52,17 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   # ── Lecture ────────────────────────────────────────────────────────────────
 
-  test "new : les calendriers cibles de la v1, l'agenda du hub en tête, et la date demandée à 9 h" do
+  test "new : calendrier unique, l'agenda du hub seul, le pôle du projet d'où l'on vient, et la date demandée à 9 h" do
+    pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
+    @projet.update!(pole: pole)
     get "/api/v1/my/events/new", params: { date: "2026-11-12", target_project_id: @projet.id }
     assert_response :success
     c = response.parsed_body["composer"]
 
-    assert_equal({ "value" => "hub", "label" => "Agenda du hub" }, c["targets"].first.slice("value", "label"))
-    assert_includes c["targets"].map { |t| t["value"] }, @projet.id.to_s
-    assert_equal @projet.id.to_s, c["target"]
+    assert_equal [ "hub" ], c["targets"].map { |t| t["value"] }, "on ne demande plus dans quel projet ranger l'événement"
+    assert_equal "hub", c["target"]
+    assert_equal pole.id.to_s, c["pole_id"], "le pôle du projet d'où l'on compose est prérempli"
+    assert_includes c["poles"], { "value" => pole.id.to_s, "label" => "Jardin des exemples" }
     assert_equal({ "date" => "2026-11-12", "time" => "09:00" }, c["starts"])
     assert_equal({ "date" => "2026-11-12", "time" => "10:00" }, c["ends"])
     assert_includes c["people"].map { |p| p["id"] }, @collegue.id
@@ -89,7 +92,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal type.id, c.dig("prefill", "meeting_type_id")
     assert_equal [ @moi.id ], c.dig("prefill", "organizer_ids")
     assert_equal [ @moi.id, @collegue.id ].sort, c.dig("prefill", "participant_ids").sort
-    assert_equal @projet.id.to_s, c["target"], "the next edition goes to the same calendar"
+    assert_equal "hub", c["target"], "the next edition goes to the hub agenda, like every event"
     assert_equal false, c.dig("prefill", "all_day")
 
     entry.update_columns(all_day: true)
@@ -100,13 +103,14 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.dig("composer", "prefill")
   end
 
-  test "new : une cible hors de mes calendriers retombe sur l'agenda du hub" do
+  test "new : une cible hors de mes calendriers retombe sur l'agenda du hub, sans pôle" do
     ailleurs = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @collegue, access: "invite_only")
     ailleurs.project_memberships.create!(user: @collegue)
     get "/api/v1/my/events/new", params: { target_project_id: ailleurs.id }
     c = response.parsed_body["composer"]
     assert_equal "hub", c["target"]
     assert_not_includes c["targets"].map { |t| t["value"] }, ailleurs.id.to_s
+    assert_nil c["pole_id"]
   end
 
   test "edit : la fiche de l'occurrence, sa série en lecture, et le hub où écrire" do
@@ -122,7 +126,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert e["in_series"]
     assert_equal "Toutes les semaines", e["recurrence_label"]
     assert_equal @hub.id, e["hub_id"]
-    assert_equal @projet.id.to_s, e["projects"].first["value"]
+    assert_equal @hub.hq_project.id, e["project_id"], "composé depuis un projet, l'événement vit dans l'agenda du hub"
+    assert_equal [], e["projects"], "un événement ne change plus de projet"
     assert e["can_write"]
     assert e["meeting_mode"]
     assert_equal false, e["public_registrations"]
@@ -191,18 +196,18 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal meet, e["video_url"]
   end
 
-  # Pole exposes `label`, not `name` — calling `name` 500'd the edit composer
-  # (« Impossible de charger la page ») whenever a target project had a pole.
-  test "edit : un projet à pôle rend le label du pôle, sans planter" do
+  test "edit : le pôle de l'événement et les pôles du hub à choisir" do
     pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
-    @projet.update!(pole: pole)
+    eteint = @hub.poles.create!(label: "Pôle éteint", enabled: false)
     rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
-                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9), pole: pole))
 
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_response :success
-    cible = response.parsed_body.dig("event", "projects").find { |p| p["value"] == @projet.id.to_s }
-    assert_equal "Jardin des exemples", cible["pole"]
+    e = response.parsed_body["event"]
+    assert_equal pole.id.to_s, e["pole_id"]
+    assert_includes e["poles"], { "value" => pole.id.to_s, "label" => "Jardin des exemples" }
+    assert_not_includes e["poles"].map { |p| p["value"] }, eteint.id.to_s, "un pôle éteint ne se choisit pas"
   end
 
   test "edit : un événement d'un autre de mes hubs se lit avec son hub" do
@@ -282,14 +287,10 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/events/new"
     assert_response :success
     c = response.parsed_body["composer"]
-    cibles = c["targets"].index_by { |t| t["value"] }
-    assert_equal true, cibles[activite_academy.id.to_s]["academy"]
-    assert_equal false, cibles[@projet.id.to_s]["academy"]
-    assert_equal false, cibles["hub"]["academy"], "l'Agenda du hub n'est pas une activité : pas de logistique"
-    assert_includes c["facilitators"], { "id" => iris.id, "name" => iris.display_name }
-    ids = c["facilitators"].map { |f| f["id"] }
-    assert_not_includes ids, passant.id, "hors de l'annuaire Academy : pas proposé"
-    assert_not_includes ids, ailleurs.id, "un contact d'un autre hub n'est jamais proposé"
+    assert_equal [ { "value" => "hub", "label" => "Agenda du hub", "academy" => false } ], c["targets"],
+                 "calendrier unique : les séances Academy se composent depuis leur session, jamais ici"
+    assert_equal [], c["facilitators"], "pas de logistique dans l'Agenda du hub, l'annuaire Academy ne sort pas"
+    assert iris && passant && ailleurs
   end
 
   test "new : sans aucune cible Academy, l'annuaire Academy ne sort pas (animateurs vides), même avec des contacts rangés dedans" do
@@ -355,7 +356,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     get "/api/v1/my/events/#{rec.id}/edit"
     e = response.parsed_body["event"]
-    assert_equal false, e["projects"].first["academy"]
+    assert_equal [], e["projects"], "un événement ordinaire ne propose aucun projet"
     assert_equal [], e["facilitators"]
     assert_equal({ "meeting_point" => "", "accommodation_info" => "", "meals_info" => "", "packing_list" => "", "facilitator_ids" => [] }, e["logistics"])
   end
@@ -543,5 +544,61 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal 0, actives_du(Date.new(2026, 11, 18)).count
     assert_equal 0, actives_du(Date.new(2026, 11, 25)).count
     assert_equal 1, actives_du(Date.new(2026, 11, 11)).count
+  end
+
+  # ── Calendrier unique (2026-12-15) : le pôle de l'événement ────────────────
+
+  test "le pôle choisi au composer colore l'événement dans l'agenda, et ses occurrences le portent" do
+    pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
+    ecrire(:post, "/calendar/events", {
+      target_project_id: "hub",
+      schedule_entry: { title: "Les midis", starts_at: "2026-11-04T12:00", ends_at: "2026-11-04T13:00", recurrence: "weekly",
+                        pole_id: pole.id.to_s, participant_ids: [] }
+    })
+    assert_response :created
+    regle = ScheduleEntry.find_by!(recurrence_role: "series")
+    assert_equal pole.id, regle.pole_id
+    assert regle.series_instances.any?
+    assert(regle.series_instances.all? { |i| i.pole_id == pole.id })
+
+    get "/api/v1/agenda", params: { debut: "2026-11-02", fin: "2026-11-08" }
+    assert_response :success
+    agenda = response.parsed_body["agenda"]
+    evenement = agenda["evenements"].find { |e| e["title"] == "Les midis" }
+    cle = "pole-#{pole.id}"
+    assert_equal cle, evenement["pole"]
+    assert_includes agenda["poles"].map { |p| p["key"] }, cle
+  end
+
+  test "changer le pôle de toute la série le change sur chaque occurrence ; vide = Transversal" do
+    creer_serie
+    pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    charge = charge_du_composer(occ, scope: "all")
+    charge[:schedule_entry][:pole_id] = pole.id.to_s
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
+    assert_response :success
+    assert_equal pole.id, @serie.reload.pole_id
+    assert(@serie.series_instances.reload.all? { |i| i.pole_id == pole.id })
+
+    # Les occurrences futures ont été reposées : on repart de la nouvelle.
+    occ = occurrence_du(Date.new(2026, 11, 25))
+    charge = charge_du_composer(occ, scope: "all")
+    charge[:schedule_entry][:pole_id] = ""
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
+    assert_response :success
+    assert_nil @serie.reload.pole_id
+  end
+
+  test "un pôle d'un autre hub ou éteint n'est jamais posé" do
+    eteint = @hub.poles.create!(label: "Éteint", enabled: false)
+    ailleurs = hubs(:catalunya).poles.create!(label: "Allà", enabled: true)
+    [ eteint, ailleurs ].each do |pole|
+      assert_no_difference -> { ScheduleEntry.where(pole_id: pole.id).count } do
+        ecrire(:post, "/calendar/events", { target_project_id: "hub",
+                                            schedule_entry: { title: "X", starts_at: "2026-11-04T12:00", pole_id: pole.id.to_s, participant_ids: [] } })
+      end
+      assert_response :not_found
+    end
   end
 end

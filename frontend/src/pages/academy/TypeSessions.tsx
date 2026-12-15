@@ -6,7 +6,7 @@ import { useMe } from "../../api/me";
 import { FUSEAU } from "../../lib/dates";
 import { ListeSessions } from "./Activites";
 import { boutonCreer } from "./CadreAcademy";
-import { ACCENT, AccesReserve, Ariane, carte, ErreurChargement, focus, Introuvable, Lien, OngletsAcademy } from "./Entete";
+import { AccesReserve, Ariane, carte, ErreurChargement, focus, Introuvable, Lien, OngletsAcademy } from "./Entete";
 
 // La page d'une activité du catalogue, d'après l'écran v1 `/academio/activities/:id` :
 // sa couleur, son nom et sa phrase, la page sur le site, la fiche, le workflow
@@ -44,7 +44,7 @@ export function TypeSessions() {
   const absent = !Number.isInteger(id) || (page.error instanceof ApiError && page.error.status === 404);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -83,7 +83,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
             ref={titre}
             tabIndex={-1}
             className="m-0 flex items-center gap-3 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none"
-            style={{ color: ACCENT }}
+           
           >
             <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: t.couleur }} />
             <span className="min-w-0 [overflow-wrap:anywhere]">{t.nom}</span>
@@ -91,7 +91,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
         <Lien url={page.liens.organiser} className={boutonCreer}>
-          Organiser une session
+          <span aria-hidden="true">+</span>Organiser une session
         </Lien>
       </header>
 
@@ -158,7 +158,7 @@ function Sessions({ page }: { page: PageType }) {
         </h2>
         <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
         <Lien url={page.liens.organiser} className={boutonCreer}>
-          Organiser une session
+          <span aria-hidden="true">+</span>Organiser une session
         </Lien>
       </section>
     );

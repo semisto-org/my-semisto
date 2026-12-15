@@ -33,7 +33,7 @@ function Page({ id, kind }: { id: number | null; kind: string | null }) {
   const etapes = edition && d ? [d.retour] : [];
 
   return (
-    <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <ArianeContacts etapes={etapes} courant={titre} />
       {refuse ? (
         <AccesReserveContacts />

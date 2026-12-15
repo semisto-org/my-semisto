@@ -25,7 +25,7 @@ export function Idees() {
       requete={requete}
       actions={(d) => (
         <Lien url={d.actions.nouvelle} className={boutonCreer} data-testid="nouvelle-idee">
-          Nouvelle idée
+          <span aria-hidden="true">+</span>Nouvelle idée
         </Lien>
       )}
     >
@@ -181,7 +181,7 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
           <h2 className="m-0 text-lg font-black text-encre">Aucune idée pour l'instant</h2>
           <p className="mb-4 mt-2 text-encre-douce">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
           <Lien url={d.actions.nouvelle} className={boutonCreer}>
-            Nouvelle idée
+            <span aria-hidden="true">+</span>Nouvelle idée
           </Lien>
         </div>
       )}

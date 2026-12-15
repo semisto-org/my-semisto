@@ -30,7 +30,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // La boîte est une file du hub : ni la structure ni l'exercice ne la filtrent.
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
-const accent = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`;
+const accent = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre aria-disabled:opacity-60`;
 
 const versDate = (iso: string) => {
