@@ -104,6 +104,8 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
         {annonce}
       </p>
 
+      {d.ouvert && <Repondre url={d.lien_public} dejaRepondu={d.j_ai_repondu} />}
+
       <Partage url={d.lien_public} />
 
       <section aria-labelledby="sondage-reponses" className="flex flex-col gap-3">
@@ -118,7 +120,11 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
         <h2 id="sondage-invites" className="m-0 text-lg font-black text-encre">
           Les membres invités
         </h2>
-        <p className="m-0 text-sm text-texte-discret">Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto.</p>
+        {d.invites.length > 0 && (
+          <p className="m-0 text-sm text-texte-discret">
+            Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto. Tout le monde peut répondre par le lien, invité ou non.
+          </p>
+        )}
         {d.invites.length > 0 ? (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {d.invites.map((m) => (
@@ -137,7 +143,9 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-sm text-texte-discret">Personne n'est invité : le sondage se répond par son lien.</p>
+          <p className="m-0 text-sm text-texte-discret">
+            Aucun membre invité. Inviter quelqu'un lui pose seulement un rappel sur son accueil My Semisto : tout le monde peut répondre par le lien, invité ou non.
+          </p>
         )}
       </section>
     </>
@@ -238,6 +246,27 @@ const erreur = (e: unknown) => {
   if (e instanceof ApiError && e.status === 404) return "Ce sondage n'existe plus. Recharge la page.";
   return "Ça n'a pas abouti. Réessaie.";
 };
+
+// Demande de Mohammad (2026-12-15) : répondre ne doit pas se cacher derrière le lien à
+// partager. Un grand bouton, en tête de fiche, ouvre la page de réponse, qui reconnaît
+// le membre connecté (pas de nom à taper) ; une fois répondu, il sert à corriger.
+function Repondre({ url, dejaRepondu }: { url: string; dejaRepondu: boolean }) {
+  return (
+    <section aria-labelledby="sondage-repondre" className={`${carte} flex flex-wrap items-center justify-between gap-4 p-5`} data-testid="sondage-repondre">
+      <div className="min-w-0">
+        <h2 id="sondage-repondre" className="m-0 text-lg font-black text-encre">
+          {dejaRepondu ? "Tu as répondu" : "À toi de répondre"}
+        </h2>
+        <p className="m-0 mt-1 text-sm text-encre-douce">
+          {dejaRepondu ? "Tu peux corriger ta réponse tant que le sondage est ouvert." : "Ton nom est déjà connu : il ne reste qu'à choisir."}
+        </p>
+      </div>
+      <a href={url} className={`${bouton} min-h-12 bg-prune px-6 text-base text-white hover:bg-prune-fonce`} data-testid="sondage-bouton-repondre">
+        {dejaRepondu ? "Modifier ma réponse" : "Répondre au sondage"}
+      </a>
+    </section>
+  );
+}
 
 // Le lien ouvert : à coller dans un e-mail, un message, une page web.
 function Partage({ url }: { url: string }) {

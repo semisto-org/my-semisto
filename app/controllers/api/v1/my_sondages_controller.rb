@@ -151,12 +151,15 @@ module Api
       def fiche(poll)
         responses = poll.responses.includes(:answers).to_a
         answered = responses.filter_map(&:member_id)
+        moi = Current.user.member&.id
         {
           id: poll.id, titre: poll.title, sorte: poll.kind, sorte_libelle: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
           description: poll.description.presence,
           reponses: responses.size, reponses_libelle: I18n.t("polls.answers_count", count: responses.size),
           echeance: echeance(poll),
           lien_public: public_poll_url(poll.token),
+          # Le grand bouton de la fiche : « Répondre » ou « Modifier ma réponse ».
+          j_ai_repondu: moi.present? && answered.include?(moi),
           gerable: manager?(poll),
           liens: { modifier: "/app/outils/sondages/#{poll.id}/modifier", outils: "/app/outils" },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },

@@ -30,7 +30,7 @@ const LISTE: ListeSondages = {
 const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "Au verger", reponses: 2, reponses_libelle: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
-  lien_public: "http://localhost/poll/abc123", gerable: true,
+  lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
   liens: { modifier: "/app/outils/sondages/7/modifier", outils: "/app/outils" },
   suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
@@ -160,6 +160,25 @@ describe("Outils d'équipe, Sondages", () => {
     expect(invites[0]).toHaveTextContent("a répondu");
     expect(invites[1]).toHaveTextContent("en attente");
     expect(screen.getByTestId("sondage-modifier")).toHaveAttribute("href", "/outils/sondages/7/modifier");
+  });
+
+  it("un grand bouton Répondre ouvre la page de réponse ; une fois répondu, il sert à corriger ; clôturé, il disparaît", async () => {
+    stub();
+    renderPage("/outils/sondages/7");
+    const repondre = await screen.findByRole("link", { name: "Répondre au sondage" });
+    expect(repondre).toHaveAttribute("href", "http://localhost/poll/abc123");
+    expect(screen.getByRole("heading", { name: "À toi de répondre" })).toBeInTheDocument();
+    cleanup();
+
+    stub({ detail: fiche({ j_ai_repondu: true }) });
+    renderPage("/outils/sondages/7");
+    expect(await screen.findByRole("link", { name: "Modifier ma réponse" })).toBeInTheDocument();
+    cleanup();
+
+    stub({ detail: fiche({ ouvert: false, etat_libelle: "Clôturé" }) });
+    renderPage("/outils/sondages/7");
+    await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
+    expect(screen.queryByTestId("sondage-repondre")).toBeNull();
   });
 
   it("un sondage de questions montre les réponses écrites, question par question", async () => {
