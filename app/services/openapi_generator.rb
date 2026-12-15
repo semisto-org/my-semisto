@@ -426,7 +426,10 @@ class OpenapiGenerator
       "/recordings/{recording_id}/lines" => {
         "get" => { "summary" => "Chat lines of a Campfire recording (newest first, pages of 100, offset). " \
                                 "Each line carries its thread fields: thread_parent_id, also_in_channel, " \
-                                "thread_replies_count, last_thread_reply_at. `thread_parent_id` filters to the replies of ONE thread." },
+                                "thread_replies_count, last_thread_reply_at. `thread_parent_id` filters to the replies of ONE thread. " \
+                                "A line also carries `attachment` (the file posted with it) and `voice_note`, each null or the " \
+                                "usual file block { filename, content_type, byte_size, checksum (base64 MD5), download_url, " \
+                                "expires_at }: download_url is a signed ActiveStorage URL valid 30 minutes, usable WITHOUT token." },
         "post" => { "summary" => "Post a chat line (body: text). Authored by the token bearer. Optional `thread_parent_id` " \
                                  "replies in that line's thread (422 thread_parent_not_found when it is not in this Campfire); " \
                                  "`also_in_channel` (default true) also shows the reply in the main channel flow." }

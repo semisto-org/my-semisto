@@ -14,7 +14,7 @@ module Api
         lines = campfire_recording.recordable.lines
         lines = lines.where(thread_parent_id: params[:thread_parent_id]) if params[:thread_parent_id].present?
         lines = lines.order(created_at: :desc).offset(params[:offset].to_i).limit(LIMIT)
-          .includes(:creator, :chatbot, :boosts)
+          .includes(:creator, :chatbot, :boosts, attachment_attachment: :blob, voice_note_attachment: :blob)
         render json: { lines: lines.map { |l| serialize(l) } }
       end
 
@@ -107,7 +107,13 @@ module Api
           last_thread_reply_at: line.last_thread_reply_at,
           chatbot_id: line.chatbot_id,
           created_at: line.created_at,
-          boosts: line.boosts.map { |b| { id: b.id, content: b.content, booster_id: b.booster_id } }
+          boosts: line.boosts.map { |b| { id: b.id, content: b.content, booster_id: b.booster_id } },
+          # Le fichier posté avec le trombone et la note vocale, dans le bloc
+          # fichier habituel (FileDownload : download_url signé, 30 min). Sans
+          # eux, un client qui recopie le chat (Terranova) n'avait que le texte,
+          # et une ligne « fichier seul » arrivait vide (v1 #1899, porté en v2).
+          attachment: (FileDownload.payload(line.attachment.blob) if line.attachment.attached?),
+          voice_note: (FileDownload.payload(line.voice_note.blob) if line.voice_note.attached?)
         }
       end
     end
