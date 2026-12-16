@@ -15,26 +15,27 @@ import {
 import { RichText } from "../../components/RichText";
 import { AideContextuelle } from "../../ui/AideContextuelle";
 import { Avatar } from "../../ui/Avatar";
-import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
-import { PointClock } from "./MeetingClock";
+import { PointChrono } from "./MeetingClock";
 import { PointNote } from "./PointNote";
 
-// The agenda of a meeting, after the v1 `agenda_items/_section` layout: header
-// with duration total, « + Ajouter » as a compact create button beside the
-// title (« Démarrer la réunion » sits in the page header, beside ···).
-// Each row with cover circle, planned start time, title, owner, duration pill,
-// then Notes / Modifier. Organizers reorder by dragging the grip; ArrowUp and
-// ArrowDown on that grip do the same move. Everyone else reads the list.
+// The agenda of a meeting (mock-up « Ordre du jour d'un événement », 2026-12-16).
+// Before: one line per point in fixed columns (cover, planned start, title,
+// owner, duration), tools on hover, the description behind « Détails », a time
+// budget bar and a quick add on one line at the top. Running: covered points
+// folded in one line, the current point in a card with its chrono and
+// « Terminer ce point », then « À suivre » with « Passer à ce point » on hover.
+// Organizers reorder by dragging the grip; ArrowUp and ArrowDown on that grip
+// do the same move. Everyone else reads the list.
 
-const lienOutil = `inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-prune hover:bg-survol-liste ${focus}`;
+const lienOutil = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-prune hover:bg-tuile-lavande md:min-h-10 ${focus}`;
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
 const petitDanger = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-alerte bg-white px-3 text-sm font-bold text-alerte ${focus}`;
-const pastilleDuree = "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums";
+const icone = `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-texte-discret hover:bg-tuile-lavande hover:text-prune ${focus}`;
 
 const heureFmt = new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Brussels" });
 
@@ -59,17 +60,6 @@ function debutsPrevus(startsAt: string | null | undefined, points: AgendaPoint[]
     out.set(p.id, cursor);
     cursor = p.duration_minutes != null ? new Date(cursor.getTime() + p.duration_minutes * 60_000) : null;
   }
-  return out;
-}
-
-function totalLabel(points: AgendaPoint[], eventMinutes: number | null | undefined): string | null {
-  const total = points.reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
-  if (total <= 0 && points.every((p) => p.duration_minutes == null)) return null;
-  const pause = points.filter((p) => p.kind === "pause").reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
-  const accord = total >= 60 ? Math.floor(total / 60) : total;
-  let out = `${formatMinutes(total)} prévue${accord > 1 ? "s" : ""}`;
-  if (pause > 0) out += ` (dont ${formatMinutes(pause)} de pause)`;
-  if (eventMinutes && eventMinutes > 0) out += ` · sur ${formatMinutes(eventMinutes)}`;
   return out;
 }
 
@@ -141,6 +131,81 @@ function Crayon() {
   );
 }
 
+function useMaintenant(actif: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!actif) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, [actif]);
+  return now;
+}
+
+const HACHURE = "repeating-linear-gradient(135deg, var(--color-loam-300) 0 3px, var(--color-loam-100) 3px 6px)";
+
+/** The time budget: one segment per line with a duration, pauses hatched, against the event's length. */
+function BarreTemps({
+  points,
+  plannedMinutes,
+  enDirect,
+}: {
+  points: AgendaPoint[];
+  plannedMinutes: number | null;
+  enDirect: boolean;
+}) {
+  const total = points.reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
+  const pause = points.filter((p) => p.kind === "pause").reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
+  const etendue = Math.max(total, plannedMinutes ?? 0);
+  if (total <= 0 || etendue <= 0) return null;
+  const reste = plannedMinutes ? plannedMinutes - total : null;
+  const accord = total >= 60 ? Math.floor(total / 60) : total;
+  return (
+    <div className="mt-4" data-testid="agenda-budget">
+      {!enDirect && (
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[13px]">
+          <p className="m-0 text-encre-douce" data-testid="agenda-total">
+            <strong className="font-black text-encre">{`${formatMinutes(total)} prévue${accord > 1 ? "s" : ""}`}</strong>
+            {plannedMinutes ? ` sur ${formatMinutes(plannedMinutes)}` : ""}
+            {pause > 0 && <span className="text-texte-discret">{` · dont ${formatMinutes(pause)} de pause`}</span>}
+          </p>
+          {reste != null && (
+            <p className={`m-0 font-bold ${reste >= 0 ? "text-ton-succes" : "text-alerte"}`} data-testid="agenda-marge">
+              {reste >= 0 ? `${formatMinutes(reste)} de marge` : `${formatMinutes(-reste)} de trop`}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="relative">
+        <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-encre/[0.07]" aria-hidden="true">
+          {points
+            .filter((p) => (p.duration_minutes ?? 0) > 0)
+            .map((p) => {
+              const couleur =
+                p.kind === "pause"
+                  ? undefined
+                  : p.state === "covered"
+                    ? "var(--color-vert-action)"
+                    : enDirect && p.state === "current"
+                      ? "var(--color-prune)"
+                      : enDirect
+                        ? "var(--color-data-prevu)"
+                        : "var(--color-piste-switch)";
+              return (
+                <span
+                  key={p.id}
+                  title={`${p.title} · ${formatMinutes(p.duration_minutes ?? 0)}`}
+                  className="block h-full shrink-0"
+                  style={{ width: `${((p.duration_minutes ?? 0) / etendue) * 100}%`, background: couleur ?? HACHURE }}
+                />
+              );
+            })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MeetingAgenda({
   m,
   feedback,
@@ -161,11 +226,18 @@ export function MeetingAgenda({
   const covered = points.filter((p) => p.state === "covered").length;
   const [edition, setEdition] = useState<number | null>(null);
   const [suppression, setSuppression] = useState<number | null>(null);
-  const [ajout, setAjout] = useState(false);
+  const [ajoutOuvert, setAjoutOuvert] = useState(false);
   const [note, setNote] = useState<number | null>(null);
-  const enCours = organise && m.status === "running" && !m.cancelled;
+  const [details, setDetails] = useState<Set<number>>(() => new Set());
+  const [traitesOuverts, setTraitesOuverts] = useState(false);
+  const enDirect = m.status === "running" && !m.cancelled;
+  const enCours = organise && enDirect;
   const debuts = debutsPrevus(m.starts_at, points);
-  const total = totalLabel(points, m.planned_minutes ?? null);
+  const avecHeures = debuts.size > 0;
+  const now = useMaintenant(enDirect);
+  // Before the meeting the quick add is always there; once it has run, behind a button.
+  const ajoutPermanent = organise && !enDirect && m.status !== "ended";
+  const ajout = organise && (ajoutPermanent || ajoutOuvert);
 
   const reorder = useReorderPoints(m.id);
   const cover = useCoverPoint(m.id);
@@ -333,349 +405,720 @@ export function MeetingAgenda({
     });
   };
 
+  const ouvrirNote = (p: AgendaPoint) => {
+    if (notesInSidebar && onOpenNoteSidebar) {
+      onOpenNoteSidebar(p.id);
+      return;
+    }
+    setNote(p.id);
+  };
+
+  const basculerDetails = (id: number) =>
+    setDetails((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Fixed column widths, so every line of a list lines up and the description
+  // panel starts under the title. Tools: notes + edit, plus « Passer » live.
+  const largeurOutils = enCours ? 0 : organise ? 72 : points.some((p) => p.can_note) ? 36 : 0;
+  const retrait = 4 + (organise ? 36 : 0) + 40 + (avecHeures ? 52 : 0);
+
+  const boutonNote = (p: AgendaPoint, visible: boolean) =>
+    p.can_note && note !== p.id ? (
+      <button
+        type="button"
+        data-focus={`${p.id}-note`}
+        onClick={() => ouvrirNote(p)}
+        className={`${visible ? lienOutil : icone} ${p.note_html ? "text-ton-succes" : ""}`}
+        data-testid={p.note_html ? "agenda-item-has-notes" : "agenda-item-notes"}
+        aria-label={p.note_html ? `Modifier la note du point « ${p.title} »` : `Écrire la note du point « ${p.title} »`}
+        title={visible ? undefined : p.note_html ? "Note du point" : "Écrire la note du point"}
+      >
+        <Icon name="notes" size={visible ? 15 : 16} />
+        {visible && <span aria-hidden="true">Notes du point</span>}
+      </button>
+    ) : null;
+
+  const boutonModifier = (p: AgendaPoint, visible: boolean) =>
+    organise ? (
+      <button
+        type="button"
+        data-focus={`${p.id}-edit`}
+        onClick={() => setEdition(p.id)}
+        className={visible ? lienOutil : icone}
+        data-testid="agenda-item-edit"
+        aria-label={`Modifier « ${p.title} »`}
+        title={visible ? undefined : "Modifier"}
+      >
+        <Crayon />
+        {visible && <span aria-hidden="true">Modifier</span>}
+      </button>
+    ) : null;
+
+  const porteur = (p: AgendaPoint, className = "") =>
+    p.kind === "point" && p.owner ? (
+      <span className={`flex min-w-0 items-center gap-1.5 text-[13px] text-encre-douce ${className}`} data-testid="agenda-item-owner">
+        <Avatar name={p.owner} size={22} />
+        <span className="truncate">{prenom(p.owner)}</span>
+      </span>
+    ) : null;
+
+  const formulaireEdition = (p: AgendaPoint) => (
+    <li key={p.id} className="min-w-0 border-t border-encre/8 px-2 py-3 first:border-t-0">
+      <PointForm
+        m={m}
+        point={p}
+        feedback={feedback}
+        onDone={(t) => {
+          setEdition(null);
+          if (t) feedback.announce(`« ${t} » est enregistré.`);
+          refocus(`${p.id}-edit`);
+        }}
+        onAskRemove={() => {
+          setSuppression(p.id);
+          refocus(`${p.id}-remove-yes`);
+        }}
+      />
+      {suppression === p.id && (
+        <div
+          role="group"
+          aria-labelledby={`point-${p.id}-remove-q`}
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="point-remove-confirm"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setSuppression(null);
+              refocus(`${p.id}-remove`);
+            }
+          }}
+        >
+          <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-encre">
+            Supprimer cette ligne de l'ordre du jour ?
+          </span>
+          <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={petitDanger}>
+            Oui, supprimer <span className="sr-only">« {p.title} »</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSuppression(null);
+              refocus(`${p.id}-remove`);
+            }}
+            className={`${bouton} border border-encre/14 bg-white text-encre-douce`}
+          >
+            Non
+          </button>
+        </div>
+      )}
+    </li>
+  );
+
+  const ligne = (p: AgendaPoint) => {
+    if (edition === p.id) return formulaireEdition(p);
+    const debut = debuts.get(p.id);
+    const traite = p.state === "covered";
+    const pause = p.kind === "pause";
+    const source = glisseId === p.id;
+    const vise = organise && insertion != null && insertion.id === p.id && glisseId != null && glisseId !== p.id;
+    const ouvert = details.has(p.id);
+    return (
+      <li
+        key={p.id}
+        className={`group/agenda agenda-ligne relative min-w-0 border-t border-encre/8 first:border-t-0 ${source ? "agenda-ligne-source" : ""} ${vise ? "agenda-ligne-cible" : ""} ${organise && glisseId != null && !source ? "agenda-ligne-ouverte" : ""}`}
+        data-testid={pause ? "agenda-pause" : "agenda-point"}
+        data-agenda-id={p.id}
+        data-state={p.state}
+        data-insertion={vise ? (insertion.avant ? "avant" : "apres") : undefined}
+        onDragOver={organise ? (e) => viserLigne(e, p.id) : undefined}
+        onDragLeave={
+          organise
+            ? (e) => {
+                const next = e.relatedTarget as Node | null;
+                if (next && (e.currentTarget as HTMLElement).contains(next)) return;
+                setInsertion((prev) => (prev?.id === p.id ? null : prev));
+              }
+            : undefined
+        }
+        onDrop={
+          organise
+            ? (e) => {
+                e.preventDefault();
+                const avant = insertion?.id === p.id ? insertion.avant : true;
+                deposerSur(p.id, avant);
+              }
+            : undefined
+        }
+      >
+        {vise && (
+          <span
+            className={`agenda-insertion pointer-events-none absolute right-2 left-2 z-10 ${insertion.avant ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2"}`}
+            data-testid="agenda-drop-placeholder"
+            aria-hidden="true"
+          />
+        )}
+        <div
+          className={`relative flex items-center gap-1 rounded-[10px] px-1 ${pause ? "min-h-11 bg-fond-vide" : "min-h-[52px] py-1"} group-hover/agenda:bg-survol-liste focus-within:bg-survol-liste ${source ? "" : "motion-safe:transition-colors motion-safe:duration-150"}`}
+        >
+          {organise && (
+            <Poignee
+              title={p.title}
+              focusName={`${p.id}-grip`}
+              disabled={occupe}
+              grabbing={glisseId != null}
+              onDragStart={(e) => debutGlisse(e, p.id)}
+              onDragEnd={finGlisse}
+              onKeyMove={(sens) => deplacer(p, sens)}
+            />
+          )}
+          <span className="flex w-9 shrink-0 justify-center">
+            {pause ? (
+              <span className="flex h-11 items-center text-texte-discret" aria-hidden="true">
+                <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 9h1a3 3 0 0 1 0 6h-1" />
+                  <path d="M3 9h14v5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" />
+                  <path d="M7 4v2M11 4v2" />
+                </svg>
+              </span>
+            ) : organise ? (
+              <button
+                type="button"
+                data-focus={`${p.id}-cover`}
+                aria-pressed={traite}
+                aria-disabled={occupe || undefined}
+                aria-label={traite ? `Marquer à traiter « ${p.title} »` : `Marquer traité « ${p.title} »`}
+                title={traite ? "Marquer à traiter" : "Marquer traité"}
+                onClick={() => basculer(p)}
+                className={`flex h-11 w-9 items-center justify-center rounded-full ${traite ? "text-vert-action" : "text-encre/30 hover:text-vert-action"} ${focus}`}
+                data-testid="agenda-item-cover"
+              >
+                <Coche pleine={traite} />
+              </button>
+            ) : (
+              <span className={`flex h-11 items-center ${traite ? "text-vert-action" : "text-encre/25"}`} aria-hidden="true">
+                <Coche pleine={traite} />
+              </span>
+            )}
+          </span>
+          {avecHeures && (
+            <span className="w-12 shrink-0">
+              {debut && (
+                <time dateTime={debut.toISOString()} className={`text-[13px] tabular-nums ${traite ? "text-texte-discret" : "text-encre-douce"}`} data-testid="agenda-item-start">
+                  {heureFmt.format(debut)}
+                </time>
+              )}
+            </span>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5 pr-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h3
+                className={`m-0 min-w-0 break-words leading-snug ${pause ? "text-sm font-normal text-encre-douce" : `text-[15px] font-bold ${traite ? "text-texte-discret" : "text-encre"}`}`}
+              >
+                {p.title}
+              </h3>
+              {p.description_html && (
+                <button
+                  type="button"
+                  aria-expanded={ouvert}
+                  onClick={() => basculerDetails(p.id)}
+                  aria-label={`Détails de « ${p.title} »`}
+                  className={`inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full bg-survol-liste pr-1.5 pl-2 text-xs font-bold text-prune hover:bg-tuile-lavande ${focus}`}
+                  data-testid="agenda-item-details"
+                >
+                  Détails
+                  <Chevron ouvert={ouvert} />
+                </button>
+              )}
+              {p.note_html && (
+                <span className="inline-flex shrink-0 text-ton-succes" title="Ce point a une note">
+                  <Icon name="notes" size={15} />
+                  <span className="sr-only">Ce point a une note.</span>
+                </span>
+              )}
+            </div>
+            {porteur(p, "sm:hidden")}
+          </div>
+          <span className="hidden w-[7.5rem] shrink-0 sm:flex">{porteur(p)}</span>
+          <span className="w-14 shrink-0 text-right">
+            {p.duration_minutes != null && (
+              <span className={`text-[13px] tabular-nums ${traite ? "text-texte-discret" : "text-encre-douce"}`} data-testid="agenda-item-duration">
+                {formatMinutes(p.duration_minutes)}
+              </span>
+            )}
+          </span>
+          {(largeurOutils > 0 || enCours) && (
+            <span
+              className={`flex shrink-0 items-center justify-end gap-0.5 md:opacity-0 md:group-focus-within/agenda:opacity-100 md:group-hover/agenda:opacity-100 ${enCours ? "md:pointer-events-none md:absolute md:inset-y-0 md:right-0 md:rounded-r-[10px] md:bg-linear-to-l md:from-survol-liste md:from-75% md:pr-1 md:pl-10 md:group-focus-within/agenda:pointer-events-auto md:group-hover/agenda:pointer-events-auto" : ""}`}
+              style={enCours ? undefined : { width: largeurOutils }}
+              data-testid="agenda-item-tools"
+            >
+              {enCours && (
+                <button
+                  type="button"
+                  data-focus={`${p.id}-current`}
+                  aria-disabled={occupe || undefined}
+                  onClick={() => allerAuPoint(p)}
+                  className={`mr-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-prune bg-white px-3 text-[13px] font-bold text-prune hover:bg-survol-liste ${focus}`}
+                  aria-label={`Passer à ce point « ${p.title} »`}
+                >
+                  <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
+                  </svg>
+                  <span aria-hidden="true">Passer à ce point</span>
+                </button>
+              )}
+              {boutonNote(p, false)}
+              {boutonModifier(p, false)}
+            </span>
+          )}
+        </div>
+        {(ouvert || (note === p.id && !notesInSidebar)) && (
+          <div className="mb-3 flex flex-col gap-2" style={{ marginLeft: retrait, marginRight: largeurOutils }}>
+            {ouvert && p.description_html && (
+              <div className="rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="agenda-item-description">
+                <RichText html={p.description_html} level={4} />
+              </div>
+            )}
+            {note === p.id && !notesInSidebar && (
+              <PointNote
+                m={m}
+                point={p}
+                feedback={feedback}
+                onClose={() => {
+                  setNote(null);
+                  refocus(`${p.id}-note`);
+                }}
+              />
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const courant = enDirect ? points.find((p) => p.state === "current") : undefined;
+  const traites = enDirect ? points.filter((p) => p.state === "covered") : [];
+  const aSuivre = enDirect ? points.filter((p) => p.state !== "covered" && p !== courant) : points;
+
+  // Where the meeting stands against the plan: the « now » mark on the bar,
+  // and ahead / behind from when the current point started vs its planned start.
+  let repere: { position: number; libelle: string; debut: string; fin: string } | null = null;
+  if (enDirect && m.starts_at) {
+    const debut = new Date(m.starts_at).getTime();
+    const total = points.reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
+    const etendue = Math.max(total, m.planned_minutes ?? 0) * 60000;
+    if (etendue > 0 && !Number.isNaN(debut)) {
+      const position = Math.min(100, Math.max(0, ((now - debut) / etendue) * 100));
+      let rythme = "";
+      const prevu = courant ? debuts.get(courant.id) : undefined;
+      if (courant?.current_since && prevu) {
+        const ecart = Math.round((new Date(courant.current_since).getTime() - prevu.getTime()) / 60000);
+        rythme = ecart > 1 ? `${formatMinutes(ecart)} de retard` : ecart < -1 ? `${formatMinutes(-ecart)} d'avance` : "à l'heure";
+      }
+      repere = {
+        position,
+        libelle: rythme ? `${heureFmt.format(new Date(now))} · ${rythme}` : heureFmt.format(new Date(now)),
+        debut: heureFmt.format(new Date(debut)),
+        fin: heureFmt.format(new Date(debut + etendue)),
+      };
+    }
+  }
+
+  const compteur =
+    n > 0 && (covered > 0 || enDirect) ? (
+      <span className={`text-[13px] ${covered === n ? "font-bold text-ton-succes" : "text-encre-douce"}`} data-testid="agenda-covered-count">
+        <strong className="font-black">{covered}</strong> sur {n} {n > 1 ? "points traités" : "point traité"}
+      </span>
+    ) : null;
+
+  const formulaireAjout = ajout ? (
+    <AjoutRapide
+      m={m}
+      feedback={feedback}
+      onClose={
+        ajoutPermanent
+          ? undefined
+          : () => {
+              setAjoutOuvert(false);
+              refocus("add-point");
+            }
+      }
+    />
+  ) : null;
+
   return (
     <section aria-labelledby="meeting-agenda" className="flex flex-col" data-testid="agenda-section">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id="meeting-agenda" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
-          Ordre du jour
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2 id="meeting-agenda" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
+            Ordre du jour
+          </h2>
+          {enDirect && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-tuile-pousse px-2.5 py-0.5 text-xs font-bold text-ton-succes">
+              <span className="h-[7px] w-[7px] rounded-full bg-vert-action" aria-hidden="true" />
+              En cours
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {n > 0 && covered > 0 && (
-            <span className={`text-xs ${covered === n ? "font-medium text-ton-succes" : "text-texte-discret"}`}>
-              {`${covered}/${n} ${n > 1 ? "points traités" : "point traité"}`}
-            </span>
-          )}
-          {total && (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${m.planned_minutes && points.reduce((s, p) => s + (p.duration_minutes ?? 0), 0) > m.planned_minutes ? "bg-tuile-ble text-ton-attention" : "bg-encre/6 text-encre-douce"}`}
-              data-testid="agenda-total"
-            >
-              <Icon name="heures" size={14} />
-              <span className="sr-only">Durée totale :</span>
-              {total}
-            </span>
-          )}
-          {m.status !== "running" && (
+          {compteur}
+          {!enDirect && (
             <AideContextuelle label="À propos de l'ordre du jour">
               L'ordre du jour est aux mains des organisateurs : il se met à jour en direct chez tout le monde. Un sujet à proposer ? Juste en dessous, « Propositions ».
             </AideContextuelle>
           )}
-          {organise && !ajout ? (
-            <div className="flex flex-wrap items-center gap-2" data-testid="agenda-actions">
-              {organise && !ajout && (
-                <Button
-                  variant="create"
-                  enTete
-                  onClick={() => setAjout(true)}
-                  data-focus="add-point"
-                  data-testid="agenda-add-toggle"
-                >
-                  Ajouter un point ou une pause
-                </Button>
-              )}
-            </div>
-          ) : null}
         </div>
       </div>
 
-      {organise && ajout && (
-        <div className="mt-3 rounded-xl bg-fond-vide px-4 py-3">
-          <PointForm
-            m={m}
-            feedback={feedback}
-            onDone={(t) => {
-              if (t) {
-                feedback.announce(`« ${t} » ajouté en fin d'ordre du jour.`);
-                return;
-              }
-              setAjout(false);
-              refocus("add-point");
-            }}
-          />
+      <BarreTemps points={points} plannedMinutes={m.planned_minutes ?? null} enDirect={enDirect} />
+      {repere && (
+        <div className="relative mt-1.5 h-4 text-xs text-texte-discret tabular-nums" aria-hidden="true">
+          <span className="absolute -top-[18px] h-4 w-0.5 -translate-x-1/2 rounded-full bg-encre" style={{ left: `${repere.position}%` }} />
+          {repere.position > 16 && <span className="absolute left-0">{repere.debut}</span>}
+          {repere.position < 84 && <span className="absolute right-0">{repere.fin}</span>}
+          <span
+            className="absolute font-bold whitespace-nowrap text-encre"
+            style={{ left: `${repere.position}%`, transform: `translateX(${repere.position > 84 ? "-100%" : repere.position < 16 ? "0" : "-50%"})` }}
+            data-testid="agenda-now"
+          >
+            {repere.libelle}
+          </span>
         </div>
       )}
+
+      {ajoutPermanent && <div className="mt-4">{formulaireAjout}</div>}
 
       {points.length === 0 ? (
         <div className="mt-2">
           <EtatVide>{organise ? "Pas encore d'ordre du jour. Ajoute un point ou une pause." : "Pas encore d'ordre du jour."}</EtatVide>
         </div>
       ) : (
-        <ol className="m-0 mt-3 flex list-none flex-col p-0" data-testid="meeting-agenda">
-          {points.map((p) => {
-            const horloge = p.state === "current" && p.current_since && m.status === "running";
-            const debut = debuts.get(p.id);
-            const traite = p.state === "covered";
-            const courant = p.state === "current" && m.status === "running";
-            if (edition === p.id)
-              return (
-                <li key={p.id} className="min-w-0 border-b border-encre/8 px-2 py-3">
-                  <PointForm
-                    m={m}
-                    point={p}
-                    feedback={feedback}
-                    onDone={(t) => {
-                      setEdition(null);
-                      if (t) feedback.announce(`« ${t} » est enregistré.`);
-                      refocus(`${p.id}-edit`);
-                    }}
-                    onAskRemove={() => {
-                      setSuppression(p.id);
-                      refocus(`${p.id}-remove-yes`);
-                    }}
-                  />
-                  {suppression === p.id && (
-                    <div
-                      role="group"
-                      aria-labelledby={`point-${p.id}-remove-q`}
-                      className="mt-3 flex flex-wrap items-center gap-2"
-                      data-testid="point-remove-confirm"
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          setSuppression(null);
-                          refocus(`${p.id}-remove`);
-                        }
-                      }}
-                    >
-                      <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-encre">
-                        Supprimer cette ligne de l'ordre du jour ?
-                      </span>
-                      <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={petitDanger}>
-                        Oui, supprimer <span className="sr-only">« {p.title} »</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSuppression(null);
-                          refocus(`${p.id}-remove`);
-                        }}
-                        className={`${bouton} border border-encre/14 bg-white text-encre-douce`}
-                      >
-                        Non
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-
-            const rail =
-              organise || p.kind === "pause" || (p.kind === "point" && traite);
-            const source = glisseId === p.id;
-            const vise =
-              organise && insertion != null && insertion.id === p.id && glisseId != null && glisseId !== p.id;
-            return (
-              <li
-                key={p.id}
-                className={`group/agenda agenda-ligne relative min-w-0 border-b border-encre/8 ${p.kind === "pause" ? "bg-fond-vide/80" : ""} ${courant ? "bg-tuile-pousse/40" : ""} ${source ? "agenda-ligne-source" : ""} ${vise ? "agenda-ligne-cible" : ""} ${organise && glisseId != null && !source ? "agenda-ligne-ouverte" : ""}`}
-                data-testid={p.kind === "pause" ? "agenda-pause" : "agenda-point"}
-                data-agenda-id={p.id}
-                data-insertion={vise ? (insertion.avant ? "avant" : "apres") : undefined}
-                onDragOver={organise ? (e) => viserLigne(e, p.id) : undefined}
-                onDragLeave={
-                  organise
-                    ? (e) => {
-                        const next = e.relatedTarget as Node | null;
-                        if (next && (e.currentTarget as HTMLElement).contains(next)) return;
-                        setInsertion((prev) => (prev?.id === p.id ? null : prev));
-                      }
-                    : undefined
-                }
-                onDrop={
-                  organise
-                    ? (e) => {
-                        e.preventDefault();
-                        const avant = insertion?.id === p.id ? insertion.avant : true;
-                        deposerSur(p.id, avant);
-                      }
-                    : undefined
-                }
+        <div className="mt-3 flex flex-col" data-testid="meeting-agenda">
+          {traites.length > 0 && (
+            <>
+              <button
+                type="button"
+                aria-expanded={traitesOuverts}
+                onClick={() => setTraitesOuverts((v) => !v)}
+                className={`mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-xl bg-fond-vide px-3.5 text-left text-sm text-encre-douce hover:bg-survol-liste ${focus}`}
+                data-testid="agenda-done-toggle"
               >
-                {vise && (
-                  <span
-                    className={`agenda-insertion pointer-events-none absolute right-2 left-2 z-10 ${insertion.avant ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2"}`}
-                    data-testid="agenda-drop-placeholder"
-                    aria-hidden="true"
-                  />
-                )}
-                <div className={`flex items-start gap-1 px-1 py-2 ${source ? "" : "motion-safe:transition-[background-color,box-shadow,transform] motion-safe:duration-150"}`}>
-                  {rail && (
-                    <div className="flex shrink-0 items-center self-start">
-                      {organise && (
-                        <Poignee
-                          title={p.title}
-                          focusName={`${p.id}-grip`}
-                          disabled={occupe}
-                          grabbing={glisseId != null}
-                          onDragStart={(e) => debutGlisse(e, p.id)}
-                          onDragEnd={finGlisse}
-                          onKeyMove={(sens) => deplacer(p, sens)}
-                        />
-                      )}
-                      {p.kind === "point" && organise && (
-                        <button
-                          type="button"
-                          data-focus={`${p.id}-cover`}
-                          aria-pressed={traite}
-                          aria-disabled={occupe || undefined}
-                          aria-label={traite ? `Marquer à traiter « ${p.title} »` : `Marquer traité « ${p.title} »`}
-                          title={traite ? "Marquer à traiter" : "Marquer traité"}
-                          onClick={() => basculer(p)}
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${traite ? "text-ton-succes" : "text-encre/28 hover:text-ton-succes"} ${focus}`}
-                          data-testid="agenda-item-cover"
-                        >
-                          {traite ? (
-                            <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <circle cx="12" cy="12" r="10" />
-                              <path d="M8 12.4l2.6 2.6L16 9.6" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          ) : (
-                            <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                              <circle cx="12" cy="12" r="9" />
-                            </svg>
-                          )}
-                        </button>
-                      )}
-                      {p.kind === "point" && !organise && traite && (
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center text-ton-succes" aria-hidden="true">
-                          <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor">
-                            <circle cx="12" cy="12" r="10" />
-                            <path d="M8 12.4l2.6 2.6L16 9.6" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </span>
-                      )}
-                      {p.kind === "pause" && (
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center text-texte-discret" aria-hidden="true">
-                          <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M17 9h1a3 3 0 0 1 0 6h-1" />
-                            <path d="M3 9h14v5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" />
-                            <path d="M7 4v2M11 4v2" />
-                          </svg>
-                        </span>
-                      )}
-                    </div>
-                  )}
+                <span className="shrink-0 text-vert-action">
+                  <Coche pleine />
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <strong className="text-encre">{`${traites.length} ${traites.length > 1 ? "points traités" : "point traité"}`}</strong>
+                  {" "}
+                  <span className="text-texte-discret">{`· ${traites.map((p) => p.title).join(", ")}`}</span>
+                </span>
+                <Chevron ouvert={traitesOuverts} />
+              </button>
+              {traitesOuverts && <ol className="m-0 mt-1 flex list-none flex-col p-0">{traites.map(ligne)}</ol>}
+            </>
+          )}
 
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      {debut && (
-                        <time dateTime={debut.toISOString()} className={`shrink-0 text-xs font-medium tabular-nums ${traite ? "text-texte-discret" : "text-encre-douce"}`} data-testid="agenda-item-start">
-                          {heureFmt.format(debut)}
-                        </time>
-                      )}
-                      <h3
-                        className={`m-0 min-w-0 flex-1 break-words text-sm leading-snug ${
-                          p.kind === "pause"
-                            ? "italic text-encre-douce"
-                            : courant
-                              ? "font-bold text-encre"
-                              : traite
-                                ? "font-bold text-texte-discret line-through"
-                                : "font-bold text-encre"
-                        }`}
-                      >
-                        {p.title}
-                      </h3>
-                      {p.kind === "point" && p.owner && (
-                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-encre-douce" data-testid="agenda-item-owner">
-                          <Avatar name={p.owner} size={20} />
-                          {prenom(p.owner)}
-                        </span>
-                      )}
-                      {enCours && !courant && (
-                        <button type="button" data-focus={`${p.id}-current`} aria-disabled={occupe || undefined} onClick={() => allerAuPoint(p)} className={`${lienOutil} shrink-0 border-2 border-prune px-2.5 py-0.5`} aria-label={`Passer à ce point « ${p.title} »`}>
-                          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" />
-                          </svg>
-                        </button>
-                      )}
-                      {horloge ? (
-                        <span className="shrink-0">
-                          <PointClock since={p.current_since!} planned={p.duration_minutes} />
-                        </span>
-                      ) : (
-                        p.duration_minutes != null && (
-                          <span
-                            className={`${pastilleDuree} ${p.kind === "pause" ? "border-dashed" : ""} ${traite ? "border-encre/10 text-texte-discret" : "border-encre/14 text-encre-douce"}`}
-                            data-testid="agenda-item-duration"
-                          >
-                            {formatMinutes(p.duration_minutes)}
-                          </span>
-                        )
-                      )}
-                    </div>
-
-                    {(p.can_note || organise) && (
-                      <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5" data-testid="agenda-item-tools">
-                        {p.can_note && note !== p.id && (
-                          <button
-                            type="button"
-                            data-focus={`${p.id}-note`}
-                            onClick={() => {
-                              if (notesInSidebar && onOpenNoteSidebar) {
-                                onOpenNoteSidebar(p.id);
-                                return;
-                              }
-                              setNote(p.id);
-                            }}
-                            className={`${lienOutil} ${p.note_html ? "text-ton-succes" : "text-texte-discret hover:text-prune"}`}
-                            data-testid={p.note_html ? "agenda-item-has-notes" : "agenda-item-notes"}
-                            aria-label={p.note_html ? `Modifier la note du point « ${p.title} »` : `Écrire la note du point « ${p.title} »`}
-                          >
-                            <Icon name="notes" size={15} />
-                            <span aria-hidden="true">Notes du point</span>
-                          </button>
-                        )}
-                        {organise && (
-                          <button type="button" data-focus={`${p.id}-edit`} onClick={() => setEdition(p.id)} className={lienOutil} data-testid="agenda-item-edit" aria-label={`Modifier « ${p.title} »`}>
-                            <Crayon />
-                            <span aria-hidden="true">Modifier</span>
-                          </button>
-                        )}
-                      </div>
+          {courant && (edition === courant.id ? (
+            <ol className="m-0 mt-3 list-none p-0">{formulaireEdition(courant)}</ol>
+          ) : (
+            <article
+              className="mt-3 rounded-2xl border-2 border-prune px-5 pt-4 pb-3"
+              data-testid={courant.kind === "pause" ? "agenda-pause" : "agenda-point"}
+              data-agenda-id={courant.id}
+              data-state="current"
+              aria-labelledby={`agenda-courant-${courant.id}`}
+            >
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-xs font-bold tracking-[0.06em] text-prune uppercase">{courant.kind === "pause" ? "Pause en cours" : "Point en cours"}</p>
+                  <h3 id={`agenda-courant-${courant.id}`} className="m-0 mt-1.5 text-[1.3rem] leading-tight font-black break-words text-encre">
+                    {courant.title}
+                  </h3>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-encre-douce">
+                    {courant.kind === "point" && courant.owner && (
+                      <span className="flex items-center gap-1.5" data-testid="agenda-item-owner">
+                        <Avatar name={courant.owner} size={22} />
+                        Porté par {prenom(courant.owner)}
+                      </span>
                     )}
-
-                    {p.description_html && (
-                      <div className="text-xs text-encre-douce">
-                        <RichText html={p.description_html} level={4} />
-                      </div>
-                    )}
-
-                    {note === p.id && !notesInSidebar && (
-                      <div className="pt-0.5">
-                        <PointNote
-                          m={m}
-                          point={p}
-                          feedback={feedback}
-                          onClose={() => {
-                            setNote(null);
-                            refocus(`${p.id}-note`);
-                          }}
-                        />
-                      </div>
-                    )}
-                    {enCours && courant && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          data-focus={`${p.id}-finish`}
-                          aria-disabled={occupe || undefined}
-                          onClick={() => finirLePoint(p)}
-                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-prune bg-white px-4 text-sm font-bold text-prune hover:bg-survol-liste ${focus}`}
-                        >
-                          Terminer ce point <span aria-hidden="true">→</span>
-                          <span className="sr-only"> « {p.title} »</span>
-                        </button>
-                      </div>
-                    )}
+                    {courant.kind === "point" && courant.owner && debuts.get(courant.id) && <span className="text-filet-champ" aria-hidden="true">·</span>}
+                    {debuts.get(courant.id) && <span className="text-texte-discret">prévu à {heureFmt.format(debuts.get(courant.id)!)}</span>}
                   </div>
                 </div>
-              </li>
-            );
-          })}
-        </ol>
+                {courant.current_since ? (
+                  <PointChrono since={courant.current_since} planned={courant.duration_minutes} />
+                ) : (
+                  courant.duration_minutes != null && (
+                    <span className="text-[13px] text-encre-douce tabular-nums" data-testid="agenda-item-duration">
+                      {formatMinutes(courant.duration_minutes)}
+                    </span>
+                  )
+                )}
+              </div>
+              {courant.description_html && (
+                <div className="mt-3.5 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="agenda-item-description">
+                  <RichText html={courant.description_html} level={4} />
+                </div>
+              )}
+              {note === courant.id && !notesInSidebar && (
+                <div className="mt-3">
+                  <PointNote
+                    m={m}
+                    point={courant}
+                    feedback={feedback}
+                    onClose={() => {
+                      setNote(null);
+                      refocus(`${courant.id}-note`);
+                    }}
+                  />
+                </div>
+              )}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="-ml-1.5 flex flex-wrap items-center gap-1" data-testid="agenda-item-tools">
+                  {boutonNote(courant, true)}
+                  {boutonModifier(courant, true)}
+                </div>
+                {enCours && (
+                  <button
+                    type="button"
+                    data-focus={`${courant.id}-finish`}
+                    aria-disabled={occupe || undefined}
+                    onClick={() => finirLePoint(courant)}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-prune px-5 text-[15px] font-bold text-white hover:bg-prune/90 md:min-h-[42px] ${focus}`}
+                  >
+                    Terminer ce point
+                    <span className="sr-only"> « {courant.title} »</span>
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+
+          {enDirect && aSuivre.length > 0 && (
+            <p className="m-0 mt-5 mb-1 text-xs font-bold tracking-[0.06em] text-texte-discret uppercase">{courant ? "À suivre" : "À traiter"}</p>
+          )}
+          {aSuivre.length > 0 && <ol className="m-0 flex list-none flex-col p-0">{aSuivre.map(ligne)}</ol>}
+        </div>
       )}
 
+      {organise && !ajoutPermanent && (
+        <div className="mt-3">
+          {ajoutOuvert ? (
+            formulaireAjout
+          ) : (
+            <div data-testid="agenda-actions">
+              <button
+                type="button"
+                onClick={() => setAjoutOuvert(true)}
+                data-focus="add-point"
+                data-testid="agenda-add-toggle"
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-vert-action hover:bg-survol-liste md:min-h-9 ${focus}`}
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                Ajouter un point ou une pause
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+function Coche({ pleine = false }: { pleine?: boolean }) {
+  return pleine ? (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
+      <path d="M8 12.4l2.6 2.6L16 9.6" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ) : (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+    </svg>
+  );
+}
+
+function Chevron({ ouvert }: { ouvert: boolean }) {
+  return (
+    <svg
+      className={`h-3 w-3 shrink-0 motion-safe:transition-transform ${ouvert ? "rotate-180" : ""}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+type ErreursAjout = Partial<Record<"title" | "duration", string>>;
+
+// The quick add, after the mock-up: one line, title first, Entrée adds at the
+// end and keeps the focus for the next one. Nature, duration and owner sit on
+// the same line. Escape empties it (or closes it once the meeting has run).
+function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose?: () => void }) {
+  const ajouter = useAddPoint(m.id);
+  const [kind, setKind] = useState<PointFields["kind"]>("point");
+  const [title, setTitle] = useState("");
+  const [owner, setOwner] = useState("");
+  const [duration, setDuration] = useState("");
+  const [errors, setErrors] = useState<{ e: ErreursAjout; n: number }>({ e: {}, n: 0 });
+  const champTitre = useRef<HTMLInputElement>(null);
+  const champDuree = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (onClose) champTitre.current?.focus();
+    // Only when it opens on demand; the permanent one waits for the person.
+  }, []);
+  useEffect(() => {
+    if (errors.e.title) champTitre.current?.focus();
+    else if (errors.e.duration) champDuree.current?.focus();
+  }, [errors]);
+
+  const vider = () => {
+    setTitle("");
+    setDuration("");
+    setOwner("");
+    setErrors((x) => ({ e: {}, n: x.n }));
+  };
+
+  const envoyer = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (ajouter.isPending) return;
+    const e: ErreursAjout = {};
+    const t = title.trim();
+    if (kind === "point" && !t) e.title = "Donne un titre au point.";
+    const d = duration.trim();
+    if (d && (!/^\d+$/.test(d) || Number(d) <= 0)) e.duration = "La durée se compte en minutes entières.";
+    if (Object.keys(e).length) {
+      setErrors((x) => ({ e, n: x.n + 1 }));
+      return;
+    }
+    setErrors((x) => ({ e: {}, n: x.n }));
+    const champs: PointFields = { kind, title: t, owner_id: kind === "point" && owner ? Number(owner) : null, duration_minutes: d ? Number(d) : null };
+    ajouter.mutate(champs, {
+      onSuccess: () => {
+        vider();
+        champTitre.current?.focus();
+        feedback.announce(`« ${t || "Pause"} » ajouté en fin d'ordre du jour.`);
+      },
+      onError: (x: unknown) => {
+        if (x instanceof ApiError && x.code === "invalid") setErrors((y) => ({ e: { title: "Ce point n'a pas pu être enregistré : vérifie le titre, la durée et le porteur." }, n: y.n + 1 }));
+        else feedback.fail(x);
+      },
+    });
+  };
+
+  const err = (k: keyof ErreursAjout): Record<string, unknown> => (errors.e[k] ? { "aria-invalid": true, "aria-describedby": `point-nouveau-${k}-erreur` } : {});
+  const nature = (k: PointFields["kind"], libelle: string) => (
+    <button
+      type="button"
+      aria-pressed={kind === k}
+      onClick={() => setKind(k)}
+      className={`h-9 rounded-md px-3 text-[13px] ${kind === k ? "bg-white font-bold text-encre shadow-[0_1px_2px_rgba(43,40,64,.14)]" : "text-texte-discret hover:text-encre"} ${focus}`}
+    >
+      {libelle}
+    </button>
+  );
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
+          e.preventDefault();
+          if (onClose) onClose();
+          else vider();
+        }
+      }}
+      aria-label="Ajouter un point ou une pause"
+      data-testid="point-add-form"
+    >
+      <div
+        className={`flex flex-wrap items-center gap-2 rounded-xl border bg-white py-1.5 pr-1.5 pl-3.5 focus-within:border-prune ${errors.e.title || errors.e.duration ? "border-alerte" : "border-piste-switch"}`}
+      >
+        <span className="text-vert-action" aria-hidden="true">
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </span>
+        <input
+          ref={champTitre}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={500}
+          autoComplete="off"
+          aria-label={kind === "point" ? "Titre du point" : "Titre de la pause (optionnel)"}
+          placeholder={kind === "point" ? "Ajouter un point, puis Entrée" : "Une pause, un titre si tu veux, puis Entrée"}
+          className="h-10 min-w-[8rem] flex-1 border-0 bg-transparent text-[15px] text-encre outline-none placeholder:text-texte-discret"
+          {...err("title")}
+        />
+        <div role="group" aria-label="Nature" className="flex rounded-lg bg-survol-liste p-0.5">
+          {nature("point", "Point")}
+          {nature("pause", "Pause")}
+        </div>
+        <span className="flex h-10 items-center gap-1 rounded-lg border border-piste-switch px-2 focus-within:border-prune">
+          <input
+            ref={champDuree}
+            inputMode="numeric"
+            value={duration}
+            onChange={(e) => setDuration(e.target.value)}
+            autoComplete="off"
+            aria-label="Durée (min)"
+            placeholder="Durée"
+            className="w-11 border-0 bg-transparent text-right text-[13px] text-encre tabular-nums outline-none placeholder:text-texte-discret"
+            {...err("duration")}
+          />
+          <span className="text-[13px] text-texte-discret" aria-hidden="true">
+            min
+          </span>
+        </span>
+        {kind === "point" && (
+          <ListeCherchable
+            etiquette="Porteur (optionnel)"
+            options={[{ valeur: "", libelle: "Sans porteur" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
+            valeur={owner}
+            onChoisir={setOwner}
+            testId="point-owner"
+            compact
+            className="w-40"
+          />
+        )}
+        <button
+          type="submit"
+          aria-disabled={ajouter.isPending || undefined}
+          className={`inline-flex h-10 items-center rounded-lg bg-vert-action px-4 text-[13px] font-bold text-white hover:bg-vert-action-fort aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`}
+        >
+          {ajouter.isPending ? "Ajout…" : "Ajouter"}
+        </button>
+        {onClose && (
+          <button type="button" onClick={onClose} className={`inline-flex h-10 items-center rounded-lg px-2.5 text-[13px] text-texte-discret hover:bg-survol-liste ${focus}`}>
+            Fermer
+          </button>
+        )}
+      </div>
+      {(errors.e.title || errors.e.duration) && (
+        <p key={errors.n} className="m-0 mt-1.5 flex flex-col text-sm font-bold text-alerte">
+          {errors.e.title && (
+            <span id="point-nouveau-title-erreur" role="alert">
+              {errors.e.title}
+            </span>
+          )}
+          {errors.e.duration && (
+            <span id="point-nouveau-duration-erreur" role="alert">
+              {errors.e.duration}
+            </span>
+          )}
+        </p>
+      )}
+    </form>
   );
 }
 

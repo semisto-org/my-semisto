@@ -134,13 +134,22 @@ describe("Meetings", () => {
     const carte = screen.getByTestId("meeting-agenda-card");
     expect(carte).toContainElement(screen.getByTestId("meeting-agenda"));
     const agenda = within(screen.getByTestId("meeting-agenda"));
-    expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toBeInTheDocument();
-    expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toHaveClass("line-through", "font-bold");
+    // Running: the covered points fold into one line, opened on demand.
+    const traites = agenda.getByTestId("agenda-done-toggle");
+    expect(traites).toHaveTextContent("1 point traité · Budget 2027");
+    expect(agenda.queryByRole("heading", { name: "Budget 2027", level: 3 })).toBeNull();
+    fireEvent.click(traites);
+    expect(traites).toHaveAttribute("aria-expanded", "true");
+    expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toHaveClass("font-bold", "text-texte-discret");
+    expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).not.toHaveClass("line-through");
     const point = agenda.getByTestId("agenda-point");
+    // The description waits behind « Détails ».
+    expect(point).not.toHaveTextContent("Les chiffres");
+    fireEvent.click(within(point).getByRole("button", { name: "Détails de « Budget 2027 »" }));
     expect(point).toHaveTextContent("Les chiffres");
     expect(point).not.toHaveTextContent("On garde l'enveloppe");
     expect(point.querySelector("script")).toBeNull();
-    expect(screen.getByText("1/1 point traité")).toBeInTheDocument();
+    expect(screen.getByTestId("agenda-covered-count")).toHaveTextContent("1 sur 1 point traité");
     expect(screen.queryByRole("button", { name: "À propos de l'ordre du jour" })).not.toBeInTheDocument();
 
     const notesCard = screen.getByTestId("meeting-notes-card");
