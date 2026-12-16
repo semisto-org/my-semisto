@@ -95,7 +95,8 @@ function AccueilCorps() {
   // numbered surtitre; Mes Semos / Carnets are sibling cards without a numbered
   // wrapper; the week grid's eyebrow has no index. From md up, the week is the
   // hourly grid of the whole collective, always shown; on a phone, the list of my week.
-  const grille = ecranLarge;
+  // The hub week grid reads /agenda, a team API: not for a portal session.
+  const grille = ecranLarge && !portail;
   const ongoing = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
   const admins = h.hub?.admins ?? null;
 

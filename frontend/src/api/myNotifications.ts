@@ -23,9 +23,10 @@ export type PourToi = { hubs: { id: number; name: string }[]; a_toi: LigneNotif[
 
 const base = ["my-notifications"] as const;
 
-export function usePourToi() {
+export function usePourToi(enabled = true) {
   return useQuery<PourToi>({
     queryKey: base,
+    enabled,
     queryFn: ({ signal }) => api<{ my_notifications: PourToi }>("/my/notifications", { signal }).then((r) => r.my_notifications),
   });
 }

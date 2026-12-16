@@ -3,16 +3,18 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "./App";
-import { estEcranMembre } from "./ShellMembre";
+import { EXPANDED_KEY } from "./MyBar";
+import { estEcranMembre } from "./Shell";
 import { estSessionMembreSeule } from "../api/me";
 
-// Une session du portail (« membre seulement ») : la barre n'a que l'espace
-// membre. Personnes fictives.
+// One shell for everybody (2026-12-15): a member session (« membre seulement »)
+// gets the same rail, mobile bar and My Bar as the team, with only the entries
+// its roles open. Personnes fictives.
 const MEMBRE = {
   me: {
     id: 7, session_kind: "member_only", name: "Camille Portail", first_name: "Camille", last_name: "Portail",
     email: "camille.portail@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" },
-    hubs: [], grants: [], espace_membre: true, espace_formateur: true, espace_experience: false,
+    hubs: [], grants: [], espace_membre: true, asbl_member: true, espace_formateur: true, espace_experience: false,
     superadmin: false, apercu_rapports: false, impersonation: null,
   },
 };
@@ -24,7 +26,7 @@ const EQUIPE = {
   },
 };
 
-const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Plus", "Outils d'équipe", "Pour toi"];
+const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Outils d'équipe", "Pour toi"];
 
 // The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
 const WALLET = { my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
@@ -48,22 +50,34 @@ function renderAt(path: string) {
   return router;
 }
 
+// My Bar only shows from `md` up, unfolded when the device remembers it so.
+function bureau() {
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+  window.localStorage.setItem(EXPANDED_KEY, "1");
+}
+
+const rail = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+const mobile = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.removeItem(EXPANDED_KEY);
   document.head.querySelectorAll('meta[name="session-kind"]').forEach((m) => m.remove());
 });
 
 describe("la barre d'une session du portail", () => {
-  it("n'a que Accueil, Missions, Mes activités, Carnets, Annuaire et le profil : aucun menu d'équipe", async () => {
+  it("n'a que l'accueil, l'espace membre et le profil : aucun menu d'équipe", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/");
-    await screen.findByTestId("shell-membre");
+    await within(rail()).findByRole("link", { name: "Missions" });
+    fireEvent.click(within(mobile()).getByRole("button", { name: "Plus" }));
     const entrees = {
       Accueil: "/",
       Missions: "/member/missions",
       "Mes activités": "/member/activities",
       Carnets: "/member/notebooks",
       Annuaire: "/member/directory",
+      Marketplace: "/marketplace",
       "Mon profil": "/member/profile",
     };
     for (const [nom, href] of Object.entries(entrees)) {
@@ -84,11 +98,18 @@ describe("la barre d'une session du portail", () => {
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
   });
 
-  it("shows the Semos balance under the avatar, and names it", async () => {
+  it("a la même My Bar : le profil, le portefeuille de Semos et la sortie, sans tiroirs d'équipe", async () => {
+    bureau();
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/");
-    expect((await screen.findAllByRole("link", { name: "Mon profil · 12 Semos" })).length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId("shell-membre-semos")[0]).toHaveTextContent("12Semos");
+    // The bar is the team's until /me says the session is a member one.
+    expect(await screen.findByRole("link", { name: "Camille, mon profil" })).toHaveAttribute("href", "/member/profile");
+    const barre = screen.getByRole("navigation", { name: "My Bar" });
+    expect(await within(barre).findByRole("link", { name: "Mon portefeuille, 12 Semos" })).toHaveAttribute("href", "/semos");
+    expect(within(barre).getByRole("button", { name: "Me déconnecter" })).toBeInTheDocument();
+    for (const tiroir of ["Tâches", "Agenda", "Signets", "Notes", "Heures", "Pour toi"]) {
+      expect(within(barre).queryByRole("button", { name: tiroir }), tiroir).toBeNull();
+    }
   });
 
   it("ne fait AUCUN appel d'équipe : ni messagerie, ni notifications", async () => {
@@ -99,9 +120,9 @@ describe("la barre d'une session du portail", () => {
     const appels: string[] = [];
     vi.stubGlobal("fetch", repondre(MEMBRE, appels));
     renderAt("/");
-    await screen.findByTestId("shell-membre");
+    await within(rail()).findByRole("link", { name: "Missions" });
     await waitFor(() => expect(appels.some((a) => a.endsWith("/me"))).toBe(true));
-    expect(appels.filter((a) => /messagerie|pings|notifications|projects|chats/.test(a))).toEqual([]);
+    expect(appels.filter((a) => /messagerie|pings|notifications|projects|chats|my\/bar/.test(a))).toEqual([]);
   });
 
   it("choisit la barre d'après le HTML, avant même la réponse de /me", () => {
@@ -112,8 +133,9 @@ describe("la barre d'une session du portail", () => {
     // /me ne répond jamais : la barre est déjà celle du portail.
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
     renderAt("/");
-    expect(screen.getByTestId("shell-membre")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Accueil" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Projets" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Messagerie" })).toBeNull();
   });
 
   it("ramène une adresse d'équipe tapée à la main à l'accueil", async () => {
@@ -136,7 +158,9 @@ describe("la barre d'une session du portail", () => {
     });
     vi.stubGlobal("fetch", f);
     renderAt("/");
-    fireEvent.click((await screen.findAllByRole("button", { name: "Me déconnecter" }))[0]!);
+    await within(rail()).findByRole("link", { name: "Missions" });
+    fireEvent.click(within(mobile()).getByRole("button", { name: "Plus" }));
+    fireEvent.click(within(mobile()).getByRole("button", { name: "Me déconnecter" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
     vi.unstubAllGlobals();
   });
@@ -150,7 +174,7 @@ describe("la barre d'une session du portail", () => {
   it("ne s'imprime pas : la coque (navigation, lien d'évitement) se masque à l'impression", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/");
-    await screen.findByTestId("shell-membre");
+    await within(rail()).findByRole("link", { name: "Missions" });
     for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
       expect(nav).toHaveClass("print:hidden");
     }
@@ -173,21 +197,20 @@ describe("la barre d'une session du portail", () => {
     renderAt("/");
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" }).length).toBeGreaterThan(0));
     expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0);
-    expect(screen.queryByTestId("shell-membre")).toBeNull();
   });
 
-  it("montre Missions dans le rail d'équipe, après les entrées des membres actifs", async () => {
+  it("montre l'espace membre dans le rail d'équipe, après les entrées des membres actifs", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
     renderAt("/");
     const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
     await waitFor(() => expect(within(rail).getByRole("link", { name: "Missions" })).toBeInTheDocument());
     const liens = within(rail).getAllByRole("link").map((l) => l.getAttribute("aria-label"));
     const debut = liens.indexOf("Agenda");
-    expect(liens.slice(debut, debut + 8)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Messages", "Playbook", "Outils d'équipe", "Missions"]);
+    expect(liens.slice(debut, debut + 10)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Messages", "Playbook", "Outils d'équipe", "Mes activités", "Missions", "Carnets"]);
     expect(within(rail).getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
   });
 
-  it("place Missions après les Outils d'équipe dans « Plus »", async () => {
+  it("place l'espace membre après les Outils d'équipe dans « Plus »", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
     renderAt("/");
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
@@ -195,7 +218,8 @@ describe("la barre d'une session du portail", () => {
     fireEvent.click(within(mobile).getByRole("button", { name: "Plus" }));
     const feuille = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
     const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
-    expect(libelles.indexOf("Missions")).toBe(libelles.indexOf("Outils d'équipe") + 1);
+    const debut = libelles.indexOf("Outils d'équipe");
+    expect(libelles.slice(debut, debut + 4)).toEqual(["Outils d'équipe", "Mes activités", "Missions", "Carnets"]);
   });
 
   it("montre Annuaire et Marketplace à un membre de l'association, dans le rail et dans « Plus »", async () => {
@@ -207,8 +231,8 @@ describe("la barre d'une session du portail", () => {
     fireEvent.click(within(mobile!).getByRole("button", { name: "Plus" }));
     const feuille = within(mobile!).getByRole("dialog", { name: "Plus de destinations" });
     const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
-    const debut = libelles.indexOf("Annuaire");
-    expect(libelles.slice(debut, debut + 3)).toEqual(["Annuaire", "Missions", "Marketplace"]);
+    const debut = libelles.indexOf("Mes activités");
+    expect(libelles.slice(debut, debut + 5)).toEqual(["Mes activités", "Missions", "Carnets", "Annuaire", "Marketplace"]);
   });
 
   it("cache Annuaire et Marketplace à qui n'est pas membre de l'association", async () => {
@@ -236,14 +260,14 @@ describe("la barre d'une session du portail", () => {
     fireEvent.keyDown(document, { key: "j", metaKey: true });
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
     expect(within(rail!).queryByRole("img", { name: "Réservé aux membres actifs du hub" })).toBeNull();
-    expect(within(rail!).getByRole("img", { name: "Accessible à tous les membres du hub" })).toBeInTheDocument();
+    expect(within(rail!).getByRole("img", { name: "Ton espace de membre de Semisto" })).toBeInTheDocument();
   });
 
-  it("cache Missions dans le rail d'équipe sans espace membre", async () => {
+  it("cache l'espace membre dans le rail d'équipe sans porte sur le portail", async () => {
     vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, espace_membre: false } }));
     renderAt("/");
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
-    expect(screen.queryByRole("link", { name: "Missions" })).toBeNull();
+    for (const nom of ["Mes activités", "Missions", "Carnets"]) expect(screen.queryByRole("link", { name: nom }), nom).toBeNull();
   });
 });
 

@@ -64,11 +64,12 @@ function useLarge() {
 // L'état partagé entre les deux entrées (rail du bureau, barre du téléphone)
 // et le panneau. Tenu par le Shell, il survit à la fermeture : on rouvre là où
 // on l'avait laissé, la colonne à sa position de défilement (#1864).
-export function useBarreMessagerie() {
+// `actif` false: a member session, which has no messaging (nothing is fetched).
+export function useBarreMessagerie(actif = true) {
   const location = useLocation();
   const surLaMessagerie = location.pathname === "/messagerie" || location.pathname.startsWith("/messagerie/");
   const me = useMe();
-  const sommaire = useSommaire(null, Boolean(me.data));
+  const sommaire = useSommaire(null, actif && Boolean(me.data));
   const { total, lignes } = compterNonLus(sommaire.data);
   const large = useLarge();
   const [ouvert, setOuvert] = useState(false);
