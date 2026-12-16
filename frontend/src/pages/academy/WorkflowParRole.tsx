@@ -1,7 +1,7 @@
 import type { ActionWorkflow, EtapeType, WorkflowDuType } from "../../api/academyTypes";
 import { carte, focus } from "./Entete";
 
-// 2026-12-16 (Weekly Academy, point 7) — LE WORKFLOW VU PAR RÔLE. La même
+// 2026-12-16 (Weekly Academy, point 7) : LE WORKFLOW VU PAR RÔLE. La même
 // donnée que l'éditeur « Par phase », relue du point de vue d'une personne :
 // ce que la participante reçoit, ce que l'animateur fait, ce que la
 // coordination porte. Un rôle à la fois, une phrase par moment : Michael a
