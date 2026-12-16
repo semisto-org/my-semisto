@@ -137,10 +137,11 @@ class CadreTest < ActionDispatch::IntegrationTest
 
   test "dans My Semisto, la barre de l'espace membre" do
     sign_in_as @michael
-    # L'accueil et l'annuaire renvoient vers l'app React, sauf en prise d'identité : la
-    # page v1 du membre, avec son cadre, reste servie à l'adresse exacte « /my ».
+    # L'accueil et l'annuaire renvoient vers l'app React, même en prise d'identité : la
+    # page v1 du membre, avec son cadre, se lit encore avec `?ancienne=1`.
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@michael.member) }
-    follow_redirect!
+    assert_redirected_to "/my"
+    get "/my", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=cadre] [data-testid=cadre-titre]", text: "My Semisto"

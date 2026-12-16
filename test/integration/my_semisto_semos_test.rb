@@ -27,12 +27,12 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
 
   # Le cadre de l'app (son pied, le solde, l'entrée « Mes Semos ») n'est pas porté par
   # l'adresse dédiée, et l'accueil comme « Mes Semos » renvoient vers l'app React : la
-  # règle du cadre se lit sur la page v1 que l'adresse de l'app sert encore, celle de
-  # la personne en prise d'identité (adresse exacte, avec son cadre).
+  # règle du cadre se lit sur la page v1 que l'adresse de l'app sert encore avec
+  # `?ancienne=1`, celle de la personne en prise d'identité (avec son cadre).
   def lire_dans_le_cadre(chemin, membre = @member)
     sur_l_adresse_de_l_app do
       get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(membre) }
-      get chemin
+      get chemin, params: { ancienne: 1 }
       assert_response :success
     end
   end

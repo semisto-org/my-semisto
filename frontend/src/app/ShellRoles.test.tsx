@@ -171,6 +171,25 @@ describe("la barre d'une session du portail", () => {
     expect(await screen.findByTestId("bandeau-lecture-seule")).toHaveTextContent("lecture seule");
   });
 
+  it("quitte une prise d'identité du portail depuis le bandeau et revient à la liste de l'admin", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const moi = { me: { ...MEMBRE.me, portal_impersonation: true } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(moi), { status: 200 }));
+        if (String(url).endsWith("/my/session") && init?.method === "DELETE")
+          return Promise.resolve(new Response(JSON.stringify({ redirect: "/app/network/impersonations" }), { status: 200 }));
+        return Promise.resolve(new Response("{}", { status: 404 }));
+      }),
+    );
+    renderAt("/");
+    const bandeau = await screen.findByTestId("bandeau-lecture-seule");
+    fireEvent.click(within(bandeau).getByRole("button", { name: "Quitter son espace" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/network/impersonations"));
+  });
+
   it("ne s'imprime pas : la coque (navigation, lien d'évitement) se masque à l'impression", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/");

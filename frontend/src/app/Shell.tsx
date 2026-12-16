@@ -330,9 +330,21 @@ function Cadre() {
       >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         {me.data?.portal_impersonation && (
-          <p role="status" data-testid="bandeau-lecture-seule" className="mb-4 max-w-page rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention">
-            Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place. Pour quitter, déconnecte-toi.
-          </p>
+          <div
+            role="status"
+            data-testid="bandeau-lecture-seule"
+            className="mb-4 flex max-w-page flex-wrap items-center justify-between gap-3 rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention"
+          >
+            <p className="m-0">Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place.</p>
+            <button
+              type="button"
+              onClick={deconnexion.partir}
+              disabled={deconnexion.envoi}
+              className="min-h-11 rounded-full bg-encre px-4 text-sm font-bold text-white hover:bg-encre/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune disabled:opacity-60"
+            >
+              Quitter son espace
+            </button>
+          </div>
         )}
         {deconnexion.refus && (
           <p role="alert" className="mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">

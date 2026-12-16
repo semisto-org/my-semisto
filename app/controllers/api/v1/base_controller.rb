@@ -94,11 +94,23 @@ module Api
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
-        @current_api_token = raw ? ApiToken.authenticate(raw) : (session_api_token || (member_api_token unless performed?))
+        @current_api_token = raw ? ApiToken.authenticate(raw) : jeton_de_session
         return if performed?
         return render_error("unauthorized", :unauthorized) unless @current_api_token
         Current.user = @current_api_token.user
         Current.member = @current_api_token.member if @current_api_token.is_a?(MemberApiToken)
+      end
+
+      # Les cookies de l'écran : une prise d'identité du portail passe AVANT la
+      # session d'équipe de l'admin (elle lit l'espace de la personne, en lecture
+      # seule) ; sinon la session d'équipe gagne, puis la session du portail.
+      # Pendant une prise d'identité d'ÉQUIPE (`impersonation_id`), la session
+      # d'équipe est déjà celle de la personne : elle garde la main.
+      def jeton_de_session
+        prise = member_api_token(prise_d_identite: true) if cookies.signed[:impersonation_id].blank?
+        return prise if prise || performed?
+
+        session_api_token || (member_api_token unless performed?)
       end
 
       # v2 : sans session d'équipe valide, la session du portail (cookie signé
@@ -106,9 +118,10 @@ module Api
       # d'équipe valide gagne toujours : elle est la preuve d'un `User`, la
       # session du portail n'en élève jamais une autre. Même garde CSRF que la
       # session d'équipe : une écriture doit venir de la MÊME origine.
-      def member_api_token
+      def member_api_token(prise_d_identite: false)
         token = MemberApiToken.from_cookies(cookies)
         return unless token
+        return if prise_d_identite && !token.impersonation?
         unless request.get? || request.head? || same_origin_request?
           render_error("cross_origin", :forbidden)
           return

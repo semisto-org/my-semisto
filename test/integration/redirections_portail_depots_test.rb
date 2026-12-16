@@ -9,7 +9,7 @@ require "test_helper"
 #   · la garde passe AVANT la redirection : une annonce d'un autre membre, une activité qu'on
 #     n'anime pas (même d'un autre hub), une session d'Experience qui n'est pas la sienne
 #     restent des 404 ;
-#   · la prise d'identité garde la page v1 du membre.
+#   · la prise d'identité suit la même redirection (interface unique, 2026-12-16).
 # Personnes fictives. La famille, la table et l'hôte dédié : `redirections_portail_test.rb`.
 class RedirectionsPortailDepotsTest < ActionDispatch::IntegrationTest
   setup do
@@ -158,7 +158,7 @@ class RedirectionsPortailDepotsTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: I18n.t("carnets.workshop.title")
   end
 
-  test "la prise d'identité garde les pages v1 de carnets, d'atelier, de fiche déposante et de marketplace filtrée" do
+  test "la prise d'identité renvoie aussi carnets, atelier, fiche déposante et marketplace filtrée vers l'app" do
     activite = activite_deposable
     graphiste!
     sign_in_as @createur
@@ -166,19 +166,20 @@ class RedirectionsPortailDepotsTest < ActionDispatch::IntegrationTest
     assert cookies[:my_semisto_impersonation].present?
     [ "/my/notebooks", "/my/notebooks/workshop", "/my/academy/#{activite.id}", "/my/marketplace?pay=donation&validated=1" ].each do |chemin|
       get chemin
-      assert_response :success, chemin
+      assert_response :redirect, chemin
+      assert_match %r{\Ahttp://www\.example\.com/app/}, response.location, chemin
     end
   end
 
-  test "la prise d'identité garde les pages v1 d'annonce, de formateur et de frais" do
+  test "la prise d'identité renvoie aussi annonce et espace formateur vers l'app" do
     mienne = annonce(@membre)
     activite = activite_dont_il_forme
     sign_in_as @createur
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
     assert cookies[:my_semisto_impersonation].present?
     get "/my/marketplace/#{mienne.id}/edit"
-    assert_response :success
+    assert_redirected_to "/app/marketplace/#{mienne.id}/edit"
     get "/my/trainer/#{activite.id}"
-    assert_response :success
+    assert_redirected_to "/app/member/trainer/#{activite.id}"
   end
 end
