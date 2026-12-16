@@ -573,4 +573,17 @@ html.grille-glisse-hors * {
 @media (prefers-reduced-motion: reduce) {
   .fruit-qui-tombe { display: none; }
   .annonce-inscription { animation: none; }
+/* A folded section of an ended meeting (Meeting.tsx, Plis): its summary
+   already names the section, so the section's own title stays for screen
+   readers only. */
+[data-fold-body] :is(#meeting-agenda, #meeting-notes, #meeting-timesheet-title, #event-timesheets-title, #meeting-hours-title, #meeting-transcript) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }

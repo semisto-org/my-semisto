@@ -206,7 +206,7 @@ describe("Meeting tasks", () => {
   it("adding a task: an empty one is an alert on the field; each add is announced and the form stays open", async () => {
     const calls = serve();
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Le tri des tâches" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Tâches à ranger" })).toBeInTheDocument();
     const ajouter = screen.getByRole("button", { name: "Ajouter une tâche" });
     expect(ajouter).toHaveClass("bg-vert-action", "rounded-icone");
     press(ajouter);
@@ -314,7 +314,7 @@ describe("Meeting tasks", () => {
     press(screen.getByRole("button", { name: "Supprimer « Demander un second devis »" }));
     press(await screen.findByRole("button", { name: "Oui, supprimer « Demander un second devis »" }));
     await waitFor(() => expect(said()).toHaveTextContent("est supprimée, sa tâche est à la corbeille."));
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Le tri des tâches" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tâches à ranger" }));
     expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/meeting_actions/8" });
   });
 
