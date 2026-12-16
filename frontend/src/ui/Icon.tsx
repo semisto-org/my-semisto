@@ -36,6 +36,10 @@ const PATHS = {
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
   // « Espace membre » : l'icône de l'interrupteur « Membre / Hub » de la v1.
   espaceMembre: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  // « Mes activités » (member space): a ticket, the activities one has registered for (≠ « Academy », the lens).
+  activites: "M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2.5a1.5 1.5 0 0 0 0 3V16a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2.5a1.5 1.5 0 0 0 0-3zM14 6v12",
+  // « Carnets » (member space): a stitched notebook (≠ « Playbook », the team manual).
+  carnets: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7zM7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2M10.5 8h5M10.5 11.5h5",
   // « Missions » : Food Forest Heroes, tête + cape (bénévolat / super-héros).
   missions:
     "M12 7.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM8 10.5c1.2-.8 2.5-1.3 4-1.3s2.8.5 4 1.3l3.2 10c-2.2-.7-4-.9-5.2-3.2C13.2 19.5 12.5 20.5 12 20.5s-1.2-1-2-3.2c-1.2 2.3-3 2.5-5.2 3.2z",
