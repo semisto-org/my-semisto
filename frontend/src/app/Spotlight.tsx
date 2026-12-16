@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
+import { useMe } from "../api/me";
+import { rubriqueDe, visitesRecentes } from "../lib/visites";
 import { useRecherche, type Conversation, type Criteres, type Outil, type Periode, type Resultat, type Segment, type Tri } from "../api/mySearch";
 import { FUSEAU } from "../lib/dates";
 import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
@@ -113,6 +115,9 @@ export function SpotlightRecherche({
   const criteres = criteresDe(q, lierAdresse ? params : null, periodeLocale);
   const requete = useRecherche(criteres);
   const donnees = q ? requete.data : undefined;
+  const moi = useMe().data?.id;
+  const { pathname, search } = useLocation();
+  const ici = `${pathname}${search}`;
   const fermer = useRef(onFermer);
   fermer.current = onFermer;
 
@@ -191,7 +196,20 @@ export function SpotlightRecherche({
             : `${total} résultat${total > 1 ? "s" : ""} pour ${cite}.`;
 
   const idDe = (cle: string) => `${base}-${cle}`;
+  // Champ vide : les dernières pages ouvertes, pour y revenir sans chercher.
+  const recentes = q ? [] : visitesRecentes(moi, ici);
   const groupes: Groupe[] = [
+    {
+      titre: "Récemment visités",
+      liens: recentes.map((v) => ({
+        cle: `visite-${v.chemin}`,
+        id: idDe(`visite-${v.chemin}`),
+        href: v.chemin,
+        interne: v.chemin,
+        titre: v.titre,
+        noeud: <Corps titre={v.titre} badges={[rubriqueDe(v.chemin) === v.titre ? null : rubriqueDe(v.chemin)]} />,
+      })),
+    },
     {
       titre: "Projets",
       liens: projets.map((p) => ({
@@ -378,7 +396,7 @@ export function SpotlightRecherche({
       </p>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-busy={requete.isFetching || undefined}>
-        {!q ? (
+        {!q && liens.length === 0 ? (
           <p className="m-0 px-3 py-6 text-sm text-encre-douce">
             Tape un mot pour chercher dans les tâches, messages, documents, fichiers et événements de tous tes hubs.
           </p>
@@ -395,7 +413,7 @@ export function SpotlightRecherche({
               Réessayer
             </button>
           </div>
-        ) : total === 0 ? (
+        ) : q && total === 0 ? (
           <div className="flex flex-wrap items-center gap-3 px-3 py-6">
             <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
               Aucun résultat pour «{"\u00a0"}
@@ -416,10 +434,10 @@ export function SpotlightRecherche({
           <ul id={`${base}-liste`} role="listbox" aria-label="Résultats" className="m-0 flex list-none flex-col gap-1 p-0">
             {groupes.map((g) => (
               <li key={g.titre} role="presentation">
-                <h2 className="m-0 px-3 pt-2 pb-1 text-xs font-bold tracking-wide text-encre-douce uppercase">
-                  {g.titre} ({g.liens.length})
+                <h2 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold text-encre-douce">
+                  {q ? `${g.titre} (${g.liens.length})` : g.titre}
                 </h2>
-                <ul role="group" aria-label={`${g.titre} (${g.liens.length})`} className="m-0 flex list-none flex-col p-0">
+                <ul role="group" aria-label={q ? `${g.titre} (${g.liens.length})` : g.titre} className="m-0 flex list-none flex-col p-0">
                   {g.liens.map((lien) => {
                     const i = liens.findIndex((l) => l.cle === lien.cle);
                     const actif = i === index;

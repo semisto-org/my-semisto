@@ -11,6 +11,7 @@ import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
 import { SpotlightRecherche } from "./Spotlight";
+import { useMemoriserLesVisites } from "../lib/visites";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
@@ -158,6 +159,7 @@ function Cadre() {
   const me = useMe();
   // A member session: no team API is ever called (messaging, Pour toi, My Bar trays).
   const portail = estSessionMembreSeule(me.data);
+  useMemoriserLesVisites(me.data?.id);
   const deconnexion = useSeDeconnecterDuPortail();
   // Messagerie and « Pour toi » open as side panels without leaving the page.
   const barre = useBarreMessagerie(!portail);
