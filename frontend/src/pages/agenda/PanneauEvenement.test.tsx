@@ -196,6 +196,8 @@ describe("Agenda, panneau d'un événement", () => {
     expect(itineraire).toHaveAttribute("target", "_blank");
     expect(itineraire).toHaveAttribute("rel", "noreferrer noopener");
     expect(within(panneau).getByText("Salle polyvalente")).toBeInTheDocument();
+    // Un seul itinéraire : celui des coordonnées.
+    expect(within(panneau).queryByTestId("panneau-itineraire")).toBeNull();
   });
 
   it("la carte Leaflet se monte dans le panneau, sans préfixe d'attribution, et disparaît à la fermeture", async () => {
@@ -223,6 +225,11 @@ describe("Agenda, panneau d'un événement", () => {
     await within(panneau).findByText("Apporter des gants.");
     expect(within(panneau).getByText("Les 4 Sources")).toBeInTheDocument();
     expect(within(panneau).queryByTestId("panneau-carte")).toBeNull();
+    // Sans carte, l'itinéraire part du lieu saisi en texte.
+    expect(within(panneau).getByRole("link", { name: "Itinéraire vers Les 4 Sources sur Google Maps (nouvel onglet)" })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/dir/?api=1&destination=Les%204%20Sources",
+    );
     fireEvent.click(within(panneau).getByTestId("panneau-fermer"));
     fireEvent.click(await screen.findByRole("link", { name: /^Coordination Europe/ }));
     panneau = await screen.findByRole("dialog", { name: "Coordination Europe" });

@@ -3,6 +3,7 @@ import type { MeetingPage } from "../../api/meetings";
 import { FOCUS } from "../../ui/Button";
 import "../../styles/carte.css";
 import { ETIQUETTE } from "./PanneauEvenement";
+import { lienItineraire } from "./lienItineraire";
 
 // #381 : la petite carte du lieu d'un événement, dans le panneau de l'Agenda. Le point vient SEULEMENT du lieu de
 // formation du projet (`training_location`, ses latitude et longitude saisies à la main) : aucun géocodage. Les tuiles
@@ -19,9 +20,7 @@ const ZOOM = 15;
 
 // « Itinéraire » : le lien des pages publiques v1 (event_registrations_helper), mais vers les coordonnées enregistrées
 // plutôt que le texte du lieu. Un simple lien : rien n'est envoyé à Google tant qu'on ne clique pas.
-export function lienItineraire(l: Lieu): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${l.latitude.toFixed(6)},${l.longitude.toFixed(6)}`;
-}
+export { lienItineraire } from "./lienItineraire";
 
 export function CarteLieu({ lieu }: { lieu: Lieu }) {
   const toile = useRef<HTMLDivElement>(null);

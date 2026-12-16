@@ -10,6 +10,7 @@ import { AvatarStack } from "../../ui/Avatar";
 import { classesBouton, ContenuBouton } from "../../ui/Button";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { CarteLieu } from "./CarteLieu";
+import { lieuAVisiter, lienItineraireTexte } from "../../lib/itineraire";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { Skeleton } from "../../ui/Retours";
 import { Tiroir } from "../../ui/Tiroir";
@@ -151,6 +152,18 @@ function Contenu({ m }: { m: MeetingPage }) {
         <dt className={ETIQUETTE}>Lieu</dt>
         <dd className="flex flex-col gap-1">
           {m.location && <span className="break-words">{m.location}</span>}
+          {/* Sans lieu de formation (et sa carte), l'itinéraire part du texte saisi. */}
+          {!m.training_location && lieuAVisiter(m.location) && (
+            <a
+              href={lienItineraireTexte(lieuAVisiter(m.location)!)}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center self-start font-bold text-prune underline underline-offset-2 max-md:min-h-11"
+              data-testid="panneau-itineraire"
+            >
+              Itinéraire{" "}<span className="sr-only">vers {lieuAVisiter(m.location)} sur Google Maps (nouvel onglet)</span>
+            </a>
+          )}
           {m.video_url && (
             <a href={m.video_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center self-start font-bold text-prune underline underline-offset-2 max-md:min-h-11">
               Rejoindre la visio<span className="sr-only"> (nouvel onglet)</span>
