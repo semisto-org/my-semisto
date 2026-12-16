@@ -18,6 +18,7 @@ import { Breadcrumb, TextLink } from "../ui/Navigation";
 import { Skeleton } from "../ui/Retours";
 import { useEcranLarge } from "../lib/ecranLarge";
 import { BlocsCoordination } from "./accueil/BlocsCoordination";
+import { BlocsRole } from "./accueil/BlocsRole";
 import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
 import { InvitationAnnuaire } from "./membre/InvitationAnnuaire";
 import { MissionsFooter, NotebooksCard, SemosCard } from "./membre/espaceCards";
@@ -130,7 +131,10 @@ function AccueilCorps() {
 
       {ongoing && <NowCard event={ongoing} />}
 
-      <Agir home={h} nomDuHub={nomDuHub} />
+      {/* « Agir » (tasks, mentions, messages) is team work: the portal has none. */}
+      {!portail && <Agir home={h} nomDuHub={nomDuHub} />}
+
+      <BlocsRole />
 
       <BlocsCoordination />
 
