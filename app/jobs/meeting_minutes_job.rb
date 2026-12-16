@@ -21,6 +21,20 @@ class MeetingMinutesJob < ApplicationJob
   # Une rédaction à la fois PAR RÉUNION : des demandes répétées ne lancent pas
   # dix appels de modèle en parallèle sur la même matière. La durée couvre un
   # appel lent ; au-delà, la serrure se libère d'elle-même.
+  # Nova n'a rien rendu d'utilisable (réponse vide, échec, clé absente) : le
+  # compte rendu en place n'est PAS remplacé, et l'échec remonte (Sentry, file
+  # des jobs en échec) au lieu de s'écrire « … » sur la page.
+  NoMinutes = Class.new(StandardError)
+
+  # Le budget de la rédaction. Une réunion de trois heures, c'est ~60 000 tokens
+  # de transcription : le modèle PENSE avant d'écrire, et les 8 192 tokens de la
+  # conversation partaient entièrement en pensée (16/12/2026, réunion 10537 :
+  # 8 192 tokens rendus, zéro de texte, « … » publié comme compte rendu). On
+  # prend le plafond de la rédaction, un effort moyen pour borner la pensée, et
+  # le délai de lecture qui va avec.
+  MAX_TOKENS = NovaBrain::MAX_TOKENS_CEILING
+  EFFORT = "medium"
+
   limits_concurrency to: 1, key: ->(entry_id, *) { "entry-#{entry_id}" }, duration: 15.minutes
 
   # Une rédaction est-elle déjà EN FILE (ou en cours) pour cette réunion ? Une
@@ -65,11 +79,14 @@ class MeetingMinutesJob < ApplicationJob
     reply = NovaBrain.respond(
       prompt: MeetingMinutes.prompt(material, gabarit&.corps),
       context: "", hub: hub, project: recording.bucket,
-      actor: User.nova, triggered_by: requester
+      actor: User.nova, triggered_by: requester,
+      max_tokens: MAX_TOKENS, effort: EFFORT, read_timeout: NovaBrain::DRAFTING_READ_TIMEOUT
     )
 
     corps = MeetingMinutes.parse_minutes(reply)
-    return if corps.blank?
+    if NovaBrain.non_answer?(reply) || NovaBrain.non_answer?(corps)
+      raise NoMinutes, "réunion #{entry.id} : Nova n'a rendu aucun compte rendu (#{reply.to_s.truncate(80)})"
+    end
 
     entry.write_nova_minutes!(MeetingMinutes.to_html(corps), template_title: gabarit&.title,
                                                               sources: sources)

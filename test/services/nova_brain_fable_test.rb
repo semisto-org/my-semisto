@@ -157,4 +157,17 @@ class NovaBrainFableTest < ActiveSupport::TestCase
     assert_in_delta NovaPricing.cost_usd(model: "claude-fable-5-1", input_tokens: 100, output_tokens: 50),
                     event.cost_usd, 0.000001
   end
+  # ── 2026-12-16 (réunion 10537) — tout le budget parti en pensée ────────────
+
+  test "un tour arrêté sur max_tokens sans texte rend la non-réponse, reconnue comme telle" do
+    pensee = { "stop_reason" => "max_tokens", "content" => [ { "type" => "thinking", "thinking" => "…" } ],
+               "usage" => { "input_tokens" => 57_935, "output_tokens" => 8192 } }
+    rendu = nil
+    capturer([ pensee ]) { rendu = NovaBrain.run("key", "rédige", "", nil, "sys") }
+
+    assert_equal NovaBrain::EMPTY_REPLY, rendu
+    assert NovaBrain.non_answer?(rendu)
+    assert NovaBrain.non_answer?(I18n.t("nova.failure.timeout"))
+    refute NovaBrain.non_answer?("## L'essentiel\n- Un vrai compte rendu.")
+  end
 end
