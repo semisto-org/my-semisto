@@ -34,6 +34,12 @@ module Administratio::LiensReact
   # La fiche d'un contact (annuaire React).
   def self.contact(id) = "/app/contacts/#{id}"
 
+  # La fiche d'une inscription Academy, dans la liste de participants de sa session.
+  def self.inscription(participant)
+    rec = participant.recording
+    rec && "/app/projets/#{rec.bucket_id}/participants/#{rec.parent_id}/inscriptions/#{rec.id}"
+  end
+
   # La pièce rapprochée d'un mouvement, ou la déclaration de TVA qu'il solde.
   def self.piece_rapprochee(doc)
     case doc

@@ -66,6 +66,31 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     assert_equal "received", revenue.status
   end
 
+  test "encaisser une inscription sans paiement en attente depuis un virement direct" do
+    type = @hub.training_types.create!(name: "Stage #{SecureRandom.hex(2)}", color: "#22C55E")
+    act = @hub.projects.create!(name: "Focus sur mon jardin-forêt 03/2027", kind: "academy", creator: @admin,
+      status: "active", registration_mode: "open", training_type: type)
+    list = act.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
+    category = ParticipantCategory.add_to!(list, creator: @admin, attributes: { label: "Tarif", price_euros: "980" }).recordable
+    contact = @hub.contacts.create!(kind: "person", first_name: "Odile", last_name: "Verbois", email: "odile@exemple.org")
+    participant = Recording.compose!(bucket: act, creator: @admin, parent: list,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: category)).recordable
+    participant.payments.create!(amount_cents: 20_000, status: "paid", kind: "deposit")
+
+    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 78_000, counterpart: "ODILE VERBOIS",
+      memo: "Odile Verbois Focus mars 2027", source: "manual", status: "unmatched", currency: "EUR")
+
+    get reconcile_panel_administratio_transaction_path(tx)
+    assert_response :success
+    assert_match "inscription, 780,00 € dus", response.body
+
+    assert_difference "Revenue.count", 1 do
+      post reconcile_inscription_administratio_transaction_path(tx), params: { participant_id: participant.id }
+    end
+    assert_equal "matched", tx.reload.status
+    assert_equal 98_000, participant.paid_cents
+  end
+
   test "un paiement d'un autre hub est refusé" do
     other_hub = hubs(:catalunya)
     type = other_hub.training_types.create!(name: "Curs #{SecureRandom.hex(2)}", color: "#22C55E")
