@@ -288,6 +288,9 @@ class AgendaPersonnel
       participants: e.participants.size,
       # Organisateurs et participants sont deux listes : les personnes distinctes, pour le « +N » des avatars (#381).
       people_count: (organisateurs.map(&:id) | e.participants.map(&:id)).size,
+      # Les visages de la vignette : organisateurs d'abord, puis participants, sans doublon. Un événement sans
+      # organisateur montre quand même qui vient (Michael, 2026-12-16).
+      people: (organisateurs | e.participants.to_a).map(&:display_name),
       en_cours: e.ongoing?,
       # Started and not finished (`meeting_running?`). Distinct from `en_cours`,
       # which is the clock window and is never true for an all-day event: a

@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Evenement } from "../../api/agenda";
 import { useMe } from "../../api/me";
@@ -54,14 +54,13 @@ const CIBLE = "max-md:h-11";
 
 // « mardi 15 décembre, 14:00 à 16:30 »: the hours as the grid and the mockup write them (the event page says
 // « 14 h 00 », its own format, left as it is). Weekdays stay lowercase in French.
-// Two lines, as on the event page header: the day (bold), then the hours and the length (« 09:30 à 16:30 · 7 h »).
+// Two lines, as on the event page header: the day (bold), then the hours (« 09:30 à 16:30 »). No length: the hours say it
+// (Michael, 2026-12-16).
 function quand(e: Evenement): { jour: string; horaire: string | null } {
   const jour = dateLongue(e.starts_at);
   if (e.all_day) return e.ends_at && jourDe(e.ends_at) > jourDe(e.starts_at) ? { jour: `${jour} au ${dateLongue(e.ends_at)}`, horaire: "Toute la journée" } : { jour, horaire: "Toute la journée" };
   if (!e.ends_at) return { jour, horaire: heure(e.starts_at) };
-  const minutes = Math.round((new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime()) / 60000);
-  const duree = minutes > 0 && minutes < 24 * 60 ? ` · ${formatMinutes(minutes)}` : "";
-  return { jour, horaire: `${heure(e.starts_at)} à ${heure(e.ends_at)}${duree}` };
+  return { jour, horaire: `${heure(e.starts_at)} à ${heure(e.ends_at)}` };
 }
 
 // A fact of the panel (when, where, visio): an icon in a soft square, then its lines.
@@ -108,6 +107,8 @@ export function PanneauEvenement({
   const hub = nomDuHub(e.hub_id);
   // Edit and delete live in this hub's session; elsewhere, « Voir le détail » opens via the recording door.
   const memeHub = me.data?.current_hub?.id === e.hub_id;
+  // A refused delete is said in the footer, above « Voir le détail ».
+  const [refus, setRefus] = useState<string | null>(null);
 
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={() => (origine?.isConnected ? origine : null)}>
@@ -130,9 +131,12 @@ export function PanneauEvenement({
               </p>
             )}
           </div>
-          <button type="button" onClick={onFermer} className={`${classesBouton("secondary")} ${CIBLE}`} data-testid="panneau-fermer">
-            Fermer
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {m && <MenuGestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} onRefus={setRefus} />}
+            <button type="button" onClick={onFermer} className={`${classesBouton("secondary")} ${CIBLE}`} data-testid="panneau-fermer">
+              Fermer
+            </button>
+          </div>
         </header>
 
         <div className="flex flex-col gap-4 text-courant text-encre" data-testid="panneau-faits">
@@ -151,13 +155,15 @@ export function PanneauEvenement({
         )}
         {m && <Contenu m={m} />}
 
-        {m ? (
-          <Gestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} />
-        ) : (
-          <footer className={`${PIED} justify-end`}>
-            <VoirLeDetail id={e.id} memeHub={memeHub} />
-          </footer>
-        )}
+        {/* « Voir le détail » takes the whole width; Modifier and Supprimer live in « ··· » (Michael, 2026-12-16). */}
+        <footer className={`${PIED} flex-col gap-3`} data-testid="panneau-pied">
+          {refus && (
+            <p role="alert" className="m-0 text-courant font-bold text-alerte">
+              {refus}
+            </p>
+          )}
+          <VoirLeDetail id={e.id} memeHub={memeHub} />
+        </footer>
       </article>
     </Tiroir>
   );
@@ -166,7 +172,7 @@ export function PanneauEvenement({
 // Same hub: the React event page (`/events/:id`), the route Agenda opens.
 // Another hub: `/ouvrir` sets that hub in the session first. The page reads the session hub.
 function VoirLeDetail({ id, memeHub }: { id: number; memeHub: boolean }) {
-  const className = `${classesBouton("primary")} ${CIBLE}`;
+  const className = `${classesBouton("primary")} ${CIBLE} w-full`;
   const contenu = <ContenuBouton variante="primary">Voir le détail</ContenuBouton>;
   if (memeHub) {
     return (
@@ -322,13 +328,31 @@ function OrdreDuJour({ points }: { points: AgendaPoint[] }) {
   );
 }
 
-// The panel's footer, as in the mockup: Modifier and Supprimer on the left, « Voir le détail » on the right.
-function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; memeHub: boolean; onSupprime: (message: string) => void }) {
+// « ··· » left of « Fermer » (Michael, 2026-12-16): Modifier and Supprimer, so the footer gives « Voir le détail » the
+// whole width. Same menu pattern as the event page's « ··· » (MeetingOrganisation): arrows, Home/End, Échap.
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const ITEM = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre no-underline hover:bg-survol-liste ${FOCUS}`;
+const ITEM_DANGER = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-alerte no-underline hover:bg-tuile-rose ${FOCUS}`;
+
+function MenuGestes({
+  m,
+  e,
+  memeHub,
+  onSupprime,
+  onRefus,
+}: {
+  m: MeetingPage;
+  e: Evenement;
+  memeHub: boolean;
+  onSupprime: (message: string) => void;
+  onRefus: (message: string | null) => void;
+}) {
   const supprimer = useDeleteMeeting(m.id);
-  const bouton = useRef<HTMLButtonElement>(null);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const liste = useRef<HTMLDivElement>(null);
+  const [ouvert, setOuvert] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
   const [portee, setPortee] = useState<Scope>("this");
-  const [refus, setRefus] = useState<string | null>(null);
   const peutModifier = m.can_write && memeHub;
   const peutSupprimer = Boolean(m.event.can_delete);
   const portees: [Scope, string][] = [
@@ -337,15 +361,50 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
     ["all", "Toute la série"],
   ];
   const nomPortee = useId();
+  const idMenu = useId();
 
-  const rendreLeFocus = () => requestAnimationFrame(() => bouton.current?.focus());
+  useEffect(() => {
+    if (!ouvert) return;
+    liste.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const dehors = (ev: globalThis.MouseEvent) => {
+      const cible = ev.target as Node;
+      if (!liste.current?.contains(cible) && !declencheur.current?.contains(cible)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [ouvert]);
+
+  if (!peutModifier && !peutSupprimer) return null;
+
+  const rendreLeFocus = () => requestAnimationFrame(() => declencheur.current?.focus());
+  const fermerMenu = () => {
+    setOuvert(false);
+    declencheur.current?.focus();
+  };
+  const surTouche = (ev: KeyboardEvent<HTMLDivElement>) => {
+    const l = [...(liste.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const i = l.indexOf(document.activeElement as HTMLElement);
+    const aller = (j: number) => {
+      ev.preventDefault();
+      l[(j + l.length) % l.length]?.focus();
+    };
+    if (ev.key === "ArrowDown") aller(i + 1);
+    else if (ev.key === "ArrowUp") aller(i - 1);
+    else if (ev.key === "Home") aller(0);
+    else if (ev.key === "End") aller(l.length - 1);
+    else if (ev.key === "Escape" || ev.key === "Tab") {
+      ev.preventDefault();
+      ev.stopPropagation(); // Échap closes the menu, not the drawer
+      fermerMenu();
+    }
+  };
   const annuler = () => {
     setConfirmer(false);
     rendreLeFocus();
   };
   const supprimerVraiment = () => {
     if (supprimer.isPending) return;
-    setRefus(null);
+    onRefus(null);
     const scope = m.event.in_series ? portee : "this";
     supprimer.mutate(
       { scope, hubId: e.hub_id },
@@ -353,7 +412,7 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
         onSuccess: () => onSupprime(scope === "all" ? "Série supprimée." : "Événement supprimé."),
         onError: () => {
           setConfirmer(false);
-          setRefus("La suppression n'a pas abouti. Rien n'a été supprimé.");
+          onRefus("La suppression n'a pas abouti. Rien n'a été supprimé.");
           rendreLeFocus();
         },
       },
@@ -361,37 +420,55 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
   };
 
   return (
-    <footer className={`${PIED} flex-col gap-3`}>
-      {refus && (
-        <p role="alert" className="m-0 text-courant font-bold text-alerte">
-          {refus}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        {peutModifier && (
-          <Link to={`/events/${m.id}/edit`} className={`${classesBouton("secondary")} ${CIBLE}`} data-testid="panneau-modifier">
-            Modifier
-          </Link>
-        )}
-        {peutSupprimer && (
-          <button
-            ref={bouton}
-            type="button"
-            className={`${classesBouton("danger")} ${CIBLE}`}
-            onClick={() => {
-              setRefus(null);
-              setPortee("this");
-              setConfirmer(true);
-            }}
-            data-testid="panneau-supprimer"
-          >
-            Supprimer
-          </button>
-        )}
-        <span className="ml-auto">
-          <VoirLeDetail id={e.id} memeHub={memeHub} />
+    <div className="relative">
+      <button
+        ref={declencheur}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label="Autres actions"
+        title="Autres actions"
+        onClick={() => setOuvert((o) => !o)}
+        className={`inline-flex size-[38px] items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste max-md:size-11 ${FOCUS}`}
+        data-testid="panneau-menu"
+      >
+        <span aria-hidden="true" className="text-xl leading-none tracking-tight">
+          ···
         </span>
-      </div>
+      </button>
+      {ouvert && (
+        <div
+          ref={liste}
+          id={idMenu}
+          role="menu"
+          aria-label="Autres actions"
+          onKeyDown={surTouche}
+          className="absolute right-0 top-full z-20 mt-1 w-56 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
+        >
+          {peutModifier && (
+            <Link to={`/events/${m.id}/edit`} role="menuitem" className={ITEM} onClick={() => setOuvert(false)} data-testid="panneau-modifier">
+              Modifier
+            </Link>
+          )}
+          {peutSupprimer && (
+            <button
+              type="button"
+              role="menuitem"
+              className={ITEM_DANGER}
+              onClick={() => {
+                setOuvert(false);
+                onRefus(null);
+                setPortee("this");
+                setConfirmer(true);
+              }}
+              data-testid="panneau-supprimer"
+            >
+              Supprimer…
+            </button>
+          )}
+        </div>
+      )}
 
       {confirmer && (
         <ModaleConfirmation
@@ -418,6 +495,6 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
           )}
         </ModaleConfirmation>
       )}
-    </footer>
+    </div>
   );
 }

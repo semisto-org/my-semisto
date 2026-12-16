@@ -20,6 +20,8 @@ export type Evenement = {
   participants: number;
   // Organizers and participants, without duplicates (#381): the « +N » of the avatars.
   people_count: number;
+  // Their names, organizers first, without duplicates: the faces of the week tile. Absent on older payloads.
+  people?: string[];
   mine: boolean;
   organizes: boolean;
   openable: boolean;
