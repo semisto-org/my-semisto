@@ -27,12 +27,12 @@ function renderPage(entree: string) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      if (url.endsWith("/my/bibliotheque/uploads")) {
+      if (url.endsWith("/my/library/uploads")) {
         const corps = JSON.parse(String(init.body));
         poses.push(corps);
         return Promise.resolve(new Response(JSON.stringify({ uploads: corps.signed_ids.map((_: string, id: number) => ({ id })), failures: [] }), { status: 201 }));
       }
-      const corps = url.endsWith("/me") ? ME : url.endsWith("/my/bibliotheque") ? { bibliotheque: RACINE } : url.endsWith("/dossiers/71") ? { bibliotheque: DOSSIER } : null;
+      const corps = url.endsWith("/me") ? ME : url.endsWith("/my/library") ? { bibliotheque: RACINE } : url.endsWith("/folders/71") ? { bibliotheque: DOSSIER } : null;
       return Promise.resolve(new Response(JSON.stringify(corps ?? {}), { status: corps ? 200 : 404 }));
     }),
   );

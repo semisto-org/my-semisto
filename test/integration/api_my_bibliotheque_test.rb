@@ -10,7 +10,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
   end
 
   test "GET root lists the library for an active member" do
-    get "/api/v1/my/bibliotheque", headers: @headers
+    get "/api/v1/my/library", headers: @headers
     assert_response :success
     corps = JSON.parse(response.body)["bibliotheque"]
     assert corps["root"]
@@ -21,12 +21,12 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
   test "member who left is forbidden" do
     enrollment = @user.member.member_enrollments.find_by!(hub: @hub)
     enrollment.update!(left_on: Date.current - 1, leave_reason: "demission")
-    get "/api/v1/my/bibliotheque", headers: @headers
+    get "/api/v1/my/library", headers: @headers
     assert_response :forbidden
   end
 
   test "create folder, restrict to group, hide from other member" do
-    post "/api/v1/my/bibliotheque/dossiers",
+    post "/api/v1/my/library/folders",
          params: { title: "Bureau" },
          headers: @headers, as: :json
     assert_response :created
@@ -34,12 +34,12 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
 
     groupe = Group.create!(hub: @hub, name: "Comité")
     GroupMembership.create!(group: groupe, user: @user)
-    patch "/api/v1/my/bibliotheque/dossiers/#{dossier_id}",
+    patch "/api/v1/my/library/folders/#{dossier_id}",
           params: { group_ids: [ groupe.id ] },
           headers: @headers, as: :json
     assert_response :success
 
-    get "/api/v1/my/bibliotheque/dossiers/#{dossier_id}", headers: auth(users(:two))
+    get "/api/v1/my/library/folders/#{dossier_id}", headers: auth(users(:two))
     assert_response :not_found
   end
 
@@ -47,17 +47,17 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     page = BibliothequeDuHub.new(@user, @hub)
     root_id = page.library.root_recording_id
 
-    post "/api/v1/my/bibliotheque/documents",
+    post "/api/v1/my/library/documents",
          params: { parent_id: root_id, title: "Charte", body: "<p>Bienvenue</p>" },
          headers: @headers, as: :json
     assert_response :created
     doc_id = JSON.parse(response.body).dig("document", "id")
 
-    get "/api/v1/my/bibliotheque/documents/#{doc_id}", headers: @headers
+    get "/api/v1/my/library/documents/#{doc_id}", headers: @headers
     assert_response :success
     assert_includes JSON.parse(response.body).dig("document", "body_html").to_s, "Bienvenue"
 
-    post "/api/v1/my/bibliotheque/cloud_links",
+    post "/api/v1/my/library/cloud_links",
          params: { parent_id: root_id, url: "https://drive.google.com/file/d/abc", title: "Devis" },
          headers: @headers, as: :json
     assert_response :created
@@ -71,7 +71,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     doc = Document.post!(vault, creator: @user, title: "Statuts", body: "<p>ASBL</p>", notify: "none")
     root_id = Library.ensure_for!(@hub, creator: @user).root_recording_id
 
-    post "/api/v1/my/bibliotheque/importer",
+    post "/api/v1/my/library/import",
          params: { recording_id: doc.id, parent_id: root_id },
          headers: @headers, as: :json
     assert_response :success
@@ -91,7 +91,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     message = Recording.compose!(bucket: project, creator: @user, parent: board, recordable: Message.new, title: "Hello")
     root_id = Library.ensure_for!(@hub, creator: @user).root_recording_id
 
-    post "/api/v1/my/bibliotheque/importer",
+    post "/api/v1/my/library/import",
          params: { recording_id: message.id, parent_id: root_id },
          headers: @headers, as: :json
     assert_response :not_found
@@ -133,7 +133,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     dossier = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Archives")
     autre = Group.create!(hub: @hub, name: "Pépinière")
 
-    patch "/api/v1/my/bibliotheque/dossiers/#{dossier.id}",
+    patch "/api/v1/my/library/folders/#{dossier.id}",
           params: { group_ids: [ autre.id ] }, headers: @headers, as: :json
     assert_response :unprocessable_content
     assert_equal "would_lock_you_out", JSON.parse(response.body).dig("error", "code")
@@ -147,7 +147,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     GroupMembership.create!(group: groupe, user: @user)
     VaultGroupGrant.create!(recording: dossier, group: groupe)
 
-    patch "/api/v1/my/bibliotheque/dossiers/#{dossier.id}",
+    patch "/api/v1/my/library/folders/#{dossier.id}",
           params: { group_ids: [] }, headers: @headers, as: :json
     assert_response :success
     assert_equal [], JSON.parse(response.body).dig("bibliotheque", "groups")
@@ -161,7 +161,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     GroupMembership.create!(group: groupe, user: @user)
     VaultGroupGrant.create!(recording: parent, group: groupe)
 
-    get "/api/v1/my/bibliotheque/dossiers/#{enfant.id}", headers: @headers
+    get "/api/v1/my/library/folders/#{enfant.id}", headers: @headers
     assert_response :success
     heritage = JSON.parse(response.body).dig("bibliotheque", "inherited_restriction")
     assert_equal parent.id, heritage.dig("folder", "id")
@@ -192,7 +192,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     page = BibliothequeDuHub.new(@user, @hub)
     cible = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Gouvernance")
 
-    post "/api/v1/my/bibliotheque/importer",
+    post "/api/v1/my/library/import",
          params: { recording_id: dossier.id, parent_id: cible.id }, headers: @headers, as: :json
     assert_response :success
     assert_equal "Library", doc.reload.bucket_type
@@ -208,7 +208,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     VaultGroupGrant.create!(recording: ferme, group: Group.create!(hub: @hub, name: "Bureau seul"))
     Document.post!(gouvernance, creator: @user, title: "Charte", body: "<p>x</p>", notify: "none")
 
-    get "/api/v1/my/bibliotheque", headers: @headers
+    get "/api/v1/my/library", headers: @headers
     assert_response :success
     tuile = JSON.parse(response.body).dig("bibliotheque", "items").find { |i| i["id"] == gouvernance.id }
     assert_equal({ "folders" => 1, "files" => 1 }, tuile["contents"], "le sous-dossier fermé ne se compte pas")
@@ -341,7 +341,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
       post "/api/v1/my/library/folders/#{gouvernance.id}/archive", params: { ids: [] }, headers: @headers, as: :json
     end
     assert_response :accepted
-    get "/api/v1/my/bibliotheque/dossiers/#{gouvernance.id}", headers: @headers
+    get "/api/v1/my/library/folders/#{gouvernance.id}", headers: @headers
     assert_equal "preparing", JSON.parse(response.body).dig("bibliotheque", "archive", "state")
 
     VaultZipJob.perform_now(vault_recording_id: gouvernance.id, user_id: @user.id)
@@ -353,7 +353,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ "Charte.html" ], noms
     assert doc
-    get "/api/v1/my/bibliotheque/dossiers/#{gouvernance.id}", headers: @headers
+    get "/api/v1/my/library/folders/#{gouvernance.id}", headers: @headers
     assert_equal "ready", JSON.parse(response.body).dig("bibliotheque", "archive", "state")
   end
 
@@ -368,7 +368,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     b = fichier(gouvernance, "Budget.pdf")
     Document.post!(gouvernance, creator: @user, title: "Charte", body: "<p>x</p>", notify: "none")
 
-    get "/api/v1/my/bibliotheque/uploads/#{b.id}", headers: @headers
+    get "/api/v1/my/library/uploads/#{b.id}", headers: @headers
     assert_response :success
     corps = JSON.parse(response.body)["upload"]
     assert_equal "Gouvernance", corps.dig("folder", "title")
@@ -385,7 +385,7 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     signe = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("v2"), filename: "Plan v2.pdf", content_type: "application/pdf",
                                                     metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => @hub.id } }).signed_id
 
-    post "/api/v1/my/bibliotheque/uploads/#{f.id}/version", params: { signed_id: signe }, headers: @headers, as: :json
+    post "/api/v1/my/library/uploads/#{f.id}/version", params: { signed_id: signe }, headers: @headers, as: :json
     assert_response :created
     corps = JSON.parse(response.body)["upload"]
     assert_equal "Plan v2.pdf", corps.dig("file", "filename")

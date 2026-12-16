@@ -28,7 +28,7 @@ class OpenapiGenerator
   # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
   # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
   # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
-  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations].freeze
+  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations Bibliotheque].freeze
 
   # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
   # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
@@ -48,7 +48,7 @@ class OpenapiGenerator
                        "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
                        "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
                        "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents; " \
-                       "project_upload, team only, up to the v1 cap: POST /my/projects/{id}/uploads and .../uploads/{id}/replace); " \
+                       "project_upload, team only, up to the v1 cap: POST /my/projects/{id}/uploads and .../uploads/{id}/replace, POST /my/library/uploads and /my/library/uploads/{id}/version); " \
                        "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet). " \
                        "The member-space session (portal magic link, often with NO user) reserves too, in the name of the MEMBER and only with a `purpose` " \
                        "of the member list (#{ApiDirectUpload::MEMBER_PURPOSES.join(", ")}; 422 invalid_purpose otherwise, none included), " \

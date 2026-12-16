@@ -44,7 +44,7 @@ function renderPage(entree: string) {
       if ((init.method ?? "GET") !== "GET") appels.push({ chemin, corps: JSON.parse(String(init.body ?? "{}")) });
       const json = (corps: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status }));
       if (url.endsWith("/me")) return json(ME);
-      if (chemin === "/my/bibliotheque/uploads/80") return json({ upload: FICHIER });
+      if (chemin === "/my/library/uploads/80") return json({ upload: FICHIER });
       if (chemin === "/my/library/trash") return json({ items: JETES });
       if (chemin === "/my/library/restore") return json({ restored: [] });
       if (chemin === "/my/library/purge") return json({ purged: [61] });

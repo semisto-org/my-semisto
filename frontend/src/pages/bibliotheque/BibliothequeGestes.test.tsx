@@ -50,7 +50,7 @@ function stub() {
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (chemin === "/my/library/folders") return json({ folders: ARBRE });
-      if (chemin === "/my/bibliotheque/dossiers/20") return json({ bibliotheque: DOSSIER });
+      if (chemin === "/my/library/folders/20") return json({ bibliotheque: DOSSIER });
       if (chemin === "/my/library/items/40") return json({ item: { ...DOSSIER.items[1], title: "Budget 2027.pdf" } });
       if (chemin === "/my/library/move") return json({ moved: [DOSSIER.items[1]], failures: [], folder: { id: 50, title: "Academy" } });
       if (chemin === "/my/library/trash") return json({ trashed: (init.body && JSON.parse(String(init.body)).ids) || [] });

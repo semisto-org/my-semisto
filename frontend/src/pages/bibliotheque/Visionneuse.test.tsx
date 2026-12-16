@@ -35,7 +35,7 @@ function renderPage() {
         file: { url: "/plan.zip", content_type: "application/zip" },
         commentaires, boosts: [], abonnes: [], abonne: false, references: [],
       };
-      const corps = url.endsWith("/me") ? ME : /bibliotheque\/uploads\/80$/.test(url) ? { upload: fichier } : null;
+      const corps = url.endsWith("/me") ? ME : /library\/uploads\/80$/.test(url) ? { upload: fichier } : null;
       return Promise.resolve(new Response(JSON.stringify(corps ?? {}), { status: corps ? 200 : 404 }));
     }),
   );

@@ -48,7 +48,7 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
       if (background && handle.vide()) return;
       if (value === lastSent.current) return;
       try {
-        await api(`/my/bibliotheque/documents/${recordingId}`, {
+        await api(`/my/library/documents/${recordingId}`, {
           method: "PATCH",
           body: { body: value, ...(background ? { background: "1" } : {}) },
         });
