@@ -49,6 +49,8 @@ export type AgendaPoint = {
   // La note du point se réécrit pour quiconque écrit au projet, sauf sur une pause.
   can_note?: boolean;
   note_source?: string | null;
+  // Un point non traité reporté à la prochaine réunion du type (comme proposition).
+  postponed_to?: { date: string; url: string | null } | null;
 };
 
 export type MeetingAction = {
@@ -506,6 +508,11 @@ export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));
 export const useEditPoint = (id: number) =>
   useGesture(id, ({ pointId, ...f }: Partial<PointFields> & { pointId: number }) => api(`/recordings/${id}/agenda_items/${pointId}`, { method: "PATCH", body: f }));
+// Michael, 2026-12-16: un point non traité part à la prochaine réunion du même type, comme proposition.
+export const usePostponePoint = (id: number) =>
+  useGesture(id, (pointId: number) =>
+    api<{ postponed_to: { recording_id: number | null; title: string | null; starts_at: string | null } }>(`/recordings/${id}/agenda_items/${pointId}/postpone`, { method: "POST" }),
+  );
 export const useRemovePoint = (id: number) => useGesture(id, (pointId: number) => api(`/recordings/${id}/agenda_items/${pointId}`, { method: "DELETE" }));
 export const useReorderPoints = (id: number) =>
   useGesture(id, (ids: number[]) =>

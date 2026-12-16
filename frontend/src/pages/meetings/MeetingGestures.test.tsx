@@ -49,8 +49,8 @@ type Call = { method: string; path: string; body: unknown };
 
 // A small server holding one meeting: the page reads its state, each gesture
 // changes it. `refuse` answers a given "METHOD path" with an error code.
-function serve(refuse: Record<string, [number, string]> = {}) {
-  const state: MeetingPage = structuredClone(BASE);
+function serve(refuse: Record<string, [number, string]> = {}, debut: Partial<MeetingPage> = {}) {
+  const state: MeetingPage = { ...structuredClone(BASE), ...debut };
   const calls: Call[] = [];
   let next = 10;
   vi.stubGlobal(
@@ -85,6 +85,16 @@ function serve(refuse: Record<string, [number, string]> = {}) {
         const ids = (body.order as { id: number }[]).map((o) => o.id);
         state.agenda = ids.map((i) => state.agenda.find((p) => p.id === i)!);
         return ok({ agenda_items: state.agenda });
+      }
+      const reporte = path.match(/^\/recordings\/40\/agenda_items\/(\d+)\/postpone$/);
+      if (reporte) {
+        const p = state.agenda.find((x) => x.id === Number(reporte[1]))!;
+        p.postponed_to = { date: "23 décembre 2026", url: "/app/meetings/41" };
+        return ok({ agenda_item: p, postponed_to: { recording_id: 41, title: "Réunion d'équipe : décembre", starts_at: "2026-12-23T09:00:00+01:00" } });
+      }
+      if (method === "POST" && path === "/recordings/40/meeting_actions") {
+        state.actions.push({ id: next++, body: body.body, assignees: [], assignee_ids: body.assignee_ids, added_by: null, state: "outstanding", carried: false, todo: null, no_access: null });
+        return ok({}, 201);
       }
       const cover = path.match(/^\/recordings\/40\/agenda_items\/(\d+)\/cover$/);
       if (cover) {
@@ -200,20 +210,24 @@ describe("Meeting gestures", () => {
     expect(screen.getByTestId("point-add-form").compareDocumentPosition(screen.getByTestId("meeting-agenda")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("agenda-add-toggle")).toBeNull();
     const titre = form.getByRole("textbox", { name: "Titre du point" });
+    // The description is part of the quick add, and « Ajouter » closes the form.
+    expect(screen.getByTestId("point-add-description")).toBeInTheDocument();
+    const boutons = form.getAllByRole("button");
+    expect(boutons.at(-1)).toHaveAccessibleName("Ajouter le point");
 
-    press(form.getByRole("button", { name: "Ajouter" }));
+    press(form.getByRole("button", { name: "Ajouter le point" }));
     const premiere = await form.findByRole("alert");
     expect(premiere).toHaveTextContent("Donne un titre au point.");
     expect(titre).toHaveAttribute("aria-invalid", "true");
     expect(titre).toHaveAttribute("aria-describedby", premiere.id);
     await waitFor(() => expect(document.activeElement).toBe(titre));
-    press(form.getByRole("button", { name: "Ajouter" }));
+    press(form.getByRole("button", { name: "Ajouter le point" }));
     await waitFor(() => expect(form.getByRole("alert")).not.toBe(premiere));
 
     fireEvent.change(titre, { target: { value: "Haie" } });
     const duree = form.getByRole("textbox", { name: "Durée (min)" });
     fireEvent.change(duree, { target: { value: "dix" } });
-    press(form.getByRole("button", { name: "Ajouter" }));
+    press(form.getByRole("button", { name: "Ajouter le point" }));
     expect(await form.findByRole("alert")).toHaveTextContent("La durée se compte en minutes entières.");
     expect(document.activeElement).toBe(duree);
 
@@ -230,7 +244,7 @@ describe("Meeting gestures", () => {
 
     // The same sentence twice is read twice: the region is emptied, then filled.
     fireEvent.change(titre, { target: { value: "Haie" } });
-    press(form.getByRole("button", { name: "Ajouter" }));
+    press(form.getByRole("button", { name: "Ajouter le point" }));
     await waitFor(() => expect(said()).toHaveTextContent(""));
     await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
@@ -240,10 +254,47 @@ describe("Meeting gestures", () => {
     // A pause needs no title; Escape empties the line.
     press(form.getByRole("button", { name: "Pause" }));
     expect(form.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("point-add-description")).toBeNull();
+    expect(form.getByRole("button", { name: "Ajouter la pause" })).toBeInTheDocument();
     const titrePause = form.getByRole("textbox", { name: "Titre de la pause (optionnel)" });
     fireEvent.change(titrePause, { target: { value: "Café" } });
     fireEvent.keyDown(titrePause, { key: "Escape" });
     expect(titrePause).toHaveValue("");
+  });
+
+  // On an ended meeting the agenda sits in a closed fold: open it as a person would.
+  async function openAgendaFold() {
+    const fold = await screen.findByTestId("meeting-fold-agenda");
+    (fold as HTMLDetailsElement).open = true;
+  }
+
+  it("an ended meeting: an unfinished point becomes a task or goes to the next meeting; a covered one offers nothing", async () => {
+    const calls = serve({}, { status: "ended", agenda: [{ ...point(1, "Budget"), state: "covered" }, { ...point(2, "Verger"), owner_id: 2 }] });
+    renderPage();
+    await openAgendaFold();
+    const verger = await screen.findByRole("button", { name: "En faire une tâche : « Verger »" });
+    expect(screen.queryByRole("button", { name: /(prochaine|tâche) : « Budget »/ })).toBeNull();
+    expect(screen.getAllByTestId("agenda-item-follow-up")).toHaveLength(1);
+
+    press(verger);
+    await waitFor(() => expect(said()).toHaveTextContent("« Verger » est dans les tâches à ranger."));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_actions", body: { body: "Verger", assignee_ids: [2] } });
+    expect(await screen.findByTestId("agenda-item-tasked")).toHaveTextContent("Dans les tâches");
+
+    press(screen.getByRole("button", { name: "Reporter à la prochaine : « Verger »" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Verger » est proposé à la prochaine réunion."));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/agenda_items/2/postpone" });
+    const reporte = await screen.findByTestId("agenda-item-postponed");
+    expect(reporte).toHaveTextContent("Reporté au 23 décembre 2026");
+    expect(within(reporte).getByRole("link", { name: "23 décembre 2026" })).toHaveAttribute("href", "/meetings/41");
+  });
+
+  it("postponing without a next meeting says why", async () => {
+    serve({ "POST /recordings/40/agenda_items/2/postpone": [422, "no_next_meeting"] }, { status: "ended" });
+    renderPage();
+    await openAgendaFold();
+    press(await screen.findByRole("button", { name: "Reporter à la prochaine : « Verger »" }));
+    expect(await screen.findByText(/Aucune prochaine réunion du même type n'est planifiée/)).toBeInTheDocument();
   });
 
   it("editing a point sends its fields and gives the focus back to « Modifier »", async () => {
@@ -255,6 +306,8 @@ describe("Meeting gestures", () => {
     press(form.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Budget 2027 » est enregistré."));
     expect(calls.at(-1)).toMatchObject({ method: "PATCH", path: "/recordings/40/agenda_items/1", body: { title: "Budget 2027" } });
+    // The description travels with the edit (emptied, it is cleared).
+    expect(calls.at(-1)?.body).toHaveProperty("description");
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Modifier « Budget 2027 »"));
   });
 

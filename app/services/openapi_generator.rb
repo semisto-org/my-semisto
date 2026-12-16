@@ -481,6 +481,17 @@ class OpenapiGenerator
                        "Never touches the meeting cursor. Errors: 403 organizers_only."
         }
       },
+      # Michael, 2026-12-16 — reporter un point non traité à la prochaine réunion du même type.
+      "/recordings/{recording_id}/agenda_items/{id}/postpone" => {
+        "post" => {
+          "summary" => "Postpone an uncovered agenda point to the next meeting of the same type: it lands " \
+                       "there as a PROPOSAL (postponed_from = this meeting), which that meeting's organizers " \
+                       "accept or not. The point stays here, uncovered. Replaying it creates no duplicate. " \
+                       "ORGANIZERS of this meeting only. Returns agenda_item and postponed_to " \
+                       "{recording_id, title, starts_at}. Errors: 403 organizers_only, 422 no_next_meeting " \
+                       "(with the message to show), 422 pause_not_postponable."
+        }
+      },
       # ISC-1069 (#1169) — la note PARTAGÉE d'un point : une seule par point,
       # écrite par quiconque voit l'événement (pas de garde organisateur ici —
       # c'est la note DE LA RÉUNION, pas celle de quelqu'un).
