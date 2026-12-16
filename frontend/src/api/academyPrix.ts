@@ -55,6 +55,8 @@ export type PagePrix = {
   entete: EnteteSessionApi;
   base: Tarif | null;
   tva: number | null;
+  // Paiement en plusieurs fois autorisé au formulaire d'inscription (2026-12-16).
+  etalement: boolean;
   libelle_defaut: string;
   autres_tarifs: AutreTarif[];
   tarifs_pack: TarifPack[];
@@ -80,7 +82,7 @@ export function usePrix(id: string | undefined) {
 export type ChampsTarif = { label: string; price_euros: string; deposit_euros: string; quota: string };
 
 export type GestePrix =
-  | { geste: "prix"; champs: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string } }
+  | { geste: "prix"; champs: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string; installments_allowed: boolean } }
   | { geste: "ajouter"; champs: ChampsTarif }
   | { geste: "tarif"; id: number; champs: ChampsTarif }
   | { geste: "supprimer"; id: number }

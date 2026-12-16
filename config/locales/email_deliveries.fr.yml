@@ -38,6 +38,8 @@ fr:
         deposit_reminder: "Academy : rappel d'acompte"
         payment_plan: "Academy : échéancier de paiement"
         installment_reminder: "Academy : rappel d'échéance"
+        installment_receipt: "Academy : reçu d'une mensualité"
+        installment_alert: "Academy : mensualité impayée (coordination)"
         session_reminder: "Academy : rappel avant la formation"
         balance_reminder: "Academy : rappel du solde"
         feedback_request: "Academy : demande d'avis"

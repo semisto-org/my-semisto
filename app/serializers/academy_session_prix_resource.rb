@@ -23,6 +23,8 @@ class AcademySessionPrixResource
     base && tarif(base)
   end
   attribute(:tva) { |r| r[:activity].vat_rate&.to_d&.to_f }
+  # 2026-12-16 — la personne peut-elle payer en plusieurs fois au formulaire ?
+  attribute(:etalement) { |r| r[:activity].installments_allowed? }
   attribute(:libelle_defaut) { |_| I18n.t("training.price.default_label") }
 
   attribute :autres_tarifs do |r|

@@ -1198,7 +1198,7 @@ class Project < ApplicationRecord
   # validation `training_refs_in_same_hub` refuse un référentiel d'un autre hub.
   TRAINING_SETTINGS = [
     :training_type_id, :training_location_id,
-    :academy_status, :vat_rate, :max_participants,
+    :academy_status, :vat_rate, :max_participants, :installments_allowed,
     :registration_mode, :requires_accommodation, :share_participant_directory,
     :checklist, :coordinator_note, :activity_feedback, :photo_album_url,
     :documents_sent, :expenses_received,

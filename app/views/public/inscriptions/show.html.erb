@@ -6,6 +6,9 @@
 <% content_for :title, "Inscription : #{@activity.name}" %>
 <% deposit_available = @list.categories.any? { |c| c.deposit_cents.to_i.positive? } || @list.packs.any? { |p| p.deposit_cents.to_i.positive? } %>
 <% stripe_ready = Stripe.configured? %>
+<%# 2026-12-16 : payer en plusieurs fois, si la session l'autorise : il faut Stripe
+    pour prélever les mensualités suivantes. %>
+<% installments_available = @activity.installments_allowed? && stripe_ready %>
 
 <div class="mx-auto max-w-2xl px-4 py-10"
      data-controller="inscription-form"
@@ -15,7 +18,15 @@
      data-inscription-form-phone-invalid-value="<%= t("public.inscription.phone_invalid") %>"
      data-inscription-form-promo-url-value="<%= public_inscription_promo_code_path(@list.registration_token) %>"
      data-inscription-form-promo-total-value="<%= t("public.inscription.promo.total", amount: "%{amount}", before: "%{before}") %>"
-     data-inscription-form-promo-error-value="<%= t("public.inscription.promo.error") %>">
+     data-inscription-form-promo-error-value="<%= t("public.inscription.promo.error") %>"
+     data-inscription-form-today-value="<%= Date.current.iso8601 %>"
+     data-inscription-form-installments-max-value="<%= PaymentPlan::SELF_SERVICE_MAX_COUNT %>"
+     data-inscription-form-installments-min-cents-value="<%= PaymentPlan::SELF_SERVICE_MIN_CENTS %>"
+     data-inscription-form-installments-submit-value="<%= t("public.inscription.installments.submit", amount: "%{amount}", method: "%{method}") %>"
+     data-inscription-form-installments-commitment-value="<%= t("public.inscription.installments.commitment", amount: "%{amount}") %>"
+     data-inscription-form-installments-from-value="<%= t("public.inscription.pay_installments_from", amount: "%{amount}") %>"
+     data-inscription-form-installment-label-value="<%= t("echeancier.labels.monthly", n: "%{n}", count: "%{count}") %>"
+     data-inscription-form-today-label-value="<%= t("public.inscription.installments.today") %>">
 
   <%# ── En-tête activité + rappel des sessions ─────────────────────────── %>
   <div class="mb-8">
@@ -277,20 +288,61 @@
       </div>
     </section>
 
-    <%# ── G. Paiement intégral / acompte ───────────────────────────────── %>
-    <% if deposit_available %>
+    <%# ── G. Comment payer : en une fois, acompte, ou en mensualités ───── %>
+    <% if deposit_available || installments_available %>
       <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
         <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.payment") %></h2>
-        <div class="grid gap-2 sm:grid-cols-2" data-testid="payment-type">
-          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
-            <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "full", checked: true, class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_full") %></span>
-            <span class="font-semibold tabular-nums text-loam-900" data-inscription-form-target="fullAmount" data-testid="full-amount"></span>
+        <%# Trois choix côte à côte : le montant passe sous le libellé, comme sous « En plusieurs fois ». %>
+        <% stacked = deposit_available && installments_available %>
+        <% payment_option_class = "flex cursor-pointer gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 " + "items-center justify-between" + (stacked ? " sm:flex-col sm:items-start sm:justify-center sm:gap-0.5" : "") %>
+        <% payment_amount_class = "whitespace-nowrap font-semibold tabular-nums text-loam-900" + (stacked ? " sm:pl-7" : "") %>
+        <div class="grid gap-2 <%= deposit_available && installments_available ? "sm:grid-cols-3" : "sm:grid-cols-2" %>" data-testid="payment-type">
+          <label class="<%= payment_option_class %>">
+            <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "full", checked: params.dig(:participant, :payment_type).blank? || params.dig(:participant, :payment_type) == "full", class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_full") %></span>
+            <span class="<%= payment_amount_class %>" data-inscription-form-target="fullAmount" data-testid="full-amount"></span>
           </label>
-          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
-            <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "deposit", class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_deposit") %></span>
-            <span class="font-semibold tabular-nums text-loam-900" data-inscription-form-target="depositAmount" data-testid="deposit-amount"></span>
-          </label>
+          <% if deposit_available %>
+            <label class="<%= payment_option_class %>">
+              <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "deposit", checked: params.dig(:participant, :payment_type) == "deposit", class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_deposit") %></span>
+              <span class="<%= payment_amount_class %>" data-inscription-form-target="depositAmount" data-testid="deposit-amount"></span>
+            </label>
+          <% end %>
+          <% if installments_available %>
+            <label class="flex cursor-pointer flex-col justify-center gap-0.5 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50"
+                   data-inscription-form-target="installmentsOption" data-testid="installments-option">
+              <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "installments", checked: params.dig(:participant, :payment_type) == "installments", class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_installments") %></span>
+              <span class="pl-7 text-xs text-loam-500 tabular-nums" data-inscription-form-target="installmentsFrom"></span>
+            </label>
+          <% end %>
         </div>
+
+        <% if installments_available %>
+          <div class="mt-5 space-y-4" hidden data-inscription-form-target="installmentsPanel" data-testid="installments-panel">
+            <div class="flex flex-wrap items-center gap-3">
+              <%= f.label :installments_count, t("public.inscription.installments.count_label"), class: "text-sm font-medium text-loam-800" %>
+              <%= f.select :installments_count,
+                    (2..PaymentPlan::SELF_SERVICE_MAX_COUNT).map { |n| [ t("public.inscription.installments.count_option", count: n), n ] },
+                    { selected: params.dig(:participant, :installments_count).presence&.to_i || 3 },
+                    class: "select w-auto", data: { inscription_form_target: "installmentsCount", action: "change->inscription-form#refresh", testid: "installments-count" } %>
+            </div>
+
+            <div class="rounded-xl border border-loam-200/70 bg-loam-50/50 p-4" data-testid="installments-calendar">
+              <div class="mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-500"><%= t("public.inscription.installments.calendar_title") %></div>
+              <ol class="divide-y divide-loam-200/70 text-sm" data-inscription-form-target="installmentsCalendar"></ol>
+              <div class="mt-2 flex items-center justify-between border-t border-loam-300 pt-2 text-sm font-semibold text-loam-900">
+                <span><%= t("public.inscription.installments.total") %></span>
+                <span class="tabular-nums" data-inscription-form-target="installmentsTotal"></span>
+              </div>
+            </div>
+
+            <p class="text-sm text-loam-600"><%= t("public.inscription.installments.debit_note") %></p>
+
+            <label class="flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3">
+              <%= f.check_box :installments_commitment, { class: "checkbox mt-0.5 shrink-0", data: { inscription_form_target: "installmentsCommitment", testid: "installments-commitment" } }, "1", "0" %>
+              <span class="text-sm text-loam-800" data-inscription-form-target="installmentsCommitmentText"></span>
+            </label>
+          </div>
+        <% end %>
       </section>
     <% else %>
       <%= f.hidden_field :payment_type, value: "full" %>
@@ -317,9 +369,10 @@
     <%# ── I. Mode de paiement (Stripe Checkout) ────────────────────────── %>
     <section hidden data-inscription-form-target="methodSection" data-testid="payment-method">
       <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.payment_method") %></h2>
-      <div class="grid gap-2 sm:grid-cols-3">
+      <div class="grid gap-2 sm:grid-cols-3" data-inscription-form-target="methodGrid">
         <% Payment::CHECKOUT_METHODS.each do |method| %>
-          <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600">
+          <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600"
+                 data-method="<%= method %>" data-inscription-form-target="methodOption">
             <%= f.radio_button :payment_method, method, checked: method == "bancontact", class: "sr-only",
                   data: { inscription_form_target: "methodRadio", method_label: t("public.inscription.method_#{method}"),
                           action: "change->inscription-form#refresh", testid: "method-#{method}" } %>

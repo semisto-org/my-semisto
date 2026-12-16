@@ -95,9 +95,44 @@ class AcademyMailer < ApplicationMailer
     @installment = installment
     @stage = stage.to_s
     @pay_url = pay_url_for(installment)
+    # Prélèvement automatique (2026-12-16) : sur quoi la mensualité est prélevée.
+    @method_label = installment.payment_plan.payment_method_label.presence ||
+                    t("echeancier.mail.self_service.method_fallback")
+    @debit = @stage.start_with?("debit_")
     mail(to: @contact.email, cc: ACADEMY_INBOX, reply_to: ACADEMY_INBOX,
          subject: t("echeancier.mail.#{@stage}.subject", activity: @activity.name,
+                    amount: view_context.eur_cents(installment.remaining_cents),
                     date: installment.due_on ? l(installment.due_on, format: "%-d %B") : ""))
+  end
+
+  # Paiement en plusieurs fois (2026-12-16) — le reçu d'une mensualité arrivée
+  # (la première est dans la confirmation d'inscription).
+  def installment_receipt(installment)
+    return unless prepare_plan(installment.payment_plan)
+
+    @plan.reset_coverage!
+    @installment = installment
+    @paid_cents = [ @participant.paid_cents, @plan.total_cents ].min
+    @next = @plan.payment_installments.find { |i| i.due_on.present? && !i.paid? }
+    mail(to: @contact.email, reply_to: ACADEMY_INBOX,
+         subject: t("echeancier.mail.receipt.subject", activity: @activity.name))
+  end
+
+  # Paiement en plusieurs fois — à la coordination : une mensualité reste impayée
+  # 14 jours après son échéance, malgré les deux essais et les relances.
+  def installment_alert(installment)
+    @plan = installment.payment_plan
+    @participant = @plan.participant
+    @activity = @participant.recording&.bucket
+    return if @activity.nil?
+
+    @installment = installment
+    @days = Academio::InstallmentDebits::ALERT_AFTER_DAYS
+    @name = @participant.contact&.nom_civil.to_s
+    chemin = @participant.recording && LienV2.page_de_session(@participant.recording)
+    @url = chemin && root_url.chomp("/") + LienV2::BASE + chemin
+    mail(to: ACADEMY_INBOX,
+         subject: t("echeancier.mail.alert.subject", days: @days, name: @name, activity: @activity.name))
   end
 
   # Rappel J-7 avant une séance, avec la logistique (point de RDV, à emporter, etc.).

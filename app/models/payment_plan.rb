@@ -22,6 +22,64 @@ class PaymentPlan < ApplicationRecord
   class Invalid < StandardError; end
 
   def total_cents = payment_installments.sum(&:amount_cents)
+
+  # ── PAYER EN PLUSIEURS FOIS, EN SELF-SERVICE (2026-12-16) ─────────────────
+  #
+  # Quand la session l'autorise (`Project#installments_allowed`), la personne
+  # choisit elle-même, au formulaire d'inscription, de payer en mensualités :
+  # 2 à 6, jamais moins de 50 € chacune, la première tout de suite (c'est elle
+  # qui réserve la place), les suivantes le même jour des mois suivants,
+  # prélevées automatiquement sur la carte ou le compte enregistré au premier
+  # paiement (`Academio::InstallmentDebits`). Règles décidées par Michael le
+  # 2026-12-16 : 6 mois au plus quoi qu'il arrive, et une mensualité qui ne
+  # passe pas reste due (relances, alerte à la coordination, la place n'est
+  # jamais retirée).
+  SELF_SERVICE_MAX_COUNT = 6
+  SELF_SERVICE_MIN_CENTS = 50_00
+
+  # Combien de mensualités un montant permet : 6 au plus, 50 € chacune au moins.
+  # Moins de 2 = pas d'étalement possible.
+  def self.self_service_max_count(total_cents)
+    [ SELF_SERVICE_MAX_COUNT, total_cents.to_i / SELF_SERVICE_MIN_CENTS ].min
+  end
+
+  # Le calendrier qu'affiche le formulaire et que pose l'inscription : des
+  # mensualités égales en euros ronds, l'écart d'arrondi sur la première, le même
+  # jour du mois (un 31 tombe le dernier jour d'un mois plus court). Le
+  # formulaire refait ce calcul en JavaScript (`inscription_form_controller`).
+  def self.self_service_rows(total_cents, count, start: Date.current)
+    total = total_cents.to_i
+    count = count.to_i
+    base = (total / count / 100) * 100
+    Array.new(count) do |i|
+      { label: I18n.t("echeancier.labels.monthly", n: i + 1, count: count),
+        amount_cents: i.zero? ? total - base * (count - 1) : base,
+        due_on: start >> i }
+    end
+  end
+
+  # Pose l'échéancier né du formulaire. `already_paid_cents` : ce qui est déjà
+  # réglé à l'inscription (un bon cadeau) entre comme une première ligne sans
+  # date, couverte d'office, pour que les mensualités ne couvrent que le reste.
+  def self.define_self_service!(participant, count:, amount_cents:, already_paid_cents: 0, start: Date.current)
+    max = self_service_max_count(amount_cents)
+    raise Invalid, I18n.t("echeancier.errors.self_service_count", max: max) unless max >= 2 && count.to_i.between?(2, max)
+
+    rows = self_service_rows(amount_cents, count, start: start)
+    if already_paid_cents.to_i.positive?
+      rows.unshift({ label: I18n.t("echeancier.labels.already_paid"), amount_cents: already_paid_cents.to_i, due_on: nil })
+    end
+    plan = define!(participant, rows)
+    plan.update!(self_service: true, commitment_accepted_at: Time.current)
+    plan
+  end
+
+  # Prélèvement automatique en place : un moyen de paiement enregistré chez Stripe.
+  def auto_debit? = self_service? && stripe_payment_method_id.present? && stripe_customer_id.present?
+
+  # La première mensualité encore due (celle que le formulaire fait payer).
+  def first_due_installment = payment_installments.find { |i| i.due_on.present? && !i.paid? }
+
   def outstanding_cents = total_cents - participant.paid_cents
 
   # Ce qui couvre chaque échéance, en cents — { installment_id => cents }.
@@ -167,10 +225,13 @@ class PaymentPlan < ApplicationRecord
     {
       id: id, participant_id: participant_id,
       total_cents: total_cents, outstanding_cents: outstanding_cents,
+      self_service: self_service, auto_debit: auto_debit?, payment_method_label: payment_method_label,
+      commitment_accepted_at: commitment_accepted_at,
       installments: payment_installments.map { |i|
         { id: i.id, position: i.position, label: i.label, due_on: i.due_on, amount_cents: i.amount_cents,
           covered_cents: i.covered_cents, remaining_cents: i.remaining_cents, state: i.state(today).to_s,
-          payment_id: i.payment_id, marked_paid_at: i.marked_paid_at }
+          payment_id: i.payment_id, marked_paid_at: i.marked_paid_at,
+          debit_status: i.debit_status, debit_attempts: i.debit_attempts, debit_failure_reason: i.debit_failure_reason }
       }
     }
   end
@@ -205,6 +266,8 @@ class PaymentPlan < ApplicationRecord
     payment_installments.each do |i|
       pay = i.payment
       next unless pay&.status == "pending" && pay.stripe_checkout_session_id.blank?
+      # Un prélèvement SEPA en cours porte son PaymentIntent : il peut encore aboutir.
+      next if i.debit_status == "processing"
 
       if i.paid?
         i.update!(payment: nil)
