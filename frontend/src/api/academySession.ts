@@ -237,3 +237,27 @@ export function useUnmarkInstallment(listId: number) {
     onSettled: reread,
   });
 }
+
+// Weekly Academy 2026-12-16 — le parcours d'inscription d'une session
+// (`GET /api/v1/my/academy/sessions/:id/funnel`) : visiteurs de sa page
+// semisto.org et de son formulaire (Plausible), inscriptions (My Semisto), sources.
+export type ParcoursInscription = {
+  configured: boolean;
+  since: string;
+  form_tracked_since: string;
+  registrations: { total: number; online: number };
+  page: { url: string; paths: string[]; found_by: "link" | "type"; visitors: number | null } | null;
+  form: { visitors: number } | null;
+  sources: { name: string; visitors: number; registrations: number }[];
+  error: "unavailable" | null;
+};
+
+export function useParcoursInscription(id: string | undefined) {
+  return useQuery({
+    queryKey: ["academy", "session", id, "funnel"],
+    queryFn: ({ signal }) => api<ParcoursInscription>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/funnel`, { signal }),
+    enabled: !!id && /^\d+$/.test(id),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+}

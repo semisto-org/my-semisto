@@ -1,0 +1,18 @@
+<%# Weekly Academy 2026-12-16 — le formulaire d'inscription envoie ses visites au
+    Plausible de semisto.org (même site que la page de l'activité, sans cookie :
+    pas de bandeau de consentement). La page de remerciement y ajoute l'objectif
+    « Inscription », une fois par navigateur et par session d'activité.
+    Locaux : session (jeton du formulaire), goal (vrai sur la page de remerciement). %>
+<% if Plausible.tracking? %>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  <script defer data-domain="<%= Plausible.site_id %>" src="<%= Plausible.script_url %>"></script>
+  <% if local_assigns[:goal] && local_assigns[:session].present? %>
+    <script>
+      (function () {
+        var key = "semisto:inscription-comptee:" + <%= raw local_assigns[:session].to_json %>;
+        try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch (e) {}
+        window.plausible(<%= raw Plausible::REGISTRATION_GOAL.to_json %>, { props: { session: <%= raw local_assigns[:session].to_json %> } });
+      })();
+    </script>
+  <% end %>
+<% end %>
