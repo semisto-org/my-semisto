@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { useDossiersOuRanger, type DossierOuRanger } from "../../api/bibliotheque";
+import { useCorbeilleBibliotheque, useDossiersOuRanger, type DossierOuRanger } from "../../api/bibliotheque";
 import { Icon } from "../../ui/Icon";
 
 // L'arbre des dossiers, à gauche (comme les Documents de Claudy) : on déplie
@@ -8,7 +8,9 @@ import { Icon } from "../../ui/Icon";
 // est déplié d'office.
 // Chaque dossier reçoit aussi des fichiers glissés depuis l'ordinateur (`data-drop-folder`) ;
 // `cible` est celui qu'on survole.
-export function ArbreBibliotheque({ courantId, cible = null }: { courantId: number; cible?: number | null }) {
+export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }: { courantId: number | null; cible?: number | null; corbeille?: boolean }) {
+  // Le nombre d'éléments dans la corbeille, comme dans la maquette.
+  const jetes = useCorbeilleBibliotheque().data?.length ?? 0;
   const { data: dossiers } = useDossiersOuRanger();
   const racine = dossiers?.find((d) => d.root);
   const parParent = useMemo(() => {
@@ -26,7 +28,7 @@ export function ArbreBibliotheque({ courantId, cible = null }: { courantId: numb
     if (!dossiers) return;
     const parId = new Map(dossiers.map((d) => [ d.id, d ]));
     const chemin = new Set<number>();
-    let courant = parId.get(courantId);
+    let courant = courantId != null ? parId.get(courantId) : undefined;
     while (courant && !courant.root) {
       chemin.add(courant.id);
       courant = courant.parent_id != null ? parId.get(courant.parent_id) : undefined;
@@ -103,6 +105,17 @@ export function ArbreBibliotheque({ courantId, cible = null }: { courantId: numb
         Toute la Bibliothèque
       </Link>
       <ul className="m-0 mt-1 list-none p-0">{branche(racine.id, 0)}</ul>
+      <div className="mt-2 border-t border-encre/10 pt-2">
+        <Link
+          to="/bibliotheque/corbeille"
+          aria-current={corbeille ? "page" : undefined}
+          className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${corbeille ? "bg-tuile-ble font-black hover:bg-tuile-ble" : ""}`}
+        >
+          <Icon name="corbeille" size={17} />
+          <span className="flex-1">Corbeille</span>
+          {jetes > 0 && <span className="text-xs font-bold text-texte-discret">{jetes}</span>}
+        </Link>
+      </div>
     </nav>
   );
 }

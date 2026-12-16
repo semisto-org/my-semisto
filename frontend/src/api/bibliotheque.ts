@@ -30,12 +30,28 @@ export type ItemBibliotheque = {
   } | null;
 };
 
+export type Voisin = { id: number; title: string; type: string };
+
 export type DetailCommun = FilDuRecording & {
   id: number;
   title: string;
   writable: boolean;
   parent_id: number;
+  // La fiche (le panneau « Détails ») : où il vit, qui l'a ajouté, qui le voit,
+  // et ses voisins dans le dossier, dans l'ordre par nom.
+  created_at?: string;
+  creator?: { id: number; name: string } | null;
+  folder?: { id: number; title: string; path: string[] };
+  // Du dossier racine jusqu'au dossier de l'élément, chacun avec son id.
+  breadcrumb?: { id: number; title: string }[];
+  access?: { folder: { id: number; title: string }; groups: { id: number; name: string }[] } | null;
+  previous?: Voisin | null;
+  next?: Voisin | null;
+  position?: { index: number; total: number } | null;
 };
+
+export type VersionFichier = { id: number; filename: string; created_at: string; author: string | null; byte_size: number | null };
+export type DetailFichier = DetailCommun & { file: ItemBibliotheque["file"]; versions?: VersionFichier[] };
 
 export type DetailDocument = DetailCommun & {
   subject_id: number;
@@ -51,6 +67,8 @@ export type DossierBibliotheque = {
   // Le plus proche ancêtre restreint : sa restriction vaut aussi ici.
   inherited_restriction?: { folder: { id: number; title: string }; groups: { id: number; name: string }[] } | null;
   breadcrumb: { id: number; title: string }[];
+  // Le zip demandé sur ce dossier (« Télécharger » une sélection).
+  archive?: { state: "preparing" } | { state: "ready"; url: string; filename: string; byte_size: number; created_at: string } | null;
   items: ItemBibliotheque[];
 };
 
@@ -63,6 +81,8 @@ export function useBibliotheque(dossierId?: string) {
       dossierId
         ? api<{ bibliotheque: DossierBibliotheque }>(`/my/bibliotheque/dossiers/${dossierId}`, { signal }).then((r) => r.bibliotheque)
         : api<{ bibliotheque: DossierBibliotheque }>("/my/bibliotheque", { signal }).then((r) => r.bibliotheque),
+    // Un zip se prépare en arrière-plan : on relit le dossier jusqu'à ce qu'il soit prêt.
+    refetchInterval: (q) => (q.state.data?.archive?.state === "preparing" ? 3000 : false),
   });
 }
 
@@ -89,7 +109,7 @@ export function useUploadBibliotheque(id?: string) {
     queryKey: [ "bibliotheque", "upload", id ],
     enabled: !!id,
     queryFn: ({ signal }) =>
-      api<{ upload: DetailCommun & { file: ItemBibliotheque["file"] } }>(`/my/bibliotheque/uploads/${id}`, { signal }).then((r) => r.upload),
+      api<{ upload: DetailFichier }>(`/my/bibliotheque/uploads/${id}`, { signal }).then((r) => r.upload),
   });
 }
 
@@ -239,4 +259,82 @@ export function lienDansLaBibliotheque(item: Pick<ItemBibliotheque, "id" | "type
     default:
       return `/bibliotheque/liens/${item.id}`;
   }
+}
+
+// Les gestes sur une sélection (menu ⋯ d'un élément, barre de sélection,
+// glisser sur l'arbre). Le serveur relit chaque élément : ce que la personne ne
+// voit pas ou ne peut pas modifier n'est jamais touché.
+export function useRenommerElement() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: number; title: string }) =>
+      api<{ item: ItemBibliotheque }>(`/my/library/items/${id}`, { method: "PATCH", body: { title } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+export type ResultatDeplacement = { moved: ItemBibliotheque[]; failures: { id: number; code: string }[]; folder: { id: number; title: string } };
+
+export function useDeplacerElements() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, folderId }: { ids: number[]; folderId: number }) =>
+      api<ResultatDeplacement>("/my/library/move", { method: "POST", body: { ids, folder_id: folderId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+export function useJeterElements() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: number[]) => api<{ trashed: number[] }>("/my/library/trash", { method: "POST", body: { ids } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+export function useArchiverSelection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ folderId, ids }: { folderId: number; ids: number[] }) =>
+      api<{ count: number }>(`/my/library/folders/${folderId}/archive`, { method: "POST", body: { ids } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+// « Nouvelle version » d'un fichier : l'ancien reste dans l'historique.
+export function useNouvelleVersion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, hubId, fichier, progres }: { id: number; hubId: number; fichier: File; progres?: (x: number) => void }) => {
+      const signedId = await envoyerFichier(fichier, { hubId, usage: "project_upload", progres });
+      return api<{ upload: DetailFichier }>(`/my/bibliotheque/uploads/${id}/version`, { method: "POST", hubId, body: { signed_id: signedId } });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+// La corbeille de la Bibliothèque.
+export type ElementJete = ItemBibliotheque & { trashed_at: string | null };
+
+export function useCorbeilleBibliotheque() {
+  return useQuery({
+    queryKey: [ "bibliotheque", "corbeille" ],
+    queryFn: ({ signal }) => api<{ items: ElementJete[] }>("/my/library/trash", { signal }).then((r) => r.items),
+  });
+}
+
+export function useRendreElements() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: number[]) => api<{ restored: ItemBibliotheque[] }>("/my/library/restore", { method: "POST", body: { ids } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+export function usePurgerElements() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (quoi: { ids: number[] } | { all: true }) => api<{ purged: number[] }>("/my/library/purge", { method: "POST", body: quoi }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
 }

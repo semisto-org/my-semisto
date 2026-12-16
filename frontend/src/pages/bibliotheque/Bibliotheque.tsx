@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { tailleLisible } from "../../api/envoiDirect";
@@ -11,6 +12,10 @@ import {
   useCreerLien,
   useDeposerFichiersBibliotheque,
   useDossiersOuRanger,
+  useArchiverSelection,
+  useDeplacerElements,
+  useJeterElements,
+  useRenommerElement,
   useRechercheBibliotheque,
   type DossierBibliotheque,
   type ItemBibliotheque,
@@ -24,6 +29,18 @@ import { AccesDuDossier } from "./AccesDuDossier";
 import { ArbreBibliotheque } from "./ArbreBibliotheque";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 import { useFileDrop } from "./fileDrop";
+import { api } from "../../api/client";
+import {
+  BarreSelection,
+  CaseDeChoix,
+  MenuElement,
+  PanneauDeplacer,
+  PanneauRenommer,
+  raisonDuRefus,
+  TYPE_GLISSE,
+  useGlisserVersDossier,
+  type Geste,
+} from "./GestesBibliotheque";
 
 const fileCount = (n: number) => (n === 1 ? "1 fichier" : `${n} fichiers`);
 const failureReason = (code: string) =>
@@ -69,6 +86,7 @@ export function Bibliotheque() {
 function PageDossier({ data }: { data: DossierBibliotheque }) {
   const navigate = useNavigate();
   const { data: me } = useMe();
+  const qc = useQueryClient();
   const creerDossier = useCreerDossier();
   const creerDocument = useCreerDocument();
   const creerLien = useCreerLien();
@@ -177,14 +195,144 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
 
   const ouvrir = (quoi: "dossier" | "document" | "lien") => {
     setMenuNouveau(false);
+    setPanneau(null);
     setMenu(quoi);
   };
+
+  // ── Les gestes : sélection, menu ⋯, renommer, déplacer, corbeille, zip ──
+  const renommer = useRenommerElement();
+  const deplacer = useDeplacerElements();
+  const jeter = useJeterElements();
+  const archiver = useArchiverSelection();
+  const [choisis, setChoisis] = useState<Set<number>>(new Set());
+  const [panneau, setPanneau] = useState<
+    { quoi: "renommer"; item: { id: number; title: string; type?: string } } | { quoi: "deplacer"; ids: number[]; nom: string } | null
+  >(null);
+  const [erreurGeste, setErreurGeste] = useState<string | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; rendre?: number[] } | null>(null);
+  const occupe = renommer.isPending || deplacer.isPending || jeter.isPending || archiver.isPending;
+
+  const basculer = (id: number) =>
+    setChoisis((avant) => {
+      const suite = new Set(avant);
+      if (suite.has(id)) suite.delete(id);
+      else suite.add(id);
+      return suite;
+    });
+  const nomDe = (ids: number[]) =>
+    ids.length === 1 ? `« ${data.items.find((i) => i.id === ids[0])?.title ?? "cet élément"} »` : `${ids.length} éléments`;
+
+  const ouvrirPanneau = (p: NonNullable<typeof panneau>) => {
+    setMenu(null);
+    setErreurGeste(null);
+    setPanneau(p);
+  };
+
+  const deplacerVers = (ids: number[], dossierId: number) => {
+    setErreurGeste(null);
+    deplacer.mutate(
+      { ids, folderId: dossierId },
+      {
+        onSuccess: (r) => {
+          setPanneau(null);
+          setChoisis(new Set());
+          const nb = r.moved.length;
+          const refus = r.failures.filter((f) => f.code !== "already_there").length;
+          setAvis({
+            texte:
+              (nb ? `${nb === 1 ? "1 élément déplacé" : `${nb} éléments déplacés`} dans « ${r.folder.title} ».` : "Rien n'a été déplacé.") +
+              (refus ? ` ${refus} n'${refus > 1 ? "ont" : "a"} pas pu l'être (un dossier ne va pas dans lui-même).` : ""),
+          });
+        },
+        onError: (e) => setErreurGeste(raisonDuRefus(e)),
+      },
+    );
+  };
+
+  const jeterIds = (ids: number[]) => {
+    jeter.mutate(ids, {
+      onSuccess: (r) => {
+        setChoisis(new Set());
+        setAvis(
+          r.trashed.length
+            ? { texte: `${nomDe(r.trashed)} mis à la corbeille.`, rendre: r.trashed }
+            : { texte: "Rien n'a été mis à la corbeille." },
+        );
+      },
+      onError: (e) => setAvis({ texte: raisonDuRefus(e) }),
+    });
+  };
+
+  const rendre = async (ids: number[]) => {
+    await api("/my/library/restore", { method: "POST", body: { ids } });
+    setAvis({ texte: ids.length > 1 ? "Les éléments sont revenus." : "L'élément est revenu." });
+    await qc.invalidateQueries({ queryKey: [ "bibliotheque" ] });
+  };
+
+  const telechargerSelection = (ids: number[]) => {
+    archiver.mutate(
+      { folderId: data.id, ids },
+      {
+        onSuccess: (r) => {
+          setChoisis(new Set());
+          setAvis({ texte: `Archive de ${r.count === 1 ? "1 élément" : `${r.count} éléments`} en préparation. Le lien apparaît ici dès qu'elle est prête.` });
+        },
+        onError: (e) => setAvis({ texte: raisonDuRefus(e) }),
+      },
+    );
+  };
+
+  const geste = (g: Geste, item: ItemBibliotheque) => {
+    if (g === "renommer") ouvrirPanneau({ quoi: "renommer", item });
+    else if (g === "deplacer") ouvrirPanneau({ quoi: "deplacer", ids: [ item.id ], nom: `« ${item.title} »` });
+    else if (g === "corbeille") jeterIds([ item.id ]);
+    else if (g === "lien") {
+      const adresse = `${window.location.origin}/app${lienDe(item)}`;
+      void navigator.clipboard?.writeText(adresse).then(
+        () => setAvis({ texte: `Lien de « ${item.title} » copié.` }),
+        () => setAvis({ texte: `Lien : ${adresse}` }),
+      );
+    }
+  };
+
+  const glisses = useRef<number[]>([]);
+  // Glisser des éléments sur un dossier de l'arbre ou une tuile : jamais sur lui-même, ni sur le dossier ouvert.
+  const glisseVers = useGlisserVersDossier(
+    data.writable,
+    (id) => id === data.id || glisses.current.includes(id),
+    (dossierId, ids) => deplacerVers(ids, dossierId),
+  );
+  const commencerGlisse = (item: ItemBibliotheque) => (e: React.DragEvent) => {
+    const ids = choisis.has(item.id) ? [ ...choisis ] : [ item.id ];
+    glisses.current = ids;
+    e.dataTransfer.setData(TYPE_GLISSE, JSON.stringify(ids));
+    e.dataTransfer.effectAllowed = "move";
+  };
+  const cible = dropTarget?.folderId ?? glisseVers;
+  const visibles = [ ...dossiers, ...fichiers ];
+  const toutChoisi = visibles.length > 0 && visibles.every((i) => choisis.has(i.id));
 
   return (
     <div className="max-w-page pb-10">
       <div className="mb-sections">
         <PageHeader
-          title={data.title}
+          title={
+            !data.root && data.writable ? (
+              <span className="inline-flex items-center gap-2">
+                {data.title}
+                <button
+                  type="button"
+                  aria-label={`Renommer le dossier ${data.title}`}
+                  onClick={() => ouvrirPanneau({ quoi: "renommer", item: { id: data.id, title: data.title, type: "vault" } })}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-texte-discret hover:bg-canevas hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
+                >
+                  <Icon name="crayon" size={20} />
+                </button>
+              </span>
+            ) : (
+              data.title
+            )
+          }
           // À la racine, le fil ne dirait que le titre de la page.
           breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}` }))}
           meta={resume(data.items)}
@@ -226,7 +374,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
       <BandeauAnnonce texte={annonce} />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <ArbreBibliotheque courantId={data.id} cible={dropTarget?.folderId ?? null} />
+        <ArbreBibliotheque courantId={data.id} cible={cible} />
 
         <section className="min-w-0 flex-1">
           {!data.root && <AccesDuDossier key={data.id} dossier={data} />}
@@ -278,6 +426,57 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
               {refus}
             </p>
           )}
+          {panneau?.quoi === "renommer" && (
+            <PanneauRenommer
+              key={panneau.item.id}
+              item={panneau.item}
+              envoi={renommer.isPending}
+              erreur={erreurGeste}
+              onAnnuler={() => setPanneau(null)}
+              onValider={(t) =>
+                renommer.mutate(
+                  { id: panneau.item.id, title: t },
+                  { onSuccess: () => (setPanneau(null), setAvis({ texte: `Renommé en « ${t} ».` })), onError: (e) => setErreurGeste(raisonDuRefus(e)) },
+                )
+              }
+            />
+          )}
+          {panneau?.quoi === "deplacer" && (
+            <PanneauDeplacer
+              nom={panneau.nom}
+              ids={panneau.ids}
+              dossierCourant={data.id}
+              envoi={deplacer.isPending}
+              erreur={erreurGeste}
+              onAnnuler={() => setPanneau(null)}
+              onValider={(id) => deplacerVers(panneau.ids, id)}
+            />
+          )}
+          {avis && (
+            <p role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-encre">
+              <span>{avis.texte}</span>
+              {avis.rendre && avis.rendre.length > 0 && (
+                <button type="button" onClick={() => void rendre(avis.rendre!)} className="font-bold text-prune underline underline-offset-2">
+                  Annuler
+                </button>
+              )}
+              <button type="button" aria-label="Fermer ce message" onClick={() => setAvis(null)} className="ml-auto text-texte-discret hover:text-encre">
+                <Icon name="fermer" size={16} />
+              </button>
+            </p>
+          )}
+          {data.archive?.state === "preparing" && <p className="mb-4 text-sm font-semibold text-texte-discret">Archive en préparation…</p>}
+          {data.archive?.state === "ready" && (
+            <p className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-encre/10 bg-white px-4 py-3 text-sm text-encre">
+              <Icon name="telecharger" size={17} />
+              <span>
+                Archive prête : <strong>{data.archive.filename}</strong> ({tailleLisible(data.archive.byte_size)}, {quandLisible(data.archive.created_at)})
+              </span>
+              <a href={data.archive.url} className="font-bold text-prune underline underline-offset-2">
+                Télécharger l'archive
+              </a>
+            </p>
+          )}
 
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <SearchInput
@@ -296,6 +495,16 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
             <ZoneDeDepot ecriture={data.writable} survol={dropTarget?.folderId === null} onChoisir={() => fichierRef.current?.click()} onCreer={ouvrir} />
           ) : (
             <>
+              {choisis.size > 0 && !enRecherche && (
+                <BarreSelection
+                  nombre={choisis.size}
+                  occupe={occupe}
+                  onDeplacer={() => ouvrirPanneau({ quoi: "deplacer", ids: [ ...choisis ], nom: nomDe([ ...choisis ]) })}
+                  onTelecharger={() => telechargerSelection([ ...choisis ])}
+                  onJeter={() => jeterIds([ ...choisis ])}
+                  onVider={() => setChoisis(new Set())}
+                />
+              )}
               {dossiers.length > 0 && (
                 <>
                   <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Dossiers</h2>
@@ -304,9 +513,12 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                       <li
                         key={d.id}
                         data-drop-folder={d.id}
-                        className={dropTarget?.folderId === d.id ? "rounded-2xl outline-2 outline-offset-2 outline-prune" : undefined}
+                        className={cible === d.id ? "rounded-2xl outline-2 outline-offset-2 outline-prune" : undefined}
                       >
-                        <TuileDossier item={d} />
+                        <TuileDossier
+                          item={d}
+                          gestes={data.writable ? { choisi: choisis.has(d.id), onBasculer: basculer, onGeste: geste, onGlisser: commencerGlisse(d) } : undefined}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -314,11 +526,28 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
               )}
               {fichiers.length > 0 && (
                 <>
-                  <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Fichiers</h2>
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h2 className="m-0 text-secondaire font-black uppercase tracking-widest text-texte-discret">Fichiers</h2>
+                    {data.writable && (
+                      <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-encre">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 accent-prune"
+                          checked={toutChoisi}
+                          onChange={() => setChoisis(toutChoisi ? new Set() : new Set(visibles.map((i) => i.id)))}
+                        />
+                        Tout choisir
+                      </label>
+                    )}
+                  </div>
                   <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0">
                     {fichiers.map((f) => (
                       <li key={f.id} className="border-t border-encre/10 first:border-t-0">
-                        <LigneFichier item={f} nouveau={nouveaux.has(f.id)} />
+                        <LigneFichier
+                          item={f}
+                          nouveau={nouveaux.has(f.id)}
+                          gestes={data.writable ? { choisi: choisis.has(f.id), onBasculer: basculer, onGeste: geste, onGlisser: commencerGlisse(f) } : undefined}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -346,12 +575,21 @@ function ElementDeMenu({ onClick, icone, children }: { onClick: () => void; icon
   );
 }
 
-function TuileDossier({ item }: { item: ItemBibliotheque }) {
+type GestesLigne = { choisi: boolean; onBasculer: (id: number) => void; onGeste: (g: Geste, item: ItemBibliotheque) => void; onGlisser: (e: React.DragEvent) => void };
+
+function TuileDossier({ item, gestes }: { item: ItemBibliotheque; gestes?: GestesLigne }) {
   return (
-    <Link
-      to={`/bibliotheque/dossiers/${item.id}`}
-      className="flex min-h-20 items-center gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-3 text-encre no-underline shadow-sm transition hover:border-prune/40 focus-visible:outline-2 focus-visible:outline-prune"
+    <div
+      draggable={!!gestes}
+      onDragStart={gestes?.onGlisser}
+      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-white py-3 pl-4 pr-2 shadow-sm transition hover:border-prune/40 ${gestes?.choisi ? "border-prune" : "border-encre/10"}`}
     >
+      {gestes && <CaseDeChoix item={item} choisi={gestes.choisi} onBasculer={gestes.onBasculer} />}
+      <Link
+        to={`/bibliotheque/dossiers/${item.id}`}
+        draggable={false}
+        className="flex min-w-0 flex-1 items-center gap-4 text-encre no-underline focus-visible:outline-2 focus-visible:outline-prune"
+      >
       <DossierJaune />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 font-black">
@@ -364,11 +602,13 @@ function TuileDossier({ item }: { item: ItemBibliotheque }) {
         </span>
         <span className="block text-sm text-texte-discret">{contenu(item.contents)}</span>
       </span>
-    </Link>
+      </Link>
+      {gestes && <MenuElement item={item} onGeste={gestes.onGeste} />}
+    </div>
   );
 }
 
-function DossierJaune() {
+export function DossierJaune() {
   return (
     <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden className="shrink-0">
       <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="var(--color-point-miel)" stroke="var(--color-data-depenses)" strokeWidth="1.2" strokeLinejoin="round" />
@@ -385,13 +625,28 @@ const lienDe = (item: ItemBibliotheque) =>
         ? `/bibliotheque/fichiers/${item.id}`
         : `/bibliotheque/liens/${item.id}`;
 
-function LigneFichier({ item, nouveau = false, avecDossier = false }: { item: ItemBibliotheque; nouveau?: boolean; avecDossier?: boolean }) {
+function LigneFichier({
+  item,
+  nouveau = false,
+  avecDossier = false,
+  gestes,
+}: {
+  item: ItemBibliotheque;
+  nouveau?: boolean;
+  avecDossier?: boolean;
+  gestes?: GestesLigne;
+}) {
   const octets = item.file?.byte_size;
   const telecharger = item.type === "upload" ? item.file?.download_url : null;
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 ${nouveau ? "bg-carte-journee" : ""}`}>
+    <div
+      draggable={!!gestes}
+      onDragStart={gestes?.onGlisser}
+      className={`flex items-center gap-3 px-4 py-3 ${nouveau ? "bg-carte-journee" : ""}`}
+    >
+      {gestes && <CaseDeChoix item={item} choisi={gestes.choisi} onBasculer={gestes.onBasculer} />}
       {item.type === "vault" ? <DossierJaune /> : <Pastille item={item} />}
-      <Link to={lienDe(item)} className="min-w-0 flex-1 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
+      <Link to={lienDe(item)} draggable={false} className="min-w-0 flex-1 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
         <span className="block truncate font-bold">{item.title}</span>
         <span className="block truncate text-sm text-texte-discret">
           {avecDossier && item.folder ? `Dans ${[ ...item.folder.path.slice(1), item.folder.title ].join(" › ") || item.folder.title} · ` : ""}
@@ -409,12 +664,13 @@ function LigneFichier({ item, nouveau = false, avecDossier = false }: { item: It
           <Icon name="telecharger" size={18} />
         </a>
       )}
+      {gestes && <MenuElement item={item} onGeste={gestes.onGeste} />}
     </div>
   );
 }
 
 // Le type d'un élément, en pastille de couleur : PDF, image, tableur, Drive…
-function Pastille({ item }: { item: ItemBibliotheque }) {
+export function Pastille({ item }: { item: ItemBibliotheque }) {
   const { libelle, couleur } = genre(item);
   const [casse, setCasse] = useState(false);
   // Une image se montre en vignette ; tout le reste (et une vignette qui ne
@@ -431,7 +687,7 @@ function Pastille({ item }: { item: ItemBibliotheque }) {
   );
 }
 
-function genre(item: ItemBibliotheque): { libelle: string; couleur: string; nom: string } {
+export function genre(item: ItemBibliotheque): { libelle: string; couleur: string; nom: string } {
   if (item.type === "document") return { libelle: "Doc", couleur: "var(--color-prune)", nom: "Document" };
   if (item.type === "cloud_link") return { libelle: "Drive", couleur: "#1a73e8", nom: "Lien Google Drive" };
   const type = item.file?.content_type ?? "";
@@ -445,7 +701,7 @@ function genre(item: ItemBibliotheque): { libelle: string; couleur: string; nom:
   return { libelle: ext ?? "FIC", couleur: "var(--color-texte-discret)", nom: ext ? `Fichier ${ext}` : "Fichier" };
 }
 
-function meta(item: ItemBibliotheque): string {
+export function meta(item: ItemBibliotheque): string {
   const morceaux = [ item.type === "vault" ? "Dossier" : genre(item).nom ];
   if (item.file?.byte_size != null) morceaux.push(tailleLisible(item.file.byte_size));
   const quand = quandLisible(item.type === "document" ? item.updated_at : item.created_at);

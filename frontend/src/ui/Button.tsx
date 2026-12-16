@@ -20,7 +20,7 @@ const BASE: Record<VarianteBouton, string> = {
 const TAILLE: Record<VarianteBouton, { ligne: string; enTete: string }> = {
   primary: { ligne: "h-[38px] gap-2.5 pl-4 pr-1 text-bouton", enTete: "h-[29px] gap-2 pl-3 pr-[3px] text-libelle" },
   secondary: { ligne: "h-[38px] gap-[7px] px-[13px] text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
-  danger: { ligne: "h-[38px] px-[13px] text-secondaire", enTete: "h-[29px] px-[11px] text-libelle" },
+  danger: { ligne: "h-[38px] gap-[7px] px-[13px] text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
   create: { ligne: "h-[38px] gap-1.5 px-3 text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
 };
 
