@@ -156,6 +156,16 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     expect(taille).toHaveAttribute("data-archived", "true");
   });
 
+  it("sans organisateur, la vignette montre quand même les visages de qui vient (people)", async () => {
+    const taille = SEMAINE.evenements.find((e) => e.id === 2)!;
+    stub({ ...SEMAINE, evenements: [...SEMAINE.evenements.filter((e) => e.id !== 2), { ...taille, organizers: [], participants: 2, people_count: 2, people: ["Anne Dupont", "Marc Léger"] }] });
+    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    const bloc = await screen.findByRole("link", { name: /^Taille d'hiver/ });
+    expect(within(bloc).getByText("AD")).toBeInTheDocument();
+    expect(within(bloc).getByText("ML")).toBeInTheDocument();
+    expect(within(bloc).queryByText(/^\+/)).toBeNull();
+  });
+
   it("la rangée de tête se parcourt au clavier dans l'ordre des colonnes", async () => {
     stub({ ...SEMAINE, evenements: [...SEMAINE.evenements, ev(7, "Séminaire du lundi", { all_day: true, starts_at: "2026-11-30T00:00:00Z", ends_at: "2026-11-30T00:00:00Z" })] });
     renderPage("/agenda?vue=semaine&date=2026-12-02");

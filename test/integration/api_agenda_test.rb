@@ -67,6 +67,18 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal 2, e["organizers"].size
     assert_equal 5, e["participants"]
     assert_equal 6, e["people_count"]
+    # Les visages de la vignette : organisateurs d'abord, sans doublon.
+    assert_equal gens.map(&:display_name), e["people"]
+  end
+
+  test "people : un événement sans organisateur montre ses participants" do
+    r = evenement("Chantier collectif")
+    gens = (1..2).map { |i| User.create!(email_address: "venue#{i}@exemple.org", password: "secret-123456", first_name: "V#{i}", last_name: "Exemple") }
+    gens.each { r.recordable.schedule_entry_participants.create!(user: _1) }
+
+    e = lire["evenements"].find { _1["title"] == "Chantier collectif" }
+    assert_empty e["organizers"]
+    assert_equal gens.map(&:display_name), e["people"]
   end
 
   test "pôles : clé canonique partagée, pôle propre au hub avec sa pastille, sinon Transversal" do

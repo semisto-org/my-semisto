@@ -40,7 +40,8 @@ function lireFiltres(params: URLSearchParams): FiltresMarketplace {
   const genre = !semisto && !mine && GENRES.some(([g]) => g === kind) ? (kind as GenreAnnonce) : null;
   const q = (params.get("q") ?? "").trim().slice(0, 100);
   const pay = PAIEMENTS.find(([p]) => p === params.get("pay"))?.[0] ?? null;
-  const validated = ["1", "true"].includes(params.get("validated") ?? "");
+  // « Validées seulement » retiré de l'écran (Michael, 2026-12-16) : un ancien lien `validated=1` est ignoré.
+  const validated = false;
   return { semisto, mine, kind: genre, q: q || null, pay, validated };
 }
 
@@ -211,15 +212,6 @@ export function Marketplace() {
               </option>
             ))}
           </select>
-        </label>
-        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-encre-douce">
-          <input
-            type="checkbox"
-            checked={!!filtres.validated}
-            onChange={(e) => changer({ semisto: filtres.semisto, mine: filtres.mine, kind: filtres.kind, validated: e.target.checked })}
-            className="h-5 w-5 accent-prune focus-visible:outline-2 focus-visible:outline-prune"
-          />
-          Validées seulement
         </label>
         <button type="submit" className={`${bouton} bg-encre px-4 text-white`}>
           Chercher

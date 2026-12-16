@@ -131,31 +131,27 @@ describe("Marketplace", () => {
     expect(window.location.search).toBe("?filter=semisto&q=figue");
   });
 
-  it("le mode de paiement et « Validées seulement » (filtres de la v1) vont dans l'URL et à l'API", async () => {
+  it("le mode de paiement (filtre de la v1) va dans l'URL et à l'API ; « Validées seulement » n'existe plus", async () => {
     const appels = stub();
     renderPage("/marketplace?pay=donation&validated=1&q=haie");
     await screen.findByRole("region", { name: "Annonces des membres" });
-    expect(appels.some((u) => u.endsWith("/my/marketplace?q=haie&pay=donation&validated=1"))).toBe(true);
+    // Un ancien lien « validated=1 » est ignoré.
+    expect(appels.some((u) => u.endsWith("/my/marketplace?q=haie&pay=donation"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "Mode de paiement" })).toHaveValue("donation");
-    expect(screen.getByRole("checkbox", { name: "Validées seulement" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Validées seulement" })).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Mode de paiement" }), { target: { value: "semos" } });
-    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?q=haie&pay=semos&validated=1"))).toBe(true));
-    expect(window.location.search).toBe("?q=haie&pay=semos&validated=1");
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "Validées seulement" }));
     await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?q=haie&pay=semos"))).toBe(true));
     expect(window.location.search).toBe("?q=haie&pay=semos");
 
     fireEvent.change(screen.getByRole("combobox", { name: "Mode de paiement" }), { target: { value: "" } });
     await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?q=haie"))).toBe(true));
-    // Un onglet garde la recherche, le paiement et la validation.
-    fireEvent.click(screen.getByRole("checkbox", { name: "Validées seulement" }));
+    // Un onglet garde la recherche.
     fireEvent.click(screen.getByRole("button", { name: "Locations" }));
-    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?kind=rental&q=haie&validated=1"))).toBe(true));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?kind=rental&q=haie"))).toBe(true));
   });
 
-  it("changer le paiement ou la validation garde l'onglet actif (genre, puis Mes annonces)", async () => {
+  it("changer le paiement garde l'onglet actif (genre, puis Mes annonces)", async () => {
     const appels = stub();
     renderPage("/marketplace?kind=rental");
     await screen.findByRole("region", { name: "Annonces des membres" });
@@ -168,30 +164,28 @@ describe("Marketplace", () => {
     window.history.replaceState(null, "", "/");
     renderPage("/marketplace?filter=mine");
     await screen.findByRole("region", { name: "Annonces des membres" });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Validées seulement" }));
-    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=mine&validated=1"))).toBe(true));
-    expect(window.location.search).toBe("?filter=mine&validated=1");
+    fireEvent.change(screen.getByRole("combobox", { name: "Mode de paiement" }), { target: { value: "semos" } });
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=mine&pay=semos"))).toBe(true));
+    expect(window.location.search).toBe("?filter=mine&pay=semos");
     expect(screen.getByRole("button", { name: "Mes annonces" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("un paiement ou une validation inconnus dans l'adresse sont ignorés", async () => {
+  it("un paiement inconnu dans l'adresse est ignoré", async () => {
     const appels = stub();
     renderPage("/marketplace?pay=cheque&validated=peut-etre");
     await screen.findByRole("region", { name: "Annonces des membres" });
     expect(appels.some((u) => u.endsWith("/api/v1/my/marketplace"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "Mode de paiement" })).toHaveValue("");
-    expect(screen.getByRole("checkbox", { name: "Validées seulement" })).not.toBeChecked();
   });
 
-  it("aucun résultat avec un paiement ou une validation : ils sont nommés et « Retirer les filtres » les efface", async () => {
+  it("aucun résultat avec un paiement : il est nommé et « Retirer les filtres » les efface", async () => {
     const appels = stub((url) => (url.includes("pay=") ? { ...structuredClone(TOUT), annonces: [], debouches: [] } : structuredClone(TOUT)));
     renderPage("/marketplace?filter=mine&pay=donation&validated=1");
-    expect(await screen.findByText(/Aucune annonce pour ces filtres : Mes annonces, Don à Semisto, Validées seulement\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Aucune annonce pour ces filtres : Mes annonces, Don à Semisto\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retirer les filtres" }));
     await waitFor(() => expect(appels.some((u) => u.endsWith("/api/v1/my/marketplace"))).toBe(true));
     expect(window.location.search).toBe("");
     expect(screen.getByRole("combobox", { name: "Mode de paiement" })).toHaveValue("");
-    expect(screen.getByRole("checkbox", { name: "Validées seulement" })).not.toBeChecked();
   });
 
   it("« Mes annonces » : le filtre va dans l'URL et à l'API, chaque état a sa pastille", async () => {

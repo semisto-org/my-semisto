@@ -372,6 +372,10 @@ describe("Projets", () => {
     renderPage("/projets");
     const bandeau = await screen.findByTestId("home-hq-band");
     expect(bandeau).toHaveAttribute("href", "/projets/20");
+    // Au-dessus du QG, l'encart qui dit que les projets s'archivent.
+    const encart = screen.getByTestId("projets-archivage");
+    expect(encart).toHaveTextContent("Les projets sont en cours d'archivage. Ils ne seront plus utilisés.");
+    expect(encart.compareDocumentPosition(bandeau) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(bandeau).getByText("Accessible à toutes et tous · Semisto Wallonie")).toBeInTheDocument();
     expect(within(bandeau).getByRole("img", { name: "Membres : Julie Dupont et 8 autres" })).toBeInTheDocument();
     const avant = screen.getByTestId("home-featured");

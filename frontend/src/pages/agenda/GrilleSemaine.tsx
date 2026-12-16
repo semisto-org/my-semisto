@@ -318,7 +318,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                             lieu={lieuLisible(e)}
                             pole={poleFromKey(e.pole)}
                             taille={taille(hauteur)}
-                            personnes={e.organizers}
+                            personnes={e.people ?? e.organizers}
                             total={e.people_count}
                             ongoing={e.en_cours}
                             reunionEnCours={e.reunion_en_cours}
@@ -378,7 +378,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
           lieu={lieuLisible(e)}
           pole={poleFromKey(e.pole)}
           taille={taille(hauteur)}
-          personnes={e.organizers}
+          personnes={e.people ?? e.organizers}
           total={e.people_count}
           ongoing={e.en_cours}
           reunionEnCours={e.reunion_en_cours}

@@ -6,6 +6,7 @@ import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api
 import { useCreerDossier, useMesDossiers, useRanger, type DossierLigne } from "../api/projectFolders";
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
+import { Icon } from "../ui/Icon";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { SegmentedControl } from "../ui/Champs";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
@@ -268,6 +269,16 @@ export function Projets() {
           )}
         </div>
       )}
+
+      {/* Michael, 2026-12-16: the projects are being archived; say it above the HQ band. */}
+      <div role="note" className="flex gap-3 rounded-2xl bg-tuile-ble px-4 py-3.5 text-ton-attention" data-testid="projets-archivage">
+        <span aria-hidden="true" className="mt-0.5 flex-none">
+          <Icon name="projets" size={18} />
+        </span>
+        <p className="m-0 text-sm leading-normal">
+          <span className="font-bold">Les projets sont en cours d'archivage.</span> Ils ne seront plus utilisés.
+        </p>
+      </div>
 
       {qgs.map((p) => (
         <BandeauQG key={p.id} projet={p} nomDuHub={nomDuHub} />

@@ -513,14 +513,15 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
 
 const MAX_PAR_CASE = 3;
 
-// One event inside a month cell. The title wraps in full (no ellipsis). A plain click opens the same side
+// One event inside a month cell. The title wraps in full (no ellipsis). A clickable one lifts on hover
+// (white chip, soft shadow, Michael 2026-12-16). A plain click opens the same side
 // panel as the week and the list; empty space and the day number stay on the day button underneath.
 function LigneMois({ e, jour, passe, couleur }: { e: Evenement; jour: string; passe: boolean; couleur: string }) {
   const cliquable = e.openable || Boolean(e.website_url);
   return (
     <LienEvenement
       e={e}
-      className={`${cliquable ? "pointer-events-auto " : ""}flex min-w-0 items-start gap-1.5 rounded-md px-1 py-[3px] text-left text-[12.5px] no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune ${e.cancelled ? "line-through opacity-60" : ""} ${e.en_cours && !e.cancelled ? "ring-1 ring-vert-action" : ""}`}
+      className={`${cliquable ? "pointer-events-auto transition-[background-color,box-shadow] duration-150 hover:bg-white hover:shadow-[0_1px_4px_rgba(43,40,64,.14)] " : ""}flex min-w-0 items-start gap-1.5 rounded-md px-1 py-[3px] text-left text-[12.5px] no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune ${e.cancelled ? "line-through opacity-60" : ""} ${e.en_cours && !e.cancelled ? "ring-1 ring-vert-action" : ""}`}
     >
       {/* A past event dims its dot only: DESIGN.md never dims text. */}
       <span className={`mt-1 h-2 w-2 flex-none rounded-full ${passe ? "opacity-50" : ""}`} style={{ background: couleur }} />

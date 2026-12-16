@@ -30,9 +30,16 @@ function dateHeure(iso: string): string {
   return `${jourMois.format(new Date(iso))} ${h}h${m}`;
 }
 
+// An event says its full date, year included (« 19 mai 2026 · 09h30 », Michael 2026-12-16):
+// a search spans years, « 19 mai » alone does not say which one.
 function quand(e: NonNullable<Resultat["evenement"]>): string | null {
   if (!e.debut) return null;
-  return e.toute_la_journee ? `${jourLong.format(new Date(e.debut))} · Toute la journée` : dateHeure(e.debut);
+  const jour = jourLong.format(new Date(e.debut));
+  if (e.toute_la_journee) return `${jour} · Toute la journée`;
+  const parties = heures.formatToParts(new Date(e.debut));
+  const h = parties.find((p) => p.type === "hour")?.value ?? "";
+  const m = parties.find((p) => p.type === "minute")?.value ?? "";
+  return `${jour} · ${h}h${m}`;
 }
 
 const ids = (valeur: string | null) => (valeur ?? "").split(",").filter((v) => /^\d{1,12}$/.test(v)).slice(0, 20);
@@ -110,6 +117,7 @@ export function SpotlightRecherche({
   const champ = useRef<HTMLInputElement>(null);
   const [saisie, setSaisie] = useState(() => (lierAdresse ? (params.get("q") ?? "") : ""));
   const [periodeLocale, setPeriodeLocale] = useState<Periode | null>(null);
+  const [typeChoisi, setTypeChoisi] = useState<string | null>(null);
   const differee = useValeurDifferee(saisie, ATTENTE_FRAPPE);
   const q = differee.trim();
   const criteres = criteresDe(q, lierAdresse ? params : null, periodeLocale);
@@ -261,7 +269,32 @@ export function SpotlightRecherche({
       })),
     },
   ].filter((g) => g.liens.length > 0);
-  const liens = groupes.flatMap((g) => g.liens);
+  // Show only one kind of result (Michael 2026-12-16): « Tout » by default, then one chip per kind present
+  // (Projets, each content type, Conversations, Contacts). Filtered here, on what the search returned.
+  const types: { cle: string; libelle: string; n: number }[] = [];
+  const compter = (cle: string, libelle: string) => {
+    const t = types.find((x) => x.cle === cle);
+    if (t) t.n += 1;
+    else types.push({ cle, libelle, n: 1 });
+  };
+  if (q) {
+    projets.forEach(() => compter("projets", "Projets"));
+    resultats.forEach((r) => compter(`contenu:${r.type}`, r.type_label));
+    conversations.forEach(() => compter("conversations", "Conversations"));
+    contacts.forEach(() => compter("contacts", "Contacts"));
+  }
+  const typeRetenu = typeChoisi && types.some((t) => t.cle === typeChoisi) ? typeChoisi : null;
+  const groupesVus = !typeRetenu
+    ? groupes
+    : typeRetenu.startsWith("contenu:")
+      ? groupes
+          .filter((g) => g.titre === "Contenus")
+          .map((g) => {
+            const garde = new Set(resultats.filter((r) => `contenu:${r.type}` === typeRetenu).map((r) => `contenu-${r.id}`));
+            return { ...g, liens: g.liens.filter((l) => garde.has(l.cle)) };
+          })
+      : groupes.filter((g) => g.titre.toLowerCase() === typeRetenu);
+  const liens = groupesVus.flatMap((g) => g.liens);
   const signature = liens.map((l) => l.cle).join("\n");
   const [suivi, setSuivi] = useState({ signature, index: 0 });
   if (signature !== suivi.signature) setSuivi({ signature, index: 0 });
@@ -395,6 +428,31 @@ export function SpotlightRecherche({
         {annonce}
       </p>
 
+      {types.length > 1 && (
+        <div role="group" aria-label="Type de résultat" className="flex gap-1.5 overflow-x-auto border-b border-encre/10 px-3 py-2 [scrollbar-width:none]" data-testid="recherche-types">
+          {[{ cle: null as string | null, libelle: "Tout", n: total }, ...types].map((t) => {
+            const actif = typeRetenu === t.cle;
+            return (
+              <button
+                key={t.cle ?? "tout"}
+                type="button"
+                aria-pressed={actif}
+                onClick={() => {
+                  setTypeChoisi(t.cle);
+                  champ.current?.focus();
+                }}
+                className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune max-md:h-11 ${
+                  actif ? "bg-prune text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:text-encre"
+                }`}
+              >
+                {t.libelle}
+                <span className={`tabular-nums ${actif ? "text-white/80" : "text-texte-discret"}`}>{t.n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-busy={requete.isFetching || undefined}>
         {!q && liens.length === 0 ? (
           <p className="m-0 px-3 py-6 text-sm text-encre-douce">
@@ -432,7 +490,7 @@ export function SpotlightRecherche({
           </div>
         ) : (
           <ul id={`${base}-liste`} role="listbox" aria-label="Résultats" className="m-0 flex list-none flex-col gap-1 p-0">
-            {groupes.map((g) => (
+            {groupesVus.map((g) => (
               <li key={g.titre} role="presentation">
                 <h2 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold text-encre-douce">
                   {q ? `${g.titre} (${g.liens.length})` : g.titre}
