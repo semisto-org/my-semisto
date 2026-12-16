@@ -254,7 +254,7 @@ function Skills({ d, announce, open }: { d: NovaData; announce: Announce; open: 
         Savoirs de ce hub <span className="font-normal text-texte-discret">({d.skills.length})</span>
       </h2>
       {d.skills.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun savoir écrit pour ce hub.</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucun savoir écrit pour ce hub.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="nova-skills">
           {d.skills.map((s) => (
@@ -309,7 +309,7 @@ function Templates({ d, open }: { d: NovaData; open: OpenForm }) {
         La structure constante des comptes rendus de réunion : sections, ton, ce que tu veux y voir. Le gabarit d'un type de réunion prime sur celui du hub.
       </p>
       {d.templates.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
           Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel, Décisions, Par sujet).
         </p>
       ) : (

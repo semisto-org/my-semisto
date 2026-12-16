@@ -111,7 +111,7 @@ module Api
       def logistique_riche(entry, champ, html)
         affichee = params[:id].present? ? entry_recording.recordable : entry
         servi = affichee.public_send(champ)
-        code = champ == :accommodation_info ? "accommodation_info_not_editable" : "meals_info_not_editable"
+        code = "#{champ}_not_editable"
         exiger_corps_relisible!(code, champ.to_s, true, servi) if entry.persisted?
         return html if html.blank?
 

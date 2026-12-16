@@ -108,6 +108,7 @@ module Api
           # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
           logistics: {
             meeting_point: entry.meeting_point.to_s,
+            day_program: HtmlRiche.assaini(entry.day_program),
             accommodation_info: HtmlRiche.assaini(entry.accommodation_info),
             meals_info: HtmlRiche.assaini(entry.meals_info),
             packing_list: entry.packing_list.join("\n"),

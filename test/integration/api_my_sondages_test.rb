@@ -70,6 +70,7 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
     f = lire("sondages/#{poll.id}")["sondage"]
     assert_equal [ "Journée de greffe", "Au verger", 2, "2 réponses", false ], f.values_at("titre", "description", "reponses", "reponses_libelle", "gerable")
     assert_equal "http://www.example.com/poll/#{poll.token}", f["lien_public"]
+    assert_equal true, f["j_ai_repondu"], "Two a répondu : le bouton devient « Modifier ma réponse »"
     assert_equal "/app/outils/sondages/#{poll.id}/modifier", f["liens"]["modifier"]
     c1, c2 = f["dates"]["colonnes"]
     assert_equal [ samedi.id, "14 nov.", "09:00–12:00", true, 2, 0 ], c1.values_at("id", "date", "heures", "en_tete", "oui", "peut_etre")
@@ -80,6 +81,13 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => members(:two_member).id, "nom" => "Two", "a_repondu" => true } ], f["invites"]
     assert_equal "Supprimer « Journée de greffe » ?", f["suppression"]["titre"]
     assert_match(/Les 2 réponses reçues seront effacées/, f["suppression"]["impact"])
+  end
+
+  test "j_ai_repondu ne vaut que pour la personne connectée" do
+    poll = sondage!
+    poll.responses.new(member: members(:two_member)).record!(name: "Two", values: { poll.items.first.id => "yes" })
+    connecter(@admin)
+    assert_equal false, lire("sondages/#{poll.id}")["sondage"]["j_ai_repondu"]
   end
 
   test "la fiche d'un sondage de questions : les réponses écrites, question par question" do

@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
-import { Link, useParams } from "react-router";
+import { OngletsDuProjet } from "./OngletsDuProjet";
+import { useParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import type { OutilProjet } from "../../api/documents";
 
@@ -8,8 +9,6 @@ import type { OutilProjet } from "../../api/documents";
 // Messages et Tâches (leurs onglets React), qui prennent le nom de l'outil
 // (renommable en v1) et n'existent que si le projet a l'outil.
 
-const onglet =
-  "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 
 const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 
@@ -31,8 +30,10 @@ export function DocumentsEnTete({
   children?: ReactNode;
 }) {
   const { id = "" } = useParams();
-  const outil = (kind: string) => outils.find((o) => o.kind === kind && o.enabled && o.root_recording_id) ?? null;
-  const v1 = [outil("message_board"), outil("todoset")].filter((o): o is OutilProjet => o !== null);
+  const nommer = (kind: string, defaut: string) => {
+    const o = outils.find((x) => x.kind === kind && x.enabled && x.root_recording_id);
+    return o ? o.name || defaut : false;
+  };
 
   return (
     <header className="flex flex-col gap-3">
@@ -49,19 +50,11 @@ export function DocumentsEnTete({
         {archive && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
         {children}
       </div>
-      <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-        <Link to={`/projets/${id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-          Accueil du projet
-        </Link>
-        {v1.map((o) => (
-          <Link key={o.id} to={`/projets/${id}/${o.kind === "todoset" ? "taches" : "messages"}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            {o.name || (o.kind === "todoset" ? "Tâches" : "Messages")}
-          </Link>
-        ))}
-        <span aria-current="page" className={`${onglet} border-prune text-encre`}>
-          {nomDocuments}
-        </span>
-      </nav>
+      <OngletsDuProjet
+        projetId={Number(id)}
+        courant="documents"
+        connus={{ messages: nommer("message_board", "Messages"), taches: nommer("todoset", "Tâches"), documents: nomDocuments }}
+      />
     </header>
   );
 }

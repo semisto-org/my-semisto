@@ -295,7 +295,7 @@ function Tableau({ titre, id, nombre, vide, action, children }: { titre: string;
           {children}
         </div>
       ) : (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">{vide}</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">{vide}</p>
       )}
     </section>
   );

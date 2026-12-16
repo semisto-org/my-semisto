@@ -333,7 +333,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     passant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Passant")
     rec = Recording.compose!(bucket: activite_academy, creator: @moi, parent: calendrier_academy, title: "Jour 1",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
-    rec.recordable.update!(meeting_point: "8h30 au parking", accommodation_info: "<div>Gîte des 4 Sources</div>",
+    rec.recordable.update!(meeting_point: "8h30 au parking", day_program: "<div>9h accueil, 9h30 greffe</div>", accommodation_info: "<div>Gîte des 4 Sources</div>",
                            meals_info: "Repas partagé", packing_list: "Bottes\nGants", facilitator_ids: [ ancien.id ])
 
     get "/api/v1/my/events/#{rec.id}/edit"
@@ -343,6 +343,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal "8h30 au parking", e.dig("logistics", "meeting_point")
     assert_includes e.dig("logistics", "accommodation_info"), "Gîte des 4 Sources"
     assert_includes e.dig("logistics", "meals_info"), "Repas partagé"
+    assert_includes e.dig("logistics", "day_program"), "9h accueil, 9h30 greffe"
     assert_equal "Bottes\nGants", e.dig("logistics", "packing_list")
     assert_equal [ ancien.id ], e.dig("logistics", "facilitator_ids")
     ids = e["facilitators"].map { |f| f["id"] }
@@ -358,7 +359,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     e = response.parsed_body["event"]
     assert_equal [], e["projects"], "un événement ordinaire ne propose aucun projet"
     assert_equal [], e["facilitators"]
-    assert_equal({ "meeting_point" => "", "accommodation_info" => "", "meals_info" => "", "packing_list" => "", "facilitator_ids" => [] }, e["logistics"])
+    assert_equal({ "meeting_point" => "", "day_program" => "", "accommodation_info" => "", "meals_info" => "", "packing_list" => "", "facilitator_ids" => [] }, e["logistics"])
   end
 
   test "écrire la logistique par la porte du composer : une entrée par ligne, les animateurs sont des contacts du hub et d'aucun autre" do
@@ -367,7 +368,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     ecrire(:post, "/calendar/events", {
       target_project_id: activite_academy.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, participant_ids: [],
-                        meeting_point: "Gare", accommodation_info: "<div>Gîte</div>", meals_info: "<div>Soupe</div>",
+                        meeting_point: "Gare", day_program: "<div>9h accueil</div>", accommodation_info: "<div>Gîte</div>", meals_info: "<div>Soupe</div>",
                         packing_list: "Bottes\nGants\n", facilitator_ids: [ iris.id ] }
     })
     assert_response :created
@@ -376,6 +377,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Bottes", "Gants" ], entry.packing_list
     assert_equal [ iris.id ], entry.facilitator_ids
     assert_equal "Gîte", entry.accommodation_info.to_plain_text
+    assert_equal "9h accueil", entry.day_program.to_plain_text
 
     ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
       title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [ ailleurs.id ]

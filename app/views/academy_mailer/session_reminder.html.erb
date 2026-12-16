@@ -9,6 +9,7 @@
     </div>
     <% if @session.location.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;">📍 <%= @session.location %></div><% end %>
     <% if @session.meeting_point.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.meeting") %> :</strong> <%= @session.meeting_point %></div><% end %>
+    <% if @session.day_program.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.day_program") %> :</strong> <%= @session.day_program %></div><% end %>
     <% if @session.accommodation_info.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.accommodation") %> :</strong> <%= @session.accommodation_info %></div><% end %>
     <% if @session.meals_info.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.meals") %> :</strong> <%= @session.meals_info %></div><% end %>
     <% if @session.packing_list.present? %>

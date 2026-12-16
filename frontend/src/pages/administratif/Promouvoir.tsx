@@ -36,7 +36,7 @@ export function Promouvoir() {
     >
       {(p) => (
         <div className="flex min-w-0 flex-col gap-4">
-          <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center self-start font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+          <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
             Retour aux membres
           </Link>
           {p.contacts === null ? (
@@ -138,7 +138,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
         {annonce}
         {annonce && " "}
         {annonce && (
-          <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+          <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Voir les membres
           </Link>
         )}

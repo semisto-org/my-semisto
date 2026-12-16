@@ -137,7 +137,7 @@ describe("Academy, Types d'activité", () => {
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
     expect(screen.getByText("2 types")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Ajouter un type d'activité" })[0]).toHaveAttribute("href", "/academy/types/new");
+    expect(screen.getByRole("link", { name: "Nouveau type d'activité" })).toHaveAttribute("href", "/academy/types/new");
 
     const foret = lignes[0]!;
     expect(within(foret).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/types/4");
@@ -289,7 +289,7 @@ describe("Academy, Types d'activité", () => {
   it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, puis la page v1 de l'activité du type", async () => {
     const appels = stub();
     const router = renderPage("/academy/types");
-    const [ajouter] = await screen.findAllByRole("link", { name: "Ajouter un type d'activité" });
+    const [ajouter] = await screen.findAllByRole("link", { name: "Nouveau type d'activité" });
     fireEvent.click(ajouter!);
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });

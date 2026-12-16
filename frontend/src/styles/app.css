@@ -187,8 +187,8 @@
   --color-terre: #efe2cf;
   --color-ton-succes: #264f2b;
   --color-ton-attention: #6b4f00;
-  --color-ton-erreur: #8a1f1d;
-  --color-alerte: #b01a19;
+  --color-ton-erreur: #9a3412;
+  --color-alerte: #c2410c; /* vermillon: never the Academy carmine (#b01a19), audit design 2026-12-15 lot 6 */
   --color-survol-liste: #f3f1fa;
   --color-fond-vide: #fbf9f4;
   --radius-carte: 22px;

@@ -46,12 +46,15 @@ class AcademyMailerTest < ActionMailer::TestCase
 
   test "le rappel de séance rend la logistique" do
     session = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
-      recordable: ScheduleEntry.new(starts_at: 7.days.from_now, meeting_point: "Parking, 9h", packing_list: [ "Bottes" ])).recordable
+      recordable: ScheduleEntry.new(starts_at: 7.days.from_now, meeting_point: "Parking, 9h", packing_list: [ "Bottes" ],
+                                    day_program: "<p>9h30 accueil, 10h atelier greffe</p>")).recordable
     mail = AcademyMailer.session_reminder(@participant, session)
     assert_equal [ "lea@example.com" ], mail.to
     body = mail.body.encoded
     assert_match "Parking, 9h", body
     assert_match "Bottes", body
+    assert_match "Déroulé de la journée", mail.html_part.decoded
+    assert_match "9h30 accueil, 10h atelier greffe", mail.text_part.decoded
   end
 
   test "la relance de solde affiche le montant restant" do

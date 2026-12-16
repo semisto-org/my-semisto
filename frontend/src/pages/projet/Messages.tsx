@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SearchInput } from "../../ui/Champs";
 import { Breadcrumb } from "../../ui/Navigation";
@@ -204,7 +205,11 @@ export function Messages() {
               title="Réduit les messages de ce tableau : le titre et le texte."
             />
             {donnees.projet.writable && !selection && (
-              <button type="button" onClick={() => setSelection(new Set())} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
+              <button
+                type="button"
+                onClick={() => setSelection(new Set())}
+                className="inline-flex min-h-11 items-center text-sm text-texte-discret underline decoration-encre/20 underline-offset-4 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
+              >
                 Déplacer vers Messages…
               </button>
             )}
@@ -259,7 +264,7 @@ export function Messages() {
           )}
 
           {visibles.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-encre/20 px-5 py-8 text-center">
+            <div className="rounded-vide bg-fond-vide px-5 py-8 text-center">
               <p className="m-0 font-bold text-encre">
                 {q ? `Aucun message ne correspond à « ${q} ».` : categorie ? "Aucun message dans cette catégorie." : "Aucun message pour l'instant."}
               </p>
@@ -301,8 +306,6 @@ export function Messages() {
 }
 
 function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
-  const { id: projetId } = useParams();
-  const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
   const ecrire = donnees?.projet.writable && tableau;
   const tableaux = donnees?.tableaux ?? [];
@@ -327,34 +330,28 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         )}
       </div>
       {donnees && (
-        <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-          <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Accueil du projet
-          </Link>
-          {onglets.map((o) => {
-            const courant = tableaux.length <= 1 || o.id === tableau?.id;
-            return (
-              <Link
-                key={o.id}
-                to={o.to}
-                aria-current={courant ? "page" : undefined}
-                className={`${onglet} [overflow-wrap:anywhere] ${courant ? "border-prune text-encre" : "border-transparent text-texte-discret hover:text-encre"}`}
-              >
-                {o.title}
-              </Link>
-            );
-          })}
-          {outils?.taches && (
-            <Link to={`/projets/${projetId}/taches`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Tâches
-            </Link>
-          )}
-          {outils?.documents && (
-            <Link to={`/projets/${projetId}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Documents
-            </Link>
-          )}
-        </nav>
+        <OngletsDuProjet
+          projetId={donnees.projet.id}
+          courant="messages"
+          connus={{ taches: Boolean(donnees.outils.taches), documents: Boolean(donnees.outils.documents) }}
+          messages={
+            <>
+                {onglets.map((o) => {
+                  const courant = tableaux.length <= 1 || o.id === tableau?.id;
+                  return (
+                    <Link
+                      key={o.id}
+                      to={o.to}
+                      aria-current={courant ? "page" : undefined}
+                      className={`${onglet} [overflow-wrap:anywhere] ${courant ? "border-prune text-encre" : "border-transparent text-texte-discret hover:text-encre"}`}
+                    >
+                      {o.title}
+                    </Link>
+                  );
+                })}
+            </>
+          }
+        />
       )}
       {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
     </header>

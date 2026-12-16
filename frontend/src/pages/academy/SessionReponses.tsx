@@ -75,7 +75,7 @@ function Reponses({ d }: { d: ReponsesSession }) {
       </div>
 
       {d.reponses.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">Personne n'a encore répondu.</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Personne n'a encore répondu.</p>
       ) : (
         <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`} data-testid="answers-list">
           {d.reponses.map((r) => (

@@ -18,8 +18,8 @@ import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministrat
 // Chaque chiffre suit la structure et l'exercice choisis dans la barre. Les
 // pièces et les listes s'ouvrent en v1 tant que leur écran v2 n'existe pas.
 
-const ACCENT = "var(--color-pole-heroes)";
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const ACCENT = "var(--color-prune)";
+const lien = `font-bold text-prune underline ${focus}`;
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n === 1 ? un : plusieurs).replace("%{n}", String(n));
 
@@ -384,7 +384,7 @@ function PiecesRecentes({ recentes }: { recentes: NonNullable<AccueilAdministrat
               </Lien>
             </div>
             {b.pieces.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-5 text-center text-sm text-texte-discret">{b.vide}</p>
+              <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">{b.vide}</p>
             ) : (
               <ul aria-labelledby={`recentes-${b.cle}`} className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid={`recentes-${b.cle}`}>
                 {b.pieces.map((p) => (

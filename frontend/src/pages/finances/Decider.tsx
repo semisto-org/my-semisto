@@ -41,7 +41,7 @@ function Contenu({ page }: { page: FinancesDecide }) {
           {signals.title}
         </h2>
         {signals.items.length === 0 ? (
-          <p className="m-0 rounded-2xl border border-dashed border-encre/10 px-4 py-6 text-center text-sm text-texte-discret">{signals.none}</p>
+          <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">{signals.none}</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {signals.items.map((s) => (

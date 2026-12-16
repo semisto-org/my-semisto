@@ -98,7 +98,7 @@ export function Personnes() {
             </div>
             <NoteLentilles lentilles={donnees.lentilles} />
             {visibles.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Personne ne correspond à « {recherche.trim()} ».</p>
+              <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Personne ne correspond à « {recherche.trim()} ».</p>
             ) : (
               <ul className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
                 {visibles.map((p, index) => (

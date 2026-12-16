@@ -161,8 +161,7 @@ export function MemberActivity() {
         {v && (
           <>
             <section
-              className={`${carte} overflow-hidden border-l-4 p-6`}
-              style={{ borderLeftColor: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
+              className={`${carte} overflow-hidden p-6`}
               aria-labelledby="activite-vedette"
               data-testid="activite-vedette"
             >
@@ -238,7 +237,7 @@ export function MemberActivity() {
           )}
           {f.documents_empty && (
             <p
-              className="m-0 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-8 text-center text-sm text-texte-discret"
+              className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret"
               data-testid="activite-sans-documents"
             >
               Aucun document disponible pour le moment.
@@ -349,6 +348,7 @@ function Pratique({ p, niveau }: { p: InfosPratiques; niveau: number }) {
             ))}
           </ul>,
         )}
+      {p.day_program_html && bloc("Déroulé de la journée", <RichText html={p.day_program_html} level={niveau} />)}
       {p.meals_html && bloc("Repas", <RichText html={p.meals_html} level={niveau} />)}
       {p.accommodation_html && bloc("Hébergement", <RichText html={p.accommodation_html} level={niveau} />)}
       {p.packing.length > 0 &&

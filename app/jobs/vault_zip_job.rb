@@ -52,6 +52,10 @@ class VaultZipJob < ApplicationJob
     children.each do |child|
       case child.recordable_type
       when "Vault"
+        # Bibliothèque : un sous-dossier restreint à des groupes n'entre jamais
+        # dans l'archive, qui reste sur le dossier et se lit par tous ceux qui le voient.
+        next if child.bucket_type == "Library" && VaultGroupGrant.exists?(recording_id: child.id)
+
         add_folder(zip, child, "#{prefix}#{sanitize(child.title)}/", used)
       when "Document"
         write_entry(zip, used, "#{prefix}#{sanitize(child.title)}.html", child.recordable.body.to_s)

@@ -14,7 +14,7 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 // structure et l'exercice avec. Pas de texte d'intro. Elle dit aussi l'accès
 // réservé, le chargement et l'échec.
 
-const ACCENT = "var(--color-pole-heroes)";
+const ACCENT = "var(--color-prune)";
 
 // Sans la lentille, ni requête ni écran (le serveur refuserait de toute façon).
 export function useLentilleAdministratif() {
@@ -176,13 +176,13 @@ function EntreeDeBarre({ entree, actif }: { entree: EntreeBarre; actif: boolean 
       aria-current={actif ? "page" : undefined}
       data-testid={`entree-${entree.cle}`}
       className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] no-underline ${focus} ${
-        actif ? "bg-[var(--color-pole-heroes-teinte)] font-bold text-[var(--color-pole-heroes)]" : "text-encre hover:bg-survol-liste"
+        actif ? "bg-tuile-lavande font-bold text-prune" : "text-encre hover:bg-survol-liste"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>
       {entree.badge ? <span className="sr-only">, </span> : null}
       {entree.badge ? (
-        <span className="flex-none rounded-full bg-[var(--color-pole-heroes)] px-2 text-xs font-bold leading-5 text-white">
+        <span className="flex-none rounded-full bg-encre px-2 text-xs font-bold leading-5 text-white">
           {entree.badge}
           <span className="sr-only"> en attente</span>
         </span>

@@ -83,7 +83,14 @@ export function DeplacerLesListes({
 
   return (
     <div className="flex flex-col gap-2">
-      <button ref={declencheur} type="button" aria-expanded={ouvert} onClick={() => (ouvert ? fermer() : setOuvert(true))} className={discret}>
+      {/* A migration gesture: a quiet link, not the widest button of the page (audit design, lot 6). */}
+      <button
+        ref={declencheur}
+        type="button"
+        aria-expanded={ouvert}
+        onClick={() => (ouvert ? fermer() : setOuvert(true))}
+        className="inline-flex min-h-11 items-center self-start text-sm text-texte-discret underline decoration-encre/20 underline-offset-4 hover:text-encre md:min-h-8 focus-visible:outline-2 focus-visible:outline-prune"
+      >
         Déplacer les listes vers un autre projet
       </button>
       {ouvert && (

@@ -31,7 +31,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // propose plus que son libellé, et une saisie datée dans un exercice clôturé
 // est signalée avant l'envoi (le serveur la refuserait de toute façon).
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre disabled:bg-fond-vide disabled:text-texte-discret ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
@@ -520,7 +520,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
           <Link
             to={avec(params, { mouvement: String(m.id) })}
             data-ouvre-tiroir=""
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
             {m.counterpart || m.memo || "Sans tiers"}
           </Link>

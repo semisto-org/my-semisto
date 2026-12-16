@@ -2132,10 +2132,10 @@ class OpenapiGenerator
                      "options [{key, label, color}], countries [{code, label}], drivers and seekers {title, riders [{id, first_name, place, contactable}]}} or null " \
                      "(registered only, until the activity is past; riders are anonymised: first name and departure place, never an address), " \
                      "trainer_tools {max_bytes (per file, the smaller of the deposit and direct upload limits), sessions [{id, label}]} or null (a trainer who is not registered: the deposit, removal and album gestures), participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
-                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, album_input (the stored link, for trainer_tools only, else null), documents, feedback}; " \
+                     "whatsapp_url, v1_href}. Rich text (notes_html, day_program_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, album_input (the stored link, for trainer_tools only, else null), documents, feedback}; " \
                      "the featured session is {id, state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, album_input, documents, feedback}. feedback is null " \
                      "(not registered, or a session not started yet), {state: open} or {state: done, rating, would_recommend, comment}. practical is " \
-                     "{locations [{name, address}], meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
+                     "{locations [{name, address}], day_program_html (the day's schedule), meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
       } },
       "/my/activities/{id}/sessions/{session_id}/feedback" => { "post" => {
         "summary" => "My review of one session of the activity (v1 MySemisto::SessionFeedbacksController#create, rules of MySemisto::FeedbackSubmission): " \
@@ -4101,7 +4101,7 @@ class OpenapiGenerator
                      "public_registrations (EventRegistrationForm#enabled: hydrates the composer checkbox), " \
                      "location (place alone; video URL stripped), video_url (recombined on save), " \
                      "project_id, can_write, projects [{value, label, pole, academy}] (an Academy seance's own session only, else []: an event no longer changes project), pole_id (the event's pole, null = Transversal), poles [{value, label}] ([] on an Academy seance, which keeps its session's pole), " \
-                     "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
+                     "people [{id, name}] (the project's people candidates), logistics {meeting_point, day_program, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
                      "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen; [] when neither the event's project nor any project it can move to is an Academy activity), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4124,7 +4124,7 @@ class OpenapiGenerator
                      "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, can_opt_out (false when the bearer is a participant or organizer: the meeting circle is always notified of comments), can_manage_people (false on meetings/events: notified people are the participants; change them there), candidates [{id, name, subscribed, locked (true for participants and organizers; they cannot be unsubscribed)}] (who can see the meeting; empty unless can_subscribe)}, " \
                      "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url, excerpt (140 characters of plain text)} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
                      "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}, " \
-                     "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
+                     "logistics {meeting_point, day_program_html, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
                      "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync), " \
                      "can_move (writes in the project and another project can take the event; GET /my/meetings/{id}/move_targets then PATCH /my/meetings/{id}/move), archived and can_archive (POST /recordings/{id}/archive and /restore), " \
                      "spotlighted, can_spotlight, can_unspotlight (POST and DELETE /recordings/{id}/spotlight), notified (names of who was notified)}. " \
@@ -4244,8 +4244,8 @@ class OpenapiGenerator
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
                      "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page)}, " \
-                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (source HTML when the editor can read it, pieces and opaque `bloc-garde` tokens for videos and embedded frames included, else sanitised HTML), " \
-                     "hebergement_editable, repas_editable (false: read only, PATCH answers 422 accommodation_info_not_editable or meals_info_not_editable), a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
+                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, deroule (the day's schedule), hebergement, repas (source HTML when the editor can read it, pieces and opaque `bloc-garde` tokens for videos and embedded frames included, else sanitised HTML), " \
+                     "deroule_editable, hebergement_editable, repas_editable (false: read only, PATCH answers 422 day_program_not_editable, accommodation_info_not_editable or meals_info_not_editable), a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
                      "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
                      "Writes go through POST /recordings/{calendrier_id}/schedule_entries, PATCH and DELETE /recordings/{id}/schedule_entry, " \
                      "POST and DELETE /recordings/{id}/cancel.",
@@ -4585,7 +4585,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
                        "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
-                       "lien_public (the open answer link), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
+                       "lien_public (the open answer link), j_ai_repondu (the bearer has already answered), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
                        "liens {modifier (v2), outils (v1 url)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
                        "lignes [{id, nom, choix (yes|maybe|no per column)}]} or null, questions [{id, libelle, reponses [{id, nom, texte}]}] or null, " \
                        "invites [{id, nom, a_repondu}]}.",

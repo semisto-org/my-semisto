@@ -393,7 +393,7 @@ function TiroirAssemblee({
                   {ag.documents.map((d) => (
                     <li key={d.id} className="flex flex-col gap-2 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <a href={d.url} className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+                        <a href={d.url} className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-prune underline ${focus}`}>
                           {d.nom}
                         </a>
                         <button type="button" aria-expanded={confirmer === d.id} onClick={(e) => ouvrirConfirmation(d.id, e.currentTarget)} className={`${secondaire} text-ton-erreur`}>

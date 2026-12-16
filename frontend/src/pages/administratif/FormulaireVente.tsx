@@ -430,8 +430,8 @@ function Infos({
               ["contact", "Contact"],
             ] as const
           ).map(([mode, libelle]) => (
-            <label key={mode} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
-              <input type="radio" name={`${uid}-mode`} checked={acheteur.mode === mode} onChange={() => setAcheteur({ ...acheteur, mode })} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
+            <label key={mode} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-prune has-[:checked]:font-bold">
+              <input type="radio" name={`${uid}-mode`} checked={acheteur.mode === mode} onChange={() => setAcheteur({ ...acheteur, mode })} className="h-4 w-4 accent-prune" />
               {libelle}
             </label>
           ))}

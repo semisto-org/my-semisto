@@ -33,7 +33,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // approuvée), corriger (un admin, ou l'auteur tant que la note est à valider).
 // Les gardes sont celles du serveur : le tiroir n'offre que ce qu'il permet.
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 
 const STATUTS: Record<string, string> = {
   submitted: "bg-tuile-ble text-ton-attention",
@@ -263,7 +263,7 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
         <Link
           to={avec(params, { piece: String(n.id) })}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
         >
           {n.reference}
         </Link>

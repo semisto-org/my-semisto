@@ -285,7 +285,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
             type="button"
             aria-expanded={false}
             aria-label={`Dérouler My Bar${parts.length ? `, ${parts.join(", ")}` : ""}`}
-            title="Dérouler My Bar"
+            title={`Dérouler My Bar${notifCount > 0 ? ` · ${notifCount} notification${notifCount > 1 ? "s" : ""} Pour toi` : ""}`}
             onClick={() => setExpanded(true)}
             className="relative inline-flex h-11 items-center gap-2 rounded-full pl-[7px] pr-3 hover:bg-white/8"
           >
@@ -293,7 +293,9 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
               <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
             </span>
             {notifCount > 0 && (
-              <span aria-hidden="true" data-testid="my-bar-notifications" className="relative z-10 -ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
+              // The count says what it counts: the « Pour toi » bell beside it, not a bare red dot on the avatar.
+              <span aria-hidden="true" data-testid="my-bar-notifications" className="inline-flex items-center gap-1 rounded-full bg-white/12 py-0.5 pl-1.5 pr-2 text-compteur font-black text-white">
+                <Icon name="cloche" size={13} />
                 {notifCount > 99 ? "99+" : notifCount}
               </span>
             )}

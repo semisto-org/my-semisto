@@ -95,7 +95,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
           <p className="m-0 text-sm text-texte-discret" data-testid="event-timesheets-presumed-hint">
             {h.presumed_hint}
           </p>
-          <ul className="m-0 list-none divide-y divide-encre/7 overflow-hidden rounded-xl border border-dashed border-encre/10 bg-white p-0">
+          <ul className="m-0 list-none divide-y divide-encre/7 overflow-hidden rounded-carte bg-white p-0 shadow-carte-douce">
             {h.presumed.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm" data-testid="event-timesheet-presumed-row" data-user-id={l.user_id}>
                 <span className="min-w-0">

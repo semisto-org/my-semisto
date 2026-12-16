@@ -140,11 +140,12 @@ describe("the My Bar", () => {
     const trigger = await within(b).findByRole("button", { name: "Dérouler My Bar, 4 notifications" });
     const badge = within(trigger).getByTestId("my-bar-notifications");
     expect(badge).toHaveTextContent("4");
-    expect(badge.className).toContain("relative");
-    expect(badge.className).toContain("z-10");
+    // Beside the avatar with the « Pour toi » bell, so it says what it counts.
+    expect(badge.querySelector("svg")).not.toBeNull();
+    expect(trigger).toHaveAttribute("title", "Dérouler My Bar · 4 notifications Pour toi");
     // Today's tasks (3) are not counted on the bar.
     expect(within(trigger).queryByText("3")).toBeNull();
-    expect(trigger.querySelector("path")).toHaveAttribute("d", "M9 5l7 7-7 7");
+    expect(trigger.querySelector(":scope > span:last-child path")).toHaveAttribute("d", "M9 5l7 7-7 7");
     expect(within(b).queryByTestId("my-bar-dot")).toBeNull();
     expect(within(b).queryByRole("button", { name: /Messagerie|Pour toi/ })).toBeNull();
   });

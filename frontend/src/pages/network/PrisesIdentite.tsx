@@ -259,7 +259,7 @@ function Recherche({
           {!resultats ? (
             <p className="m-0 text-sm text-texte-discret">Recherche…</p>
           ) : resultats.results.length + resultats.portal_results.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret" data-testid="prises-identite-aucun">
+            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="prises-identite-aucun">
               Aucune personne ne correspond à cette recherche.
             </p>
           ) : (
@@ -398,7 +398,7 @@ function Journal({ sessions }: { sessions: SessionPassee[] }) {
         Journal
       </h2>
       {sessions.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret">Aucune prise d'identité enregistrée.</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucune prise d'identité enregistrée.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {sessions.map((s) => (

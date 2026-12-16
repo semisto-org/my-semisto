@@ -22,7 +22,7 @@ export function ApiTokens() {
           </p>
           <Announcement message={message} alertRef={alertRef} />
           {d.tokens.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun jeton sur ce hub.</p>
+            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucun jeton sur ce hub.</p>
           ) : (
             <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
               {d.tokens.map((t) => (

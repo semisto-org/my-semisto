@@ -30,7 +30,7 @@ const LISTE: ListeSondages = {
 const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "Au verger", reponses: 2, reponses_libelle: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
-  lien_public: "http://localhost/poll/abc123", gerable: true,
+  lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
   liens: { modifier: "/app/outils/sondages/7/modifier", outils: "/app/outils" },
   suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
@@ -162,6 +162,25 @@ describe("Outils d'équipe, Sondages", () => {
     expect(screen.getByTestId("sondage-modifier")).toHaveAttribute("href", "/outils/sondages/7/modifier");
   });
 
+  it("un grand bouton Répondre ouvre la page de réponse ; une fois répondu, il sert à corriger ; clôturé, il disparaît", async () => {
+    stub();
+    renderPage("/outils/sondages/7");
+    const repondre = await screen.findByRole("link", { name: "Répondre au sondage" });
+    expect(repondre).toHaveAttribute("href", "http://localhost/poll/abc123");
+    expect(screen.getByRole("heading", { name: "À toi de répondre" })).toBeInTheDocument();
+    cleanup();
+
+    stub({ detail: fiche({ j_ai_repondu: true }) });
+    renderPage("/outils/sondages/7");
+    expect(await screen.findByRole("link", { name: "Modifier ma réponse" })).toBeInTheDocument();
+    cleanup();
+
+    stub({ detail: fiche({ ouvert: false, etat_libelle: "Clôturé" }) });
+    renderPage("/outils/sondages/7");
+    await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
+    expect(screen.queryByTestId("sondage-repondre")).toBeNull();
+  });
+
   it("un sondage de questions montre les réponses écrites, question par question", async () => {
     stub({
       detail: fiche({
@@ -186,7 +205,7 @@ describe("Outils d'équipe, Sondages", () => {
     await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
     expect(screen.queryByTestId("sondage-modifier")).toBeNull();
     expect(screen.queryByTestId("sondage-basculer")).toBeNull();
-    expect(screen.queryByTestId("sondage-supprimer")).toBeNull();
+    expect(screen.queryByTestId("sondage-plus")).toBeNull();
   });
 
   it("Clôturer puis Rouvrir : le même bouton garde le focus et le message s'annonce", async () => {
@@ -215,14 +234,19 @@ describe("Outils d'équipe, Sondages", () => {
   it("Supprimer : la modale dit l'impact, Annuler rend le focus, confirmer ramène à la liste annoncée", async () => {
     const appels = stub();
     const router = renderPage("/outils/sondages/7");
-    const supprimer = await screen.findByTestId("sondage-supprimer");
+    // Supprimer vit dans le menu ··· : le focus revient à son déclencheur.
+    const supprimer = await screen.findByTestId("sondage-plus");
     fireEvent.click(supprimer);
+    expect(screen.getByRole("menu", { name: "Plus d'actions" })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByTestId("sondage-supprimer"));
+    fireEvent.click(screen.getByTestId("sondage-supprimer"));
     const dialogue = screen.getByRole("dialog", { name: "Supprimer « Journée de greffe » ?" });
     expect(dialogue).toHaveTextContent("Les 2 réponses reçues seront effacées");
     fireEvent.click(within(dialogue).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(document.activeElement).toBe(supprimer));
 
     fireEvent.click(supprimer);
+    fireEvent.click(screen.getByTestId("sondage-supprimer"));
     fireEvent.click(within(screen.getByRole("dialog")).getByTestId("sondage-supprimer-confirmer"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages"));
     // L'annonce est posée après le montage de la liste : on l'attend, sans supposer l'ordre des rendus.
@@ -237,7 +261,8 @@ describe("Outils d'équipe, Sondages", () => {
   it("la modale garde le focus : Tab et Maj+Tab depuis le titre restent dedans", async () => {
     stub();
     renderPage("/outils/sondages/7");
-    fireEvent.click(await screen.findByTestId("sondage-supprimer"));
+    fireEvent.click(await screen.findByTestId("sondage-plus"));
+    fireEvent.click(screen.getByTestId("sondage-supprimer"));
     const dialogue = screen.getByRole("dialog");
     const titre = within(dialogue).getByRole("heading", { name: "Supprimer « Journée de greffe » ?" });
     expect(document.activeElement).toBe(titre);

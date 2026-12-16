@@ -17,7 +17,7 @@ const TONS: Record<Verdict, string> = {
 };
 const POINTS: Record<Verdict, string> = { ok: "bg-ton-succes", watch: "bg-point-miel ring-[1.5px] ring-encre", tight: "bg-alerte", unknown: "bg-piste-switch" };
 
-const tuile = "flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5";
+const tuile = "flex min-w-0 flex-col gap-1.5 rounded-carte px-[18px] py-4 nth-[4n+1]:bg-tuile-lavande nth-[4n+2]:bg-tuile-ble nth-[4n+3]:bg-tuile-rose nth-[4n+4]:bg-tuile-pousse";
 const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
 const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
 

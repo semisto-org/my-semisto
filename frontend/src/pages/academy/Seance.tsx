@@ -166,10 +166,12 @@ function Formulaire({ page }: { page: PageSeance }) {
   const [pointRdv, setPointRdv] = useState(c.point_rdv);
   const [aEmporter, setAEmporter] = useState(c.a_emporter);
   const [animateurs, setAnimateurs] = useState(c.animateurs);
+  const deroule = useRef(c.deroule);
   const hebergement = useRef(c.hebergement);
   const repas = useRef(c.repas);
   // Le serveur dit si l'éditeur sait relire le texte (vidéos, cadres intégrés et pièces jointes sont gardés intacts) ;
   // sans son avis, l'écran en juge d'après le texte.
+  const derouleEditable = useMemo(() => c.deroule_editable ?? notesEditables(c.deroule), [c.deroule, c.deroule_editable]);
   const hebergementEditable = useMemo(() => c.hebergement_editable ?? notesEditables(c.hebergement), [c.hebergement, c.hebergement_editable]);
   const repasEditable = useMemo(() => c.repas_editable ?? notesEditables(c.repas), [c.repas, c.repas_editable]);
   const plusOptions = page.liens.plus_options;
@@ -216,6 +218,7 @@ function Formulaire({ page }: { page: PageSeance }) {
       meeting_point: pointRdv,
       packing_list: aEmporter,
       facilitator_ids: animateurs,
+      ...(derouleEditable ? { day_program: deroule.current } : {}),
       ...(hebergementEditable ? { accommodation_info: hebergement.current } : {}),
       ...(repasEditable ? { meals_info: repas.current } : {}),
     };
@@ -338,6 +341,14 @@ function Formulaire({ page }: { page: PageSeance }) {
           Point de rendez-vous
           <input value={pointRdv} onChange={(e) => setPointRdv(e.target.value)} placeholder="ex. 8h30 au parking de la ferme" className={champ} />
         </label>
+        <Riche
+          id={`${ident}-deroule`}
+          libelle="Déroulé de la journée"
+          aideTexte="Heure par heure : accueil, ateliers, pauses, repas, clôture. Les participant·es le retrouvent sur leur page d'activité."
+          initial={c.deroule}
+          editable={derouleEditable}
+          onChange={(h) => (deroule.current = h)}
+        />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} onChange={(h) => (hebergement.current = h)} />
           <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} onChange={(h) => (repas.current = h)} />
@@ -414,6 +425,7 @@ export function Riche({
   initial,
   editable,
   plusOptions,
+  aideTexte,
   onChange,
 }: {
   id: string;
@@ -422,6 +434,8 @@ export function Riche({
   editable: boolean;
   // Un texte non relisible se modifie là, s'il y a un lieu où le faire (l'écran d'un événement).
   plusOptions?: string;
+  // Une phrase d'aide sous le libellé (ex. ce que le déroulé contient).
+  aideTexte?: string;
   onChange: (html: string) => void;
 }) {
   return (
@@ -429,6 +443,7 @@ export function Riche({
       <span id={`${id}-libelle`} className="text-sm font-bold text-encre">
         {libelle}
       </span>
+      {aideTexte && <p className={aide}>{aideTexte}</p>}
       {editable ? (
         <EditeurDocument id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} onChange={onChange} />
       ) : (

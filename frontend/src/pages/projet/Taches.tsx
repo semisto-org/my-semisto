@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import { PageHeader } from "../../ui/PageHeader";
@@ -438,8 +439,6 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
     minuteur.current = setTimeout(() => setAnnonce(message), 50);
   };
   useEffect(() => () => clearTimeout(minuteur.current), []);
-  const onglet =
-    "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
   // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
@@ -451,26 +450,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
         {p?.read_only && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-pastille font-bold text-ton-attention">Lecture seule</span>}
         {p?.archived && <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-pastille font-bold text-encre-douce">Archivé</span>}
       </div>
-      {p && (
-        <nav aria-label="Onglets du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Accueil du projet
-          </Link>
-          {p.outils.messages && (
-            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Messages
-            </Link>
-          )}
-          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-prune text-encre`}>
-            Tâches
-          </Link>
-          {p.outils.documents && (
-            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-              Documents
-            </Link>
-          )}
-        </nav>
-      )}
+      {p && <OngletsDuProjet projetId={p.id} courant="taches" label="Onglets du projet" connus={{ messages: Boolean(p.outils.messages), documents: Boolean(p.outils.documents) }} />}
       {p && todoset && (
         <GestesDeLOutil
           todoset={todoset}
@@ -1423,7 +1403,7 @@ function Lignes({ taches, replis, conteneurId }: { taches: TacheProjet[]; replis
 function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProjet[]; replis: string[] }) {
   const [ouvert, setOuvert] = useState(false);
   if (taches.length === 0) return null;
-  const compte = taches.length > 1 ? `les ${taches.length} accomplies` : "l'accomplie";
+  const compte = taches.length > 1 ? `les ${taches.length} tâches faites` : "la tâche faite";
   return (
     <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
       <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-texte-discret hover:text-encre ${focusable}`}>
@@ -1683,7 +1663,12 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         </span>
       )}
       {t.due_on && (
-        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
+        <span
+          className={`rounded px-1.5 py-0.5 font-bold ${
+            // Neutral by default; blé only for today and tomorrow, rose when late (audit design, lot 6).
+            enRetard ? "bg-tuile-rose text-ton-erreur" : !t.completed && ecartEnJours(t.due_on, ecran.date) <= 1 ? "bg-tuile-ble text-ton-attention" : "bg-encre/6 text-encre-douce"
+          }`}
+        >
           <span className="sr-only">{enRetard ? "En retard, échéance : " : "Échéance : "}</span>
           {/* Une accomplie garde sa date telle quelle (jj/mm, comme la v1), sans « il y a ». */}
           {t.completed ? jjmm(t.due_on) : echeance(t.due_on, ecran.date)}

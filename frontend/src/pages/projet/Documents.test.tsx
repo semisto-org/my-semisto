@@ -195,8 +195,9 @@ describe("Documents d'un projet", () => {
     expect(within(onglets).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Le fil"]);
 
-    // Un seul dossier lu, sans `recursive`, et tout part avec le hub du projet.
-    const contenus = appels.filter((a) => /\/(projects\/7|vaults|recordings|drafts)/.test(a.url));
+    // Un seul dossier lu, sans `recursive`, et tout part avec le hub du projet
+    // (l'accueil du projet, qui donne les onglets, se résout sans hub comme son écran).
+    const contenus = appels.filter((a) => /\/(projects\/7|vaults|recordings|drafts)/.test(a.url) && !a.url.endsWith("/home"));
     expect(contenus.every((a) => a.hub === "2")).toBe(true);
     expect(appels.some((a) => a.url.endsWith("/vaults/100"))).toBe(true);
     expect(appels.some((a) => a.url.includes("recursive"))).toBe(false);

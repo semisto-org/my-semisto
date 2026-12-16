@@ -164,7 +164,7 @@ export function MessagesDuCollectif() {
           </div>
 
           {visibles.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-encre/20 px-5 py-8 text-center">
+            <div className="rounded-vide bg-fond-vide px-5 py-8 text-center">
               <p className="m-0 font-bold text-encre">
                 {filtre ? "Aucun message ne correspond à ces filtres." : archives ? "Aucun message archivé." : "Aucun message pour l'instant."}
               </p>

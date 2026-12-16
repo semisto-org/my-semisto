@@ -167,3 +167,10 @@ export function jourEcheance(iso: string): string {
 export function moisCourt(iso: string): string {
   return fmt({ month: "short" }, iso);
 }
+
+// « 18 déc. » cette année, « 18 déc. 2025 » sinon : LE format d'une date dans
+// une liste (audit design 2026-12-15, lot 5), jamais « 18/12/2026 ».
+export function dateListe(iso: string, aujourdhui: string = jourDe(new Date())): string {
+  const memeAnnee = iso.slice(0, 4) === aujourdhui.slice(0, 4);
+  return fmt(memeAnnee ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }, iso.slice(0, 10));
+}
