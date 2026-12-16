@@ -29,10 +29,21 @@ fr:
       overdue: "En retard"
       partial: "Reste %{amount}"
       upcoming: "À venir"
+    debit_state:
+      processing: "Prélèvement en cours"
+      succeeded: "Prélevée"
+      failed:
+        one: "Prélèvement refusé"
+        other: "Prélèvement refusé %{count} fois"
     labels:
       deposit: "Acompte"
       balance: "Solde"
       nth: "Échéance %{n}"
+      monthly: "Mensualité %{n} sur %{count}"
+      already_paid: "Déjà réglé"
+    method:
+      card: "%{brand} •••• %{last4}"
+      sepa: "Compte bancaire •••• %{last4}"
     errors:
       empty: "Indique au moins une échéance avec un montant."
       amount_missing: "Échéance %{n} : indique son montant, ou vide la ligne."
@@ -42,6 +53,10 @@ fr:
       date_unreadable: "Échéance %{n} : la date ne se lit pas."
       already_paid: "Cette échéance est déjà payée."
       not_unmarkable: "Seul un paiement coché à la main se décoche ici."
+      self_service_count: "Choisis entre 2 et %{max} mensualités."
+      self_service_unavailable: "Le paiement en plusieurs fois n'est pas possible pour ce montant. Choisis un autre mode de paiement."
+      self_service_commitment: "Pour payer en plusieurs fois, coche la case d'engagement à payer la totalité."
+      self_service_method: "Pour payer en plusieurs fois, choisis Bancontact ou une carte : c'est sur eux que les mensualités suivantes seront prélevées."
     flash:
       saved: "Échéancier enregistré."
       sent: "Échéancier envoyé à %{email}, copie à formations@semisto.org."
@@ -77,6 +92,39 @@ fr:
         subject: "Échéance du %{date} en attente : %{activity}"
         title: "Une échéance est en attente"
         body_html: "L'échéance « %{label} » du <strong>%{date}</strong> pour ton inscription à <strong>%{activity}</strong> ne nous est pas encore parvenue. Montant : <strong>%{amount}</strong>."
+      debit_upcoming:
+        subject: "Ta mensualité de %{amount} sera prélevée le %{date} : %{activity}"
+        title: "Ta prochaine mensualité arrive"
+        body_html: "Petit rappel : ta prochaine mensualité pour <strong>%{activity}</strong>, <strong>%{amount}</strong>, sera prélevée le <strong>%{date}</strong> sur %{method}. Tu n'as rien à faire."
+        cta: "Payer avec un autre moyen"
+        cta_note: "Tu veux changer de carte ou de compte ? Paie cette mensualité par ce lien : le moyen que tu choisis servira aussi pour les suivantes."
+      debit_failed:
+        subject: "Ta mensualité du %{date} n'a pas pu être prélevée : %{activity}"
+        title: "Le prélèvement n'est pas passé"
+        body_html: "Ta mensualité de <strong>%{amount}</strong> pour <strong>%{activity}</strong>, prévue le <strong>%{date}</strong>, n'a pas pu être prélevée sur %{method}. Ça arrive, par exemple avec une carte expirée ou un plafond atteint. On réessaie automatiquement dans 3 jours. Tu peux aussi la payer tout de suite par ce lien, avec la même carte ou un autre moyen."
+        cta: "Payer %{amount} maintenant"
+      debit_failed_again:
+        subject: "Mensualité du %{date} toujours en attente : %{activity}"
+        title: "Ta mensualité est toujours en attente"
+        body_html: "Le second essai de prélèvement de ta mensualité de <strong>%{amount}</strong> pour <strong>%{activity}</strong>, prévue le <strong>%{date}</strong>, n'est pas passé non plus. Peux-tu la payer par ce lien ? Le moyen que tu choisis servira aussi pour les mensualités suivantes. Comme tu t'y es engagé·e à l'inscription, ce montant reste dû."
+        cta: "Payer %{amount} maintenant"
+      receipt:
+        subject: "Mensualité reçue : %{activity}"
+        title: "Merci, ta mensualité est bien arrivée"
+        body_html: "On a bien reçu <strong>%{amount}</strong> pour <strong>%{activity}</strong>. Tu as payé <strong>%{paid}</strong> sur <strong>%{total}</strong>."
+        next: "Prochaine mensualité : %{amount} le %{date}."
+        last: "C'était la dernière : ton inscription est entièrement payée."
+      alert:
+        subject: "Mensualité impayée depuis %{days} jours : %{name}, %{activity}"
+        body: "La mensualité « %{label} » de %{name} (%{amount}, échéance du %{date}) n'est toujours pas payée, %{days} jours après l'échéance. Les deux essais de prélèvement et les relances n'ont rien donné. Le montant reste dû : à toi de voir comment le récupérer avec la personne."
+        cta: "Ouvrir l'inscription"
+        method: "Moyen enregistré : %{method}"
+        reason: "Dernier motif donné par Stripe : %{reason}"
+      self_service:
+        title: "Ton calendrier de paiement"
+        intro_html: "Tu as choisi de payer <strong>%{total}</strong> en %{count} mensualités. Les suivantes seront prélevées automatiquement sur %{method}, et tu recevras un e-mail une semaine avant chaque prélèvement."
+        method_fallback: "le moyen de paiement que tu as utilisé"
+        commitment: "Pour rappel, tu t'es engagé·e à payer la totalité de l'activité, même si tu ne viens pas ou si tu arrêtes en cours de route. Une inscription payée en plusieurs fois ne peut être ni annulée ni remboursée, sauf cas particulier accepté par Semisto."
   training:
     emails:
       kinds:
@@ -84,10 +132,14 @@ fr:
         installment_upcoming: "Rappel d'échéance"
         installment_overdue: "Échéance en attente"
         installments: "Rappels d'échéance"
+        installment_debit_failed: "Prélèvement refusé"
+        installment_receipt: "Mensualité reçue"
       kinds_short:
         payment_plan: "Échéancier"
         installment_upcoming: "Échéance J-7"
         installment_overdue: "Échéance J+3"
+        installment_debit_failed: "Prélèvement refusé"
+        installment_receipt: "Mensualité reçue"
   academio:
     types:
       emails:

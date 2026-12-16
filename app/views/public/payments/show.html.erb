@@ -81,6 +81,14 @@
     <%# Rien à régler en ligne (montant nul ou paiement remboursé). %>
     <p class="mt-6 text-sm text-loam-500" data-testid="payment-nothing-due"><%= t("public.payment.nothing_due") %></p>
 
+  <% elsif @debit_in_flight %>
+    <%# 2026-12-16 : un prélèvement SEPA de cette mensualité est en cours : le
+        payer aussi par ce lien le ferait payer deux fois. %>
+    <div class="mt-6 rounded-xl border border-loam-200/70 bg-loam-50/40 px-5 py-5" data-testid="payment-debit-in-flight">
+      <p class="font-medium text-loam-700"><%= t("public.payment.debit_in_flight_title") %></p>
+      <p class="mt-1 text-sm text-loam-500"><%= t("public.payment.debit_in_flight_body") %></p>
+    </div>
+
   <% elsif @from_stripe %>
     <%# Retour de Stripe Checkout, paiement pas (encore) confirmé par le webhook :
         « en traitement », rafraîchi (5 s, 12×) — un virement peut prendre des jours. %>
@@ -108,8 +116,11 @@
           class: "mt-6", data: { turbo: false, controller: "pay-methods",
                                  pay_methods_pay_via_value: t("public.inscription.pay_via", amount: eur_cents(@payment.amount_cents), method: "%{method}") },
           html: { "data-testid": "payment-form" } do %>
+      <% if @self_service_plan %>
+        <p class="mb-3 text-sm text-loam-600" data-testid="payment-self-service-note"><%= t("public.payment.self_service_note") %></p>
+      <% end %>
       <div class="grid gap-2">
-        <% Payment::CHECKOUT_METHODS.each do |method| %>
+        <% (@self_service_plan ? Payment::SAVABLE_METHODS : Payment::CHECKOUT_METHODS).each do |method| %>
           <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600">
             <%= radio_button_tag :payment_method, method, method == "bancontact", class: "sr-only",
                   data: { method_label: t("public.inscription.method_#{method}"),

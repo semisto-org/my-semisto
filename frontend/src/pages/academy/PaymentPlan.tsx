@@ -120,7 +120,9 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           Échéancier
         </h4>
         <p className="m-0 text-xs text-texte-discret">
-          {plan
+          {plan?.prelevement_auto
+            ? `Échéancier choisi par la personne à l'inscription : prélèvement automatique${plan.prelevement_auto.moyen ? ` sur ${plan.prelevement_auto.moyen}` : ""} le jour de chaque échéance, avec un e-mail 7 jours avant. Un prélèvement refusé est retenté 3 jours plus tard ; après 14 jours sans paiement, ${ccEmail} est prévenu.`
+            : plan
             ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à ${ccEmail}. Un virement rapproché en banque coche l'échéance tout seul.`
             : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
         </p>
@@ -135,7 +137,18 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                 <span className="text-texte-discret">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
                 <span className="font-semibold tabular-nums text-encre">{euros(e.montant_cents)}</span>
                 <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.etat_libelle}</span>
-                {!e.payee ? (
+                {e.prelevement && e.prelevement.etat !== "succeeded" && !e.payee && (
+                  <span
+                    data-testid="plan-debit"
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${e.prelevement.etat === "failed" ? PILL.overdue : PILL.partial}`}
+                  >
+                    {e.prelevement.libelle}
+                  </span>
+                )}
+                {e.prelevement?.motif && !e.payee && (
+                  <span className="order-last basis-full text-xs text-texte-discret">Motif : {e.prelevement.motif}</span>
+                )}
+                {e.prelevement?.etat === "processing" && !e.payee ? null : !e.payee ? (
                   <button
                     type="button"
                     data-marquer-payee

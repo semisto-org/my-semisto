@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_213000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -2458,6 +2458,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_213000) do
     t.integer "position", default: 0, null: false
     t.bigint "payment_id"
     t.datetime "marked_paid_at"
+    t.string "debit_status"
+    t.integer "debit_attempts", default: 0, null: false
+    t.date "debit_last_attempt_on"
+    t.string "debit_failure_reason"
+    t.datetime "coordination_alerted_at"
     t.index ["payment_id"], name: "index_payment_installments_on_payment_id"
     t.index ["payment_plan_id"], name: "index_payment_installments_on_payment_plan_id"
   end
@@ -2466,6 +2471,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_213000) do
     t.datetime "created_at", null: false
     t.bigint "participant_id", null: false
     t.datetime "updated_at", null: false
+    t.boolean "self_service", default: false, null: false
+    t.datetime "commitment_accepted_at"
+    t.string "stripe_customer_id"
+    t.string "stripe_payment_method_id"
+    t.string "stripe_payment_method_type"
+    t.string "payment_method_label"
     t.index ["participant_id"], name: "index_payment_plans_on_participant_id"
   end
 
@@ -3156,6 +3167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_213000) do
     t.datetime "workflow_published_at"
     t.jsonb "workflow_roles", default: {}, null: false
     t.jsonb "price_estimate", default: {}, null: false
+    t.boolean "installments_allowed", default: false, null: false
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["demo"], name: "index_projects_on_demo", where: "demo"
     t.index ["design_on_hold_since"], name: "index_projects_on_design_on_hold_since", where: "(design_on_hold_since IS NOT NULL)"

@@ -11,9 +11,13 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["phone", "phoneError", "departure", "city", "submit", "submitLabel",
     "methodSection", "methodRadio", "stripeNote", "fullAmount", "depositAmount", "companions",
-    "promoInput", "promoMessage"]
+    "promoInput", "promoMessage", "installmentsOption", "installmentsFrom", "installmentsPanel",
+    "installmentsCount", "installmentsCalendar", "installmentsTotal", "installmentsCommitment",
+    "installmentsCommitmentText", "methodOption", "methodGrid"]
   static values = { stripe: Boolean, payVia: String, submitLabel: String, phoneInvalid: String,
-    promoUrl: String, promoTotal: String, promoError: String }
+    promoUrl: String, promoTotal: String, promoError: String,
+    today: String, installmentsMax: Number, installmentsMinCents: Number, installmentsSubmit: String,
+    installmentsCommitment: String, installmentsFrom: String, installmentLabel: String, todayLabel: String }
 
   connect() {
     this.promo = null
@@ -107,7 +111,10 @@ export default class extends Controller {
   refresh() {
     this.toggleCompanions()
     this.renderPromo()
-    const cents = this.totalCents()
+    this.renderInstallments()
+    const installments = this.installmentsChosen()
+    const plan = installments ? this.installmentRows(this.totalCentsFor(false), this.installmentCount()) : null
+    const cents = plan ? plan[0].cents : this.totalCents()
     const payable = this.stripeValue && cents > 0
     if (this.hasMethodSectionTarget) this.methodSectionTarget.hidden = !payable
     if (this.hasStripeNoteTarget) this.stripeNoteTarget.hidden = !payable
@@ -126,11 +133,119 @@ export default class extends Controller {
     if (payable) {
       const method = this.methodRadioTargets.find((r) => r.checked)
       const label = method?.dataset.methodLabel || ""
-      this.submitLabelTarget.textContent = this.payViaValue
+      const template = plan ? this.installmentsSubmitValue : this.payViaValue
+      this.submitLabelTarget.textContent = template
         .replace("%{amount}", this.formatEur(cents))
         .replace("%{method}", label) + " →"
     } else {
       this.submitLabelTarget.textContent = this.submitLabelValue
+    }
+  }
+
+  // ── Payer en plusieurs fois (2026-12-16) ───────────────────────────────────
+  // Le même calcul que `PaymentPlan.self_service_rows` : des mensualités égales
+  // en euros ronds, l'arrondi sur la première, le même jour des mois suivants.
+  // Le serveur refait tout à la soumission : ce calendrier n'est qu'un aperçu.
+  installmentsChosen() {
+    return this.element.querySelector("input[name='participant[payment_type]']:checked")?.value === "installments"
+  }
+
+  maxInstallments(total) {
+    return Math.min(this.installmentsMaxValue || 6, Math.floor(total / (this.installmentsMinCentsValue || 5000)))
+  }
+
+  installmentCount() {
+    return this.hasInstallmentsCountTarget ? parseInt(this.installmentsCountTarget.value, 10) : 0
+  }
+
+  installmentRows(total, count) {
+    if (!(count >= 2)) return null
+    const base = Math.floor(total / count / 100) * 100
+    const start = this.todayValue ? new Date(`${this.todayValue}T12:00:00`) : new Date()
+    return Array.from({ length: count }, (_, i) => ({
+      cents: i === 0 ? total - base * (count - 1) : base,
+      date: this.addMonths(start, i),
+    }))
+  }
+
+  // Comme `Date#>>` en Ruby : le 31 janvier + 1 mois = le dernier jour de février.
+  addMonths(date, months) {
+    const day = date.getDate()
+    const target = new Date(date.getFullYear(), date.getMonth() + months, 1, 12)
+    const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+    target.setDate(Math.min(day, last))
+    return target
+  }
+
+  formatDate(date) {
+    return date.toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" })
+  }
+
+  renderInstallments() {
+    if (!this.hasInstallmentsOptionTarget) return
+    const total = this.totalCentsFor(false)
+    const max = this.maxInstallments(total)
+    const possible = max >= 2
+    const radio = this.installmentsOptionTarget.querySelector("input[type='radio']")
+    this.installmentsOptionTarget.hidden = !possible
+    if (!possible && radio?.checked) {
+      radio.checked = false
+      const full = this.element.querySelector("input[name='participant[payment_type]'][value='full']")
+      if (full) full.checked = true
+    }
+
+    if (this.hasInstallmentsCountTarget) {
+      Array.from(this.installmentsCountTarget.options).forEach((o) => { o.disabled = parseInt(o.value, 10) > max })
+      if (possible && this.installmentCount() > max) this.installmentsCountTarget.value = String(max)
+    }
+    if (this.hasInstallmentsFromTarget) {
+      const lowest = possible ? this.installmentRows(total, max)[max - 1].cents : 0
+      this.installmentsFromTarget.textContent = possible ? this.installmentsFromValue.replace("%{amount}", this.formatEur(lowest)) : ""
+    }
+
+    const chosen = possible && this.installmentsChosen()
+    if (this.hasInstallmentsPanelTarget) this.installmentsPanelTarget.hidden = !chosen
+    if (this.hasInstallmentsCommitmentTarget) this.installmentsCommitmentTarget.required = chosen
+    if (this.hasInstallmentsCommitmentTextTarget) {
+      this.installmentsCommitmentTextTarget.textContent = this.installmentsCommitmentValue.replace("%{amount}", this.formatEur(total))
+    }
+    this.toggleTransfer(chosen)
+    if (!chosen) return
+
+    const rows = this.installmentRows(total, this.installmentCount())
+    if (this.hasInstallmentsCalendarTarget && rows) {
+      this.installmentsCalendarTarget.replaceChildren(...rows.map((row, i) => {
+        const li = document.createElement("li")
+        li.className = "flex items-baseline justify-between gap-3 py-1.5"
+        li.dataset.testid = "installment-row"
+        const when = document.createElement("span")
+        when.className = i === 0 ? "font-medium text-loam-900" : "text-loam-700"
+        when.textContent = i === 0 ? this.todayLabelValue : this.formatDate(row.date)
+        const amount = document.createElement("span")
+        amount.className = "tabular-nums font-medium text-loam-900"
+        amount.textContent = this.formatEur(row.cents)
+        li.append(when, amount)
+        return li
+      }))
+    }
+    if (this.hasInstallmentsTotalTarget) this.installmentsTotalTarget.textContent = this.formatEur(total)
+  }
+
+  // Le virement ne laisse rien à prélever ensuite : il disparaît quand on étale.
+  toggleTransfer(installments) {
+    this.methodOptionTargets.forEach((label) => {
+      if (label.dataset.method !== "transfer") return
+      label.hidden = installments
+      const radio = label.querySelector("input[type='radio']")
+      if (installments && radio?.checked) {
+        radio.checked = false
+        const fallback = this.methodRadioTargets.find((r) => r.value === "bancontact")
+        if (fallback) fallback.checked = true
+      }
+    })
+    if (this.hasMethodGridTarget) {
+      this.methodGridTarget.classList.toggle("sm:grid-cols-3", !installments)
+      this.methodGridTarget.classList.toggle("sm:grid-cols-2", installments)
     }
   }
 

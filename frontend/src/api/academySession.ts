@@ -19,6 +19,8 @@ export type Echeance = {
   etat_libelle: string;
   // Ticked paid by hand (not through Stripe): it can be unticked.
   unmarkable: boolean;
+  // Échéancier choisi par la personne : où en est le prélèvement automatique.
+  prelevement?: { etat: "processing" | "failed" | "succeeded"; libelle: string; motif: string | null } | null;
 };
 
 export type Inscription = {
@@ -50,7 +52,13 @@ export type Inscription = {
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };
-  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number } | null;
+  echeancier: {
+    echeances: Echeance[];
+    reste_cents: number;
+    total_cents: number;
+    self_service?: boolean;
+    prelevement_auto?: { moyen: string | null } | null;
+  } | null;
 };
 
 export type PageSession = {

@@ -33,11 +33,17 @@ module Public
       # Retour de Stripe Checkout : le webhook peut arriver après le navigateur —
       # la vue affiche « en traitement » et se rafraîchit tant que c'est pending.
       @from_stripe = params[:from] == "stripe"
+      # Paiement en plusieurs fois (2026-12-16) : payer une mensualité par ce
+      # lien enregistre le moyen choisi pour les suivantes ; un prélèvement SEPA
+      # déjà en cours ne se paie pas une seconde fois.
+      @self_service_plan = @payment.payment_installment&.payment_plan&.then { |p| p if p.self_service? }
+      @debit_in_flight = @payment.payment_installment&.debit_status == "processing" && !@payment.paid?
       load_membership_recap if @fee && @payment.paid?
     end
 
     def checkout
       return head(:not_found) unless @payment.payable?
+      return redirect_to(public_payment_path(@payment.pay_token)) if @payment.payment_installment&.debit_status == "processing"
       unless Stripe.configured?
         return redirect_to(public_payment_path(@payment.pay_token), alert: t("public.payment.error"))
       end

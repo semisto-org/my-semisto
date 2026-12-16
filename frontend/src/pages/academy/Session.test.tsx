@@ -503,6 +503,42 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     await waitFor(() => expect(document.activeElement?.hasAttribute("data-marquer-payee") || document.activeElement?.hasAttribute("data-titre-echeancier")).toBe(true));
   });
 
+  it("un échéancier choisi par la personne : le prélèvement automatique se lit, un refus aussi, rien à cocher pendant un prélèvement en cours", async () => {
+    const bruno0 = PAGE.inscriptions[1]!;
+    const page: PageSession = {
+      ...PAGE,
+      inscriptions: [
+        PAGE.inscriptions[0]!,
+        {
+          ...bruno0,
+          echeancier: {
+            echeances: [
+              { id: 1, libelle: "Mensualité 1 sur 3", montant_cents: 15000, echeance: "2026-12-16", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: false, prelevement: null },
+              { id: 2, libelle: "Mensualité 2 sur 3", montant_cents: 15000, echeance: "2027-01-16", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false,
+                prelevement: { etat: "failed", libelle: "Prélèvement refusé", motif: "Fonds insuffisants" } },
+              { id: 3, libelle: "Mensualité 3 sur 3", montant_cents: 15000, echeance: "2027-02-16", etat: "upcoming", payee: false, etat_libelle: "À venir", unmarkable: false,
+                prelevement: { etat: "processing", libelle: "Prélèvement en cours", motif: null } },
+            ],
+            reste_cents: 30000,
+            total_cents: 45000,
+            self_service: true,
+            prelevement_auto: { moyen: "Visa •••• 4242" },
+          },
+        },
+      ],
+    };
+    stub(200, page);
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    expect(within(bruno).getByText(/prélèvement automatique sur Visa •••• 4242/)).toBeInTheDocument();
+    const debits = within(bruno).getAllByTestId("plan-debit");
+    expect(debits.map((d) => d.textContent)).toEqual(["Prélèvement refusé", "Prélèvement en cours"]);
+    expect(within(bruno).getByText("Motif : Fonds insuffisants")).toBeInTheDocument();
+    // Seule l'échéance refusée se coche à la main ; celle en cours de prélèvement attend Stripe.
+    expect(within(bruno).getAllByRole("button", { name: /^Marquer payée/ })).toHaveLength(1);
+  });
+
   it("en lecture seule : aucun geste", async () => {
     stub(200, { ...PAGE, lecture: true, reglages: null, formulaire: null, prix: { ...PAGE.prix, modifier: null } });
     renderPage();

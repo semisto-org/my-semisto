@@ -62,6 +62,9 @@ class AcademyLifecycleEmailsJob < ApplicationJob
 
   def perform(on: Date.current)
     deposit_reminders(on)
+    # 2026-12-16 — paiement en plusieurs fois : prélèvement des mensualités du
+    # jour, nouvel essai 3 jours après un échec, alerte à la coordination à J+14.
+    Academio::InstallmentDebits.run(on: on)
     installment_reminders(on)
 
     # ── J-7 : rappel de séance + relance du solde ──────────────────────────
@@ -153,11 +156,14 @@ class AcademyLifecycleEmailsJob < ApplicationJob
     INSTALLMENT_STAGES.each do |kind, offset|
       installments_due_on(on - offset).each do |installment|
         participant = installment.payment_plan.participant
-        next unless installment_reminder_due?(participant, installment)
+        next unless installment_reminder_due?(participant, installment, kind)
         next unless AcademyEmailDelivery.record_once!(participant: participant, kind: kind, payment_installment: installment)
 
         installment.ensure_pending_payment!
-        AcademyMailer.installment_reminder(installment, kind.delete_prefix("installment_")).deliver_later
+        stage = kind.delete_prefix("installment_")
+        # Prélèvement automatique : le J-7 annonce le prélèvement, rien à faire.
+        stage = "debit_upcoming" if stage == "upcoming" && installment.payment_plan.auto_debit?
+        AcademyMailer.installment_reminder(installment, stage).deliver_later
       end
     end
   end
@@ -170,9 +176,12 @@ class AcademyLifecycleEmailsJob < ApplicationJob
                       .to_a
   end
 
-  def installment_reminder_due?(participant, installment)
+  def installment_reminder_due?(participant, installment, kind = nil)
     return false if participant.status == "cancelled" || participant.contact&.email.blank?
     return false if installment.paid?
+    # Prélèvement automatique : le J+3 est le second essai de prélèvement, dont
+    # l'échec écrit lui-même (`InstallmentDebits.failed!`).
+    return false if kind == "installment_overdue" && installment.payment_plan.auto_debit?
 
     activity = participant.recording&.bucket
     activity&.academy? && type_allows?(activity.training_type, "installments")

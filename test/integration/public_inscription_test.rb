@@ -307,6 +307,69 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=inscription-paid]"
   end
 
+  # ── Étalement en self-service (2026-12-16) ──
+
+  def installments_params(extra = {})
+    { contact_name: "Iris Mensuel", email: "iris@exemple.org", phone: "0470 12 34 56", terms: "1",
+      participant_category_id: @cat.id, payment_type: "installments", installments_count: "2",
+      installments_commitment: "1", payment_method: "card" }.merge(extra)
+  end
+
+  test "le choix « en plusieurs fois » n'apparaît que si la session l'autorise et Stripe est prêt" do
+    stub_singleton(Stripe, :configured?, -> { true }) do
+      get public_inscription_path(@token)
+      assert_select "input[name='participant[payment_type]'][value=installments]", false
+      @activity.update!(installments_allowed: true)
+      get public_inscription_path(@token)
+      assert_select "input[name='participant[payment_type]'][value=installments]"
+      assert_select "input[name='participant[installments_commitment]']"
+    end
+  end
+
+  test "en plusieurs fois : l'échéancier naît, la première mensualité part chez Stripe avec la carte gardée" do
+    @activity.update!(installments_allowed: true)
+    seen = nil
+    fake_session = Struct.new(:id, :url).new("cs_mensuel", "https://checkout.stripe.com/c/pay/cs_mensuel")
+    stub_singleton(Stripe, :configured?, -> { true }) do
+      stub_singleton(Stripe::Customer, :create, ->(*_a, **_k) { Struct.new(:id).new("cus_iris") }) do
+        stub_singleton(Stripe::Checkout::Session, :create, ->(params, *_rest) { seen = params; fake_session }) do
+          post public_inscription_path(@token), params: { participant: installments_params }
+        end
+      end
+    end
+    assert_redirected_to "https://checkout.stripe.com/c/pay/cs_mensuel"
+    participant = @list_rec.children.where(recordable_type: "Participant").last.recordable
+    plan = participant.payment_plan
+    assert plan.self_service?
+    assert_not_nil plan.commitment_accepted_at
+    assert_equal [ 6_000, 6_000 ], plan.payment_installments.map(&:amount_cents)
+    assert_equal 6_000, seen[:line_items].sum { |l| l.dig(:price_data, :unit_amount).to_i * l[:quantity].to_i }
+    assert_equal "off_session", seen.dig(:payment_intent_data, :setup_future_usage)
+    assert_equal "cus_iris", seen[:customer]
+    assert_equal "cus_iris", plan.reload.stripe_customer_id
+  end
+
+  test "en plusieurs fois sans l'engagement coché, ou quand la session ne l'autorise pas : refusé" do
+    assert_no_difference "Participant.count" do
+      post public_inscription_path(@token), params: { participant: installments_params }
+    end
+    assert_response :unprocessable_entity
+
+    @activity.update!(installments_allowed: true)
+    assert_no_difference "Participant.count" do
+      post public_inscription_path(@token), params: { participant: installments_params(installments_commitment: "0") }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "en plusieurs fois : trop de mensualités pour le montant, rien n'est créé" do
+    @activity.update!(installments_allowed: true)
+    assert_no_difference [ "Participant.count", "PaymentPlan.count" ] do
+      post public_inscription_path(@token), params: { participant: installments_params(installments_count: "3") }
+    end
+    assert_response :unprocessable_entity
+  end
+
   # ── Packs multi-personnes (ex. Duo : 2 inscriptions pour un prix groupé) ──
 
   def create_duo_pack(price_cents: 20000, deposit_cents: 5000)

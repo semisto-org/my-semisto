@@ -17,6 +17,15 @@
 <% if @amount_due_cents.to_i.positive? %>
 <%= t("mailers.academy.confirmation.due", amount: eur_cents(@amount_due_cents)) %>
 <% end %>
+<% if (plan = @participant.payment_plan)&.self_service? %>
+
+--- <%= t("echeancier.mail.self_service.title") %> ---
+<%= strip_tags(t("echeancier.mail.self_service.intro_html", total: eur_cents(plan.payment_installments.select(&:due_on).sum(&:amount_cents)),
+      count: plan.payment_installments.count(&:due_on), method: plan.payment_method_label.presence || t("echeancier.mail.self_service.method_fallback"))) %>
+<%= render "academy_mailer/installments_table", plan: plan, highlight: nil %>
+<%= t("echeancier.mail.self_service.commitment") %>
+
+<% end %>
 <%= render "my_semisto_button" %>
 <% if @experience_relay %><%= t("mailers.experience.confirmation_relay", address: @experience_relay.address) %>
 

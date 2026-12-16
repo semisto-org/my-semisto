@@ -27,6 +27,8 @@ module Public
       case event["type"]
       when "payment_intent.succeeded"
         handle_succeeded(object)
+      when "payment_intent.payment_failed"
+        handle_failed(object)
       when "checkout.session.completed", "checkout.session.async_payment_succeeded"
         handle_checkout(object)
       when "checkout.session.async_payment_failed"
@@ -90,6 +92,21 @@ module Public
       return unless payment
 
       payment.mark_paid!(payment_intent_id: intent_id) # idempotent
+      # Mensualité prélevée (SEPA : l'argent arrive quelques jours après l'essai).
+      installment = payment.payment_installment
+      installment.update!(debit_status: "succeeded") if installment&.debit_status == "processing"
+    end
+
+    # 2026-12-16 — un prélèvement de mensualité rejeté (SEPA refusé par la banque,
+    # carte refusée en différé). Seul le PaymentIntent DU prélèvement en cours
+    # compte : un ancien essai rejoué ne réécrit rien.
+    def handle_failed(object)
+      intent_id = object["id"].presence
+      payment = Payment.find_by(stripe_payment_intent_id: intent_id) if intent_id
+      installment = payment&.payment_installment
+      return unless installment && installment.debit_status == "processing" && !payment.paid?
+
+      Academio::InstallmentDebits.failed!(installment, object.dig("last_payment_error", "message") || "payment_failed")
     end
 
     # Checkout : `completed` arrive pour tous les modes. Paiement immédiat (carte,
@@ -103,6 +120,9 @@ module Public
       return unless payment
 
       payment.mark_paid!(payment_intent_id: object["payment_intent"].presence) # idempotent
+      # Paiement en plusieurs fois : la carte ou le mandat SEPA enregistré servira
+      # aux mensualités suivantes.
+      Academio::InstallmentDebits.remember_payment_method!(payment, object["payment_intent"].presence)
     end
   end
 end
