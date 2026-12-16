@@ -1,5 +1,5 @@
 module Academio
-  # Weekly Academy 2026-12-16 (point 13) — LA page de semisto.org qui présente
+  # Weekly Academy 2026-12-16 (point 13) : LA page de semisto.org qui présente
   # une session, pour en lire les visites dans Plausible.
   #
   # Personne n'a à la renseigner : la page est celle dont le bouton d'inscription

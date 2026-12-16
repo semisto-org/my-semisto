@@ -250,7 +250,7 @@ export function useUnmarkInstallment(listId: number) {
   });
 }
 
-// Weekly Academy 2026-12-16 — le parcours d'inscription d'une session
+// Weekly Academy 2026-12-16 : le parcours d'inscription d'une session
 // (`GET /api/v1/my/academy/sessions/:id/funnel`) : visiteurs de sa page
 // semisto.org et de son formulaire (Plausible), inscriptions (My Semisto), sources.
 export type ParcoursInscription = {

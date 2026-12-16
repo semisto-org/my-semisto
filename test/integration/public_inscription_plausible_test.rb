@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Weekly Academy 2026-12-16 (point 13) — le formulaire public d'inscription
+# Weekly Academy 2026-12-16 (point 13) : le formulaire public d'inscription
 # envoie ses visites au Plausible de semisto.org (même site que la page de
 # l'activité), et la page de remerciement l'objectif « Inscription » de SA
 # session. Hors production, rien ne part.

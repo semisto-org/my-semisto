@@ -1,14 +1,14 @@
-# Weekly Academy 2026-12-16 (point 13) — le site semisto.org est suivi par NOTRE
+# Weekly Academy 2026-12-16 (point 13) : le site semisto.org est suivi par NOTRE
 # Plausible (Community Edition, stats.semisto.org, site « semisto.org »). My
 # Semisto y lit les visites d'une page et leurs sources par l'API de stats v2
 # (`POST /api/v2/query`), et le formulaire public d'inscription y envoie ses
 # propres visites (même site, sans cookie) et l'objectif « Inscription ».
 #
 # Réglages (variables d'environnement, Coolify) :
-#   PLAUSIBLE_API_KEY  — clé « Stats API » créée dans stats.semisto.org ; sans
+#   PLAUSIBLE_API_KEY  : clé « Stats API » créée dans stats.semisto.org ; sans
 #                        elle, rien n'est lu (`configured?` faux) et l'écran le dit ;
-#   PLAUSIBLE_URL      — défaut https://stats.semisto.org ;
-#   PLAUSIBLE_SITE_ID  — défaut semisto.org.
+#   PLAUSIBLE_URL      : défaut https://stats.semisto.org ;
+#   PLAUSIBLE_SITE_ID  : défaut semisto.org.
 #
 # Le TUYAU (`transport`) est isolé pour qu'un test le remplace : aucun test
 # n'appelle Plausible.

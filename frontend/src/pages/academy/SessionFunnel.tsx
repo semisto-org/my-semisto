@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useParcoursInscription, type ParcoursInscription } from "../../api/academySession";
 
-// Weekly Academy 2026-12-16 (point 13) — « Parcours d'inscription » d'une
+// Weekly Academy 2026-12-16 (point 13) : « Parcours d'inscription » d'une
 // session : de sa page sur semisto.org à l'inscription, et d'où viennent les
 // gens. Les visites viennent de Plausible (un ordre de grandeur), les
 // inscriptions de My Semisto (exactes).

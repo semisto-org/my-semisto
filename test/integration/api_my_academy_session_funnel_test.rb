@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Weekly Academy 2026-12-16 (point 13) — le parcours d'inscription d'une session
+# Weekly Academy 2026-12-16 (point 13) : le parcours d'inscription d'une session
 # (`GET /api/v1/my/academy/sessions/:id/funnel`) : la page semisto.org qui
 # renvoie vers SON formulaire, les visiteurs lus dans Plausible, les
 # inscriptions comptées dans My Semisto. Aucun test n'appelle le réseau : les

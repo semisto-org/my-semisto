@@ -1,5 +1,5 @@
 module Academio
-  # Weekly Academy 2026-12-16 (point 13) — le parcours d'inscription d'une
+  # Weekly Academy 2026-12-16 (point 13) : le parcours d'inscription d'une
   # session, du site à l'inscription :
   #   1. les visiteurs de SA page sur semisto.org (toutes langues) ;
   #   2. les visiteurs de SON formulaire d'inscription (`…/<jeton>`, merci compris) ;
