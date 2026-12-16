@@ -222,7 +222,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
               {signature.join(" ")}
             </p>
           )}
-          <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
+          <RichText html={m.minutes.html} className="rounded-xl bg-fond-vide px-5 py-4" data-testid="meeting-minutes" />
         </>
       ) : (
         <EtatVide>Pas encore de compte rendu.</EtatVide>
