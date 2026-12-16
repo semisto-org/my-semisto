@@ -119,22 +119,16 @@ export const pluriel = (n: number, un: string, plusieurs: string, zero?: string)
 export const euros = (cents: number) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).format(cents / 100);
 
-// La cellule « Contact » : pastille (personne ou organisation), nom qui mène à
-// la fiche (v2), e-mail ou téléphone en dessous.
+// La cellule « Contact » : nom qui mène à la fiche (v2), e-mail ou téléphone en
+// dessous. Pas de pastille d'initiales (Michael, 2026-12-16).
 // `action`: an optional control shown right after the name (the contact list
 // puts its « Aperçu » button there on phones).
 export function CelluleContact({ contact, action }: { contact: Identite; action?: ReactNode }) {
   return (
     <td className="px-3 py-2 align-top">
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${contact.organisation ? "bg-prune" : "bg-encre"}`}
-        >
-          {contact.initiales}
-        </span>
         <span className="min-w-0">
-          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-end break-words font-bold text-encre no-underline hover:underline ${focus}`}>
+          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 ${contact.ligne ? "items-end" : "items-center"} break-words font-bold text-encre no-underline hover:underline ${focus}`}>
             {contact.nom}
           </Lien>
           {contact.ligne && <span className="block break-all text-xs text-texte-discret">{contact.ligne}</span>}

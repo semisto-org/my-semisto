@@ -339,8 +339,12 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
           actions={
             data.writable && (
               <>
+                <Button variant="primary" onClick={() => fichierRef.current?.click()} disabled={deposer.isPending} icone={<Icon name="envoyer" size={15} />}>
+                  {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
+                </Button>
+                {/* Création à droite, au format des « + Nouveau » (Michael, 2026-12-16). */}
                 <span className="relative">
-                  <Button aria-expanded={menuNouveau} aria-haspopup="menu" onClick={() => setMenuNouveau((v) => !v)} icone={<Icon name="ajouter" size={15} />}>
+                  <Button variant="create" aria-expanded={menuNouveau} aria-haspopup="menu" onClick={() => setMenuNouveau((v) => !v)}>
                     Nouveau
                   </Button>
                   {menuNouveau && (
@@ -351,9 +355,6 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                     </span>
                   )}
                 </span>
-                <Button variant="primary" onClick={() => fichierRef.current?.click()} disabled={deposer.isPending} icone={<Icon name="envoyer" size={15} />}>
-                  {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
-                </Button>
                 <input
                   ref={fichierRef}
                   type="file"

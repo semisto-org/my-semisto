@@ -186,7 +186,8 @@ describe("Recherche, en spotlight", () => {
     expect(within(message).getByText("Semisto Catalunya")).toBeInTheDocument();
     const annule = screen.getByRole("option", { name: /Visite des pommiers\s*\(annulé\)/ });
     expect(within(annule).getByText("Annulé")).toBeInTheDocument();
-    expect(within(annule).getByText("3 déc. 14h30")).toBeInTheDocument();
+    // Un événement : la date complète, année comprise.
+    expect(within(annule).getByText("3 décembre 2026 · 14h30")).toBeInTheDocument();
     expect(within(screen.getByRole("option", { name: /Fête des pommiers/ })).getByText("5 décembre 2026 · Toute la journée")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("5 résultats pour « pommiers ».");
     expect(screen.getByRole("heading", { level: 2, name: "Contenus (5)" })).toBeInTheDocument();
@@ -196,6 +197,28 @@ describe("Recherche, en spotlight", () => {
     expect(lien).toHaveAttribute("aria-selected", "false");
     fireEvent.keyDown(champ(), { key: "Home" });
     expect(lien).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("les pastilles de type : Tout par défaut, puis un seul type ; le clavier suit la liste filtrée", async () => {
+    stub();
+    renderPage("/recherche?q=pommiers");
+    await screen.findByRole("option", { name: /Tailler les pommiers/ });
+    const types = screen.getByRole("group", { name: "Type de résultat" });
+    expect(within(types).getAllByRole("button").map((b) => b.textContent)).toEqual(["Tout5", "Tâche2", "Message1", "Événement2"]);
+    expect(within(types).getByRole("button", { name: /^Tout/ })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(within(types).getByRole("button", { name: /^Événement/ }));
+    expect(within(types).getByRole("button", { name: /^Événement/ })).toHaveAttribute("aria-pressed", "true");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(2);
+    expect(options[0]).toHaveTextContent("Visite des pommiers");
+    expect(options[1]).toHaveTextContent("Fête des pommiers");
+    expect(screen.getByRole("heading", { level: 2, name: "Contenus (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Visite des pommiers/ })).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(champ());
+
+    fireEvent.click(within(types).getByRole("button", { name: /^Tout/ }));
+    expect(screen.getAllByRole("option")).toHaveLength(5);
   });
 
   it("une conversation s'ouvre dans la Messagerie et l'overlay se ferme", async () => {
@@ -255,12 +278,15 @@ describe("Recherche, en spotlight", () => {
     const router = renderPage("/recherche?q=pommiers");
     await screen.findByRole("option", { name: /Tailler les pommiers/ });
     const dialogue = screen.getByRole("dialog", { name: "Recherche" });
-    const fermer = within(dialogue).getByRole("button", { name: "Fermer" });
-    fermer.focus();
+    // Le dernier élément du dialogue : la dernière pastille de type.
+    const boutons = within(dialogue).getAllByRole("button");
+    const dernier = boutons[boutons.length - 1]!;
+    expect(dernier).toHaveTextContent("Événement");
+    dernier.focus();
     fireEvent.keyDown(dialogue, { key: "Tab" });
     expect(champ()).toHaveFocus();
     fireEvent.keyDown(champ(), { key: "Tab", shiftKey: true });
-    expect(fermer).toHaveFocus();
+    expect(dernier).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();

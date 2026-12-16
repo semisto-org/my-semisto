@@ -173,12 +173,6 @@ function Ailleurs({
             const pendant = enCours === c.id;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2" data-testid="hors-annuaire-contact">
-                <span
-                  aria-hidden="true"
-                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
-                >
-                  {c.initiales}
-                </span>
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="block break-words font-bold text-encre">{c.nom}</span>
                   {(c.email || c.telephone) && <span className="block break-all text-xs text-texte-discret">{[c.email, c.telephone].filter(Boolean).join(" · ")}</span>}
