@@ -65,6 +65,14 @@ function stub({ projets = [{ id: 4, name: "Verger d'Erpent" }, { id: 6, name: "F
       if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(SOMMAIRE) });
       if (url.endsWith("/read") || url.endsWith("/name") || (method === "DELETE" && url.endsWith("/channels/40"))) return vide();
       if (url.endsWith("/presence")) return ok({ en_ligne: [] });
+      if (url.endsWith("/channels/40/members"))
+        return ok({
+          membres: [
+            { id: 2, name: "Julie Exemple", en_ligne: false, moi: false },
+            { id: 1, name: "Léa Martin", en_ligne: false, moi: true },
+            { id: 3, name: "Marc Exemple", en_ligne: true, moi: false },
+          ],
+        });
       if (url.endsWith("/channel_projects")) return ok({ offert: true, projets });
       if (url.endsWith("/my/messaging/channels") && method === "POST") return ok({ conversation: { lieu: "canal", id: 40 } }, 201);
       if (url.includes("/search")) {
@@ -277,5 +285,38 @@ describe("Messagerie : les canaux et la recherche", () => {
     expect(rendu("Œufs et pépinière", ["pepiniere", "oeufs"]).marks).toEqual(["Œufs", "pépinière"]);
     expect(rendu("Rien", []).marks).toEqual([]);
     expect(rendu("<b>pas du HTML</b> pommes", ["pommes"])).toEqual({ marks: ["pommes"], tout: "<b>pas du HTML</b> pommes" });
+  });
+
+  it("les membres du canal : visages et nombre dans l'en-tête, la liste en ligne d'abord, Échap referme", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    const bouton = await screen.findByRole("button", { name: "Membres du canal : 3 membres, dont 1 en ligne" });
+    fireEvent.click(bouton);
+    const boite = screen.getByRole("dialog", { name: /3 membres/ });
+    expect(within(boite).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/Marc Exempleen ligne$/),
+      expect.stringMatching(/Julie Exemple$/),
+      expect.stringMatching(/Léa Martin \(toi\)$/),
+    ]);
+    fireEvent.keyDown(boite, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /3 membres/ })).not.toBeInTheDocument();
+    expect(bouton).toHaveFocus();
+  });
+
+  it("une section de la liste se replie, garde la conversation ouverte, et s'en souvient", async () => {
+    stub();
+    renderPage("/messagerie");
+    const titre = await screen.findByRole("button", { name: "Messages directs" });
+    const section = (await screen.findByRole("link", { name: /Verger d'Erpent/ })).closest("section")!;
+    const replier = within(section).getAllByRole("button")[0]!;
+    expect(replier).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(replier);
+    expect(replier).toHaveAttribute("aria-expanded", "false");
+    expect(within(section).queryByRole("link", { name: /Verger d'Erpent/ })).not.toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem("messagerie-sections-repliees") ?? "[]")).toEqual(["x"]);
+    // Une recherche déplie tout.
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un canal ou une personne" }), { target: { value: "verger" } });
+    expect(await within(section).findByRole("link", { name: /Verger d'Erpent/ })).toBeInTheDocument();
+    expect(titre).toHaveAttribute("aria-expanded", "true");
   });
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useSonDesNouveaux } from "./Son";
 import { Link, NavLink, useLocation } from "react-router";
 import { useMe } from "../../api/me";
 import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
@@ -70,6 +71,9 @@ export function useBarreMessagerie() {
   const me = useMe();
   const sommaire = useSommaire(null, Boolean(me.data));
   const { total, lignes } = compterNonLus(sommaire.data);
+  // The new-message chime, once for the whole shell (the bubble, the rail
+  // and the full page all read this same count).
+  useSonDesNouveaux(sommaire.data ? total : null);
   const large = useLarge();
   const [ouvert, setOuvert] = useState(false);
   const [ouverte, setOuverte] = useState<Ouverte | null>(null);

@@ -139,6 +139,18 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "les membres d'un salon : les humains du projet, par nom, avec leur présence ; personne d'autre" do
+    get "/api/v1/my/messaging/channels/#{@salon.id}/members"
+    assert_response :success
+    membres = json["membres"]
+    assert_equal [ @autre.id, @moi.id ].sort, membres.map { _1["id"] }.sort
+    assert_equal membres.map { I18n.transliterate(_1["name"]).downcase }.sort, membres.map { I18n.transliterate(_1["name"]).downcase }
+    assert_not_includes membres.map { _1["id"] }, @dehors.id
+    assert_not_includes membres.map { _1["id"] }, User.nova.id
+    assert(membres.find { _1["id"] == @moi.id }["moi"])
+    assert membres.all? { _1.key?("en_ligne") }
+  end
+
   test "un salon dont je ne suis pas membre ne livre pas sa liste de membres" do
     etranger = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Compta", kind: "circle", creator: @autre, access: "invite_only")
@@ -146,6 +158,8 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
       p.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
     end
     get "/api/v1/my/messaging/channels/#{etranger.id}/mentionables"
+    assert_response :not_found
+    get "/api/v1/my/messaging/channels/#{etranger.id}/members"
     assert_response :not_found
   end
 

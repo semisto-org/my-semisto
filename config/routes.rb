@@ -3333,6 +3333,7 @@ end
       post "my/messaging/pings/:id/messages", to: "my_messaging#ecrire_ping"
       post "my/messaging/pings/:id/read", to: "my_messaging#lire_ping"
       get "my/messaging/channels/:id/mentionables", to: "my_messaging#mentionnables_salon"
+      get "my/messaging/channels/:id/members", to: "my_messaging#membres_salon"
       get "my/messaging/pings/:id/mentionables", to: "my_messaging#mentionnables_ping"
       get "my/messaging/threads", to: "my_messaging#fils"
       get "my/messaging/channels/:id/threads/:fil", to: "my_messaging#fil_salon"

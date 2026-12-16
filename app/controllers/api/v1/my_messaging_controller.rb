@@ -200,6 +200,18 @@ module Api
         render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: recording.bucket.members, canal: true).items.map { mentionnable(_1) } }
       end
 
+      # Who is in this channel: the human members of its project, the people
+      # who receive its messages, with their presence (online first is the
+      # screen's choice). Same visibility as the mentionables: 404 otherwise.
+      def membres_salon
+        recording = visible_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
+        raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
+
+        membres = recording.bucket.members.where(kind: "human").to_a.sort_by { I18n.transliterate(_1.full_name.to_s).downcase }
+        en_ligne = Current.hub.users.en_ligne.where(id: membres.map(&:id)).pluck(:id).to_set
+        render json: { membres: membres.map { |u| { id: u.id, name: u.full_name, en_ligne: en_ligne.include?(u.id), moi: u.id == Current.user.id } } }
+      end
+
       def mentionnables_ping
         personnes = conversation_demandee.participants
         render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: personnes).items.map { mentionnable(_1) } }

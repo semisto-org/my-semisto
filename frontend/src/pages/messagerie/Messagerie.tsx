@@ -5,6 +5,7 @@ import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { NouveauCanal, NouveauDirect } from "./Gestion";
+import { basculerSon, jouerSon, useSonActive } from "./Son";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
 import { phraseEcrit, useEcrivent, useTempsReel } from "./TempsReel";
@@ -225,6 +226,12 @@ export function Colonne({
   const [recherche, setRecherche] = useState("");
   const motif = plat(recherche.trim());
   const garde = <T extends Ligne>(lignes: T[]) => (motif ? lignes.filter((l) => plat(l.nom).includes(motif)) : lignes);
+  // Folded sections (kept per browser) still show what is unread or open, like
+  // Slack; a search unfolds everything.
+  const { replie: estRepliee, basculer } = useSectionsRepliees();
+  const replie = (cle: string) => !motif && estRepliee(cle);
+  const resteVisible = <T extends Ligne>(cle: string, lignes: T[]) =>
+    replie(cle) ? lignes.filter((l) => l.non_lus > 0 || (ouverte?.lieu === l.lieu && ouverte.id === l.id)) : lignes;
 
   const groupes = useMemo(() => {
     const g: { cle: string; titre: string; couleur?: string | null; etoile?: boolean; lignes: Ligne[] }[] = [];
@@ -256,6 +263,7 @@ export function Colonne({
 
   const nouveaux = (
     <span className="flex flex-none items-center gap-0.5">
+      <BoutonSon />
       <NouveauCanal compact hubId={hubId} lien={(id) => lienMessagerie("canal", id, hubId)} />
       <NouveauDirect compact hubId={hubId} lien={(id) => lienMessagerie("direct", id, hubId)} />
     </span>
@@ -334,7 +342,7 @@ export function Colonne({
 
         {visibles.map((g) => (
           <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
-            <h2 id={`messagerie-${g.cle}`} className={titreSection}>
+            <TitreRepliable id={`messagerie-${g.cle}`} replie={replie(g.cle)} basculer={() => basculer(g.cle)}>
               {g.etoile && (
                 <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
                   <Icon name="etoile" size={11} />
@@ -342,9 +350,9 @@ export function Colonne({
               )}
               {g.couleur && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.couleur }} />}
               <span className="truncate">{g.titre}</span>
-            </h2>
+            </TitreRepliable>
             <ul className="m-0 list-none p-0">
-              {g.lignes.map((l) => (
+              {resteVisible(g.cle, g.lignes).map((l) => (
                 <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
               ))}
             </ul>
@@ -369,15 +377,15 @@ export function Colonne({
         )}
 
         <section aria-labelledby="messagerie-directs">
-          <h2 id="messagerie-directs" className={titreSection}>
-            Messages directs
-          </h2>
+          <TitreRepliable id="messagerie-directs" replie={replie("directs")} basculer={() => basculer("directs")}>
+            <span className="truncate">Messages directs</span>
+          </TitreRepliable>
           <ul className="m-0 list-none p-0">
-            {directs.map((l) => (
+            {resteVisible("directs", directs).map((l) => (
               <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
             ))}
           </ul>
-          {!motif && s.aucun_direct && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
+          {!motif && s.aucun_direct && !replie("directs") && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
         </section>
       </div>
     </nav>
@@ -391,6 +399,72 @@ const actif = "bg-tuile-lavande font-bold text-encre hover:bg-tuile-lavande";
 const glyphe = "flex w-5 flex-none items-center justify-center text-texte-discret";
 const deuxLignes = "line-clamp-2 py-1 leading-[1.3] [overflow-wrap:anywhere]";
 const titreSection = "mb-1 mt-5 flex items-center gap-1.5 px-2 text-[11px] font-black uppercase tracking-[0.06em] text-texte-discret";
+
+// The new-message sound, on or off for this browser. Switching it on plays
+// it once, so you know what to listen for.
+function BoutonSon() {
+  const actif = useSonActive();
+  const libelle = actif ? "Couper le son des nouveaux messages" : "Activer le son des nouveaux messages";
+  return (
+    <button
+      type="button"
+      aria-pressed={actif}
+      aria-label="Son des nouveaux messages"
+      title={libelle}
+      onClick={() => {
+        basculerSon();
+        if (!actif) jouerSon();
+      }}
+      className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-icone transition-colors hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune md:h-[29px] md:w-[29px] ${actif ? "text-encre-douce" : "text-texte-discret"}`}
+    >
+      <Icon name={actif ? "son" : "sonCoupe"} size={16} />
+    </button>
+  );
+}
+
+const CLE_REPLIEES = "messagerie-sections-repliees";
+function lireRepliees(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CLE_REPLIEES) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function useSectionsRepliees() {
+  const [repliees, setRepliees] = useState<string[]>(lireRepliees);
+  const basculer = (cle: string) =>
+    setRepliees((avant) => {
+      const apres = avant.includes(cle) ? avant.filter((c) => c !== cle) : [...avant, cle];
+      try {
+        localStorage.setItem(CLE_REPLIEES, JSON.stringify(apres));
+      } catch {
+        // Private browsing: the fold lasts for the visit.
+      }
+      return apres;
+    });
+  return { replie: (cle: string) => repliees.includes(cle), basculer };
+}
+
+// A section title is a button that folds its list (the chevron turns).
+function TitreRepliable({ id, replie, basculer, children }: { id: string; replie: boolean; basculer: () => void; children: ReactNode }) {
+  return (
+    <h2 id={id} className={titreSection}>
+      <button
+        type="button"
+        aria-expanded={!replie}
+        onClick={basculer}
+        className="group -mx-1 flex min-h-8 min-w-0 flex-1 items-center gap-1.5 rounded-icone px-1 text-left uppercase tracking-[0.06em] hover:text-encre focus-visible:outline-2 focus-visible:outline-prune md:min-h-6"
+      >
+        <span aria-hidden="true" className={`inline-flex flex-none transition-transform duration-150 motion-reduce:transition-none ${replie ? "-rotate-90" : ""}`}>
+          <Icon name="chevronBas" size={11} />
+        </span>
+        {children}
+      </button>
+    </h2>
+  );
+}
 
 function Pastille({ n, mention = false }: { n: number; mention?: boolean }) {
   return (
