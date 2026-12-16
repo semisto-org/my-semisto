@@ -1,3 +1,4 @@
+import { useHauteurClavier } from "../../lib/clavier";
 import {
   createContext,
   useCallback,
@@ -568,6 +569,7 @@ const petitEcran = () => typeof window.matchMedia === "function" && window.match
 function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
   const [ouvert, setOuvert] = useState(false);
   const [feuille, setFeuille] = useState(false);
+  const clavier = useHauteurClavier();
   const colonnes = feuille ? COLONNES_FEUILLE : COLONNES;
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const bouton = useRef<HTMLButtonElement>(null);
@@ -647,9 +649,9 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
                 }
               }}
               className={`z-50 border border-encre/10 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
-              style={feuille ? undefined : place}
+              style={feuille ? { bottom: clavier } : place}
             >
-              <GrilleEmojis palette={EMOJIS} colonnes={colonnes} onChoisir={choisir} onFermer={fermer} />
+              <GrilleEmojis sansClavier={feuille} palette={EMOJIS} colonnes={colonnes} onChoisir={choisir} onFermer={fermer} />
             </div>
           </>,
           document.body,

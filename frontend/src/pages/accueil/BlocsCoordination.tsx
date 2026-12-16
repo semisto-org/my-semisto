@@ -42,7 +42,7 @@ export function BlocsCoordination() {
   if (sessions.length === 0 && lignes.length === 0) return null;
 
   return (
-    <div className={`grid gap-5 ${sessions.length > 0 && lignes.length > 0 ? "lg:grid-cols-2" : ""}`}>
+    <div className={`grid grid-cols-1 gap-5 ${sessions.length > 0 && lignes.length > 0 ? "lg:grid-cols-2" : ""}`}>
       {sessions.length > 0 && <SessionsAVenir sessions={sessions} />}
       {lignes.length > 0 && <AdministratifATraiter lignes={lignes} autres={autres} />}
     </div>

@@ -12,6 +12,7 @@ import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessag
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
 import { SpotlightRecherche } from "./Spotlight";
 import { useMemoriserLesVisites } from "../lib/visites";
+import { useClavierOuvert } from "../lib/clavier";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
@@ -178,6 +179,8 @@ function Cadre() {
   // rail, the shortcut or « Plus », it opens over the page without navigating.
   const parAdresse = location.pathname === "/recherche";
   const [demande, setDemande] = useState(false);
+  // The tab bar steps aside while the phone keyboard is up (it floated above it on iOS).
+  const clavierOuvert = useClavierOuvert();
   const rechercheOuverte = demande || parAdresse;
   // The shortcut follows the menu entry: active members only (open until /me answers).
   const searchShortcut = !portail && me.data?.active_member !== false;
@@ -360,7 +363,7 @@ function Cadre() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
+        className={`fixed inset-x-0 bottom-0 z-10 ${clavierOuvert ? "hidden" : "flex"} justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden`}
       >
         {primaires.map((to) => entrees.find((e) => "to" in e && e.to === to))
           .filter((e): e is Entry => e !== undefined)

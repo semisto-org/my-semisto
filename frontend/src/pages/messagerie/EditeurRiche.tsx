@@ -1076,18 +1076,18 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       data-composer={conversation ? "conversation" : undefined}
       className={
         conversation
-          ? "flex w-full min-w-0 flex-col rounded-[14px] border border-filet-champ bg-white focus-within:border-prune focus-within:ring-2 focus-within:ring-prune/25"
+          ? "@container flex w-full min-w-0 flex-col rounded-[14px] border border-filet-champ bg-white focus-within:border-prune focus-within:ring-2 focus-within:ring-prune/25"
           : carte
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-filet-champ bg-white"
             : "flex min-w-0 flex-1 flex-col gap-1"
       }
     >
       {barreEnHaut && barreOutils}
-      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? "flex min-h-0 flex-1 items-end gap-1" : "flex min-h-0 flex-1 items-stretch gap-1"}>
+      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? "flex min-h-0 flex-1 flex-wrap items-end gap-x-1 @sm:flex-nowrap" : "flex min-h-0 flex-1 items-stretch gap-1"}>
         {!carte && boutons}
-        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : "relative min-w-0 flex-1"}>
+        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? "relative min-w-full flex-1 @sm:min-w-0" : "relative min-w-0 flex-1"}>
           {vide && placeholder && (
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-texte-discret">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 right-3 top-2 truncate text-[15px] text-texte-discret">
               {placeholder}
             </span>
           )}
@@ -1142,7 +1142,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               }, 150);
             }}
             onPaste={coller}
-            className={`${zoneClasse} ${conversation ? "max-h-48 min-h-10 bg-transparent py-[9px]" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
+            className={`${zoneClasse} ${conversation ? "max-h-48 min-h-10 bg-transparent py-[9px] focus-visible:outline-none!" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
           />
           {ouverte && (
             <ul
@@ -1204,7 +1204,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           </p>
         </div>
         {conversation && (
-          <div className="flex flex-none items-center gap-0.5 py-1 pr-1">
+          <div className="ml-auto flex flex-none items-center gap-0.5 py-1 pr-1">
             {pied?.(sansBarre ? null : { ouverte: barre, basculer: () => setBarre((b) => !b), idBarre: `${id}-barre` })}
           </div>
         )}
