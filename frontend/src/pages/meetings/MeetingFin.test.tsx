@@ -156,7 +156,7 @@ describe("L'horloge de la réunion", () => {
     expect(screen.queryByTestId("meeting-end")).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Terminer la réunion" })).toBeNull();
     const horloge = screen.getAllByTestId("agenda-item-duration").find((el) => el.getAttribute("data-live") === "true")!;
-    expect(horloge).toHaveTextContent("20 min / 25 min");
+    expect(horloge).toHaveTextContent("20 min sur 25 min");
     expect(horloge).toHaveAttribute("data-tone", "alerte");
   });
 
@@ -165,7 +165,7 @@ describe("L'horloge de la réunion", () => {
     stub(en_retard);
     renderPage("/meetings/40");
     const pilule = (await screen.findAllByTestId("agenda-item-duration")).find((el) => el.getAttribute("data-live") === "true")!;
-    expect(pilule).toHaveTextContent("31 min / 25 min");
+    expect(pilule).toHaveTextContent("31 min sur 25 min");
     expect(pilule).toHaveAttribute("data-tone", "depassement");
     expect(pilule).toHaveTextContent("temps prévu dépassé");
   });

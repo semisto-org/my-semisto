@@ -156,7 +156,7 @@ describe("Meeting gestures", () => {
     await screen.findByRole("heading", { name: "Ordre du jour" });
     // In the header beside ···, like « Terminer », never down in the agenda.
     const demarrer = await screen.findByTestId("meeting-start-primary");
-    expect(within(screen.getByTestId("agenda-actions")).queryByTestId("meeting-start-primary")).toBeNull();
+    expect(within(screen.getByTestId("agenda-section")).queryByTestId("meeting-start-primary")).toBeNull();
     expect(demarrer.closest("header")).not.toBeNull();
     expect(demarrer.compareDocumentPosition(screen.getByTestId("meeting-organisation-trigger")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     press(demarrer);
@@ -193,25 +193,20 @@ describe("Meeting gestures", () => {
     expect(calls.map((c) => c.path)).toEqual(["/recordings/40/meeting_start", "/recordings/40/meeting_end"]);
   });
 
-  it("adding a point: a missing title is an alert on the field, read again on a repeat; each add is announced and the form stays open", async () => {
+  it("adding a point: the quick add sits above the list; a missing title is an alert, read again on a repeat; each add is announced and the field keeps the focus", async () => {
     const calls = serve();
     renderPage();
-    const ajouter = await screen.findByRole("button", { name: "Ajouter un point ou une pause" });
-    expect(ajouter).toHaveClass("bg-vert-action", "rounded-icone", "h-[29px]");
-    expect(screen.getByTestId("agenda-actions").contains(ajouter)).toBe(true);
-    expect(screen.getByRole("heading", { name: "Ordre du jour" }).parentElement).toBe(
-      screen.getByTestId("agenda-actions").parentElement?.parentElement,
-    );
-    press(ajouter);
-    const form = within(screen.getByTestId("point-add-form"));
+    const form = within(await screen.findByTestId("point-add-form"));
+    expect(screen.getByTestId("point-add-form").compareDocumentPosition(screen.getByTestId("meeting-agenda")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("agenda-add-toggle")).toBeNull();
     const titre = form.getByRole("textbox", { name: "Titre du point" });
-    await waitFor(() => expect(document.activeElement).toBe(titre));
 
     press(form.getByRole("button", { name: "Ajouter" }));
     const premiere = await form.findByRole("alert");
     expect(premiere).toHaveTextContent("Donne un titre au point.");
     expect(titre).toHaveAttribute("aria-invalid", "true");
     expect(titre).toHaveAttribute("aria-describedby", premiere.id);
+    await waitFor(() => expect(document.activeElement).toBe(titre));
     press(form.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(form.getByRole("alert")).not.toBe(premiere));
 
@@ -225,10 +220,11 @@ describe("Meeting gestures", () => {
     fireEvent.change(duree, { target: { value: "15" } });
     fireEvent.change(form.getByRole("combobox", { name: "Porteur (optionnel)" }), { target: { value: "Tom" } });
     fireEvent.click(form.getByRole("option", { name: "Tom Exemple" }));
-    press(form.getByRole("button", { name: "Ajouter" }));
+    fireEvent.submit(screen.getByTestId("point-add-form"));
     await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/agenda_items", body: { kind: "point", title: "Haie", owner_id: 2, duration_minutes: 15 } });
     expect(titre).toHaveValue("");
+    expect(duree).toHaveValue("");
     expect(document.activeElement).toBe(titre);
     expect(await within(screen.getByTestId("meeting-agenda")).findByRole("heading", { name: "Haie" })).toBeInTheDocument();
 
@@ -238,9 +234,16 @@ describe("Meeting gestures", () => {
     await waitFor(() => expect(said()).toHaveTextContent(""));
     await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
+    // The time budget adds up what is planned.
+    expect(await screen.findByTestId("agenda-total")).toHaveTextContent("15 min prévues");
 
-    fireEvent.keyDown(titre, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter un point ou une pause" })));
+    // A pause needs no title; Escape empties the line.
+    press(form.getByRole("button", { name: "Pause" }));
+    expect(form.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-pressed", "true");
+    const titrePause = form.getByRole("textbox", { name: "Titre de la pause (optionnel)" });
+    fireEvent.change(titrePause, { target: { value: "Café" } });
+    fireEvent.keyDown(titrePause, { key: "Escape" });
+    expect(titrePause).toHaveValue("");
   });
 
   it("editing a point sends its fields and gives the focus back to « Modifier »", async () => {
@@ -261,7 +264,7 @@ describe("Meeting gestures", () => {
     press(await screen.findByRole("button", { name: "Marquer traité « Budget »" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Budget » est traité."));
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Marquer à traiter « Budget »"));
-    expect(screen.getByText("1/2 points traités")).toBeInTheDocument();
+    expect(screen.getByTestId("agenda-covered-count")).toHaveTextContent("1 sur 2 points traités");
     expect(calls.at(-1)).toMatchObject({ method: "PATCH", path: "/recordings/40/agenda_items/1/cover" });
   });
 
