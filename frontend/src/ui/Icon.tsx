@@ -92,6 +92,9 @@ const PATHS = {
   sourdine: "M6 16V11a6 6 0 0 1 9.6-4.8M18 10.5V16l1.5 2H8M10 20a2 2 0 0 0 4 0M4 4l16 16",
   etoile: "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z",
   lune: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  // Le son des nouveaux messages : un haut-parleur, avec ses ondes ou barré.
+  son: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
+  sonCoupe: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5",
   trombone: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7",
   repondre: "M10 8 5 12.5l5 4.5M5.5 12.5H15a4 4 0 0 1 4 4V18",
   fermer: "M6 6l12 12M18 6 6 18",

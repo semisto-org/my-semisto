@@ -401,6 +401,18 @@ export type Mentionnable = {
   genre: "personne" | "groupe" | "canal";
 };
 
+// Who is in a channel: the human members of its project, by name, with their
+// presence and the bearer flagged (`moi`).
+export type MembreDuCanal = Personne & { en_ligne: boolean; moi: boolean };
+export function useMembresDuCanal(hubId: number | null, id: number, enabled = true) {
+  return useQuery<MembreDuCanal[]>({
+    queryKey: [...base(hubId), "membres", id],
+    queryFn: ({ signal }) => api<{ membres: MembreDuCanal[] }>(`${chemin("canal", id)}/members`, { signal, hubId }).then((r) => r.membres),
+    staleTime: 60_000,
+    enabled,
+  });
+}
+
 export function useMentionnables(hubId: number | null, lieu: Lieu, id: number, enabled: boolean) {
   return useQuery<Mentionnable[]>({
     queryKey: [...base(hubId), "mentionnables", lieu, id],

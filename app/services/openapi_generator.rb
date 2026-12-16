@@ -4844,6 +4844,11 @@ class OpenapiGenerator
                      "nombre, etiquette, genre (personne, groupe, canal). 404 when the channel is not visible to the bearer.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/messaging/channels/{id}/members" => { "get" => {
+        "summary" => "The members of this channel: the human members of its project, sorted by name. Each: id, name, en_ligne, " \
+                     "moi (the bearer). 404 when the channel is not visible to the bearer.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/messaging/pings/{id}/mentionables" => { "get" => {
         "summary" => "Who can be @mentioned in this direct conversation: its participants and the groups with one of them. " \
                      "Same shape as for a channel, without @canal. 404 when the bearer is not a participant.",

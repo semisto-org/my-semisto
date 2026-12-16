@@ -9,6 +9,7 @@ import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
+import { MembresDuCanal } from "./Membres";
 import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { Avatar } from "../../ui/Avatar";
@@ -619,6 +620,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
               <span className="hidden lg:inline">Projet</span>
             </Link>
           )}
+          {c.lieu === "canal" && <MembresDuCanal hubId={hubId} id={c.id} />}
           <RechercheConversation hubId={hubId} c={c} />
           <OptionsConversation hubId={hubId} c={c} dire={dire} partir={panneau ? panneau.partir : (annonce) => naviguer(lienMessagerie(null, null, hubId), { state: { annonce } })} />
         </div>
