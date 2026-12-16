@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../../api/client";
 import {
   useAddPoint,
@@ -425,6 +425,7 @@ export function MeetingAgenda({
   // panel starts under the title. Tools: notes + edit, plus « Passer » live.
   const largeurOutils = enCours ? 0 : organise ? 72 : points.some((p) => p.can_note) ? 36 : 0;
   const retrait = 4 + (organise ? 36 : 0) + 40 + (avecHeures ? 52 : 0);
+  const retraitMobile = 4 + (organise ? 40 : 0) + 40;
 
   const boutonNote = (p: AgendaPoint, visible: boolean) =>
     p.can_note && note !== p.id ? (
@@ -561,9 +562,10 @@ export function MeetingAgenda({
           />
         )}
         <div
-          className={`relative flex items-center gap-1 rounded-[10px] px-1 ${pause ? "min-h-11 bg-fond-vide" : "min-h-[52px] py-1"} group-hover/agenda:bg-survol-liste focus-within:bg-survol-liste ${source ? "" : "motion-safe:transition-colors motion-safe:duration-150"}`}
+          className={`relative grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)_auto] items-center gap-x-1 rounded-[10px] px-1 sm:flex sm:gap-1 ${pause ? "min-h-11 bg-fond-vide" : "min-h-[52px] py-1"} group-hover/agenda:bg-survol-liste focus-within:bg-survol-liste ${source ? "" : "motion-safe:transition-colors motion-safe:duration-150"}`}
         >
           {organise && (
+            <span className="row-span-2 self-center max-sm:col-start-1 max-sm:row-start-1">
             <Poignee
               title={p.title}
               focusName={`${p.id}-grip`}
@@ -573,8 +575,9 @@ export function MeetingAgenda({
               onDragEnd={finGlisse}
               onKeyMove={(sens) => deplacer(p, sens)}
             />
+            </span>
           )}
-          <span className="flex w-9 shrink-0 justify-center">
+          <span className="row-span-2 flex w-9 shrink-0 justify-center self-center max-sm:col-start-2 max-sm:row-start-1">
             {pause ? (
               <span className="flex h-11 items-center text-texte-discret" aria-hidden="true">
                 <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -604,7 +607,7 @@ export function MeetingAgenda({
             )}
           </span>
           {avecHeures && (
-            <span className="w-12 shrink-0">
+            <span className="shrink-0 max-sm:col-start-3 max-sm:row-start-2 max-sm:pr-2 sm:w-12">
               {debut && (
                 <time dateTime={debut.toISOString()} className={`text-[13px] tabular-nums ${traite ? "text-texte-discret" : "text-encre-douce"}`} data-testid="agenda-item-start">
                   {heureFmt.format(debut)}
@@ -612,7 +615,7 @@ export function MeetingAgenda({
               )}
             </span>
           )}
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5 pr-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5 pr-2 max-sm:col-span-4 max-sm:col-start-3 max-sm:row-start-1 max-sm:pb-0.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <h3
                 className={`m-0 min-w-0 break-words leading-snug ${pause ? "text-sm font-normal text-encre-douce" : `text-[15px] font-bold ${traite ? "text-texte-discret" : "text-encre"}`}`}
@@ -639,10 +642,9 @@ export function MeetingAgenda({
                 </span>
               )}
             </div>
-            {porteur(p, "sm:hidden")}
           </div>
-          <span className="hidden w-[7.5rem] shrink-0 sm:flex">{porteur(p)}</span>
-          <span className="w-14 shrink-0 text-right">
+          <span className="flex min-w-0 shrink-0 max-sm:col-start-5 max-sm:row-start-2 max-sm:pl-2 sm:w-[7.5rem]">{porteur(p)}</span>
+          <span className="shrink-0 max-sm:col-start-4 max-sm:row-start-2 sm:w-14 sm:text-right">
             {p.duration_minutes != null && (
               <span className={`text-[13px] tabular-nums ${traite ? "text-texte-discret" : "text-encre-douce"}`} data-testid="agenda-item-duration">
                 {formatMinutes(p.duration_minutes)}
@@ -651,8 +653,8 @@ export function MeetingAgenda({
           </span>
           {(largeurOutils > 0 || enCours) && (
             <span
-              className={`flex shrink-0 items-center justify-end gap-0.5 md:opacity-0 md:group-focus-within/agenda:opacity-100 md:group-hover/agenda:opacity-100 ${enCours ? "md:pointer-events-none md:absolute md:inset-y-0 md:right-0 md:rounded-r-[10px] md:bg-linear-to-l md:from-survol-liste md:from-75% md:pr-1 md:pl-10 md:group-focus-within/agenda:pointer-events-auto md:group-hover/agenda:pointer-events-auto" : ""}`}
-              style={enCours ? undefined : { width: largeurOutils }}
+              className={`flex shrink-0 items-center justify-end gap-0.5 max-sm:col-start-6 max-sm:row-start-2 max-sm:-my-1.5 max-sm:justify-self-end sm:w-(--outils) md:opacity-0 md:group-focus-within/agenda:opacity-100 md:group-hover/agenda:opacity-100 ${enCours ? "md:pointer-events-none md:absolute md:inset-y-0 md:right-0 md:rounded-r-[10px] md:bg-linear-to-l md:from-survol-liste md:from-75% md:pr-1 md:pl-10 md:group-focus-within/agenda:pointer-events-auto md:group-hover/agenda:pointer-events-auto" : ""}`}
+              style={{ "--outils": enCours ? "auto" : `${largeurOutils}px` } as CSSProperties}
               data-testid="agenda-item-tools"
             >
               {enCours && (
@@ -661,13 +663,13 @@ export function MeetingAgenda({
                   data-focus={`${p.id}-current`}
                   aria-disabled={occupe || undefined}
                   onClick={() => allerAuPoint(p)}
-                  className={`mr-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-prune bg-white px-3 text-[13px] font-bold text-prune hover:bg-survol-liste ${focus}`}
+                  className={`mr-1 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-prune bg-white text-[13px] max-sm:w-8 sm:px-3 font-bold text-prune hover:bg-survol-liste ${focus}`}
                   aria-label={`Passer à ce point « ${p.title} »`}
                 >
                   <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
                   </svg>
-                  <span aria-hidden="true">Passer à ce point</span>
+                  <span className="max-sm:hidden" aria-hidden="true">Passer à ce point</span>
                 </button>
               )}
               {boutonNote(p, false)}
@@ -676,7 +678,7 @@ export function MeetingAgenda({
           )}
         </div>
         {(ouvert || (note === p.id && !notesInSidebar)) && (
-          <div className="mb-3 flex flex-col gap-2" style={{ marginLeft: retrait, marginRight: largeurOutils }}>
+          <div className="mb-3 ml-(--retrait-m) flex flex-col gap-2 sm:mr-(--outils) sm:ml-(--retrait)" style={{ "--retrait": `${retrait}px`, "--retrait-m": `${retraitMobile}px`, "--outils": `${largeurOutils}px` } as CSSProperties}>
             {ouvert && p.description_html && (
               <div className="rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="agenda-item-description">
                 <RichText html={p.description_html} level={4} />
@@ -831,7 +833,7 @@ export function MeetingAgenda({
               aria-labelledby={`agenda-courant-${courant.id}`}
             >
               <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-sm:basis-full">
                   <p className="m-0 text-xs font-bold tracking-[0.06em] text-prune uppercase">{courant.kind === "pause" ? "Pause en cours" : "Point en cours"}</p>
                   <h3 id={`agenda-courant-${courant.id}`} className="m-0 mt-1.5 text-[1.3rem] leading-tight font-black break-words text-encre">
                     {courant.title}
@@ -844,7 +846,7 @@ export function MeetingAgenda({
                       </span>
                     )}
                     {courant.kind === "point" && courant.owner && debuts.get(courant.id) && <span className="text-filet-champ" aria-hidden="true">·</span>}
-                    {debuts.get(courant.id) && <span className="text-texte-discret">prévu à {heureFmt.format(debuts.get(courant.id)!)}</span>}
+                    {debuts.get(courant.id) && <span className="whitespace-nowrap text-texte-discret">prévu à {heureFmt.format(debuts.get(courant.id)!)}</span>}
                   </div>
                 </div>
                 {courant.current_since ? (
@@ -1057,7 +1059,7 @@ function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedb
           autoComplete="off"
           aria-label={kind === "point" ? "Titre du point" : "Titre de la pause (optionnel)"}
           placeholder={kind === "point" ? "Ajouter un point, puis Entrée" : "Une pause, un titre si tu veux, puis Entrée"}
-          className="h-10 min-w-[8rem] flex-1 border-0 bg-transparent text-[15px] text-encre outline-none placeholder:text-texte-discret"
+          className="h-10 min-w-[8rem] flex-1 border-0 max-sm:min-w-[calc(100%-2.5rem)] bg-transparent text-[15px] text-encre outline-none placeholder:text-texte-discret"
           {...err("title")}
         />
         <div role="group" aria-label="Nature" className="flex rounded-lg bg-survol-liste p-0.5">
