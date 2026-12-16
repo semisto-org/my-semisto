@@ -44,8 +44,11 @@ module GoogleCalendar
     # Supprimer l'événement. `notFound` / `deleted` n'est PAS une erreur : la
     # cible a déjà disparu, ce qui est exactement l'état voulu. Un job de
     # suppression rejoué ne doit pas rougir pour ça.
-    def supprimer!(identifiant)
-      appel { @transport.delete(url_evenement(identifiant), bearer: access_token) }
+    #
+    # `notify: false` (le ménage des orphelins) supprime sans écrire aux invités :
+    # retirer un doublon ne mérite pas un e-mail « événement annulé » à chacun.
+    def supprimer!(identifiant, notify: true)
+      appel { @transport.delete(url_evenement(identifiant, notify: notify), bearer: access_token) }
       true
     rescue ApiError => e
       return true if %w[notFound deleted NOT_FOUND].include?(e.code.to_s)
@@ -53,10 +56,30 @@ module GoogleCalendar
       raise
     end
 
+    # Lister les événements de l'agenda à partir d'un instant, occurrences
+    # dépliées, page par page. Lecture seule : sert au ménage des orphelins
+    # (`GoogleCalendar::Orphans`), jamais au miroir.
+    def list(since:)
+      events = []
+      page = nil
+      loop do
+        params = { "timeMin" => since.iso8601, "singleEvents" => "true", "maxResults" => "2500" }
+        params["pageToken"] = page if page
+        body = appel { @transport.get_json("#{Config.events_url}?#{URI.encode_www_form(params)}", bearer: access_token) }
+        events.concat(Array(body["items"]))
+        page = body["nextPageToken"].presence
+        break if page.nil?
+      end
+      events
+    end
+
     private
 
     def url_evenements = "#{Config.events_url}?sendUpdates=all"
-    def url_evenement(identifiant) = "#{Config.events_url}/#{CGI.escape(identifiant.to_s)}?sendUpdates=all"
+
+    def url_evenement(identifiant, notify: true)
+      "#{Config.events_url}/#{CGI.escape(identifiant.to_s)}?sendUpdates=#{notify ? "all" : "none"}"
+    end
 
     # Le tronc commun des trois gestes : un refus au moment de l'écriture peut
     # venir d'un jeton d'accès révoqué entre-temps, on jette donc le cache pour
