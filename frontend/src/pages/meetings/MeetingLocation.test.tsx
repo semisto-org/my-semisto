@@ -122,6 +122,16 @@ describe("Editing the location on the meeting page", () => {
     expect(await screen.findByTestId("meeting-location-value")).toHaveTextContent("Salle du verger");
     expect(screen.queryByRole("button", { name: "Modifier le lieu" })).toBeNull();
     expect(screen.queryByTestId("meeting-location-form")).toBeNull();
+    expect(screen.getByRole("link", { name: "Itinéraire vers Salle du verger sur Google Maps (nouvel onglet)" })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/dir/?api=1&destination=Salle%20du%20verger",
+    );
+  });
+
+  it("the training place's coordinates win for « Itinéraire »; a video link alone gets none", async () => {
+    serve({ location: "Salle du verger", training_location: { name: "Verger des Tilleuls", address: null, latitude: 50.4669, longitude: 4.8675 } });
+    renderPage();
+    expect(await screen.findByTestId("meeting-location-directions")).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=50.466900,4.867500");
   });
 
   it("without a place, a reader only sees « Rejoindre »; whoever writes still sees « à définir »", async () => {
@@ -130,6 +140,7 @@ describe("Editing the location on the meeting page", () => {
     expect(await screen.findByRole("link", { name: /Rejoindre/ })).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
     expect(screen.queryByTestId("meeting-location-value")).toBeNull();
     expect(screen.queryByRole("button", { name: "Modifier le lieu" })).toBeNull();
+    expect(screen.queryByTestId("meeting-location-directions")).toBeNull();
   });
 
   it("saving the place keeps the video URL so « Rejoindre » stays next to Google Agenda", async () => {

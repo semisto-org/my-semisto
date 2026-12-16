@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Link, useMatch, useParams } from "react-router";
 import { useCreateMeetingLink, useMeetPresence, useMeeting, useUpdateMeetingLocation, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
+import { lieuAVisiter, lienItineraireTexte } from "../../lib/itineraire";
+import { lienItineraire } from "../agenda/lienItineraire";
 import { Avatar } from "../../ui/Avatar";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { dateEtHeure } from "../projet/FilDuRecording";
@@ -503,6 +505,13 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   };
   const offre = !m.video_url ? m.meeting_link_offer : null;
   const modifierLieu = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+  // Le lieu de formation du projet (coordonnées saisies) l'emporte ; sinon le texte du lieu, s'il ressemble à un lieu.
+  const texte = lieuAVisiter(m.location);
+  const itineraire = m.training_location
+    ? { href: lienItineraire(m.training_location), vers: m.training_location.name }
+    : texte
+      ? { href: lienItineraireTexte(texte), vers: texte }
+      : null;
   return (
     <span className="flex min-w-0 flex-col items-start gap-2">
       {editing ? (
@@ -540,6 +549,11 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             <span className={m.location ? "[overflow-wrap:anywhere]" : "text-texte-discret"} data-testid="meeting-location-value">
               {m.location ?? "à définir"}
             </span>
+            {itineraire && (
+              <a href={itineraire.href} target="_blank" rel="noreferrer noopener" className={modifierLieu} data-testid="meeting-location-directions">
+                Itinéraire{" "}<span className="sr-only">vers {itineraire.vers} sur Google Maps (nouvel onglet)</span>
+              </a>
+            )}
             {peutEditer && (
               <button type="button" data-focus="meeting-location-edit" aria-label="Modifier le lieu" onClick={ouvrir} className={modifierLieu} data-testid="meeting-location-edit">
                 Modifier
