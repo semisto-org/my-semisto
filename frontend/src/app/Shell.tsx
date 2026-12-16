@@ -93,10 +93,10 @@ const PERSONNELLES: Entry[] = [
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
 const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
-// Off the desktop rail only. Tasks, notes and « Pour toi » open from My Bar
-// (desktop). Messagerie sits in the rail with its unread badge (RailEntry). The mobile bar still has Tâches;
+// Off the desktop rail only. Messagerie is the floating button; tasks, notes
+// and « Pour toi » open from My Bar (desktop). The mobile bar still has Tâches;
 // « Pour toi » stays in « Plus » (opens the side panel via /notifications).
-const RAIL_HIDDEN = new Set(["/taches", "/notes", "/notifications"]);
+const RAIL_HIDDEN = new Set(["/messagerie", "/taches", "/notes", "/notifications"]);
 const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
 // Short captions for the mobile tab bar.
 const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
@@ -118,6 +118,10 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 // The menu groups, separated by a rule on the rail. `hint`: who the group is for,
 // read from the dot on its rule.
 type EntryGroup = { hint: string | null; entries: Entry[] };
+
+// Le bouton rond flottant de la Messagerie : 56 px, prune vers encre (`.bulle-messagerie`).
+const bulleMessagerie =
+  "bulle-messagerie relative flex size-14 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
 
 // Le choix de la barre : une session du portail (membre seulement) n'a que celle
 // de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
@@ -215,10 +219,12 @@ function ShellEquipe() {
   ].filter((g) => g.entries.length > 0);
   const entrees = [...groups.flatMap((g) => g.entries), POUR_TOI];
   const rail = useRef<HTMLElement>(null);
+  const bulle = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex min-h-full">
       <InfobulleDeBarre barre={rail} />
+      <InfobulleDeBarre barre={bulle} cote="gauche" />
       <VisionneuseImages />
       <a
         data-shell-fond=""
@@ -246,7 +252,7 @@ function ShellEquipe() {
           <Fragment key={group.entries[0]!.label}>
             {i > 0 && <RailGroupStart hint={group.hint} />}
             {group.entries.map((entry) => (
-              <RailEntry key={entry.label} entry={entry} barre={barre} rechercheOuverte={rechercheOuverte} onRecherche={basculerRecherche} />
+              <RailEntry key={entry.label} entry={entry} rechercheOuverte={rechercheOuverte} onRecherche={basculerRecherche} />
             ))}
           </Fragment>
         ))}
@@ -340,8 +346,25 @@ function ShellEquipe() {
       </nav>
 
       {/* The personal bar at the bottom, from md up; it stops at the left of a docked
-          side panel (Messagerie or Pour toi). */}
-      <MyBar docked={panneauCote} pourToi={pourToi} />
+          side panel (Messagerie or Pour toi), otherwise at the Messagerie bubble. */}
+      <MyBar docked={panneauCote} bouton={!barre.surLaMessagerie} pourToi={pourToi} />
+
+      {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
+          (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
+          s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
+      {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
+          un focus caché (WCAG 2.4.11) ; derrière la modale, inerte comme le fond. */}
+      {/* Toujours rendu (caché sur la pleine page Messagerie) : l'infobulle
+          s'attache une fois pour toutes à ce nœud. */}
+      <div
+        ref={bulle}
+        data-my-bar-neighbor=""
+        data-shell-fond=""
+        inert={barre.ouvert || pourToi.ouvert || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
+      >
+        <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} bulle />
+      </div>
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
@@ -351,9 +374,9 @@ function ShellEquipe() {
   );
 }
 
-// One entry of the desktop rail. Mes tâches and « Pour toi » are not there
-// (My Bar). Messagerie opens its side panel, or is the current page.
-function RailEntry({ entry, barre, rechercheOuverte, onRecherche }: { entry: Entry; barre: ReturnType<typeof useBarreMessagerie>; rechercheOuverte: boolean; onRecherche: () => void }) {
+// One entry of the desktop rail. Messagerie, Mes tâches and « Pour toi » are not
+// there (floating button, My Bar).
+function RailEntry({ entry, rechercheOuverte, onRecherche }: { entry: Entry; rechercheOuverte: boolean; onRecherche: () => void }) {
   const icon = <Icon name={entry.icon} size={RAIL_ICON_SIZE} />;
   if ("action" in entry) {
     return (
@@ -380,7 +403,6 @@ function RailEntry({ entry, barre, rechercheOuverte, onRecherche }: { entry: Ent
     );
   }
   if (RAIL_HIDDEN.has(entry.to)) return null;
-  if (entry.to === "/messagerie") return <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={RAIL_ICON_SIZE} dense />;
   return (
     <NavLink to={entry.to} end className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
       {icon}

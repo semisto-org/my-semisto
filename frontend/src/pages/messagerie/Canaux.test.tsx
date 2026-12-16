@@ -246,6 +246,25 @@ describe("Messagerie : les canaux et la recherche", () => {
     expect(router.state.location.search).toBe("?message=13");
   });
 
+  it("chercher depuis le champ de l'en-tête : les résultats tombent dessous, Échap les ferme, un résultat ouvre le message", async () => {
+    stub();
+    const router = renderPage("/messagerie/canal/40");
+    await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
+    const zone = screen.getByRole("search");
+    const champ = within(zone).getByRole("searchbox", { name: "Rechercher dans ce canal" });
+    fireEvent.change(champ, { target: { value: "pommes" } });
+    expect(champ).toHaveAttribute("aria-expanded", "true");
+    const liste = await within(zone).findByRole("list", { name: "Résultats" });
+    expect(within(liste).getAllByRole("button")).toHaveLength(3);
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(within(zone).queryByRole("list", { name: "Résultats" })).toBeNull();
+    expect(champ).toHaveValue("pommes");
+    fireEvent.click(champ);
+    fireEvent.click(await within(zone).findByRole("button", { name: /récolte des Pommes/ }));
+    await waitFor(() => expect(router.state.location.search).toBe("?message=12"));
+    expect(within(zone).queryByRole("list", { name: "Résultats" })).toBeNull();
+  });
+
   it("surligner : accents et casse ignorés, le texte gardé tel qu'il est écrit", () => {
     const rendu = (texte: string, mots: string[]) => {
       const { container } = render(<p>{surligner(texte, mots)}</p>);
