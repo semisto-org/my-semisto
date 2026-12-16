@@ -109,7 +109,9 @@ type Ctx = {
   depuisAcademy: boolean;
 };
 
-export function TodoDetail() {
+// `enModale` : ouverte dans la modale de la section « Tâches » du collectif (TachesCartes.tsx), qui porte
+// le retour à la liste, la tâche voisine et la fermeture : le fil d'Ariane s'efface.
+export function TodoDetail({ enModale = false }: { enModale?: boolean } = {}) {
   const { id, todoId } = useParams();
   // Sans `id` dans la route (/tasks/todos/:todoId) : la section « Tâches » du collectif.
   const seau = seauDeLaRoute(id);
@@ -149,7 +151,8 @@ export function TodoDetail() {
   const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
 
   return (
-    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+    <div className={`flex flex-col gap-5 pb-10 ${enModale ? "" : "max-w-[860px]"}`}>
+      {!enModale && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
           to={valid || depuisAcademy ? back : "/projets"}
@@ -173,6 +176,7 @@ export function TodoDetail() {
           </span>
         )}
       </nav>
+      )}
 
       <p role="status" className="sr-only">
         {announcement}
@@ -233,7 +237,7 @@ function Page({
     <>
       {ctx.writable && <Gestures ctx={ctx} />}
 
-      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+      <article className="carte-page rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
           {data.parent_todo && (
@@ -274,7 +278,7 @@ function Page({
           </p>
         )}
 
-        <dl className="m-0 mt-6 flex flex-col gap-5">
+        <dl className="m-0 mt-4 flex flex-col gap-1 sm:mt-6 sm:gap-5">
           <PeopleField ctx={ctx} kind="assignees" />
           <PeopleField ctx={ctx} kind="completion_watchers" />
           <DueDate ctx={ctx} />
@@ -317,9 +321,11 @@ function Page({
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-sm font-bold text-encre-douce sm:pt-2.5">{term}</dt>
-      <dd className="m-0 flex min-w-0 flex-col items-start gap-2">{children}</dd>
+    // Sur mobile, libellé à gauche et valeur + geste sur la même ligne : la fiche tient sur un écran.
+    // Un champ vide qu'on peut remplir n'y montre que son geste (« Prévenir ces personnes »…).
+    <div className="grid grid-cols-[6.5rem_1fr] items-start gap-x-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
+      <dt className="flex min-h-11 items-center text-sm font-bold text-encre-douce sm:block sm:min-h-0 sm:pt-2.5">{term}</dt>
+      <dd className="m-0 flex min-h-11 min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1 max-sm:[&>button]:px-0 max-sm:[&>p]:flex max-sm:[&>p]:min-h-11 max-sm:[&>p]:items-center max-sm:[&>p]:pt-0 sm:min-h-0 sm:flex-col sm:items-start sm:gap-2">{children}</dd>
     </div>
   );
 }
@@ -457,12 +463,12 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
     );
   }
   return (
-    <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
+    <div className="mt-2 flex flex-col items-start gap-x-3 gap-y-1 sm:flex-row sm:flex-wrap">
       <h1
         ref={heading}
         tabIndex={-1}
         onDoubleClick={ctx.writable ? beginEdit : undefined}
-        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${ctx.writable ? "cursor-text" : ""} ${todo.completed ? "text-texte-discret" : "text-encre"}`}
+        className={`m-0 w-full min-w-0 sm:w-auto sm:flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${ctx.writable ? "cursor-text" : ""} ${todo.completed ? "text-texte-discret" : "text-encre"}`}
       >
         {todo.title}
       </h1>
@@ -603,7 +609,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
           ))}
         </ul>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-texte-discret">{words.empty}</p>
+        <p className={`m-0 pt-2.5 text-[15px] text-texte-discret ${ctx.writable ? "max-sm:hidden!" : ""}`}>{words.empty}</p>
       )}
       {ctx.writable &&
         (editing ? (
@@ -800,7 +806,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
     <Row term="Répéter">
       {!editing && (
         <>
-          <p className="m-0 pt-2.5 text-[15px] text-encre" data-testid="todo-repeat-current">
+          <p className={`m-0 pt-2.5 text-[15px] text-encre ${!series && repeat ? "max-sm:hidden!" : ""}`} data-testid="todo-repeat-current">
             {series ? (
               <>
                 <span aria-hidden="true">↻ </span>
@@ -957,7 +963,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           {todo.notes_html ? (
             <div className={`${richText} w-full`} dangerouslySetInnerHTML={{ __html: todo.notes_html }} />
           ) : (
-            <p className="m-0 pt-2.5 text-[15px] text-texte-discret">Aucune note.</p>
+            <p className={`m-0 pt-2.5 text-[15px] text-texte-discret ${ctx.writable ? "max-sm:hidden!" : ""}`}>Aucune note.</p>
           )}
           {ctx.writable &&
             (todo.notes_editable ? (
