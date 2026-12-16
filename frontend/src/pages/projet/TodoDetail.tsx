@@ -278,7 +278,7 @@ function Page({
           </p>
         )}
 
-        <dl className="m-0 mt-6 flex flex-col gap-5">
+        <dl className="m-0 mt-4 flex flex-col gap-1 sm:mt-6 sm:gap-5">
           <PeopleField ctx={ctx} kind="assignees" />
           <PeopleField ctx={ctx} kind="completion_watchers" />
           <DueDate ctx={ctx} />
@@ -321,9 +321,11 @@ function Page({
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-sm font-bold text-encre-douce sm:pt-2.5">{term}</dt>
-      <dd className="m-0 flex min-w-0 flex-col items-start gap-2">{children}</dd>
+    // Sur mobile, libellé à gauche et valeur + geste sur la même ligne : la fiche tient sur un écran.
+    // Un champ vide qu'on peut remplir n'y montre que son geste (« Prévenir ces personnes »…).
+    <div className="grid grid-cols-[6.5rem_1fr] items-start gap-x-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
+      <dt className="flex min-h-11 items-center text-sm font-bold text-encre-douce sm:block sm:min-h-0 sm:pt-2.5">{term}</dt>
+      <dd className="m-0 flex min-h-11 min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1 max-sm:[&>button]:px-0 max-sm:[&>p]:flex max-sm:[&>p]:min-h-11 max-sm:[&>p]:items-center max-sm:[&>p]:pt-0 sm:min-h-0 sm:flex-col sm:items-start sm:gap-2">{children}</dd>
     </div>
   );
 }
@@ -607,7 +609,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
           ))}
         </ul>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-texte-discret">{words.empty}</p>
+        <p className={`m-0 pt-2.5 text-[15px] text-texte-discret ${ctx.writable ? "max-sm:hidden!" : ""}`}>{words.empty}</p>
       )}
       {ctx.writable &&
         (editing ? (
@@ -804,7 +806,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
     <Row term="Répéter">
       {!editing && (
         <>
-          <p className="m-0 pt-2.5 text-[15px] text-encre" data-testid="todo-repeat-current">
+          <p className={`m-0 pt-2.5 text-[15px] text-encre ${!series && repeat ? "max-sm:hidden!" : ""}`} data-testid="todo-repeat-current">
             {series ? (
               <>
                 <span aria-hidden="true">↻ </span>
@@ -961,7 +963,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           {todo.notes_html ? (
             <div className={`${richText} w-full`} dangerouslySetInnerHTML={{ __html: todo.notes_html }} />
           ) : (
-            <p className="m-0 pt-2.5 text-[15px] text-texte-discret">Aucune note.</p>
+            <p className={`m-0 pt-2.5 text-[15px] text-texte-discret ${ctx.writable ? "max-sm:hidden!" : ""}`}>Aucune note.</p>
           )}
           {ctx.writable &&
             (todo.notes_editable ? (
