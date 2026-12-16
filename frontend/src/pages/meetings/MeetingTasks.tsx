@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { useAddAction, useEditAction, useFileTask, useRemoveAction, useSettleAction, type FileTask, type MeetingAction, type MeetingPage, type Person } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
 import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, boutonCreer, carte, focus } from "../academy/CadreAcademy";
+import { bouton, boutonCreer, focus } from "../academy/CadreAcademy";
 import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
 import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 
@@ -13,7 +13,7 @@ import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 // project, the gestures: settle it in session (and undo), file its task in the
 // right project (an existing list, or a new one), edit it, remove it with a
 // confirmation that names the task going to the trash, and add one. Once the
-// meeting has ended, the section becomes « Le tri des tâches ».
+// meeting has ended, the section becomes « Tâches à ranger ».
 
 const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
 const petitDanger = petit.replace("border border-encre/14", "border-2 border-alerte").replace("text-encre", "text-alerte");
@@ -23,15 +23,19 @@ const lien = `underline ${focus}`;
 const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const secondaire = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
+// Edit, remove and details wait behind the row on a device with a mouse; touch keeps them in sight.
+const discret = `${petit} md:pointer-fine:opacity-0 md:pointer-fine:group-hover/tache:opacity-100 md:pointer-fine:group-focus-within/tache:opacity-100`;
+
 const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done";
 
 type Mode = { id: number; kind: "edit" | "file" | "remove" | "detail" } | null;
 
-export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+// `startAdding`: opened from the page's « + Une tâche », the add form is already there.
+export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingPage; feedback: Feedback; startAdding?: boolean }) {
   const titre = useRef<HTMLHeadingElement>(null);
   const refocus = useRefocus();
   const [mode, setMode] = useState<Mode>(null);
-  const [ajout, setAjout] = useState(false);
+  const [ajout, setAjout] = useState(startAdding);
   const settle = useSettleAction(m.id);
   const remove = useRemoveAction(m.id);
   const occupe = settle.isPending || remove.isPending;
@@ -75,7 +79,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
-            {ended ? "Le tri des tâches" : "Tâches"}
+            {ended ? "Tâches à ranger" : "Tâches"}
           </h2>
           {n > 0 && <span className="text-sm text-texte-discret">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
         </div>
@@ -90,9 +94,9 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
       {n === 0 ? (
         <EtatVide>{m.can_write ? "Pas encore de tâche. Ajoute-en une pour la suivre après la séance." : "Pas encore de tâche."}</EtatVide>
       ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`} data-testid="meeting-tasks">
+        <ul className="m-0 list-none divide-y divide-encre/7 border-y border-encre/7 p-0" data-testid="meeting-tasks">
           {m.actions.map((a) => (
-            <li key={a.id} className="flex min-w-0 flex-col gap-2 px-4 py-3 sm:px-5" data-testid="meeting-task">
+            <li key={a.id} className="group/tache flex min-w-0 flex-col gap-2 py-3.5" data-testid="meeting-task">
               {mode?.id === a.id && mode.kind === "edit" ? (
                 <EditForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "edit")} />
               ) : (
@@ -142,7 +146,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                     </div>
                   )}
                   {m.can_write && mode?.id !== a.id && (
-                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Gestes sur « ${a.body} »`}>
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Gestes sur « ${a.body} »`} data-task-gestures>
                       {a.state !== "todo_done" && (
                         <button type="button" data-focus={`${a.id}-settle`} aria-disabled={occupe || undefined} onClick={() => regler(a)} className={petit}>
                           {a.state === "done_inline" ? "Annuler « réglé en séance »" : "Réglé"}
@@ -168,11 +172,11 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                         </button>
                       )}
                       {a.detail && (
-                        <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={petit}>
+                        <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={discret}>
                           Description et sous-tâches <span className="sr-only">« {a.body} »</span>
                         </button>
                       )}
-                      <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={petit}>
+                      <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={discret}>
                         Modifier <span className="sr-only">« {a.body} »</span>
                       </button>
                       <button
@@ -182,7 +186,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                           setMode({ id: a.id, kind: "remove" });
                           refocus(`${a.id}-remove-yes`);
                         }}
-                        className={petit}
+                        className={discret}
                       >
                         Supprimer <span className="sr-only">« {a.body} »</span>
                       </button>
@@ -196,7 +200,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
       )}
 
       {m.can_write && ajout && (
-        <div className={`${carte} p-4`}>
+        <div className="rounded-xl bg-fond-vide p-4">
           <AddForm
             m={m}
             feedback={feedback}
@@ -224,7 +228,7 @@ function Facts({ a }: { a: MeetingAction }) {
       `Tâche créée dans ${a.todo.location ?? "un projet"}`
     );
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-0.5" data-task-facts>
       <p className={`m-0 break-words ${settled(a) ? "text-texte-discret line-through" : "text-encre"}`}>{a.body}</p>
       <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-texte-discret">
         <span>{a.assignees.length > 0 ? a.assignees.join(", ") : "porteur à définir"}</span>
@@ -233,7 +237,7 @@ function Facts({ a }: { a: MeetingAction }) {
         {a.added_by && <span>ajoutée par {a.added_by}</span>}
       </p>
       {a.no_access && <p className="m-0 text-sm font-bold text-ton-attention">{a.no_access}</p>}
-    </>
+    </div>
   );
 }
 

@@ -254,7 +254,25 @@ class User < ApplicationRecord
   # here to avoid a duplicate setting.
   # #600 — « todo_completed » y figure parce que cet écran énumère ses kinds
   # explicitement : un canal qu'on peut recevoir doit pouvoir se couper.
-  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed].freeze
+  # 2026-12-16 — « registration » (nouvelle inscription Academy) ne parle qu'à
+  # l'équipe Academy : la case n'est montrée qu'à qui a la lentille
+  # (`mutable_notification_kinds`).
+  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed registration].freeze
+  ACADEMY_NOTIFICATION_KINDS = %w[registration].freeze
+
+  # Les types que CETTE personne peut couper (l'écran « Quoi »). Enregistrer
+  # l'écran ne touche que ceux-là : un type caché garde son état.
+  def mutable_notification_kinds
+    return MUTABLE_NOTIFICATION_KINDS if interface_grants.for_interface("academio").exists?
+
+    MUTABLE_NOTIFICATION_KINDS - ACADEMY_NOTIFICATION_KINDS
+  end
+
+  def keep_notification_kinds!(kept)
+    shown = mutable_notification_kinds
+    hidden_muted = Array(muted_notification_kinds) - shown
+    self.muted_notification_kinds = (shown - Array(kept).map(&:to_s)) + hidden_muted
+  end
 
   # Does this user still want to hear about `kind`? Boost defers to its opt-in
   # column; every other kind is notify-by-default unless explicitly muted. Kinds

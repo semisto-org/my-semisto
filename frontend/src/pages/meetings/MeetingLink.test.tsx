@@ -113,7 +113,7 @@ describe("The Google Meet link", () => {
   });
 
   it("Google not connected yet: no button, the reason in words", async () => {
-    const posts = serve({ meeting_link_offer: { available: false } });
+    const posts = serve({ meeting_link_offer: { available: false }, location: null });
     renderPage();
     expect(await screen.findByTestId("meeting-link-unavailable")).toHaveTextContent("Visio Google pas encore branchée : colle ton lien dans le lieu");
     expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
@@ -123,7 +123,7 @@ describe("The Google Meet link", () => {
   it("no offer, no button (a link already there, a cancelled or ended event)", async () => {
     serve({ meeting_link_offer: null });
     renderPage();
-    await screen.findByText("Salle du verger");
+    expect(await screen.findByTestId("meeting-location-value")).toHaveTextContent("Salle du verger");
     expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
     expect(screen.queryByTestId("meeting-link-unavailable")).toBeNull();
   });

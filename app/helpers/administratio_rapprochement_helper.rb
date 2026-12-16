@@ -51,6 +51,8 @@ module AdministratioRapprochementHelper
                     t("administratio.reconciliation.deux_volets.payer_rapprocher") ]
     when :payment then [ reconcile_inscription_administratio_transaction_path(tx), { payment_id: proposition.record.id },
                          t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
+    when :inscription then [ reconcile_inscription_administratio_transaction_path(tx), { participant_id: proposition.record.id },
+                             t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
     else [ reconcile_administratio_transaction_path(tx),
            { document_type: proposition.document_type, document_id: proposition.record.id },
            t("administratio.reconciliation.deux_volets.rapprocher") ]

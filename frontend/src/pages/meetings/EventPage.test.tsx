@@ -129,7 +129,7 @@ describe("La fiche d'un événement (v2)", () => {
     const ariane = screen.getByRole("navigation", { name: /fil d'ariane/i });
     expect(ariane).toHaveTextContent("Agenda");
     expect(ariane).not.toHaveTextContent("Types de réunions");
-    expect(screen.getByTestId("meeting-facts")).toHaveTextContent("samedi 12 décembre 2026");
+    expect(screen.getByTestId("meeting-header-facts")).toHaveTextContent("samedi 12 décembre 2026");
     expect(screen.getByTestId("meeting-facts")).not.toHaveTextContent("Projet");
     expect(screen.queryByRole("link", { name: "Chantiers" })).toBeNull();
     expect(screen.queryByTestId("event-ics")).toBeNull();

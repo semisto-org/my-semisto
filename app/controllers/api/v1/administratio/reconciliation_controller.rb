@@ -14,7 +14,8 @@ module Api
         PER_PAGE = 50
         VIEWS = %w[to_process ignored reconciled].freeze
         GESTES = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
-                   km: "reconcile_km", payment: "reconcile_inscription" }.freeze
+                   km: "reconcile_km", payment: "reconcile_inscription",
+                   inscription: "reconcile_inscription" }.freeze
 
         # GET /administratio/reconciliation
         def show
@@ -151,6 +152,7 @@ module Api
           parametres = case p.kind
           when :km then { claim_id: p.record.id }
           when :payment then { payment_id: p.record.id }
+          when :inscription then { participant_id: p.record.id }
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {
@@ -158,7 +160,7 @@ module Api
             counterparty: p.tiers, reference: p.reference, status: p.statut,
             amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
             level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
-            obvious: evidente&.cle == p.cle, url: (lien_piece(p.record) if p.document?),
+            obvious: evidente&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::LiensReact.inscription(p.record) : (lien_piece(p.record) if p.document?)),
             action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{GESTES.fetch(p.kind)}", params: parametres }
           }
         end

@@ -23,11 +23,21 @@
 # meilleure en avant (Entrée la rapproche), replie les faibles et le groupe
 # « prêts en un clic » ne prend que les mouvements dont la meilleure est nette.
 #
-# Cinq familles de candidates, mêmes règles : dépense (débit), recette
+# Six familles de candidates, mêmes règles : dépense (débit), recette
 # (crédit), note de frais km approuvée (débit, payer + rapprocher), paiement en
 # attente — inscription Academy, cotisation — (crédit, encaisser + rapprocher),
 # déclaration TVA déposée et pas encore payée (débit du solde dû, ou crédit de
-# la restitution — 2026-10-22 : payer la TVA règle une dette, pas une dépense).
+# la restitution — 2026-10-22 : payer la TVA règle une dette, pas une dépense),
+# et INSCRIPTION AVEC UN SOLDE DÛ (crédit, encaisser + rapprocher).
+#
+# 2026-12-04 (Michael) — trois virements « <Nom> - Focus mars 2027 »
+# (780 €, 780 €, 440 €) ne recevaient AUCUNE proposition : les inscrit·es
+# devaient bien 780 € ou 880 €, mais aucun `Payment` en attente de ce montant
+# n'existait (un virement direct n'en crée pas ; seul le lien de paiement en
+# pose un). Une inscription dont le solde dû couvre le montant est donc proposée
+# quand le NOM de la personne est dans la contrepartie ou la communication :
+# solde exact → peut être sûre ; tranche plus petite → paiement partiel, jamais
+# sûre. Le geste crée le paiement du montant reçu, puis l'encaisse.
 #
 # Pour une page entière, `new(hub, transactions)` charge les candidates de TOUS
 # les montants de la page en quatre requêtes, puis note chaque mouvement en
@@ -87,6 +97,7 @@ class Transaction::Propositions
                                                           .includes(:supplier_contact).to_a
     @a_regler_recettes = credits.empty? ? [] : pool(Revenue).where.not(status: "received").where("total_incl_vat_cents > 0")
                                                             .includes(:contact, :shop_sale).to_a
+    @inscriptions = credits.empty? ? [] : inscriptions_a_solder
   end
 
   # Les propositions d'un mouvement, de la plus probable à la moins probable.
@@ -107,7 +118,8 @@ class Transaction::Propositions
         (@revenues[montant] || []).map { recette(_1, tx, texte) } +
           (@payments[montant] || []).map { paiement(_1, tx, texte) } +
           @declarations.select { -_1.balance_cents == montant }.map { declaration(_1, tx, texte) } +
-          proches.(@a_regler_recettes).map { recette(_1, tx, texte) }
+          proches.(@a_regler_recettes).map { recette(_1, tx, texte) } +
+          @inscriptions.filter_map { |participant, du| inscription(participant, du, tx, texte) }
       end
       candidates.compact.sort_by { [ -_1.score, _1.ecart_jours || 99_999, -_1.record.id ] }
     end
@@ -129,6 +141,19 @@ class Transaction::Propositions
                        .select(:reconciled_document_id)
     scope = klass.where(hub_id: @hub.id, cash_transaction_id: nil).where.not(id: taken)
     montants ? scope.where(total_incl_vat_cents: montants) : scope
+  end
+
+  # Les inscriptions vivantes du hub (deux ans d'historique) qui doivent encore
+  # quelque chose, avec leur solde dû — chargées d'un coup pour toute la page.
+  INSCRIPTIONS_DEPUIS = 2.years
+  def inscriptions_a_solder
+    Participant.joins(:recording).where(recordings: { bucket_id: @hub.projects.select(:id) })
+               .where.not(status: "cancelled").where(created_at: INSCRIPTIONS_DEPUIS.ago..)
+               .includes(:payments, :participant_category, :registration_packs, :contact, recording: :bucket)
+               .filter_map do |participant|
+                 du = participant.expected_cents - participant.payments.select(&:paid?).sum(&:amount_cents)
+                 [ participant, du ] if du.positive?
+               end
   end
 
   # L'écart de montant qu'une pièce approchante peut avoir : 10 %, au moins 20 €.
@@ -181,6 +206,35 @@ class Transaction::Propositions
           bonus: [ 10, I18n.t("administratio.reconciliation.raison.payment") ])
   end
 
+  # Une inscription qui doit au moins le montant reçu, reliée par le NOM de la
+  # personne. Un paiement en attente du même montant la représente déjà (famille
+  # « paiement ») : pas de doublon.
+  def inscription(participant, du, tx, texte)
+    montant = tx.amount_cents
+    return nil if montant > du
+    return nil if participant.payments.any? { _1.status == "pending" && _1.amount_cents == montant }
+
+    partiel = montant < du
+    session = participant.bucket&.name.to_s
+    nom = participant.contact&.nom_civil.presence
+    # Prénom ET nom retrouvés : sinon (un seul mot commun, un nom mal orthographié),
+    # la piste reste « probable » : deux inscrit·es peuvent partager un prénom.
+    nom_complet = (Texte.new(nom.to_s).mots - texte.mots).empty?
+    noter(:inscription, participant, tx, texte,
+          titre: session.presence || "Sans session",
+          date: nil,
+          tiers: nom,
+          reference: nil,
+          mots: session,
+          statut: I18n.t("administratio.reconciliation.statut.inscription", du: eur(du)),
+          bonus: [ 10, I18n.t("administratio.reconciliation.raison.#{partiel ? :inscription_partielle : :inscription_solde}",
+                              reste: eur(du - montant)) ],
+          exige_tiers: true,
+          plafond: partiel || !nom_complet ? SUR - 1 : nil)
+  end
+
+  def eur(cents) = ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
+
   # Le paiement d'une déclaration tombe autour de son échéance (le 25 du mois qui
   # suit le trimestre) ; la communication de l'État porte rarement plus que « TVA ».
   def declaration(d, tx, texte)
@@ -195,7 +249,7 @@ class Transaction::Propositions
   end
 
   def noter(kind, record, tx, texte, titre:, date:, tiers:, reference:, mots:, statut:, montant: nil,
-            solde: nil, especes: false, bonus: nil)
+            solde: nil, especes: false, bonus: nil, exige_tiers: false, plafond: nil)
     t = ->(cle, **vars) { I18n.t("administratio.reconciliation.raison.#{cle}", **vars) }
     montant ||= tx.amount_cents.abs
     ecart_cents = montant - tx.amount_cents.abs
@@ -231,6 +285,7 @@ class Transaction::Propositions
     end
     # Un autre montant ne se propose que si quelque chose RELIE la pièce au mouvement.
     return nil unless ecart_cents.zero? || reference_lue || meme_tiers
+    return nil if exige_tiers && !meme_tiers
 
     communs = (Texte.new(mots.to_s).mots - tiers_mots) & texte.mots
     if communs.any?
@@ -259,6 +314,7 @@ class Transaction::Propositions
     end
 
     score = [ score, SUR - 1 ].min unless ecart_cents.zero?
+    score = [ score, plafond ].min if plafond
     Proposition.new(kind:, record:, titre:, date:, ecart_jours: ecart, tiers:, reference:, statut:,
                     montant_cents: montant, ecart_cents:, raisons:, alertes:, score:)
   end

@@ -36,7 +36,7 @@ import "../styles/espace-membre.css";
 // projets) n'est pas affichée. Un lien peut encore arriver filtré (`?scope=`,
 // `?poles=`, `?hub=`, `?projets=`, `?favoris=`, `?personne=`, `?q=`) : le bandeau
 // « Vue filtrée » le dit, et « Tout afficher » l'enlève. L'adresse porte la vue
-// (`?vue=mois`) et le jour (`?date=`). « Aujourd'hui » et « Semaine » ôtent le
+// (`?vue=mois`) et le jour (`?date=`). « Cette semaine » / « Ce mois-ci » et « Semaine » ôtent le
 // paramètre : c'est le défaut. Sans `?show=`, l'API sert « Événements et tâches »
 // (ou la préférence retenue) ; un choix de la bascule écrit `?show=` et se retient.
 
@@ -93,6 +93,10 @@ export function Agenda() {
   };
   const decaler = (sens: number) =>
     changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : ajouterMois(ancre, sens) });
+
+  // « Ce mois-ci » / « Cette semaine » is greyed out while that period is already on screen.
+  const aujourdhuiIci = jourDe(new Date());
+  const periodeCourante = vue === "semaine" ? lundiDe(ancre) === lundiDe(aujourdhuiIci) : ancre.slice(0, 7) === aujourdhuiIci.slice(0, 7);
 
   const donnees = agenda.data;
   // #376: « Agenda » on a hub page opens the agenda on THAT hub (`?hub=`). The other hubs are switched off once, on
@@ -210,15 +214,29 @@ export function Agenda() {
               surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
             />
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
-              <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                <span aria-hidden="true">‹</span>
+              {vue === "semaine" ? (
+                <button type="button" onClick={() => decaler(-1)} aria-label="Semaine précédente" className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                  <span aria-hidden="true">‹</span>
+                </button>
+              ) : (
+                <button type="button" onClick={() => decaler(-1)} aria-label={`Mois précédent, ${moisVoisin(ancre, -1, true)}`} className={`${boutonBlanc} gap-1.5`}>
+                  <span aria-hidden="true">‹</span>
+                  {moisVoisin(ancre, -1)}
+                </button>
+              )}
+              <button type="button" onClick={() => changer({ date: null })} disabled={periodeCourante} className={`${boutonBlanc} disabled:cursor-default disabled:text-texte-discret disabled:hover:bg-surface`}>
+                {vue === "semaine" ? "Cette semaine" : "Ce mois-ci"}
               </button>
-              <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
-                Aujourd'hui
-              </button>
-              <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                <span aria-hidden="true">›</span>
-              </button>
+              {vue === "semaine" ? (
+                <button type="button" onClick={() => decaler(1)} aria-label="Semaine suivante" className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                  <span aria-hidden="true">›</span>
+                </button>
+              ) : (
+                <button type="button" onClick={() => decaler(1)} aria-label={`Mois suivant, ${moisVoisin(ancre, 1, true)}`} className={`${boutonBlanc} gap-1.5`}>
+                  {moisVoisin(ancre, 1)}
+                  <span aria-hidden="true">›</span>
+                </button>
+              )}
               <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
             </div>
           </div>
@@ -518,6 +536,18 @@ function LigneMois({ e, jour, passe, couleur }: { e: Evenement; jour: string; pa
 // jour foncée, une pastille de la couleur du pôle devant chaque ligne, les congés en bande avec leur libellé.
 // A click on the day (its number or empty space) selects it. A click on an event opens the side panel.
 // "+" (visible on hover and from the keyboard) creates an event.
+// The neighbouring month named on the arrow pills (Weekly Academy 2026-12-16: with
+// « ‹ Aujourd'hui › » people took the arrows for a day or a week step). « Janvier
+// 2027 » carries its year when it changes; `complet` always does (screen readers).
+function moisVoisin(ancre: string, sens: number, complet = false): string {
+  const cible = ajouterMois(ancre, sens);
+  const nom = NOMS_DES_MOIS[Number(cible.slice(5, 7)) - 1] ?? "";
+  const annee = cible.slice(0, 4);
+  if (complet) return `${nom} ${annee}`;
+  const libelle = nom.charAt(0).toUpperCase() + nom.slice(1);
+  return annee === ancre.slice(0, 4) ? libelle : `${libelle} ${annee}`;
+}
+
 const NOMS_DES_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 // Deux listes (mois, année) plutôt qu'un champ « month » : Safari et Firefox
