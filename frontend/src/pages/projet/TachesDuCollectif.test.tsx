@@ -38,7 +38,12 @@ const SECTION: TachesDuProjet = {
     listes: [
       {
         id: 600, title: "Rangement de la grange", description: null, terminee: false,
-        taches: [tache(601, "Trier les outils", { assignees: [{ id: 2, name: "Tom Exemple" }] })],
+        taches: [tache(601, "Trier les outils", { assignees: [{ id: 2, name: "Tom Exemple" }] }), tache(602, "Ranger l'établi")],
+        groupes: [], terminees: [tache(603, "Vider la remorque", { completed: true })],
+      },
+      {
+        id: 700, title: "Fête des semis", description: null, terminee: false,
+        taches: [tache(701, "Choisir la date"), tache(702, "Réserver la salle", { due_on: "2026-12-20" }), tache(703, "Prévenir les voisins", { due_on: "2026-12-10" })],
         groupes: [], terminees: [],
       },
     ],
@@ -57,6 +62,21 @@ const LISTE_PROJET: ProjectTodolist = {
   fraction: { done: 0, total: 1 },
   commentaires: [], boosts: [], abonnes: [], abonne: false, edit: null,
 } as unknown as ProjectTodolist;
+
+const TODO = {
+  project: { id: 3, name: "Tâches", hub_id: 1, archived: false, writable: true, collectif: true },
+  todoset: { id: 500, title: "Tâches" },
+  list: { id: 600, title: "Rangement de la grange" },
+  group: null,
+  parent_todo: null,
+  todo: {
+    id: 601, title: "Trier les outils", status: "active", completed: false, completed_at: null, completer: null,
+    creator: { id: 1, name: "Léa Martin" }, created_at: "2026-12-01T10:00:00Z", due_on: null,
+    notes_html: null, notes_editable: true, notes_source_html: null, assignees: [], completion_watchers: [], recurrence: null,
+    repeat: { rule: "none", until: null, options: [{ value: "none", label: "Ne pas répéter" }] }, up_next: { on: false }, nest_hosts: [],
+  },
+  subtasks: [], comments: [], boosts: [], subscribers: [], subscribed: false, people: [{ id: 1, name: "Léa Martin" }],
+};
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | undefined };
 
@@ -83,7 +103,20 @@ function stub({ avecAutres = false }: { avecAutres?: boolean } = {}) {
         });
       if (url.endsWith("/todolists/200/demote") && method === "POST") return repondre({ recording: { id: 200 } });
       if (url.endsWith("/todo_groups/250/promote") && method === "POST") return repondre({ recording: { id: 250 } });
-      if (url.endsWith("/my/hub_tasks/todolists/600")) return repondre({ project_todolist: { ...LISTE_PROJET, projet: { ...LISTE_PROJET.projet, id: 3, collectif: true }, liste: { ...LISTE_PROJET.liste, id: 600, title: "Rangement de la grange" } } });
+      if (url.endsWith("/my/hub_tasks/todolists/600"))
+        return repondre({
+          project_todolist: {
+            ...LISTE_PROJET,
+            projet: { ...LISTE_PROJET.projet, id: 3, name: "Tâches", collectif: true },
+            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, autres_listes: [] },
+            liste: { ...LISTE_PROJET.liste, id: 600, title: "Rangement de la grange", taches: SECTION.todoset!.listes[0]!.taches },
+          },
+        });
+      if (url.match(/\/my\/hub_tasks\/todos\/60[12]$/)) {
+        const id = Number(url.slice(-3));
+        return repondre({ project_todo: { ...TODO, todo: { ...TODO.todo, id, title: id === 601 ? "Trier les outils" : "Ranger l'établi" } } });
+      }
+      if (url.endsWith("/todosets/500/todolists/reorder") && method === "PATCH") return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/my/projects/7/todolists/200")) return repondre({ project_todolist: LISTE_PROJET });
       if (url.match(/\/recordings\/\d+\/gestures$/)) {
         return repondre({
@@ -120,13 +153,18 @@ describe("Tâches du collectif", () => {
     vi.unstubAllGlobals();
   });
 
-  it("la section : son titre, ses listes, des liens sous /tasks, sans modèles ni projet", async () => {
+  it("la section : une carte par liste, qui ouvre la liste sous /tasks, sans modèles ni projet", async () => {
     const appels = stub();
     renderPage("/tasks");
-    expect(await screen.findByRole("heading", { level: 1, name: "Tâches" })).toBeInTheDocument();
-    expect(screen.getByText(/Tous les membres actifs y ont accès/)).toBeInTheDocument();
-    const liste = await screen.findByRole("region", { name: "Rangement de la grange" });
-    expect(within(liste).getByRole("link", { name: "Trier les outils" })).toHaveAttribute("href", "/tasks/todos/601");
+    expect(await screen.findByText(/Tous les membres actifs y ont accès/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Tâches" })).toBeInTheDocument();
+    const carte = screen.getByRole("link", { name: "Rangement de la grange" });
+    expect(carte).toHaveAttribute("href", "/tasks/todolists/600");
+    // Ce qui reste à faire, l'avancement, les personnes assignées ; les tâches elles-mêmes restent dans la liste.
+    expect(within(carte).getByLabelText("2 à faire")).toBeInTheDocument();
+    expect(within(carte).getByText("1 faite sur 3")).toBeInTheDocument();
+    expect(within(carte).getByRole("img", { name: "Tâches assignées à Tom Exemple" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("link", { name: "Utiliser un modèle de liste" })).toBeNull();
     expect(screen.queryByRole("searchbox", { name: "Filtrer les tâches" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Onglets du projet" })).toBeNull();
@@ -135,9 +173,47 @@ describe("Tâches du collectif", () => {
     expect(screen.getAllByRole("link", { name: "Tâches" }).some((l) => l.getAttribute("href") === "/tasks")).toBe(true);
   });
 
-  it("cocher passe par la porte habituelle des recordings", async () => {
+  it("l'aperçu d'une carte : les deux tâches à l'échéance la plus proche, le retard d'abord", async () => {
+    stub();
+    renderPage("/tasks");
+    const carte = await screen.findByRole("link", { name: "Fête des semis" });
+    const lignes = within(carte).getAllByText(/Prévenir les voisins|Réserver la salle|Choisir la date/).map((n) => n.textContent);
+    expect(lignes).toEqual(["Prévenir les voisins", "Réserver la salle"]);
+    expect(within(carte).getByText("1 en retard")).toBeInTheDocument();
+    expect(within(carte).getByText("+ 1 autre")).toBeInTheDocument();
+  });
+
+  it("une carte ouvre sa liste en modale ; une tâche s'ouvre dans la même modale, avec le retour et la voisine", async () => {
+    stub();
+    const router = renderPage("/tasks");
+    fireEvent.click(await screen.findByRole("link", { name: "Rangement de la grange" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks/todolists/600"));
+    const modale = await screen.findByRole("dialog");
+    // Les cartes restent dessous.
+    expect(screen.getByRole("link", { name: "Fête des semis", hidden: true })).toBeInTheDocument();
+    fireEvent.click(await within(modale).findByRole("link", { name: "Trier les outils" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks/todos/601"));
+    const tache = await screen.findByRole("dialog");
+    expect(within(tache).getByRole("link", { name: "Rangement de la grange" })).toHaveAttribute("href", "/tasks/todolists/600");
+    expect(within(tache).getByText("1 sur 3")).toBeInTheDocument();
+    expect(within(tache).getByRole("link", { name: "Tâche suivante" })).toHaveAttribute("href", "/tasks/todos/602");
+    expect(within(tache).queryByRole("link", { name: "Tâche précédente" })).toBeNull();
+    fireEvent.click(within(tache).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("une carte se déplace au clavier depuis sa poignée : l'ordre complet part au serveur", async () => {
     const appels = stub();
     renderPage("/tasks");
+    const poignee = await screen.findByRole("button", { name: "Déplacer la liste « Fête des semis »" });
+    fireEvent.keyDown(poignee, { key: "ArrowLeft" });
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todosets/500/todolists/reorder"))?.body).toEqual({ order: [{ id: 700, position: 0 }, { id: 600, position: 1 }] }));
+  });
+
+  it("cocher passe par la porte habituelle des recordings", async () => {
+    const appels = stub();
+    renderPage("/tasks/todolists/600");
     fireEvent.click(await screen.findByRole("checkbox", { name: "Trier les outils" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/601") && a.method === "PATCH" && a.body?.completed === true)).toBe(true));
   });
@@ -156,7 +232,7 @@ describe("Tâches du collectif", () => {
 
   it("la poignée d'une tâche ouvre son menu : modifier, déplacer dans une autre liste, archiver, supprimer", async () => {
     stub();
-    renderPage("/tasks");
+    renderPage("/tasks/todolists/600");
     fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
     const menu = screen.getByRole("menu", { name: "Actions de la tâche Trier les outils" });
     expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier", "Déplacer dans une autre liste", "Assigner", "Archiver", "Supprimer"]);
@@ -167,14 +243,14 @@ describe("Tâches du collectif", () => {
 
   it("« Insérer une tâche en tête » n'existe plus", async () => {
     stub();
-    renderPage("/tasks");
-    await screen.findByRole("region", { name: "Rangement de la grange" });
+    renderPage("/tasks/todolists/600");
+    await screen.findByRole("link", { name: "Trier les outils" });
     expect(screen.queryByRole("button", { name: /Insérer une tâche en tête/ })).toBeNull();
   });
 
   it("double clic sur le titre d'une tâche : on le change sur place, Entrée enregistre", async () => {
     const appels = stub();
-    renderPage("/tasks");
+    renderPage("/tasks/todolists/600");
     fireEvent.doubleClick(await screen.findByRole("link", { name: "Trier les outils" }));
     const champ = screen.getByRole("textbox", { name: "Titre de la tâche Trier les outils" });
     expect(document.activeElement).toBe(champ);
@@ -183,20 +259,9 @@ describe("Tâches du collectif", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todos/601") && a.method === "PATCH")?.body).toEqual({ title: "Trier et affûter les outils" }));
   });
 
-  it("double clic sur le nom d'une liste : on le change sur place, Échap renonce", async () => {
-    const appels = stub();
-    renderPage("/tasks");
-    fireEvent.doubleClick(await screen.findByRole("link", { name: "Rangement de la grange" }));
-    const champ = screen.getByRole("textbox", { name: "Nom de la liste Rangement de la grange" });
-    fireEvent.change(champ, { target: { value: "Autre nom" } });
-    fireEvent.keyDown(champ, { key: "Escape" });
-    expect(screen.getByRole("link", { name: "Rangement de la grange" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.endsWith("/todolists/600") && a.method === "PATCH")).toBe(false);
-  });
-
   it("« Modifier » du menu met le titre en édition ; « Supprimer » demande confirmation puis met à la corbeille", async () => {
     const appels = stub();
-    renderPage("/tasks");
+    renderPage("/tasks/todolists/600");
     fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Modifier" }));
     const champ = screen.getByRole("textbox", { name: "Titre de la tâche Trier les outils" });
@@ -210,7 +275,7 @@ describe("Tâches du collectif", () => {
 
   it("« Déplacer dans une autre liste » : les listes se cherchent, puis la tâche part", async () => {
     const appels = stub();
-    renderPage("/tasks");
+    renderPage("/tasks/todolists/600");
     fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Déplacer dans une autre liste" }));
     const formulaire = await screen.findByRole("form", { name: "Déplacer « Trier les outils » dans une autre liste" });

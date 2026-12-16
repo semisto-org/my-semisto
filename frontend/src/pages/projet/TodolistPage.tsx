@@ -29,7 +29,9 @@ import { TransformerEnGroupe } from "./TachesGroupes";
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
 
-export function TodolistPage() {
+// `enModale` : ouverte dans la modale de la section « Tâches » du collectif (TachesCartes.tsx), qui porte
+// elle-même le retour et la fermeture : le fil d'Ariane s'efface.
+export function TodolistPage({ enModale = false }: { enModale?: boolean } = {}) {
   const { id: idDeRoute, todolistId = "" } = useParams();
   // Sans `id` dans la route (/tasks/todolists/:id) : la section « Tâches » du collectif.
   const id = seauDeLaRoute(idDeRoute);
@@ -66,7 +68,8 @@ export function TodolistPage() {
   useDefilerVersLeHash(pret);
 
   return (
-    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+    <div className={`flex flex-col gap-5 pb-10 ${enModale ? "" : "max-w-[860px]"}`}>
+      {!enModale && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide || depuisAcademy ? retour : "/projets"}
@@ -77,6 +80,7 @@ export function TodolistPage() {
         </Link>
         {donnees && !estCollectif(id) && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
+      )}
 
       <p role="status" className="sr-only">
         {annonce}
@@ -170,7 +174,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
 
   return (
     <>
-      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+      <article className="carte-page rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         {archivee && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
         {edition ? (
           <>
@@ -301,7 +305,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
         )}
       </article>
 
-      <section aria-label="Tâches de la liste" className="rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
+      <section aria-label="Tâches de la liste" className="carte-page rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
         <OutilTaches donnees={outil} projetId={projetId} titre={titre} pageTache pageListe depuisAcademy={depuisAcademy} />
       </section>
 

@@ -109,7 +109,9 @@ type Ctx = {
   depuisAcademy: boolean;
 };
 
-export function TodoDetail() {
+// `enModale` : ouverte dans la modale de la section « Tâches » du collectif (TachesCartes.tsx), qui porte
+// le retour à la liste, la tâche voisine et la fermeture : le fil d'Ariane s'efface.
+export function TodoDetail({ enModale = false }: { enModale?: boolean } = {}) {
   const { id, todoId } = useParams();
   // Sans `id` dans la route (/tasks/todos/:todoId) : la section « Tâches » du collectif.
   const seau = seauDeLaRoute(id);
@@ -149,7 +151,8 @@ export function TodoDetail() {
   const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
 
   return (
-    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+    <div className={`flex flex-col gap-5 pb-10 ${enModale ? "" : "max-w-[860px]"}`}>
+      {!enModale && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
           to={valid || depuisAcademy ? back : "/projets"}
@@ -173,6 +176,7 @@ export function TodoDetail() {
           </span>
         )}
       </nav>
+      )}
 
       <p role="status" className="sr-only">
         {announcement}
@@ -233,7 +237,7 @@ function Page({
     <>
       {ctx.writable && <Gestures ctx={ctx} />}
 
-      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+      <article className="carte-page rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
           {data.parent_todo && (
