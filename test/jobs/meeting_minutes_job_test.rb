@@ -77,6 +77,29 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
                     "la section des oublis ne fuit pas dans le compte rendu"
   end
 
+  # ── Une réponse vide n'est pas un compte rendu (réunion 10537, 2026-12-16) ──
+
+  test "la rédaction demande le budget long : plafond de tokens, effort moyen, délai de rédaction" do
+    recu = {}
+    with_nova(capture: recu) { rediger! }
+
+    assert_equal NovaBrain::MAX_TOKENS_CEILING, recu[:max_tokens]
+    assert_equal "medium", recu[:effort]
+    assert_equal NovaBrain::DRAFTING_READ_TIMEOUT, recu[:read_timeout]
+  end
+
+  [ NovaBrain::EMPTY_REPLY, NovaBrain::OUT_OF_TURNS, NovaBrain::PLACEHOLDER,
+    I18n.t("nova.failure.generic"), "=== COMPTE RENDU ===\n…\n=== RÉSUMÉ ===\n" ].each_with_index do |vide, i|
+    test "une non-réponse de Nova n'écrase pas le compte rendu et lève (#{i})" do
+      with_nova { rediger! }
+      avant = @entry.reload.minutes.body.to_html
+
+      assert_raises(MeetingMinutesJob::NoMinutes) { with_nova(vide) { rediger! } }
+      assert_equal avant, @entry.reload.minutes.body.to_html, "le compte rendu précédent reste en place"
+      refute_includes @entry.minutes.body.to_plain_text, "…"
+    end
+  end
+
   # ── SUR QUOI Nova a rédigé (Michael, 2026-10-26) ────────────────────────────
 
   test "les sources du compte rendu sont figées à la rédaction : notes par point, pas d'audio" do

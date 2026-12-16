@@ -56,6 +56,9 @@ class NovaBrain
   LAST_TURN_NOTICE = "C'est ton DERNIER tour : n'appelle plus aucun outil. Réponds maintenant avec ce que " \
                      "tu as déjà trouvé, et dis franchement ce qui te manque pour aller plus loin.".freeze
   OUT_OF_TURNS = "Je n'ai pas réussi à finaliser ma réponse (trop d'étapes).".freeze
+  # Ce que `run` rend quand le modèle n'a écrit AUCUN texte : typiquement un tour
+  # arrêté sur `max_tokens` alors que tout le budget est parti en pensée.
+  EMPTY_REPLY = "…".freeze
   # ISC-617 — assez pour RÉDIGER (un draft de document passe en input de
   # create_document, donc dans la même réponse) ; 1024 tronquait tout livrable.
   # 2026-09-28 — 8192 avec Sonnet 5 : il PENSE par défaut (thinking adaptatif
@@ -323,6 +326,16 @@ class NovaBrain
   # sait si l'appel a expiré ou non, on ne sait pas pourquoi — donc on ne le dit
   # pas. (C'est exactement l'invention de cause — « ça arrive sur des fichiers un
   # peu lourds » — qui a fait perdre du temps sur /todos/8074.)
+  # Une réponse qui n'en est pas une : le silence de `run`, la phrase d'échec,
+  # l'excuse d'un appel raté ou d'une clé absente. Une conversation peut les
+  # poster telles quelles ; un appelant qui ÉCRIT un livrable (le compte rendu
+  # d'une réunion) ne doit jamais les prendre pour son contenu.
+  def self.non_answer?(text)
+    texte = text.to_s.strip
+    texte.blank? || texte == EMPTY_REPLY || texte == OUT_OF_TURNS || texte == PLACEHOLDER ||
+      %w[timeout generic].any? { |cle| texte == I18n.t("nova.failure.#{cle}") }
+  end
+
   def self.failure_message(error)
     I18n.t(transient?(error) ? "nova.failure.timeout" : "nova.failure.generic")
   end
@@ -407,7 +420,13 @@ class NovaBrain
       # assistant, sans traitement local (y compris quand ils portent une erreur :
       # HTTP 200 + objet d'erreur, que le modèle voit et commente lui-même).
       text = content.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n").strip
-      return text.presence || "…" if tool_uses.empty? || data["stop_reason"] != "tool_use"
+      if tool_uses.empty? || data["stop_reason"] != "tool_use"
+        if text.blank?
+          Rails.logger.warn("[NovaBrain] réponse vide (stop_reason=#{data['stop_reason']}, " \
+                            "output=#{data.dig('usage', 'output_tokens')}/#{plafond})")
+        end
+        return text.presence || EMPTY_REPLY
+      end
       # Prévenue, elle a quand même redemandé un outil : ce qu'elle a écrit à
       # côté vaut mieux que la phrase d'échec.
       return text.presence || OUT_OF_TURNS if dernier_tour
