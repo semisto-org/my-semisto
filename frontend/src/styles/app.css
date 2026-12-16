@@ -573,6 +573,8 @@ html.grille-glisse-hors * {
 @media (prefers-reduced-motion: reduce) {
   .fruit-qui-tombe { display: none; }
   .annonce-inscription { animation: none; }
+}
+
 /* A folded section of an ended meeting (Meeting.tsx, Plis): its summary
    already names the section, so the section's own title stays for screen
    readers only. */
