@@ -466,6 +466,15 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
 
   const appliquer = (c: Commande) => {
     restaurer();
+    // A title (or quote) asked for inside a list item: Chrome would wrap the
+    // whole list in it (`<h2><ul>…`). Leave the list first, then format the line.
+    if (c.cmd === "formatBlock") {
+      const sel = document.getSelection();
+      const depart = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+      const el = depart && (depart.nodeType === Node.ELEMENT_NODE ? (depart as Element) : depart.parentElement);
+      const liste = el?.closest("li")?.closest("ul, ol");
+      if (liste && zone.current?.contains(liste)) commander(liste.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList");
+    }
     commander(c.cmd, c.valeur);
     signaler();
   };
@@ -724,9 +733,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   useEffect(() => {
     if (lien && document.activeElement !== champLien.current) champLien.current?.focus({ preventScroll: true });
   }, [lien !== null]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Conversation toolbar scrolls sideways. Menus are portaled so they are not clipped.
+  // Conversation and document toolbars scroll sideways (and the document card
+  // clips its overflow): their menus are portaled so they are not clipped.
+  const flottant = conversation || barreFixe;
   useLayoutEffect(() => {
-    if (!conversation || (!titres && !lien)) return;
+    if (!flottant || (!titres && !lien)) return;
     const boite = (el: HTMLElement | null, largeur: number, hauteur: number): CSSProperties => {
       const b = el?.getBoundingClientRect();
       if (!b) return { position: "fixed", visibility: "hidden" };
@@ -743,7 +754,19 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       window.removeEventListener("resize", caler);
       window.removeEventListener("scroll", caler, true);
     };
-  }, [conversation, titres, lien]);
+  }, [flottant, titres, lien]);
+  // A click outside the open menu (in the text, elsewhere on the page) closes it.
+  useEffect(() => {
+    if (!titres && !lien) return;
+    const dehors = (e: PointerEvent) => {
+      const cible = e.target as Node;
+      if ((cible as Element).closest?.("[data-panneau]") || ancreTitres.current?.contains(cible) || boutonLien.current?.contains(cible)) return;
+      setTitres(false);
+      setLien(null);
+    };
+    document.addEventListener("pointerdown", dehors, true);
+    return () => document.removeEventListener("pointerdown", dehors, true);
+  }, [titres, lien]);
   // Fade the format bar only while more tools sit off to the right.
   useLayoutEffect(() => {
     const el = barreDefil.current;
@@ -879,7 +902,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
 
   const zoneClasse = `block w-full overflow-y-auto px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`;
 
-  const flotter = (noeud: ReactNode) => (conversation ? createPortal(noeud, document.body) : noeud);
+  const flotter = (noeud: ReactNode) => (flottant ? createPortal(noeud, document.body) : noeud);
 
   const barreOutils = barreVisible && (
         <div className={conversation ? "relative" : "contents"}>
@@ -926,7 +949,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     e.preventDefault();
                     e.stopPropagation();
                     setTitres(false);
-                    (conversation ? ancreTitres.current : (e.currentTarget.previousElementSibling as HTMLElement | null))?.focus();
+                    (flottant ? ancreTitres.current : (e.currentTarget.previousElementSibling as HTMLElement | null))?.focus();
                   } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
                     items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
@@ -935,8 +958,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                 ref={(el) => {
                   if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
                 }}
-                style={conversation ? (ancres?.titres ?? { position: "fixed", visibility: "hidden" }) : undefined}
-                className={`${conversation ? "flex max-w-56" : `${menuPanneau} flex w-full max-w-56`} flex-col rounded-xl border border-encre/10 bg-white py-1 shadow-lg`}
+                style={flottant ? (ancres?.titres ?? { position: "fixed", visibility: "hidden" }) : undefined}
+                className={`${flottant ? "flex max-w-56" : `${menuPanneau} flex w-full max-w-56`} flex-col rounded-xl border border-encre/10 bg-white py-1 shadow-lg`}
               >
                 {TITRES.map((c) => (
                   <button
@@ -992,8 +1015,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     fermerLien();
                   }
                 }}
-                style={conversation ? (ancres?.lien ?? { position: "fixed", visibility: "hidden" }) : undefined}
-                className={`${conversation ? "flex w-72 max-w-[calc(100vw-1rem)]" : `${menuPanneau} flex w-full max-w-72`} flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg`}
+                style={flottant ? (ancres?.lien ?? { position: "fixed", visibility: "hidden" }) : undefined}
+                className={`${flottant ? "flex w-72 max-w-[calc(100vw-1rem)]" : `${menuPanneau} flex w-full max-w-72`} flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg`}
               >
                 <label className="flex flex-col gap-1 text-sm font-bold text-encre">
                   Adresse du lien

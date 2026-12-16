@@ -330,6 +330,41 @@ describe("EditeurDocument", () => {
     expect(titres).not.toHaveTextContent("Titres");
     expect(screen.queryByRole("button", { name: "Code" })).toBeNull();
   });
+
+  it("le menu Titres sort de la barre qui défile (portail fixe) et se ferme d'un clic dans le texte", () => {
+    render(<EditeurDocument id="doc" label="Notes" initial="" />);
+    const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
+    fireEvent.click(within(barre).getByRole("button", { name: "Titres" }));
+    const menu = screen.getByRole("menu", { name: "Titres" });
+    expect(barre.contains(menu)).toBe(false);
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu.style.position).toBe("fixed");
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Paragraphe", "Grand titre", "Titre moyen", "Petit titre", "Effacer la mise en forme"]);
+    fireEvent.pointerDown(screen.getByRole("textbox", { name: "Notes" }));
+    expect(screen.queryByRole("menu", { name: "Titres" })).toBeNull();
+  });
+
+  it("un titre demandé dans une liste sort d'abord de la liste (pas de <h2><ul>)", () => {
+    const exec = vi.fn();
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    render(<EditeurDocument id="doc" label="Notes" initial="<ul><li>un</li></ul>" />);
+    const champ = screen.getByRole("textbox", { name: "Notes" });
+    fireEvent.click(screen.getByRole("button", { name: "Titres" }));
+    taperAuCurseur(champ, "<ul><li>un</li></ul>");
+    act(() => void document.dispatchEvent(new Event("selectionchange")));
+    exec.mockClear();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Grand titre" }));
+    expect(exec.mock.calls.map((c) => c[0])).toEqual(["insertUnorderedList", "formatBlock"]);
+  });
+
+  it("le panneau Lien sort aussi de la barre", () => {
+    render(<EditeurDocument id="doc" label="Notes" initial="" />);
+    fireEvent.click(screen.getByRole("button", { name: "Lien" }));
+    const dialogue = screen.getByRole("dialog", { name: "Lien" });
+    expect(dialogue.parentElement).toBe(document.body);
+    fireEvent.pointerDown(within(dialogue).getByLabelText("Adresse du lien"));
+    expect(screen.getByRole("dialog", { name: "Lien" })).toBeInTheDocument();
+  });
 });
 
 describe("assainir", () => {
