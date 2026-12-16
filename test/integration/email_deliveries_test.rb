@@ -110,6 +110,30 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
                  [ ligne.mailer, ligne.action, ligne.status, ligne.reason ]
   end
 
+  test "membre de l'ASBL SANS compte sur l'écran de l'app : il reçoit son lien My Semisto" do
+    membre = Member.create!(email: "benevole@exemple.org", name: "Bénévole Sans Compte")
+    @hub.member_enrollments.create!(member: membre, membership_type: "adherent")
+    assert membre.portal_reachable?
+
+    assert_emails 1 do
+      LoginCodeDeliveryJob.perform_now("Benevole@exemple.org")
+    end
+
+    ligne = EmailDelivery.sole
+    assert_equal [ "benevole@exemple.org", "MySemistoMailer", "login_link", "sent" ],
+                 [ ligne.recipient, ligne.mailer, ligne.action, ligne.status ]
+    assert_match "/auth/verify?token=", ActionMailer::Base.deliveries.last.body.encoded
+  end
+
+  test "membre sans compte au plafond de demandes : rien ne part, ligne rate_limited" do
+    membre = Member.create!(email: "presse@exemple.org", name: "Pressé")
+    @hub.member_enrollments.create!(member: membre, membership_type: "adherent")
+    MySemisto::AuthThrottle::EMAIL_LIMIT.times { MySemisto::AuthThrottle.email_exceeded?("presse@exemple.org") }
+
+    assert_no_emails { LoginCodeDeliveryJob.perform_now("presse@exemple.org") }
+    assert_equal [ "rate_limited" ], EmailDelivery.pluck(:reason)
+  end
+
   test "code de connexion envoyé à un compte : ligne « envoyé »" do
     LoginCodeDeliveryJob.perform_now(@admin.email_address)
     ligne = EmailDelivery.sole
