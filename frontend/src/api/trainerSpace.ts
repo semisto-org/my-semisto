@@ -45,9 +45,10 @@ export type ActiviteFormateur = {
   cannot_upload: string | null;
 };
 
-export function useEspaceFormateur() {
+export function useEspaceFormateur(enabled = true) {
   return useQuery<EspaceFormateur>({
     queryKey: ["my-trainer"],
+    enabled,
     queryFn: ({ signal }) => api<{ trainer_space: EspaceFormateur }>("/my/trainer", { signal }).then((r) => r.trainer_space),
   });
 }
