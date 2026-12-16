@@ -61,7 +61,8 @@ const PAGE: PageSession = {
         echeancier: { echeances: [
           { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: true },
           { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false },
-        ], reste_cents: 100500, total_cents: 130500 } },
+        ], reste_cents: 100500, total_cents: 130500,
+        retard: { en_retard_cents: 100500, echeances: 1, depuis: "2026-12-01", jours: 15, relances: 2, derniere_relance: "2026-12-11", prochaine_relance: "2026-12-18", relance_coupee: false } } },
       { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true },
     ),
   ],
@@ -209,6 +210,9 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(plan).toHaveTextContent("(Payée)");
     expect(plan).toHaveTextContent("(En retard)");
     expect(plan).toHaveTextContent(`reste ${euros(100500)}`);
+    const retard = within(bruno).getByTestId("retard-echeancier");
+    expect(retard).toHaveTextContent(`${euros(100500)} en retard depuis 15 jours`);
+    expect(retard).toHaveTextContent("relancé·e 2 fois, dernière le 11 déc. · prochaine relance le 18 déc.");
   });
 
   it("à traiter, liste d'attente, annulées repliées avec leurs remboursements", async () => {

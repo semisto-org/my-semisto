@@ -299,7 +299,8 @@ class AcademySessionResource
         }
       end,
       reste_cents: [ plan.outstanding_cents, 0 ].max,
-      total_cents: plan.total_cents
+      total_cents: plan.total_cents,
+      retard: Academio::InstallmentFollowUp.summary(plan)
     }
   end
 end
