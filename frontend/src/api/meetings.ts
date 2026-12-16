@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { consommateur } from "../lib/cable";
 import type { CommentMenuData } from "../components/CommentCard";
 import type { SubscriptionData } from "../components/SubscriptionBlock";
 import { api } from "./client";
@@ -360,6 +362,35 @@ export function useMeeting(id: string | undefined, hubId?: number) {
     enabled: valid(id),
     retry: false,
   });
+}
+
+// Le direct de la page (`MeetingChannel`) : quand l'organisateur démarre la
+// réunion, passe à un point, le termine, termine la réunion, ou qu'une tâche
+// bouge, le serveur envoie un signal et la page relit la réunion, chez tous
+// ceux qui l'ont ouverte. Après une coupure, on relit aussi : un signal a pu
+// se perdre pendant ce temps.
+export function useMeetingLive(id: number | undefined) {
+  const client = useQueryClient();
+  useEffect(() => {
+    const c = consommateur();
+    if (!c || !id) return;
+    let coupe = false;
+    const relire = () => void client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] });
+    const abonnement = c.abonner(
+      { channel: "MeetingChannel", recording_id: id },
+      {
+        recu: relire,
+        connecte: () => {
+          if (coupe) relire();
+          coupe = false;
+        },
+        deconnecte: () => {
+          coupe = true;
+        },
+      },
+    );
+    return () => abonnement.fermer();
+  }, [client, id]);
 }
 
 // « N en ligne » (v1 `meet_presences#count`) : null quand on ne sait pas.

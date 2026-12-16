@@ -438,6 +438,8 @@ class MeetingAction < ApplicationRecord
     )
     # T10 (ISC-830) — le mur montre les actions posées : il suit le relevé.
     schedule_entry.broadcast_projection!
+    # v2 — la section Tâches de la page React se relit chez tout le monde.
+    schedule_entry.broadcast_meeting_live!
   end
 
   private

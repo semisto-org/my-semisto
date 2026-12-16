@@ -35,6 +35,11 @@ class Todo < ApplicationRecord
 
   scope :open, -> { where(completed: false) }
 
+  # v2 — une tâche née d'une réunion (ou l'une de ses sous-tâches) cochée ou
+  # décochée : la section Tâches de la page réunion se relit chez tous ceux
+  # qui l'ont ouverte (`ScheduleEntry#broadcast_meeting_live!`).
+  after_update_commit :signal_meeting_page, if: :saved_change_to_completed?
+
   # Une échéance est UNE date (Michael, 2026-10-27 : « je ne comprends pas ce
   # principe de plage de dates. Une échéance c'est une date fixe. »). La plage
   # start+due de l'it. 3 est retirée : `starts_on` reste en base le temps que
@@ -98,5 +103,13 @@ class Todo < ApplicationRecord
     return if recipients.empty?
 
     recording.notify!(kind: "todo_completed", actor: actor, recipients: recipients)
+  end
+
+
+  def signal_meeting_page
+    ids = [ recording&.id, recording&.parent_id ].compact
+    return if ids.empty?
+
+    MeetingAction.where(todo_recording_id: ids).includes(:schedule_entry).map(&:schedule_entry).uniq.each(&:broadcast_meeting_live!)
   end
 end

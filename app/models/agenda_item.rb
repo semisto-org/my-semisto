@@ -281,6 +281,8 @@ class AgendaItem < ApplicationRecord
     # T10 (ISC-830) — et le MUR, sur son propre flux : le mode projection suit
     # l'avancement sans que personne ne touche l'écran de la salle.
     schedule_entry.broadcast_projection!
+    # v2 — la page React relit la réunion (point courant, points traités, ODJ).
+    schedule_entry.broadcast_meeting_live!
   end
 
   def skip_broadcast! = @skip_broadcast = true

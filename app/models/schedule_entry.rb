@@ -480,6 +480,7 @@ class ScheduleEntry < ApplicationRecord
 
     update!(meeting_started_at: Time.current)
     broadcast_projection!
+    broadcast_meeting_live!
   end
 
   # D9 — fin manuelle (la CONFIRMATION est l'affaire de l'écran ; le modèle ne
@@ -496,6 +497,7 @@ class ScheduleEntry < ApplicationRecord
     update!(meeting_ended_at: Time.current, current_agenda_item: nil, current_agenda_item_since: nil)
     broadcast_projection!
     broadcast_meeting_ended!(user)
+    broadcast_meeting_live!
   end
 
   # T10 (#997, retour de vérification prod 2026-09-01) — « CETTE RÉUNION A EU
@@ -534,6 +536,7 @@ class ScheduleEntry < ApplicationRecord
     update!(meeting_started_at: debut, meeting_ended_at: fin,
             current_agenda_item: nil, current_agenda_item_since: nil)
     broadcast_projection!
+    broadcast_meeting_live!
   end
 
   # Le geste est-il OFFERT ? — un événement PASSÉ que personne n'a jamais
@@ -1186,6 +1189,20 @@ class ScheduleEntry < ApplicationRecord
       partial: "schedule_entries/projections/stream",
       locals: { entry: self }
     )
+  end
+
+  # ── v2 : le direct de la page réunion (`MeetingChannel`) ────────────────────
+  # La page React ne lit pas les flux Turbo : elle reçoit ici un simple signal
+  # et relit la réunion par l'API. Démarrer, passer d'un point à l'autre ou
+  # terminer change l'interface de TOUS ceux qui ont la page ouverte, pas
+  # seulement celle de l'organisateur. Le signal part APRÈS le commit : relu
+  # trop tôt, l'état serait encore l'ancien.
+  def meeting_live_stream = "meeting_live:#{id}"
+
+  def broadcast_meeting_live!
+    stream = meeting_live_stream
+    payload = { type: "changed" }
+    ActiveRecord.after_all_transactions_commit { ActionCable.server.broadcast(stream, payload) }
   end
 
   # ── Fin de réunion : la proposition de recharger (ISC-864/865, #1024) ───────
