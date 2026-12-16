@@ -162,10 +162,12 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
       </div>
 
       <div className={`relative flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-carte md:bg-white md:shadow-carte-douce ${aDroite ? "" : "hidden md:flex"}`}>
-        {vue === "fils" ? (
-          <VueFils hubId={hubId} />
-        ) : vue === "gardes" ? (
-          <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />
+        {vue ? (
+          // Fils and Gardés de côté scroll inside the pane: the screen has a
+          // fixed height, so a long list was cut off (on a phone above all).
+          <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-vue-defilante="">
+            {vue === "fils" ? <VueFils hubId={hubId} /> : <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />}
+          </div>
         ) : ouverte ? (
           me.data ? (
             <>
