@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useMatch, useParams } from "react-router";
-import { useCreateMeetingLink, useMeetPresence, useMeeting, useUpdateMeetingLocation, type MeetingPage } from "../../api/meetings";
+import { useCreateMeetingLink, useMeetPresence, useMeeting, useMeetingLive, useUpdateMeetingLocation, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { lieuAVisiter, lienItineraireTexte } from "../../lib/itineraire";
 import { lienItineraire } from "../agenda/lienItineraire";
@@ -79,6 +79,7 @@ export function Meeting() {
   const parEvenement = useMatch("/events/:id") !== null;
   const meeting = useMeeting(id);
   const m = meeting.data;
+  useMeetingLive(m?.id);
   const reunion = m ? m.meeting_mode : !parEvenement;
   const steps = [
     { label: "Agenda", to: "/agenda" },

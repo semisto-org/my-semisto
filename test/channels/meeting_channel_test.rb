@@ -1,0 +1,73 @@
+require "test_helper"
+
+# v2 — le direct de la page réunion : accès rejoué sur la visibilité du
+# recording, et un signal à chaque démarrage, changement de point et fin.
+class MeetingChannelTest < ActionCable::Channel::TestCase
+  tests MeetingChannel
+
+  setup do
+    @orga = users(:one)
+    @lecteur = users(:two)
+    @hub = hubs(:wallonie)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
+                               creator: @orga, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+                                    recordable: ScheduleEntry.new(starts_at: 2.hours.from_now, meeting_mode: true),
+                                    title: "Semisto Day")
+    @entry = @recording.recordable
+    @entry.designate_organizers!([ @orga.id ])
+  end
+
+  test "un lecteur du projet s'abonne au direct de la réunion" do
+    stub_connection current_user: @lecteur
+    subscribe recording_id: @recording.id
+
+    assert subscription.confirmed?
+    assert_has_stream @entry.meeting_live_stream
+  end
+
+  test "un recording invisible est rejeté" do
+    prive = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
+                            creator: @orga, access: "invite_only")
+    agenda_prive = prive.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    cache = Recording.compose!(bucket: prive, creator: @orga, parent: agenda_prive,
+                               recordable: ScheduleEntry.new(starts_at: 1.day.from_now),
+                               title: "Réunion du comité")
+    stub_connection current_user: @lecteur
+    subscribe recording_id: cache.id
+
+    assert subscription.rejected?
+  end
+
+  test "démarrer, passer à un point, le terminer et terminer la réunion diffusent un signal" do
+    Current.user = @orga
+    premier = @entry.agenda_items.create!(title: "Météo", position: 1)
+    second = @entry.agenda_items.create!(title: "Budget", position: 2)
+    flux = @entry.meeting_live_stream
+
+    assert_broadcast_on(flux, type: "changed") { @entry.start_meeting!(@orga) }
+    assert_broadcast_on(flux, type: "changed") { @entry.move_to_agenda_item!(premier, @orga) }
+    assert_broadcast_on(flux, type: "changed") { @entry.finish_current_agenda_item!(@orga) }
+    assert_equal second.id, @entry.reload.current_agenda_item_id
+    assert_broadcast_on(flux, type: "changed") { @entry.end_meeting!(@orga) }
+  ensure
+    Current.reset
+  end
+
+  test "une tâche de la réunion ajoutée, puis cochée dans son projet, diffuse un signal" do
+    Current.user = @orga
+    @project.install_tool!(kind: "todoset", name: "Tâches", creator: @orga)
+    flux = @entry.meeting_live_stream
+
+    action = nil
+    assert_broadcast_on(flux, type: "changed") do
+      action = @entry.meeting_actions.create!(body: "Envoyer le devis", created_by: @orga)
+    end
+    todo = action.reload.todo_recording&.recordable
+    assert todo, "la tâche naît avec l'action"
+    assert_broadcast_on(flux, type: "changed") { todo.complete!(by: @orga) }
+  ensure
+    Current.reset
+  end
+end
