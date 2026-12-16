@@ -354,4 +354,50 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/reconciliation/search", params: { transaction_id: tx.id, q: "Grillage" }, headers: @auth
     assert_equal [ positive.id ], body["results"].pluck("id")
   end
+
+  # Un virement direct « <Nom> - Focus mars 2027 » : pas de Payment en attente,
+  # mais l'inscription qui doit le solde est proposée, avec le lien vers sa fiche,
+  # et le geste pose le paiement puis l'encaisse.
+  def inscription_due(hub: @hub, prenom: "Lina", nom: "Delcourt")
+    type = hub.training_types.create!(name: "Focus #{SecureRandom.hex(2)}", color: "#22C55E")
+    act = hub.projects.create!(name: "Focus sur mon jardin-forêt 03/2027", kind: "academy", creator: @user,
+                               status: "active", registration_mode: "open", training_type: type)
+    liste = act.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    tarif = ParticipantCategory.add_to!(liste, creator: @user, attributes: { label: "Tarif", price_euros: "980" }).recordable
+    contact = hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, email: "#{prenom.downcase}@exemple.org")
+    participant = Recording.compose!(bucket: act, creator: @user, parent: liste,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: tarif)).recordable
+    participant.payments.create!(amount_cents: 20_000, status: "paid", kind: "deposit")
+    participant
+  end
+
+  test "un virement direct pour une inscription : proposée dans la file, puis encaissée" do
+    lina = inscription_due
+    tx = mouvement("780", "in", date: Date.new(2026, 11, 3), counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
+
+    get "/api/v1/administratio/reconciliation", params: { year: 2026 }, headers: @auth
+    assert_response :success
+    proposition = file.fetch(tx.id)["propositions"].sole
+    assert_equal "inscription", proposition["kind"]
+    assert_equal "sur", proposition["level"]
+    assert proposition["obvious"]
+    assert_equal({ "participant_id" => lina.id }, proposition.dig("action", "params"))
+    assert_match %r{\A/app/projets/\d+/participants/\d+/inscriptions/#{lina.recording.id}\z}, proposition["url"]
+
+    assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
+      geste(tx, "reconcile_inscription", participant_id: lina.id)
+    end
+    assert_response :success
+    assert tx.reload.reconciled?
+    assert_equal lina.expected_cents, lina.paid_cents
+  end
+
+  test "l'inscription d'un autre hub est introuvable" do
+    ailleurs = inscription_due(hub: @other_hub)
+    tx = mouvement("780", "in", counterpart: "LINA DELCOURT")
+    assert_no_difference -> { Payment.count } do
+      geste(tx, "reconcile_inscription", participant_id: ailleurs.id)
+    end
+    assert_response :not_found
+  end
 end

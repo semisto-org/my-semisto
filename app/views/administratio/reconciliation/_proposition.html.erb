@@ -11,8 +11,7 @@
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-3 py-2 hover:bg-loam-50" data-testid="reconcile-proposition" data-niveau="<%= p.niveau %>">
     <span class="min-w-0 flex-[1_1_260px] text-xs text-loam-700">
       <span class="font-semibold tabular-nums text-loam-900" data-testid="reconcile-proposition-date"><%= p.date&.strftime("%d/%m/%Y") %></span>
-      <span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span>
-      · <%= lien ? link_to(p.titre, lien, class: "hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : p.titre %>
+      <% if p.date %><span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span> · <% end %><%= lien ? link_to(p.titre, lien, class: "hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : p.titre %>
       <% [ p.tiers, p.statut ].compact_blank.each do |bout| %> · <%= bout %><% end %>
     </span>
     <% p.alertes.each do |alerte| %>
@@ -39,8 +38,8 @@
         <span class="font-semibold tabular-nums text-loam-800" data-testid="reconcile-proposition-date"><%= p.date.strftime("%d/%m/%Y") %></span>
         <span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span>
       <% end %>
-      <% [ p.tiers, (p.reference && t("#{dv}.ref", reference: p.reference)), p.statut ].compact_blank.each do |bout| %>
-        <span aria-hidden="true">·</span><span><%= bout %></span>
+      <% [ p.tiers, (p.reference && t("#{dv}.ref", reference: p.reference)), p.statut ].compact_blank.each_with_index do |bout, i| %>
+        <% if p.date || i.positive? %><span aria-hidden="true">·</span><% end %><span><%= bout %></span>
       <% end %>
     </div>
     <div class="mt-0.5 flex flex-wrap gap-1.5">

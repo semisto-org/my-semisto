@@ -49,6 +49,23 @@ class AcademyActivitiesResource
 
   attribute(:frise) { |a| self.class.frise(a) }
 
+  # Les échéanciers en retard de toutes les sessions visibles, avec leurs
+  # relances (Weekly Academy 2026-12-16).
+  attribute :echeances_en_retard do |a|
+    a.echeances_en_retard.map do |pa, retard|
+      activite = pa.recording.bucket
+      racine = activite.training_root
+      {
+        id: pa.recording.id,
+        nom: pa.contact&.display_name.presence || pa.contact&.email.to_s,
+        session: activite.name,
+        couleur: self.class.couleur(activite),
+        url: racine ? "#{Academio::LiensReact.session(racine.id)}?collect=#{pa.recording.id}" : Academio::LiensReact.projet(activite.id),
+        retard: retard
+      }
+    end
+  end
+
   def self.onglets
     AcademioHelper::ACADEMIO_TABS.keys.map { |cle| onglet(cle, I18n.t("academio.tabs.#{cle}")) }
   end

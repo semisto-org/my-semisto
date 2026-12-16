@@ -30,7 +30,7 @@ module Academio
       @recs ||= list.children.where(recordable_type: "Participant").active
                     .includes(recordable: [ :contact, :participant_category, :payments, :promo_code,
                                             { companion_of_participant: :contact },
-                                            { payment_plan: { payment_installments: :payment }, registration_packs: :training_pack } ])
+                                            { payment_plan: { payment_installments: %i[payment academy_email_deliveries] }, registration_packs: :training_pack } ])
                     .order(:created_at).to_a
     end
 

@@ -77,6 +77,7 @@ const AVEC_ECHEANCIER: Inscription["echeancier"] = {
   ],
   reste_cents: 20000,
   total_cents: 30000,
+  retard: null,
 };
 
 function stub(page: PageSession = PAGE) {

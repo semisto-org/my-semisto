@@ -3,6 +3,8 @@
 fr:
   administratio:
     reconciliation:
+      erreur:
+        inscription_montant: "Ce montant dépasse ce que l'inscription doit encore : rien n'a été encaissé."
       niveau:
         sur: "sûr"
         probable: "probable"
@@ -15,6 +17,8 @@ fr:
         mots: "« %{mots} » dans la communication"
         km: "note km approuvée"
         payment: "paiement attendu"
+        inscription_solde: "solde de l'inscription"
+        inscription_partielle: "paiement partiel, %{reste} resteront dus"
         vat_declaration: "déclaration TVA déposée"
       alerte:
         deja_encaissee: "déjà encaissée le %{date}"
@@ -32,6 +36,7 @@ fr:
           received: "encaissée"
         km: "note de frais km"
         payment: "inscription ou cotisation en attente"
+        inscription: "inscription, %{du} dus"
         vat_declaration:
           a_payer: "à payer"
           a_rembourser: "restitution attendue"
@@ -40,6 +45,7 @@ fr:
         revenue: "Recette"
         km: "Note km"
         payment: "Paiement"
+        inscription: "Inscription"
         vat_declaration: "Déclaration TVA"
       ecart:
         meme_jour: "le même jour"
