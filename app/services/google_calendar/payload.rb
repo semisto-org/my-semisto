@@ -140,6 +140,7 @@ module GoogleCalendar
       membres = hub.users.where(kind: "human").pluck(:id).to_set
       nova = User.nova
       gens = (entry.organizers.to_a + entry.participants.to_a).uniq
+      createur = entry.recording&.creator&.email_address.to_s.strip.presence
       gens.filter_map { |u|
         next if u.blank? || u == nova || u.kind != "human"
         next unless membres.include?(u.id)
@@ -148,7 +149,17 @@ module GoogleCalendar
         next unless adresse.match?(EMAIL)
 
         adresse
-      }.uniq(&:downcase).map { |adresse| { "email" => adresse } }
+      }.uniq(&:downcase).map { |adresse| invite(adresse, createur) }
+    end
+
+    # LA PERSONNE QUI A CRÉÉ L'ÉVÉNEMENT (demande de la coordination Academy,
+    # 2026-12-15) : elle reste invitée, pour que l'événement reste dans son
+    # Google Agenda, mais déjà « a accepté » : elle n'a pas à répondre à une
+    # invitation qu'elle s'est envoyée elle-même.
+    def invite(adresse, createur)
+      return { "email" => adresse } unless createur && adresse.casecmp?(createur)
+
+      { "email" => adresse, "responseStatus" => "accepted" }
     end
   end
 end

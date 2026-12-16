@@ -171,11 +171,12 @@ class MemberActivityScreen
       locations << { name: place.name, address: place.address.presence }
     end
     locations << { name: entry.location, address: nil } if entry.location.present?
+    program = rich(entry.day_program)
     meals = rich(entry.meals_info)
     accommodation = rich(entry.accommodation_info)
     packing = Array(entry.packing_list)
-    return nil if locations.empty? && meals.nil? && accommodation.nil? && packing.empty?
-    { locations: locations, meals_html: meals, accommodation_html: accommodation, packing: packing }
+    return nil if locations.empty? && program.nil? && meals.nil? && accommodation.nil? && packing.empty?
+    { locations: locations, day_program_html: program, meals_html: meals, accommodation_html: accommodation, packing: packing }
   end
 
   def document_json(document)

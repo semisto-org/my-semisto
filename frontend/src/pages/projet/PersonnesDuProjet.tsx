@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../../ui/Champs";
 import { NomDePersonne } from "../../components/NomDePersonne";
 import { useEffect, useId, useRef, useState } from "react";
 import { Breadcrumb } from "../../ui/Navigation";
@@ -315,19 +316,15 @@ function Membres({ d, annoncer }: Section) {
                     <GestesPersonne m={m} d={d} annoncer={annoncer} alerter={setAlerte} />
                     {choixRole && (
                       <>
-                        <label htmlFor={`${ids}-role-${m.id}`} className="sr-only">
-                          Rôle de {m.name} dans le projet
-                        </label>
-                        <select
-                          id={`${ids}-role-${m.id}`}
-                          value={m.role}
-                          aria-disabled={changer.isPending || undefined}
-                          onChange={(e) => changerRole(m, e.target.value as RoleProjet)}
-                          className={`${champ} w-auto`}
-                        >
-                          <option value="member">{ROLES.member}</option>
-                          <option value="admin">{ROLES.admin}</option>
-                        </select>
+                        <SegmentedControl<RoleProjet>
+                          label={`Rôle de ${m.name} dans le projet`}
+                          choix={[
+                            { valeur: "member", libelle: ROLES.member },
+                            { valeur: "admin", libelle: ROLES.admin },
+                          ]}
+                          valeur={m.role}
+                          onChange={(v) => !changer.isPending && v !== m.role && changerRole(m, v)}
+                        />
                       </>
                     )}
                     {peutRetirer && confirmer !== m.id && (
@@ -515,13 +512,18 @@ function Ajouter({ d, annoncer }: Section) {
               </p>
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${ids}-role`} className={etiquette}>
+              <span className={etiquette} aria-hidden="true">
                 Rôle dans le hub d'un nouveau compte
-              </label>
-              <select id={`${ids}-role`} value={role} onChange={(e) => setRole(e.target.value as "member" | "admin")} className={`${champ} sm:w-72`}>
-                <option value="member">Membre</option>
-                <option value="admin">Admin</option>
-              </select>
+              </span>
+              <SegmentedControl<"member" | "admin">
+                label="Rôle dans le hub d'un nouveau compte"
+                choix={[
+                  { valeur: "member", libelle: "Membre" },
+                  { valeur: "admin", libelle: "Admin" },
+                ]}
+                valeur={role}
+                onChange={setRole}
+              />
               <p className={aide}>Il ne change pas le rôle d'une personne déjà dans le hub.</p>
             </div>
           </>

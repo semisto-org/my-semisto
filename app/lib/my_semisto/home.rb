@@ -163,6 +163,8 @@ module MySemisto
                .order(Arel.sql("se.starts_at ASC"))
                .pluck(:bucket_id, Arel.sql("se.starts_at"), Arel.sql("se.ends_at"), Arel.sql("se.location"))
                .each_with_object({}) do |(bucket_id, starts_at, ends_at, location), acc|
+                 # `pluck` sur une colonne SQL brute rend l'heure en UTC : sans
+                 # `in_time_zone`, une séance après 23 h (UTC) tombait la veille.
                  acc[bucket_id] ||= Struct.new(:starts_at, :ends_at, :location).new(starts_at&.in_time_zone, ends_at&.in_time_zone, location)
                end
     end

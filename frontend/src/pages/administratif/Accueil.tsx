@@ -18,8 +18,8 @@ import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministrat
 // Chaque chiffre suit la structure et l'exercice choisis dans la barre. Les
 // pièces et les listes s'ouvrent en v1 tant que leur écran v2 n'existe pas.
 
-const ACCENT = "var(--color-pole-heroes)";
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const ACCENT = "var(--color-prune)";
+const lien = `font-bold text-prune underline ${focus}`;
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n === 1 ? un : plusieurs).replace("%{n}", String(n));
 

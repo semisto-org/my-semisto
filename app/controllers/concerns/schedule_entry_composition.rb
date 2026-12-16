@@ -197,7 +197,7 @@ module ScheduleEntryComposition
       # Inscriptions publiques (EventRegistrationForm#enabled) : case du composer v2.
       :public_registrations,
       :recurrence, :recurrence_until, :interval, :monthday,
-      :meeting_point, :accommodation_info, :meals_info, :packing_list, # logistique (inc. 4)
+      :meeting_point, :day_program, :accommodation_info, :meals_info, :packing_list, # logistique (inc. 4)
       # ISC-1038 (#1161) — `cancelled_at`, `cancelled_by_id` et
       # `cancellation_reason` sont VOLONTAIREMENT absents de cette liste : on ne
       # pose pas l'état d'annulation par l'édition. Une seule porte, `cancel!` /
@@ -416,6 +416,7 @@ module ScheduleEntryComposition
   def apply_logistics(entry, p)
     attrs = {}
     attrs[:meeting_point] = p[:meeting_point] if p.key?(:meeting_point)
+    attrs[:day_program] = logistique_riche(entry, :day_program, p[:day_program]) if p.key?(:day_program)
     attrs[:accommodation_info] = logistique_riche(entry, :accommodation_info, p[:accommodation_info]) if p.key?(:accommodation_info)
     attrs[:meals_info] = logistique_riche(entry, :meals_info, p[:meals_info]) if p.key?(:meals_info)
     attrs[:packing_list] = p[:packing_list] if p.key?(:packing_list)

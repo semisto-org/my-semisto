@@ -223,7 +223,7 @@ describe("Tâches d'un projet", () => {
     expect(within(printemps).getByRole("img", { name: "Assignée à Julie Exemple, Tom Exemple, Zoé Exemple" })).toHaveTextContent("+1");
     expect(within(printemps).getByText("En retard, échéance :").parentElement).toHaveClass("text-ton-erreur");
     expect(within(printemps).getByText("1 sous-tâche accomplie sur 3")).toBeInTheDocument();
-    expect(within(printemps).getByText("Afficher l'accomplie").closest("details")).not.toHaveAttribute("open");
+    expect(within(printemps).getByText("Afficher la tâche faite").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByRole("heading", { level: 2, name: "Hiver" })).not.toBeInTheDocument();
     // Une liste a sa page v2.
     expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projets/7/todolists/200");
@@ -276,7 +276,7 @@ describe("Tâches d'un projet", () => {
   it("décocher une accomplie la ramène parmi les tâches à faire, le focus la suit", async () => {
     const { appels } = stub();
     renderPage();
-    const pli = within(await screen.findByRole("region", { name: "Printemps" })).getByText("Afficher l'accomplie").closest("details")!;
+    const pli = within(await screen.findByRole("region", { name: "Printemps" })).getByText("Afficher la tâche faite").closest("details")!;
     pli.open = true;
     fireEvent.click(within(pli).getByRole("checkbox", { name: "Nettoyer les outils" }));
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/25"))?.body).toEqual({ completed: false }));

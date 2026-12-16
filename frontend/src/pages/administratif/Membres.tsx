@@ -161,7 +161,7 @@ export function Membres() {
                   <Link
                     to={avec(params, { membership_type: null, fee_status: null, piece: null })}
                     onClick={() => (reinitialise.current = true)}
-                    className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}
+                    className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
                   >
                     Voir tous les membres
                   </Link>

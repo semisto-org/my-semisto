@@ -4555,6 +4555,7 @@ fr:
         body: "Petit rappel : <strong>%{activity}</strong> arrive bientôt. Voici les infos pratiques :"
         body_text: "Petit rappel : %{activity} arrive bientôt. Voici les infos pratiques :"
         meeting: "Point de rendez-vous"
+        day_program: "Déroulé de la journée"
         accommodation: "Hébergement"
         meals: "Repas"
         packing: "À emporter"

@@ -136,7 +136,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+        <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour aux membres
         </Link>
         {b.admin && (

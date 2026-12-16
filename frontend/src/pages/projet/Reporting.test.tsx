@@ -141,7 +141,7 @@ describe("Reporting d'un projet", () => {
     expect(tuile("Heures totales")).toBe("9,5");
     expect(tuile("Facturables · dans le forfait")).toBe("6");
     expect(tuile("Hors forfait")).toBe("2");
-    expect(tuile("Bénévoles")).toBe("1,5");
+    expect(tuile("Heures bénévoles")).toBe("1,5");
     expect(tuile("Recettes (compta)")?.replace(/\s/g, " ")).toBe("450,00 €");
     expect(tuile("Dépenses (compta)")?.replace(/\s/g, " ")).toBe("120,50 €");
     expect(screen.getByText("Montants HT : ventilations par projet (Administratif).")).toBeTruthy();
@@ -152,10 +152,12 @@ describe("Reporting d'un projet", () => {
     stub(RAPPORT);
     renderPage();
     const lignes = await screen.findAllByTestId("reporting-pointage");
+    // Dates au format des listes : « 2 déc. » cette année, avec l'année sinon.
+    const an = (j: string) => (new Date().getFullYear() === 2026 ? j : `${j} 2026`);
     expect(lignes.map((l) => l.textContent)).toEqual([
-      "LMLéa Martin · 02/12/20261,5 h · bénévole",
-      "TETom Exemple · 28/11/2026 · Taille2 h · Facturable · hors forfait",
-      "TETom Exemple · 02/11/20266 h · facturable",
+      `LMLéa Martin · ${an("2 déc.")}1,5 h · bénévole`,
+      `TETom Exemple · ${an("28 nov.")} · Taille2 h · Facturable · hors forfait`,
+      `TETom Exemple · ${an("2 nov.")}6 h · facturable`,
     ]);
     // Plus de renvoi vers la v1 : « Mes heures » (Nouveau timesheet), réglé sur ce projet.
     expect(screen.getByRole("link", { name: "Saisir du temps" }).getAttribute("href")).toBe("/my/timesheets?projet=7");

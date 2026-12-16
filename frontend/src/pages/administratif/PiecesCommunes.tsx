@@ -36,7 +36,7 @@ export type Ecran = {
 // Ce que l'écran attend d'une liste : ses rangées et ses colonnes.
 type ListeRangees<L> = { lignes: L[]; colonnes: Colonnes };
 
-export const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+export const lien = `font-bold text-prune underline ${focus}`;
 
 const versDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -344,7 +344,7 @@ export function LibelleOuvrant({ to, nom }: { to: string; nom: string | null }) 
   return (
     <Link
       to={to}
-      className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+      className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
     >
       {nom ?? "Sans libellé"}
     </Link>

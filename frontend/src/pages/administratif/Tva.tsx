@@ -37,7 +37,7 @@ import { Empty } from "../../ui/Empty";
 // dans la page (API `vat-declarations`, `vat-adjustments`). La page v1
 // `administratio/tva#show` mène ici (`RedirectionReact`).
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 const titreSection = "m-0 text-lg font-black text-encre";
 
 const versDate = (iso: string) => {
@@ -274,7 +274,7 @@ function Completude({ tva }: { tva: DonneesTva }) {
                   {k.elements.map((e) => (
                     <li key={`${e.sorte}-${e.id}`} className="flex items-center justify-between gap-3">
                       <Lien url={e.url} className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 no-underline ${focus}`}>
-                        <span className="truncate font-bold text-[var(--color-pole-heroes)] underline">{e.libelle}</span>
+                        <span className="truncate font-bold text-prune underline">{e.libelle}</span>
                         {e.sorte === "mouvement" && (
                           <span className="truncate text-xs text-texte-discret">{[jour(e.date), e.compte, e.memo].filter(Boolean).join(" · ")}</span>
                         )}
@@ -401,7 +401,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
           <Link
             to={avec(params, { piece: clePiece(l) })}
             data-ouvre-tiroir=""
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
             {l.libelle || "Sans libellé"}
           </Link>
@@ -914,7 +914,7 @@ function Poles({ piece, ctx }: { piece: PieceDepense; ctx: Contexte }) {
                     if (!editable) return;
                     void ctx.enregistrer(piece, "pole_ids", coche ? choisis.filter((c) => c !== String(p.id)) : [...choisis, String(p.id)]);
                   }}
-                  className="h-5 w-5 accent-[var(--color-pole-heroes)]"
+                  className="h-5 w-5 accent-prune"
                 />
                 {p.libelle}
               </label>
@@ -1300,7 +1300,7 @@ function Depot({ tva }: { tva: DonneesTva }) {
           )}
           {d.intervat.pret && !decl && tva.liens.intervat_restitution && (
             <label className="flex min-h-11 items-center gap-2 text-sm text-encre">
-              <input type="checkbox" checked={restitution} onChange={(e) => setRestitution(e.target.checked)} className="h-5 w-5 accent-[var(--color-pole-heroes)]" />
+              <input type="checkbox" checked={restitution} onChange={(e) => setRestitution(e.target.checked)} className="h-5 w-5 accent-prune" />
               Demander la restitution du crédit
             </label>
           )}

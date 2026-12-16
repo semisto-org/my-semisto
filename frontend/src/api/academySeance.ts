@@ -17,6 +17,9 @@ export type ChampsSeance = {
   fin_heure: string | null;
   journee: boolean;
   point_rdv: string;
+  // Le déroulé de la journée, heure par heure (texte riche).
+  deroule: string;
+  deroule_editable?: boolean;
   hebergement: string;
   // Le serveur dit si l'éditeur sait relire le texte (vidéo, cadre intégré, pièces jointes gardés) ; absent, l'écran en juge.
   hebergement_editable?: boolean;

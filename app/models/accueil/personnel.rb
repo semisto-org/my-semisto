@@ -437,7 +437,7 @@ module Accueil
       ticket = MySemisto::Home.new(member, activities: activities, today: today, now: now).tickets.first
       return nil unless ticket
 
-      day = (ticket.starts_at || ticket.activity.academy_first_day)&.to_date
+      day = ticket.starts_at ? ticket.starts_at.in_time_zone.to_date : ticket.activity.academy_first_day&.to_date
       { id: ticket.activity.id, name: ticket.activity.name, day: day&.iso8601 }
     end
 

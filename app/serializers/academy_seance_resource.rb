@@ -55,6 +55,8 @@ class AcademySeanceResource
       point_rdv: e.meeting_point.to_s,
       # Un texte que l'éditeur sait relire se rend en source (pièces et blocs gardés
       # compris) ; sinon il se lit assaini, sans se modifier.
+      deroule: AcademySeanceResource.texte_riche(e.day_program),
+      deroule_editable: EditeurRiche.relisible_avec_pieces?(e.day_program),
       hebergement: AcademySeanceResource.texte_riche(e.accommodation_info),
       hebergement_editable: EditeurRiche.relisible_avec_pieces?(e.accommodation_info),
       repas: AcademySeanceResource.texte_riche(e.meals_info),

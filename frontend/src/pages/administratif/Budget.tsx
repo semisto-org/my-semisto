@@ -661,7 +661,7 @@ function Rangee({
               )
             }
             aria-label={`Budgéter ${libelle} à ${euros(r.budgeter_cents)}`}
-            className={`${bouton} -mr-3 text-[var(--color-pole-heroes)] underline`}
+            className={`${bouton} -mr-3 text-prune underline`}
           >
             Budgéter
           </button>
@@ -1060,7 +1060,7 @@ function Notes({
               ref={declencheur}
               type="button"
               onClick={() => setConfirmer(true)}
-              className={`${bouton} -ml-4 text-[var(--color-pole-heroes)] underline`}
+              className={`${bouton} -ml-4 text-prune underline`}
             >
               {budget.preremplir}
             </button>

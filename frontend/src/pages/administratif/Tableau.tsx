@@ -101,7 +101,7 @@ export function Tableau<T>({
                   onClick={(e) => {
                     if (onOuvrir && !(e.target as HTMLElement).closest("a, button, input, label")) onOuvrir(ligne);
                   }}
-                  className="bg-white hover:bg-survol-liste aria-[current=true]:bg-[var(--color-pole-heroes-teinte)]"
+                  className="bg-white hover:bg-survol-liste aria-[current=true]:bg-tuile-lavande"
                   style={{ height: HAUTEUR }}
                 >
                   {ouvrir && <td className="w-px whitespace-nowrap border-b border-encre/7 py-0 pl-1 pr-0 align-middle">{ouvrir(ligne)}</td>}
@@ -276,7 +276,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
                       checked={visible}
                       disabled={requise}
                       onChange={() => changer(colonnes.ordre, visible ? [...colonnes.masquees, c] : colonnes.masquees.filter((m) => m !== c))}
-                      className="h-5 w-5 flex-none accent-[var(--color-pole-heroes)]"
+                      className="h-5 w-5 flex-none accent-prune"
                     />
                     <span className="min-w-0 truncate">{libelle}</span>
                     {requise && <span className="flex-none text-xs text-texte-discret">Toujours affichée</span>}
@@ -304,7 +304,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
                 enregistrer(colonnes, null);
                 declencheur.current?.focus();
               }}
-              className={`mt-2 inline-flex min-h-11 items-center px-1 text-sm font-bold text-[var(--color-pole-heroes)] underline ${focus}`}
+              className={`mt-2 inline-flex min-h-11 items-center px-1 text-sm font-bold text-prune underline ${focus}`}
             >
               Revenir aux colonnes par défaut
             </button>

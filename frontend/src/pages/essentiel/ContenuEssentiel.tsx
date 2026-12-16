@@ -46,7 +46,8 @@ function Section({ id, titre, compte, children }: { id: string; titre: string; c
     <section id={`essentiel-${id}`} aria-labelledby={`essentiel-${id}-titre`} className="flex scroll-mt-24 flex-col gap-3" data-testid={`essentiel-${id}`}>
       <h2 id={`essentiel-${id}-titre`} tabIndex={-1} className="m-0 flex items-baseline gap-2 text-lg font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune">
         {titre}
-        <span className="text-sm font-semibold text-texte-discret">{compte}</span>
+        {/* No count beside a section title (Michael, 2026-12-01): the list says it. */}
+        <span className="sr-only">{compte}</span>
       </h2>
       {children}
     </section>

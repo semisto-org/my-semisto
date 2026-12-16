@@ -90,7 +90,7 @@ export function locationPourEnvoi(place: string, videoUrl?: string | null): stri
 
 export type Submit = { fields: EventFields; target: string; scope: Scope };
 
-export const LOGISTIQUE_VIDE: EventLogistics = { meeting_point: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] };
+export const LOGISTIQUE_VIDE: EventLogistics = { meeting_point: "", day_program: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] };
 
 export function EventForm({
   isNew,
@@ -174,8 +174,10 @@ export function EventForm({
   const [meetingPoint, setMeetingPoint] = useState(logistics.meeting_point);
   const [packing, setPacking] = useState(logistics.packing_list);
   const [facilitatorIds, setFacilitatorIds] = useState(logistics.facilitator_ids);
+  const dayProgram = useRef(logistics.day_program ?? "");
   const accommodation = useRef(logistics.accommodation_info);
   const meals = useRef(logistics.meals_info);
+  const dayProgramEditable = useMemo(() => notesEditables(logistics.day_program ?? ""), [logistics.day_program]);
   const accommodationEditable = useMemo(() => notesEditables(logistics.accommodation_info), [logistics.accommodation_info]);
   const mealsEditable = useMemo(() => notesEditables(logistics.meals_info), [logistics.meals_info]);
   // Comme en v1 (`entry.logistics?`) : la section est repliée tant qu'elle est vide, ouverte dès qu'elle porte quelque chose.
@@ -184,6 +186,7 @@ export function EventForm({
     () =>
       Boolean(
         logistics.meeting_point.trim() ||
+          (logistics.day_program ?? "").trim() ||
           logistics.accommodation_info.trim() ||
           logistics.meals_info.trim() ||
           logistics.packing_list.trim() ||
@@ -304,6 +307,7 @@ export function EventForm({
             meeting_point: meetingPoint,
             packing_list: packing,
             facilitator_ids: facilitatorIds,
+            ...(dayProgramEditable ? { day_program: dayProgram.current } : {}),
             ...(accommodationEditable ? { accommodation_info: accommodation.current } : {}),
             ...(mealsEditable ? { meals_info: meals.current } : {}),
           }
@@ -598,6 +602,15 @@ export function EventForm({
                 data-testid="event-meeting-point"
               />
             </div>
+            <Riche
+              id={`${id}-deroule`}
+              libelle="Déroulé de la journée"
+              aideTexte="Heure par heure : accueil, ateliers, pauses, repas, clôture."
+              initial={logistics.day_program ?? ""}
+              editable={dayProgramEditable}
+              plusOptions={oldVersionUrl ?? ""}
+              onChange={(h) => (dayProgram.current = h)}
+            />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Riche
                 id={`${id}-hebergement`}

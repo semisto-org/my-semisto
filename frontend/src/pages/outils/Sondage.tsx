@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useBasculerSondage, useSondage, useSupprimerSondage, type Choix, type Sondage as DonneesSondage } from "../../api/sondages";
@@ -177,16 +177,7 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
         >
           {d.ouvert ? "Clôturer" : "Rouvrir"}
         </button>
-        <button
-          ref={supprimerBtn}
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setSupprimer(true)}
-          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte hover:bg-tuile-rose`}
-          data-testid="sondage-supprimer"
-        >
-          Supprimer
-        </button>
+        <PlusDActions declencheur={supprimerBtn} onSupprimer={() => setSupprimer(true)} />
       </div>
       {basculer.isError && (
         <p role="alert" className="m-0 text-sm font-semibold text-alerte">
@@ -201,6 +192,75 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
             window.setTimeout(() => supprimerBtn.current?.focus(), 0);
           }}
         />
+      )}
+    </div>
+  );
+}
+
+// Supprimer est rare et sans retour : il quitte la rangée de boutons pour un menu ···,
+// comme sur les autres outils (GestesDeLOutil). Le focus revient au déclencheur.
+function PlusDActions({ declencheur, onSupprimer }: { declencheur: RefObject<HTMLButtonElement | null>; onSupprimer: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const liste = useRef<HTMLDivElement>(null);
+  const idMenu = useId();
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (!liste.current?.contains(cible) && !declencheur.current?.contains(cible)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    liste.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [ouvert, declencheur]);
+  const fermer = () => {
+    setOuvert(false);
+    declencheur.current?.focus();
+  };
+  return (
+    <div className="relative">
+      <button
+        ref={declencheur}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label="Plus d'actions"
+        title="Plus d'actions"
+        onClick={() => setOuvert((o) => !o)}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focus}`}
+        data-testid="sondage-plus"
+      >
+        <span aria-hidden="true">···</span>
+      </button>
+      {ouvert && (
+        <div
+          ref={liste}
+          id={idMenu}
+          role="menu"
+          aria-label="Plus d'actions"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" || e.key === "Tab") {
+              e.preventDefault();
+              fermer();
+            }
+          }}
+          className="absolute right-0 top-full z-20 mt-1 w-56 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setOuvert(false);
+              onSupprimer();
+            }}
+            className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-semibold text-alerte hover:bg-tuile-rose ${focus}`}
+            data-testid="sondage-supprimer"
+          >
+            Supprimer le sondage
+          </button>
+        </div>
       )}
     </div>
   );
@@ -289,7 +349,7 @@ function Partage({ url }: { url: string }) {
         <code className="min-w-0 max-w-full break-all rounded-lg bg-white px-2.5 py-1 text-sm text-encre ring-1 ring-inset ring-encre/10" data-testid="sondage-lien">
           {url}
         </code>
-        <button type="button" onClick={() => void copier()} className={`${bouton} bg-encre text-white`} data-testid="sondage-copier">
+        <button type="button" onClick={() => void copier()} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`} data-testid="sondage-copier">
           Copier le lien
         </button>
         <a href={url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center px-2 text-sm font-semibold text-prune underline ${focus}`}>
@@ -328,12 +388,12 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
           <caption className="sr-only">Les disponibilités de chaque personne, date par date</caption>
           <thead>
             <tr className="border-b border-encre/10">
-              <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-texte-discret">
+              <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-3 text-left text-sm font-semibold text-texte-discret">
                 {lignes.length === 0 ? "Participant·es" : lignes.length === 1 ? "1 participant·e" : `${lignes.length} participant·es`}
               </th>
               {colonnes.map((c) => (
                 <th key={c.id} scope="col" className={`min-w-20 px-2 py-3 text-center align-bottom font-normal ${fond(c.en_tete)}`} data-testid="sondage-colonne">
-                  <span className="block text-xs uppercase tracking-wide text-texte-discret">{c.jour}</span>
+                  <span className="block text-xs font-semibold text-texte-discret">{c.jour}</span>
                   <span className="block whitespace-nowrap text-base font-semibold text-encre">{c.date}</span>
                   {c.heures && <span className="block whitespace-nowrap text-xs tabular-nums text-texte-discret">{c.heures}</span>}
                   {c.en_tete && (
@@ -374,7 +434,7 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
           </tbody>
           <tfoot>
             <tr className="border-t border-encre/14 bg-fond-vide">
-              <th scope="row" className="sticky left-0 z-10 bg-fond-vide px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-encre-douce">
+              <th scope="row" className="sticky left-0 z-10 bg-fond-vide px-3 py-2 text-left text-sm font-semibold text-encre-douce">
                 Total
               </th>
               {colonnes.map((c) => (
