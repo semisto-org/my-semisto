@@ -108,6 +108,8 @@ function stub(statut = 200, page: PageSession = PAGE) {
       if (sommaire) return sommaire;
       // Après une écriture, la page relue diffère (comme en vrai) : le focus attend cette relecture.
       const relue = ecritures.length ? { ...page, resume: { ...page.resume, inscriptions: page.resume.inscriptions + ecritures.length } } : page;
+      if (url.endsWith("/funnel"))
+        return ok({ configured: false, since: "2026-11-01", form_tracked_since: "2026-12-17", registrations: { total: 5, online: 4 }, page: null, form: null, sources: [], error: null });
       if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: relue }) : ok({ error: { code: "not_found" } }, statut);
       return ok({});
     }),

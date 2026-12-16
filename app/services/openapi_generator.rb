@@ -4197,6 +4197,15 @@ class OpenapiGenerator
                      "201 {todoset_id}. 403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/sessions/{id}/funnel" => { "get" => {
+        "summary" => "Registration funnel of an Academy session ({id} = the ParticipantList recording), same guard as the « Inscrit·es » tab. Read only. " \
+                     "configured (PLAUSIBLE_API_KEY set), since (session creation, start of the range), form_tracked_since, " \
+                     "registrations {total (enrolled), online (through the public form)} from My Semisto, " \
+                     "page {url, paths (the semisto.org page and its translations), found_by (link: its registration button points to this session | type: TrainingType#website_url), visitors} or null, " \
+                     "form {visitors} or null, sources [{name, visitors (of the form), registrations (Plausible goal « Inscription »)}], " \
+                     "error (null | unavailable: Plausible did not answer). Visitors come from Plausible (stats.semisto.org), cached 15 minutes.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \

@@ -17,6 +17,7 @@ import { Breadcrumb as FilReunion } from "../meetings/Common";
 import { Breadcrumb } from "../../ui/Navigation";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { PaymentPlan } from "./PaymentPlan";
+import { SessionFunnel } from "./SessionFunnel";
 import { depuis, relances } from "./retardEcheancier";
 
 export { dates, euros } from "./EnteteSession";
@@ -266,6 +267,8 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       )}
 
       {page.annulees.length > 0 && <Annulees lignes={page.annulees} />}
+
+      {!page.outil && <SessionFunnel id={String(page.id)} />}
 
       {!page.outil && <EmailsAuto page={page} />}
     </GestesContexte.Provider>

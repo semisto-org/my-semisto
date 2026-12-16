@@ -175,6 +175,7 @@ module Public
       token = flash[:pay_token].presence || params[:payment].presence
       @payment = Payment.find_by(pay_token: token) if token
       @from_stripe = params[:from] == "stripe"
+      @plausible_goal = true
     end
 
     private
@@ -184,6 +185,10 @@ module Public
       return head(:not_found) unless @list
       @activity = @list.activity
       return head(:not_found) unless @activity&.academy?
+
+      # Les visites du formulaire vont au Plausible de semisto.org (parcours
+      # d'inscription de la session, `Academio::RegistrationFunnel`).
+      @plausible_session = @list.registration_token
 
       # Sessions (ScheduleEntry) de l'activité, en ordre chronologique — rappelées en
       # tête du formulaire pour que l'inscrit·e sache à quelles dates iel s'engage.
