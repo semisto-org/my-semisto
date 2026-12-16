@@ -14,7 +14,7 @@ const page = await ctx.newPage()
 const errors = []
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()) })
 
-await page.goto(`${BASE}/session/new`, { waitUntil: "networkidle" })
+await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "networkidle" })
 await page.fill('input[name="email_address"]', EMAIL)
 await page.fill('input[name="password"]', PASSWORD)
 await Promise.all([ page.waitForNavigation({ waitUntil: "networkidle" }), page.click('input[type=submit]') ])

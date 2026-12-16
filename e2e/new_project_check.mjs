@@ -13,7 +13,7 @@ const errors = []
 const has = async (loc) => (await loc.count()) > 0
 
 async function login(page) {
-  await page.goto(`${BASE}/session/new`, { waitUntil: "networkidle" })
+  await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "networkidle" })
   await page.fill('input[name="email_address"]', EMAIL)
   await page.fill('input[name="password"]', PASSWORD)
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }), page.click("input[type=submit]")])

@@ -310,7 +310,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     token = @user.password_reset_token
     assert_changes -> { @user.reload.password_digest } do
       put password_path(token), params: { password: "reset-pw", password_confirmation: "reset-pw" }
-      assert_redirected_to new_session_path
+      assert_redirected_to %r{/session/new\?.*with=password}
     end
     # The reset deliberately destroys all sessions (unlike the connected change).
     assert_equal 0, @user.reload.sessions.count

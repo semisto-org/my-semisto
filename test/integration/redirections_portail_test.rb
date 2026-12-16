@@ -309,9 +309,10 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     avant.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = avant
   end
 
-  test "la page de connexion du portail reste en v1" do
+  # 2026-12-16 — une seule porte pour tout le monde (voir SingleSignInDoorTest).
+  test "la page de connexion du portail mène à la porte unique" do
     get "/my/login"
-    assert_response :success
+    assert_redirected_to new_session_path
   end
 
   test "l'écran React ciblé s'ouvre avec la session du portail seule" do

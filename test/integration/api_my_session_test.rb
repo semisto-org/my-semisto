@@ -22,7 +22,7 @@ class ApiMySessionTest < ActionDispatch::IntegrationTest
     session = Current.session
     delete "/api/v1/my/session", headers: MEME_ORIGINE, as: :json
     assert_response :success
-    assert_equal "/my/login", body["redirect"]
+    assert_equal "/session/new", body["redirect"]
     assert_not Session.exists?(session.id), "la session de l'app est fermée"
     get "/api/v1/my/profile"
     assert_response :unauthorized

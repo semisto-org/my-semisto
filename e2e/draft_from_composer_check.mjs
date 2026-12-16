@@ -6,7 +6,7 @@ const EMAIL = "demo@terranova.test"
 const PASSWORD = "password-demo-123"
 
 async function login(page) {
-  await page.goto(`${BASE}/session/new`)
+  await page.goto(`${BASE}/session/new?with=password`)
   await page.fill('input[type=email]', EMAIL)
   await page.fill('input[type=password]', PASSWORD)
   await page.click('button[type=submit], input[type=submit]')

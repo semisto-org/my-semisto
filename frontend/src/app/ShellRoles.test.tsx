@@ -153,7 +153,7 @@ describe("la barre d'une session du portail", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const f = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(MEMBRE), { status: 200 }));
-      if (String(url).endsWith("/my/session") && init?.method === "DELETE") return Promise.resolve(new Response(JSON.stringify({ redirect: "/my/login" }), { status: 200 }));
+      if (String(url).endsWith("/my/session") && init?.method === "DELETE") return Promise.resolve(new Response(JSON.stringify({ redirect: "/session/new" }), { status: 200 }));
       return Promise.resolve(new Response("{}", { status: 404 }));
     });
     vi.stubGlobal("fetch", f);
@@ -161,7 +161,7 @@ describe("la barre d'une session du portail", () => {
     await within(rail()).findByRole("link", { name: "Missions" });
     fireEvent.click(within(mobile()).getByRole("button", { name: "Plus" }));
     fireEvent.click(within(mobile()).getByRole("button", { name: "Me déconnecter" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/session/new"));
     vi.unstubAllGlobals();
   });
 

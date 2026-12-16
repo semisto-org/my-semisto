@@ -13,8 +13,11 @@ module MySemisto
                store: MySemisto::AuthThrottle.store,
                with:  -> { render_rate_limited }
 
-    # Écran de connexion.
+    # Écran de connexion. 2026-12-16 (Michael) — une seule porte pour tout le
+    # monde, membre ou non : l'écran de connexion de l'app (mot de passe ou
+    # code par email). Les liens déjà envoyés (/auth/verify) marchent toujours.
     def new
+      redirect_to new_session_path(email_address: params[:email].presence)
     end
 
     # Demande de lien. Réponse CONSTANTE que le compte existe ou non (anti-
@@ -57,7 +60,7 @@ module MySemisto
         sign_in_member(member, impersonation: impersonation)
         redirect_to my_semisto_path(safe_redirect_path(params[:redirect]))
       else
-        redirect_to my_semisto_path("/login"), alert: t("my_semisto.auth.invalid_link")
+        redirect_to new_session_path, alert: t("my_semisto.auth.invalid_link")
       end
     end
 

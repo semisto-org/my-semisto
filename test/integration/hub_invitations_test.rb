@@ -209,7 +209,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
     travel_to APRES do
       jeton = invite!("anne@example.com").invitation_token
       put password_path(jeton), params: { password: "motdepasse", password_confirmation: "motdepasse" }
-      assert_redirected_to new_session_path
+      assert_redirected_to %r{/session/new\?.*with=password}
 
       get edit_password_path(jeton)
       assert_redirected_to new_session_path

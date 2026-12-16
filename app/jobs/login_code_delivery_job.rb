@@ -20,7 +20,9 @@ class LoginCodeDeliveryJob < ApplicationJob
     # 2026-10-21 — l'adresse principale OU une secondaire confirmée ; l'email
     # part à l'adresse TAPÉE, la boîte que la personne a sous la main.
     address = email_address.to_s.strip.downcase
-    user = User.find_by_any_email(address)
+    # 2026-12-16 — un compte de l'app, ou un membre de l'ASBL sans compte
+    # (une seule porte pour tout le monde) : les deux reçoivent un code.
+    user = LoginCode.owner_for_email(address)
     issued = LoginCode.issue_for(user) if user
     if issued.nil? # inconnu, IA, ou plafond atteint : rien ne part
       journaliser_code_retenu(user, address)
@@ -36,14 +38,14 @@ class LoginCodeDeliveryJob < ApplicationJob
   # n'a rien reçu se lit dans l'admin du hub. Une adresse inconnue de l'app ne
   # laisse rien (elle n'appartient à aucun hub), une IA non plus.
   #   - un compte humain sous plafond atteint      → rate_limited
-  #   - pas de compte, mais membre de l'ASBL       → no_account (son entrée est
-  #     le lien My Semisto, pas le code de l'app)
+  #   - pas de compte, membre SANS accès à son espace → no_account (un membre
+  #     avec accès reçoit son code, comme un compte)
   def journaliser_code_retenu(user, address)
     reason =
       if user
         "rate_limited" if LoginCode.eligible?(user)
       elsif Member.find_by_any_email(address)
-        "no_account"
+        "no_account" # membre sans compte NI accès à son espace membre
       end
     EmailDelivery.record_skipped!(kind: "LoginCodesMailer#sign_in", recipient: address, reason: reason) if reason
   end

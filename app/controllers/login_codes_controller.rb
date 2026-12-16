@@ -16,6 +16,7 @@
 # Cette porte n'est pas plus large que celle du mot de passe : elle s'ouvre aux
 # mêmes comptes (tout humain), et se ferme aux IA (ISC-1561).
 class LoginCodesController < ApplicationController
+  include MySemistoSessionCookies
   allow_unauthenticated_access
 
   # Même garde par IP que `SessionsController#create`. Le plafond PAR COMPTE
@@ -86,9 +87,17 @@ class LoginCodesController < ApplicationController
   private
     # ISC-1562 — on revient là où on allait (`after_authentication_url` lit
     # `session[:return_to_after_authenticating]`, posé par `request_authentication`).
-    def sign_in_without_password(user)
+    # 2026-12-16 — un compte ouvre sa session de l'app ; un membre sans compte
+    # ouvre celle de son espace membre (même cookie que l'ancien lien My Semisto).
+    def sign_in_without_password(owner)
       session.delete(:login_code_email)
-      start_new_session_for user
-      redirect_to after_authentication_url
+      if owner.is_a?(Member)
+        sign_in_member(owner)
+        session.delete(:return_to_after_authenticating)
+        redirect_to member_landing_path
+      else
+        start_new_session_for owner
+        redirect_to after_authentication_url
+      end
     end
 end

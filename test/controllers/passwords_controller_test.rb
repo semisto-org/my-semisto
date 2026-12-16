@@ -42,7 +42,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   test "update" do
     assert_changes -> { @user.reload.password_digest } do
       put password_path(@user.password_reset_token), params: { password: "new", password_confirmation: "new" }
-      assert_redirected_to new_session_path
+      assert_redirected_to %r{/session/new\?.*with=password}
     end
 
     follow_redirect!
@@ -178,7 +178,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     token = @user.invitation_token
     adresse = @user.email_address
     put password_path(token), params: { email_address: "autre@exemple.org", password: "une phrase solide", password_confirmation: "une phrase solide" }
-    assert_redirected_to new_session_path
+    assert_redirected_to %r{/session/new\?.*with=password}
     assert_equal adresse, @user.reload.email_address
     assert @user.authenticate("une phrase solide")
   end

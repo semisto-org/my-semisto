@@ -12,7 +12,7 @@ const browser = await chromium.launch()
 const context = await browser.newContext()
 await context.grantPermissions(["notifications"], { origin: BASE })
 const page = await context.newPage()
-await page.goto(`${BASE}/session/new`, { waitUntil: "domcontentloaded" })
+await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "domcontentloaded" })
 
 // Register the SW and start collecting messages it posts to the page.
 await page.evaluate(async () => {

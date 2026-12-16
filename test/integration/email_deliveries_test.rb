@@ -110,6 +110,19 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
                  [ ligne.mailer, ligne.action, ligne.status, ligne.reason ]
   end
 
+  test "membre de l'ASBL SANS compte sur l'écran de l'app : il reçoit son code, comme un compte" do
+    membre = Member.create!(email: "benevole@exemple.org", name: "Bénévole Sans Compte")
+    @hub.member_enrollments.create!(member: membre, membership_type: "adherent")
+
+    assert_emails 1 do
+      LoginCodeDeliveryJob.perform_now("Benevole@exemple.org")
+    end
+
+    ligne = EmailDelivery.sole
+    assert_equal [ "benevole@exemple.org", "LoginCodesMailer", "sign_in", "sent" ],
+                 [ ligne.recipient, ligne.mailer, ligne.action, ligne.status ]
+  end
+
   test "code de connexion envoyé à un compte : ligne « envoyé »" do
     LoginCodeDeliveryJob.perform_now(@admin.email_address)
     ligne = EmailDelivery.sole

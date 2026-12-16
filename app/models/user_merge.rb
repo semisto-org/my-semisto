@@ -330,7 +330,11 @@ class UserMerge
   # AVANT son Member (has_one :user, restrict_with_error). Les trois autres ont
   # leur mécanique (unicité par hub, collapse d'adhésion, panier unique). Le
   # portefeuille Semos aussi : un registre immuable ne se réécrit pas (D12).
+  # Les demandes de code d'un membre sans compte (`login_codes.member_id`,
+  # 2026-12-16) meurent avec le Member absorbé (`dependent: :delete_all`),
+  # pour la même raison que `login_codes.user_id` dans DISCARDS.
   MEMBER_SPECIALS = %w[
+    login_codes.member_id
     users.member_id
     contacts.member_id
     member_enrollments.member_id

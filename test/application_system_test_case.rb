@@ -603,7 +603,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       rescue StandardError
         nil
       end
-      visit new_session_path
+      # 2026-12-16 — l'écran s'ouvre sur le code par email ; le mot de passe
+      # est sa seconde vue.
+      visit new_session_path(with: "password")
       js_fill "email_address", user.email_address
       js_fill "password", password
       js_submit "input[type=submit], button[type=submit]"

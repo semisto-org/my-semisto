@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1484,10 +1484,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
     t.datetime "expires_at", null: false
     t.string "token_digest", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
+    t.bigint "user_id"
+    t.bigint "member_id"
+    t.index ["member_id", "created_at"], name: "index_login_codes_on_member_id_and_created_at"
     t.index ["token_digest"], name: "index_login_codes_on_token_digest", unique: true
     t.index ["user_id", "created_at"], name: "index_login_codes_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_login_codes_on_user_id"
+    t.check_constraint "num_nonnulls(user_id, member_id) = 1", name: "login_codes_one_owner"
   end
 
   create_table "marketplace_listings", force: :cascade do |t|
@@ -1771,6 +1774,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
     t.string "card_phrase", limit: 90
     t.boolean "card_show_stamps", default: true, null: false
     t.boolean "card_show_semos", default: false, null: false
+    t.string "password_digest"
     t.index ["email"], name: "index_members_on_email", unique: true
     t.index ["welcome_met_by_id"], name: "index_members_on_welcome_met_by_id"
     t.check_constraint "accueil::text = ANY (ARRAY['membre'::character varying::text, 'travail'::character varying::text])", name: "members_accueil_connu"
@@ -4711,6 +4715,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
   add_foreign_key "libraries", "recordings", column: "message_board_recording_id", on_delete: :nullify
   add_foreign_key "libraries", "recordings", column: "root_recording_id", on_delete: :nullify
   add_foreign_key "libraries", "recordings", column: "todoset_recording_id", on_delete: :nullify
+  add_foreign_key "login_codes", "members"
   add_foreign_key "login_codes", "users", on_delete: :cascade
   add_foreign_key "marketplace_listings", "hubs"
   add_foreign_key "marketplace_listings", "members"

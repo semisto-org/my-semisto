@@ -30,9 +30,7 @@ class LoginCodeTest < ApplicationSystemTestCase
   # processus du banc — et le lien comme le code sont LUS dans l'email reçu.
   def demander_depuis_l_ecran!
     repartir_deconnecte!
-    visit new_session_path
-    js_click "[data-testid=login-code-entry]"
-    assert_selector "h1", text: I18n.t("ui.login_code.new_title"), wait: ATTENTE_SERVEUR
+    visit new_session_path # 2026-12-16 — le code par email est la vue par défaut
     js_fill "email_address", @user.email_address
     js_submit "input[type=submit]"
     assert_selector "h1", text: I18n.t("ui.login_code.code_title"), wait: ATTENTE_SERVEUR
@@ -101,7 +99,7 @@ class LoginCodeTest < ApplicationSystemTestCase
   test "ISC-1563 — les écrans tiennent à 390 px (et se capturent pour la PR)" do
     repartir_deconnecte!
     visit new_session_path
-    assert_selector "[data-testid=login-code-entry]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=password-entry]", wait: ATTENTE_SERVEUR
     assert_tient_a_390 "sessions/new"
     capturer "1-connexion"
 

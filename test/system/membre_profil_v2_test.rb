@@ -81,7 +81,7 @@ class MembreProfilV2Test < ApplicationSystemTestCase
       # « Me déconnecter », la seule déconnexion du côté membre : la session de
       # l'app se ferme et la connexion du portail s'ouvre.
       js_click("[data-testid=profile-logout]")
-      assert_current_path "/my/login", wait: ATTENTE_SERVEUR
+      assert_current_path "/session/new", wait: ATTENTE_SERVEUR
       attendre_en_base!("la session de l'app n'est pas fermée") { @moi.sessions.reload.none? }
     end
   end

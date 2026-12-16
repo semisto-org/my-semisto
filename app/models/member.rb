@@ -11,6 +11,18 @@ class Member < ApplicationRecord
   # destruction d'un Member encore rattaché à un User.
   has_one :user, dependent: :restrict_with_error
 
+  # 2026-12-16 (Michael) — une seule porte, my.semisto.org, pour tout le monde.
+  # Un membre SANS compte de l'app s'y connecte aussi : par mot de passe
+  # (facultatif, choisi par « Mot de passe oublié ? ») ou par code à usage
+  # unique envoyé par email. Dès qu'il a un compte, c'est celui du compte qui
+  # compte : ces deux voies ne servent plus (voir `signs_in_on_its_own?`).
+  has_secure_password validations: false
+  # Les validations de `has_secure_password` exigeraient un mot de passe à la
+  # création de chaque membre : on garde seulement celles qui ont un sens pour
+  # un mot de passe facultatif.
+  validates :password, confirmation: true, length: { maximum: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED }, allow_nil: true
+  has_many :login_codes, dependent: :delete_all
+
   # #98 (sécurité) — les adresses d'une personne qui a un compte ouvrent sa
   # connexion (mot de passe oublié, lien magique) : seule elle les gère, depuis
   # « Mon compte ». Un admin du hub gère celles d'un membre sans compte.
@@ -320,6 +332,36 @@ class Member < ApplicationRecord
     find_or_create_by!(email: email.to_s.strip.downcase) do |m|
       m.name   = name.presence
       m.locale = "fr"
+    end
+  end
+
+  # 2026-12-16 — un membre se connecte lui-même (mot de passe, code) s'il n'a
+  # pas de compte de l'app et s'il a accès à son espace membre. Avec un compte,
+  # la porte est celle du compte.
+  def signs_in_on_its_own? = user.nil? && portal_reachable?
+
+  # Les écrans et emails de connexion parlent d'`email_address` (celui du
+  # compte) : un membre y répond avec son adresse principale.
+  def email_address = email
+
+  # Le membre qui se connecte lui-même avec cette adresse (principale ou
+  # secondaire confirmée), ou nil.
+  def self.signing_in_on_its_own(email)
+    member = find_by_any_email(email)
+    member if member&.signs_in_on_its_own?
+  end
+
+  # Même contrat que `User.authenticate_by_any_email` : nil si l'adresse ou le
+  # mot de passe ne vont pas, et le même travail (un hachage) dans tous les cas.
+  def self.authenticate_by_any_email(email, password)
+    return nil if email.blank? || password.blank?
+
+    member = signing_in_on_its_own(email)
+    if member&.password_digest.present?
+      member.authenticate(password) || nil
+    else
+      new(password: password)
+      nil
     end
   end
 

@@ -54,7 +54,7 @@ function stub(
         courant = { ...courant, ...(body as Partial<MemberProfile>), name: `${body?.first_name} ${body?.last_name}` };
         return ok({ member_profile: courant, notice: badge ? "Bravo, tu as gagné ton badge !" : "Ton profil a été mis à jour.", badge_won: badge });
       }
-      if (url === "/api/v1/my/session" && method === "DELETE") return ok({ redirect: "/my/login" });
+      if (url === "/api/v1/my/session" && method === "DELETE") return ok({ redirect: "/session/new" });
       if (url === "/api/v1/my/profile/visibility") {
         if (annuaireRefuse) return ok({ error: { code: "invalid", message: "L'annuaire est fermé pour l'instant." } }, 422);
         courant = { ...courant, visible_in_directory: body?.visible_in_directory as boolean };
@@ -151,7 +151,7 @@ describe("Mon profil (Espace Membre v2)", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     renderPage("/member/profile");
     fireEvent.click(await screen.findByRole("button", { name: "Me déconnecter" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/session/new"));
     expect(calls).toContainEqual({ url: "/api/v1/my/session", method: "DELETE", body: undefined });
   });
 

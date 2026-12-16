@@ -34,7 +34,7 @@ const page = await context.newPage()
 const consoleErrors = []
 page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(`${page.url()} — ${m.text()}`) })
 
-await page.goto(`${BASE}/session/new`)
+await page.goto(`${BASE}/session/new?with=password`)
 await page.fill('input[type=email]', EMAIL)
 await page.fill('input[type=password]', PASSWORD)
 await page.click('button[type=submit], input[type=submit]')

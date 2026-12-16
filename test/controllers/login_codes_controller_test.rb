@@ -17,11 +17,18 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     [ texte[/token=([\w-]{40,})/, 1], texte[/^(\d{6})$/, 1] ]
   end
 
-  test "ISC-1554 — l'écran de connexion propose la seconde voie, et garde le mot de passe" do
+  # 2026-12-16 (Michael) — le code par email est la voie par défaut ; le mot
+  # de passe est à un clic, et l'écran du mot de passe ramène au code.
+  test "l'écran de connexion propose le code d'abord, et garde le mot de passe à un clic" do
     get new_session_path
     assert_response :success
+    assert_select "form[action=?] input[name=email_address]", login_code_path
+    assert_select "input[name=password]", 0
+    assert_select "a[data-testid=password-entry][href=?]", new_session_path(with: "password")
+
+    get new_session_path(with: "password")
     assert_select "input[name=password]", 1
-    assert_select "a[href=?]", new_login_code_path, text: "Recevoir un lien par email"
+    assert_select "a[data-testid=login-code-entry][href=?]", new_session_path, text: "Recevoir un code par email"
   end
 
   test "ISC-1554 — l'écran de demande s'affiche" do

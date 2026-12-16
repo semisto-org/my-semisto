@@ -37,7 +37,7 @@ class MySemistoImpersonationTest < ActionDispatch::IntegrationTest
     # …puis expire au-delà de 5 minutes.
     travel 6.minutes do
       get "/my/auth/verify", params: { token: token }
-      assert_redirected_to "/my/login"
+      assert_redirected_to new_session_path
     end
   end
 
