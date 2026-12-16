@@ -461,12 +461,12 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
     );
   }
   return (
-    <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
+    <div className="mt-2 flex flex-col items-start gap-x-3 gap-y-1 sm:flex-row sm:flex-wrap">
       <h1
         ref={heading}
         tabIndex={-1}
         onDoubleClick={ctx.writable ? beginEdit : undefined}
-        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${ctx.writable ? "cursor-text" : ""} ${todo.completed ? "text-texte-discret" : "text-encre"}`}
+        className={`m-0 w-full min-w-0 sm:w-auto sm:flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${ctx.writable ? "cursor-text" : ""} ${todo.completed ? "text-texte-discret" : "text-encre"}`}
       >
         {todo.title}
       </h1>
