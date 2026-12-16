@@ -220,6 +220,52 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  # Interface unique (2026-12-16) : l'admin connecté à l'équipe qui prend l'identité
+  # d'un membre voit l'espace du MEMBRE dans l'app, pas le sien, et en sort intact.
+  test "une prise d'identité du portail passe avant la session d'équipe de l'admin, en lecture seule" do
+    sign_in_as users(:one)
+    entrer_par_prise_d_identite
+    get "/api/v1/me"
+    assert_response :success
+    assert_equal "member_only", json.dig("me", "session_kind")
+    assert_equal true, json.dig("me", "portal_impersonation")
+    assert_equal "Camille Portail", json.dig("me", "name")
+
+    get "/api/v1/projects"
+    assert_equal "member_session_only", code
+
+    patch "/api/v1/my/profile", params: { bio: "Écrit à sa place" }, as: :json, headers: ORIGINE
+    assert_equal "impersonation_refused", code
+  end
+
+  test "quitter une prise d'identité du portail rend l'admin à sa session d'équipe, intacte" do
+    sign_in_as users(:one)
+    entrer_par_prise_d_identite
+    delete "/api/v1/my/session", headers: ORIGINE
+    assert_response :success
+    assert_equal "/app/network/impersonations", json["redirect"]
+    assert cookies[:my_semisto_impersonation].blank?
+
+    get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_equal "team", json.dig("me", "session_kind")
+    assert_equal users(:one).id, json.dig("me", "id")
+  end
+
+  test "/app s'ouvre sur l'espace du membre pendant la prise d'identité du portail d'un admin" do
+    avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    sign_in_as users(:one)
+    entrer_par_prise_d_identite
+    get "/app"
+    assert_response :success
+    assert_includes response.body, %(<meta name="session-kind" content="member_only">)
+    get "/app/projets"
+    assert_redirected_to "/app"
+  ensure
+    SpaController.html_path = avant
+  end
+
   # ── Fermeture, expiration, retrait des droits ────────────────────────────
   test "se déconnecter par l'API ferme la session du portail" do
     entrer_par_le_portail

@@ -9,7 +9,7 @@ require "test_helper"
 #     compte vers la connexion, un id d'un autre hub reste un 404 ;
 #   · ce qui doit rester en v1 y reste (envoi de fichier, écriture, page que l'écran
 #     renvoie lui-même vers la v1, hôte dédié) ;
-#   · la prise d'identité d'un admin connecté reste sur la page v1 du membre.
+#   · la prise d'identité d'un admin connecté ouvre l'écran React du membre (interface unique).
 #
 # Les pages v1 restent servies sur l'hôte dédié : leur rendu est prouvé par les
 # bancs qui incluent `PortailSurHoteDedie`.
@@ -237,14 +237,14 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=profile-form]"
   end
 
-  test "la prise d'identité garde la page v1 du profil et de la mission, jamais l'écran React" do
+  test "la prise d'identité renvoie aussi le profil et la mission vers l'écran React du membre" do
     mission = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
     sign_in_as users(:one)
     entrer_par_prise_d_identite
     get "/my/profile"
-    assert_response :success
+    assert_redirected_to "/app/member/profile"
     get "/my/missions/#{mission.id}"
-    assert_response :success
+    assert_redirected_to "/app/member/missions/#{mission.id}"
   end
 
   test "la marketplace filtrée par moyen de paiement ou validation renvoie vers l'écran, qui porte ces filtres ; ?ancienne=1 garde la page v1" do
@@ -276,15 +276,23 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_no_match %r{/app/}, response.location.to_s
   end
 
-  # Un admin connecté à l'équipe qui prend l'identité d'un membre garde SA session
-  # d'équipe, que l'app préfère à celle du portail : l'écran React s'ouvrirait sur son
-  # espace à lui, sans bandeau. La page v1 du membre, elle, porte le bandeau et refuse
-  # les gestes en son nom : elle reste servie.
-  test "la prise d'identité d'un admin connecté reste sur la page v1 du membre, jamais l'écran React" do
+  # Interface unique (2026-12-16) : un admin connecté à l'équipe qui prend l'identité
+  # d'un membre entre dans l'app sur l'espace du MEMBRE. La session du portail ouverte
+  # par la prise d'identité passe avant la sienne (`SpaController`), en lecture seule.
+  test "la prise d'identité d'un admin connecté ouvre l'écran React du membre, pas le sien" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
     entrer_par_prise_d_identite
     get "/my/directory"
+    assert_redirected_to "/app/member/directory"
+    get "/app/member/directory"
     assert_response :success
+    assert_includes response.body, %(<meta name="session-kind" content="member_only">)
+    get "/app/projets"
+    assert_redirected_to "/app", "les écrans d'équipe de l'admin restent fermés pendant la prise d'identité"
+  ensure
+    SpaController.html_path = html_avant
   end
 
   test "sur l'hôte dédié, /app n'existe pas : les pages restent servies, rien n'y est redirigé" do

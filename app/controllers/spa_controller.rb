@@ -33,8 +33,13 @@ class SpaController < ApplicationController
   private
 
   def require_spa_session
-    return if resume_session
-    return request_authentication unless MemberApiToken.from_cookies(cookies)
+    portail = MemberApiToken.from_cookies(cookies)
+    # Une prise d'identité du portail passe avant la session d'équipe de l'admin :
+    # l'app s'ouvre sur l'espace de la personne, en lecture seule, jamais sur le sien.
+    # Sauf pendant une prise d'identité d'équipe : sa session est déjà celle de la personne.
+    prise_du_portail = portail&.impersonation? && cookies.signed[:impersonation_id].blank?
+    return if !prise_du_portail && resume_session
+    return request_authentication unless portail
 
     # React lit ce marqueur AVANT de connaître la personne : il choisit la
     # barre (membre ou équipe) sans afficher une seconde les menus d'équipe.

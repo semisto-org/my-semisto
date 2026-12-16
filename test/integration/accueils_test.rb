@@ -69,12 +69,12 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   # « My Semisto » y mènent.
   test "le logo de la barre mène à l'accueil de My Semisto et s'y allume" do
     entrer
-    # L'accueil renvoie vers l'app React, sauf en prise d'identité : la page v1 du
-    # membre, avec son cadre (que l'adresse dédiée ne porte pas), reste servie à
-    # l'adresse exacte « /my ».
+    # L'accueil renvoie vers l'app React, même en prise d'identité : la page v1 du
+    # membre, avec son cadre (que l'adresse dédiée ne porte pas), se lit encore à
+    # « /my » avec `?ancienne=1`.
     sur_l_adresse_de_l_app do
       get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@moi.member) }
-      follow_redirect!
+      get "/my", params: { ancienne: 1 }
       assert_response :success
       assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
       assert_select "[data-testid=cadre] .my-nav-item[data-testid=cadre-accueil]", 0

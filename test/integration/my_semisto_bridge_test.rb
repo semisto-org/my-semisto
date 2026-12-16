@@ -65,7 +65,9 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my"
     assert cookies[:my_semisto_impersonation].present?, "marquée comme prise d'identité"
     follow_redirect!
-    assert_response :success # la prise d'identité reste sur la page v1 du membre (jamais l'écran React de l'admin)
+    # Interface unique : l'accueil renvoie vers l'app, où la session d'équipe est
+    # déjà celle de la cible (prise d'identité d'équipe, avec son bandeau).
+    assert_redirected_to "/app"
     assert_nil cible.member.reload.last_seen_at, "aucune visite fabriquée au nom de la cible"
   end
 

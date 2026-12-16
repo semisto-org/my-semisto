@@ -107,11 +107,12 @@ module MySemisto
     # `redirige_vers_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
     # n'y est pas servie, une redirection mènerait à une adresse qui n'existe pas.
     # La personne entre dans l'app par sa session du portail (`SpaController`).
-    # Pas pendant une prise d'identité : un admin déjà connecté à l'équipe y garderait
-    # SA session (`SpaController#require_spa_session` préfère celle de l'équipe) et
-    # l'écran React s'ouvrirait sur son espace à lui, sans bandeau, ses gestes en son
-    # nom. La page v1 du membre, elle, porte le bandeau et refuse les gestes.
-    def redirection_react_possible? = !on_dedicated_host? && !impersonating?
+    # Interface unique (2026-12-16) : une prise d'identité du portail y entre aussi.
+    # La session du portail y passe alors AVANT celle de l'équipe de l'admin
+    # (`SpaController#require_spa_session`, `Api::V1::BaseController#authenticate_api_token!`),
+    # en lecture seule (`impersonation_refused`), avec le bandeau et « Quitter ».
+    # `?ancienne=1` garde la page v1 servie (les bancs qui lisent encore son cadre).
+    def redirection_react_possible? = !on_dedicated_host? && params[:ancienne].blank?
 
     # Les pages dont l'écran React porte tous les gestes de la v1 (photo de profil, mission) : même
     # renvoi, avec la sortie `?ancienne=1` qui garde la page v1 servie (les bancs qui la lisent,

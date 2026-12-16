@@ -61,8 +61,8 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
 
     # La porte d'impersonation du portail : le jeton pose le cookie dédié.
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@member) }
-    get "/my"
-    assert_response :success # la prise d'identité reste sur la page v1 du membre
+    get "/my", params: { ancienne: 1 }
+    assert_response :success # la page v1 du membre, lue en prise d'identité
 
     # Un admin qui ouvre le portail au nom de quelqu'un ne fabrique pas une
     # visite qui n'a pas eu lieu — sinon la donnée mentirait exactement là où on
