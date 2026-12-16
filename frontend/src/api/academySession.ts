@@ -70,6 +70,8 @@ export type PageSession = {
     animateurs: string[];
     annulee: boolean;
     jour_j: string | null;
+    // Les canaux de la Messagerie du projet de la session ([] si je ne peux pas les lire).
+    salons?: { nom: string; url: string }[];
   };
   onglets: OngletSession[];
   reglages: string | null;
