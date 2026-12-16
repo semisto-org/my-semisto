@@ -1,3 +1,4 @@
+import { useHauteurClavier } from "../../lib/clavier";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Message } from "../../api/messagerie";
@@ -107,6 +108,7 @@ const petitEcran = () => typeof window.matchMedia === "function" && window.match
 // feuille en bas de l'écran sur un téléphone.
 export function ChoixReaction({ ancre, onChoisir, onFermer }: { ancre: RefObject<HTMLElement | null>; onChoisir: (emoji: string) => void; onFermer: () => void }) {
   const [feuille] = useState(petitEcran);
+  const clavier = useHauteurClavier();
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const boite = useRef<HTMLDivElement>(null);
 
@@ -151,9 +153,9 @@ export function ChoixReaction({ ancre, onChoisir, onFermer }: { ancre: RefObject
           }
         }}
         className={`z-50 border border-encre/10 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
-        style={feuille ? undefined : place}
+        style={feuille ? { bottom: clavier } : place}
       >
-        <GrilleEmojis palette={EMOJIS} colonnes={colonnes} onChoisir={onChoisir} onFermer={onFermer} libelle={(e) => `Réagir avec ${e}`} />
+        <GrilleEmojis sansClavier={feuille} palette={EMOJIS} colonnes={colonnes} onChoisir={onChoisir} onFermer={onFermer} libelle={(e) => `Réagir avec ${e}`} />
       </div>
     </>,
     document.body,

@@ -20,16 +20,20 @@ type Props = {
   onFermer: () => void;
   // Le nom accessible d'un bouton (« Réagir avec 👍 »), l'emoji seul par défaut.
   libelle?: (emoji: string) => string;
+  // Sur un téléphone (la feuille du bas), le focus va au premier emoji et non
+  // au champ : le clavier montait et cachait la grille (Éric, 2026-12-16).
+  sansClavier?: boolean;
 };
 
-export function GrilleEmojis({ palette, colonnes, onChoisir, onFermer, libelle = (e) => e }: Props) {
+export function GrilleEmojis({ palette, colonnes, onChoisir, onFermer, libelle = (e) => e, sansClavier = false }: Props) {
   const [q, setQ] = useState("");
   const [table, setTable] = useState<Emoji[] | null>(emojisCharges);
   const champ = useRef<HTMLInputElement>(null);
   const grille = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    champ.current?.focus({ preventScroll: true });
+    if (sansClavier) grille.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    else champ.current?.focus({ preventScroll: true });
     if (!table) void chargerEmojis().then(setTable);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

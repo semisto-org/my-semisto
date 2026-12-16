@@ -27,7 +27,7 @@ export function BlocsRole() {
 
   if (aVenir.length === 0 && !pasEncoreMembre) return null;
   return (
-    <div className={`grid gap-5 ${aVenir.length > 0 && pasEncoreMembre ? "lg:grid-cols-2" : ""}`}>
+    <div className={`grid grid-cols-1 gap-5 ${aVenir.length > 0 && pasEncoreMembre ? "lg:grid-cols-2" : ""}`}>
       {aVenir.length > 0 && <TuAnimesBientot activites={aVenir} />}
       {pasEncoreMembre && <RejoinsLAventure />}
     </div>
