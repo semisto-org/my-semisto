@@ -55,6 +55,13 @@ const ACCUEIL: AccueilAcademy = {
       { id: 6, titre: "Infos pratiques", genre: "email", genre_libelle: "Email", echeance: "2027-01-09", en_retard: false, statut: "review", statut_libelle: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
     ],
   },
+  echeances_en_retard: [
+    {
+      id: 77, nom: "Bruno EXEMPLE", session: "Focus sur mon jardin-forêt", couleur: "#5b5781",
+      url: "/app/academy/sessions/4?collect=77",
+      retard: { en_retard_cents: 40000, echeances: 1, depuis: "2026-12-01", jours: 15, relances: 2, derniere_relance: "2026-12-11", prochaine_relance: "2026-12-18", relance_coupee: false },
+    },
+  ],
   frise: {
     debut: "2027-01", fin: "2027-10-31", precedent: "2026-10", suivant: "2027-04",
     mois: ["2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01"],
@@ -169,6 +176,18 @@ describe("Academy, Activités", () => {
     // Un email à relire n'est jamais « en retard » : c'est son état qui le signale, comme en v1.
     const aRelire = within(semaine).getByRole("link", { name: /Infos pratiques/ });
     expect(aRelire).toHaveTextContent("À relire");
+  });
+
+  it("échéanciers en retard : le montant, la session, les relances, et le lien vers l'inscription", async () => {
+    stub();
+    renderPage("/academy");
+    const retards = await screen.findByRole("region", { name: /Échéanciers en retard/ });
+    const lien = within(retards).getByRole("link", { name: /Bruno EXEMPLE/ });
+    expect(lien).toHaveAttribute("href", "/academy/sessions/4?collect=77");
+    expect(lien).toHaveTextContent("Focus sur mon jardin-forêt");
+    expect(lien).toHaveTextContent("en retard depuis 15 jours");
+    expect(lien).toHaveTextContent("relancé·e 2 fois, dernière le 11 déc.");
+    expect(lien).toHaveTextContent("prochaine relance le 18 déc.");
   });
 
   it("la frise : la période, une ligne par type, la séance, son infobulle, les congés sans conflit", async () => {

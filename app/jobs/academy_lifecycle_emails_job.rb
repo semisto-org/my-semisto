@@ -2,7 +2,7 @@
 #   • J+7 puis J+21 après l'inscription : relance de l'acompte laissé en attente
 #   • J-7 avant une séance : rappel (logistique) + relance du solde si un paiement reste
 #   • lendemain d'une séance terminée : demande de retour
-#   • échéancier : J-7 avant chaque échéance, puis J+3 si elle n'est pas réglée
+#   • échéancier : J-7 avant chaque échéance, puis J+3 et chaque semaine tant qu'elle n'est pas réglée
 # Chaque email respecte le réglage du TYPE d'activité et n'est envoyé qu'une fois
 # (journal AcademyEmailDelivery). Idempotent — rejouable sans doublon.
 class AcademyLifecycleEmailsJob < ApplicationJob
@@ -46,18 +46,14 @@ class AcademyLifecycleEmailsJob < ApplicationJob
     (session&.ends_at || session&.starts_at)&.in_time_zone&.to_date&.+(FEEDBACK_LAG_DAYS)
   end
 
-  # Échéancier — le jour où partent les deux rappels d'une échéance. La règle
-  # (`PaymentInstallment::UPCOMING_LEAD_DAYS` / `OVERDUE_LAG_DAYS`) est lue par
-  # la sous-page « Emails » au travers de ces deux méthodes.
-  INSTALLMENT_STAGES = {
-    "installment_upcoming" => -PaymentInstallment::UPCOMING_LEAD_DAYS,
-    "installment_overdue" => PaymentInstallment::OVERDUE_LAG_DAYS
-  }.freeze
-
-  def self.installment_reminder_dates(installment)
+  # Échéancier : les jours où partent les rappels d'une échéance : J-7, puis la
+  # prochaine relance de retard (J+3, puis chaque semaine), lue dans
+  # `Academio::InstallmentFollowUp`. La sous-page « Emails » les annonce.
+  def self.installment_reminder_dates(installment, today = Date.current)
     return [] if installment.due_on.blank?
 
-    INSTALLMENT_STAGES.values.map { |offset| installment.due_on + offset }
+    [ installment.due_on - PaymentInstallment::UPCOMING_LEAD_DAYS,
+      Academio::InstallmentFollowUp.new(installment, today: today).next_on ].compact
   end
 
   def perform(on: Date.current)
@@ -145,29 +141,50 @@ class AcademyLifecycleEmailsJob < ApplicationJob
     true
   end
 
-  # ── Échéancier : J-7 avant l'échéance, J+3 si elle n'est pas réglée ───────
+  # ── Échéancier : J-7 avant l'échéance, puis J+3 et chaque semaine ─────────
   #
-  # Même règle du JOUR EXACT que la relance d'acompte : un échéancier posé
-  # avec des échéances déjà passées ne déclenche pas une salve de relances.
+  # Le rappel J-7 suit la règle du JOUR EXACT (un échéancier posé avec des
+  # échéances déjà passées ne déclenche pas de salve de rappels « à venir »).
+  # La relance d'une échéance EN RETARD part à J+3 puis toutes les semaines tant
+  # que l'argent manque (Weekly Academy 2026-12-16) : la règle des dates vit
+  # dans `Academio::InstallmentFollowUp`.
   def installment_reminders(on)
-    INSTALLMENT_STAGES.each do |kind, offset|
-      installments_due_on(on - offset).each do |installment|
-        participant = installment.payment_plan.participant
-        next unless installment_reminder_due?(participant, installment)
-        next unless AcademyEmailDelivery.record_once!(participant: participant, kind: kind, payment_installment: installment)
+    installments_due_on(on + PaymentInstallment::UPCOMING_LEAD_DAYS).each do |installment|
+      participant = installment.payment_plan.participant
+      next unless installment_reminder_due?(participant, installment)
+      next unless AcademyEmailDelivery.record_once!(participant: participant, kind: "installment_upcoming", payment_installment: installment)
 
-        installment.ensure_pending_payment!
-        AcademyMailer.installment_reminder(installment, kind.delete_prefix("installment_")).deliver_later
-      end
+      installment.ensure_pending_payment!
+      AcademyMailer.installment_reminder(installment, "upcoming").deliver_later
+    end
+
+    overdue_installments(on).each do |installment|
+      participant = installment.payment_plan.participant
+      next unless installment_reminder_due?(participant, installment)
+
+      follow_up = Academio::InstallmentFollowUp.new(installment, today: on)
+      next unless follow_up.due_today?
+      next unless AcademyEmailDelivery.record_follow_up!(participant: participant, installment: installment,
+                                                         kind: follow_up.next_kind, on: on,
+                                                         within: Academio::InstallmentFollowUp::WEEKLY_DAYS)
+
+      installment.ensure_pending_payment!
+      stage = follow_up.next_kind == "installment_overdue" ? "overdue" : "weekly"
+      AcademyMailer.installment_reminder(installment, stage).deliver_later
     end
   end
 
-  def installments_due_on(date)
-    PaymentInstallment.where(due_on: date)
-                      .joins(payment_plan: { participant: :recording })
+  def installments_due_on(date) = installments_scope.where(due_on: date).to_a
+
+  def overdue_installments(on)
+    installments_scope.where(due_on: ...(on - Academio::InstallmentFollowUp::LAG_DAYS + 1))
+                      .preload(:academy_email_deliveries).to_a
+  end
+
+  def installments_scope
+    PaymentInstallment.joins(payment_plan: { participant: :recording })
                       .merge(Recording.active.not_in_cancelled_activity)
-                      .preload(:payment, payment_plan: { participant: [ :contact, { recording: :bucket } ] })
-                      .to_a
+                      .preload(:payment, payment_plan: [ { payment_installments: :payment }, { participant: [ :contact, :payments, { recording: :bucket } ] } ])
   end
 
   def installment_reminder_due?(participant, installment)
