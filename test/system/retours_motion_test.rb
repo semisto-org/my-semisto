@@ -12,7 +12,7 @@ class RetoursMotionTest < ApplicationSystemTestCase
   # ---- 12 — Error state shake -----------------------------------------
 
   test "un identifiant refusé secoue le formulaire de connexion" do
-    visit new_session_path
+    visit new_session_path(with: "password")
     fill_in "email_address", with: @user.email_address
     fill_in "password", with: "mot-de-passe-faux"
     click_button I18n.t("ui.sign_in")
@@ -33,7 +33,7 @@ class RetoursMotionTest < ApplicationSystemTestCase
   # shake()` retire puis repose `.is-shaking` à CHAQUE appel — jamais un
   # simple `add()` qui échouerait silencieusement au deuxième passage.
   test "la secousse retire puis repose sa classe à chaque appel (piège du reflow)" do
-    visit new_session_path
+    visit new_session_path(with: "password")
 
     calls = evaluate_script(<<~JS)
       (() => {

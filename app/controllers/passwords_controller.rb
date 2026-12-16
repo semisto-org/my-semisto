@@ -30,7 +30,7 @@ class PasswordsController < ApplicationController
   def update
     if params[:password].present? && @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all if @user.is_a?(User)
-      redirect_to new_session_path, notice: t("flash.passwords.reset_done")
+      redirect_to new_session_path(with: "password"), notice: t("flash.passwords.reset_done")
     else
       redirect_to edit_password_path(params[:token]), alert: t("flash.passwords.mismatch")
     end

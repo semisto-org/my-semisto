@@ -9,6 +9,10 @@ fr:
       # « …de connexion par email » passait sur deux lignes à 390 px ; sur
       # l'écran de connexion, « lien » dit déjà à quoi il sert.
       request_link: Recevoir un code par email
+      # 2026-12-16 — le code est la voie par défaut ; le mot de passe, la seconde.
+      default_hint: "Pas besoin de mot de passe : on t'envoie un code à 6 chiffres."
+      use_password: Utiliser mon mot de passe
+      set_password: Choisir ou changer mon mot de passe
       # login_codes/new
       new_title: Connexion par email
       new_subtitle: "Pas besoin de mot de passe : on t'envoie un lien et un code."

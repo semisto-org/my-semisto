@@ -75,7 +75,7 @@ class SingleSignInDoorTest < ActionDispatch::IntegrationTest
     assert_select "#compte_adresse[value=?]", @membre.email
 
     patch password_path(token), params: { password: "jardin-foret-2027", password_confirmation: "jardin-foret-2027" }
-    assert_redirected_to new_session_path
+    assert_redirected_to %r{/session/new\?.*with=password}
     assert @membre.reload.authenticate("jardin-foret-2027")
 
     post session_path, params: { email_address: @membre.email, password: "jardin-foret-2027" }
@@ -94,12 +94,12 @@ class SingleSignInDoorTest < ActionDispatch::IntegrationTest
 
   test "mauvais mot de passe, ou membre sans mot de passe : refus, sans session" do
     post session_path, params: { email_address: @membre.email, password: "nimporte" }
-    assert_redirected_to new_session_path
+    assert_redirected_to %r{/session/new\?.*with=password}
     assert cookie_du_portail.blank?
 
     @membre.update!(password: "le-bon-mot")
     post session_path, params: { email_address: @membre.email, password: "pas-le-bon" }
-    assert_redirected_to new_session_path
+    assert_redirected_to %r{/session/new\?.*with=password}
     assert cookie_du_portail.blank?
   end
 

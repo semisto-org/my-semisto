@@ -14,42 +14,62 @@
       <p class="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-100" id="notice"><%= notice %></p>
     <% end %>
 
-    <%# La secousse (skill transitions-dev #12, réduite à `.is-shaking` —
-        cf. docs/design-motion.md) : identifiants refusés = flash `#alert`
-        déjà présent au-dessus, `login_shake_controller` la lit au montage
-        et rejoue la secousse sans y toucher d'autre chose. %>
-    <%= form_with url: session_url, class: "space-y-4 t-input", data: { controller: "login-shake" } do |form| %>
-      <div>
-        <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
-        <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: t("ui.enter_your_email_address"), value: params[:email_address],
-              class: "input" %>
-      </div>
+    <%# 2026-12-16 (Michael) — LE CODE PAR EMAIL D'ABORD. Une seule porte pour
+        tout le monde, membre ou non : la voie par défaut est le code à usage
+        unique (rien à retenir). Le mot de passe reste à un clic
+        (`?with=password`), et c'est là qu'on revient après un mot de passe
+        refusé ou changé. %>
+    <% if params[:with] == "password" %>
+      <%# La secousse (skill transitions-dev #12, réduite à `.is-shaking` —
+          cf. docs/design-motion.md) : identifiants refusés = flash `#alert`
+          déjà présent au-dessus, `login_shake_controller` la lit au montage
+          et rejoue la secousse sans y toucher d'autre chose. %>
+      <%= form_with url: session_url, class: "space-y-4 t-input", data: { controller: "login-shake" } do |form| %>
+        <div>
+          <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
+          <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: t("ui.enter_your_email_address"), value: params[:email_address],
+                class: "input" %>
+        </div>
 
-      <div>
-        <%= form.label :password, t("ui.enter_your_password"), class: "form-label" %>
-        <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: t("ui.enter_your_password"), maxlength: 72,
-              class: "input" %>
-      </div>
+        <div>
+          <%= form.label :password, t("ui.enter_your_password"), class: "form-label" %>
+          <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: t("ui.enter_your_password"), maxlength: 72,
+                class: "input" %>
+        </div>
 
-      <%= form.submit t("ui.sign_in"), class: "btn btn-primary w-full" %>
+        <%= form.submit t("ui.sign_in"), class: "btn btn-primary w-full" %>
+      <% end %>
+    <% else %>
+      <%= form_with url: login_code_path, class: "space-y-4 t-input", data: { testid: "login-code-form" } do |form| %>
+        <div>
+          <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
+          <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: t("ui.enter_your_email_address"), value: params[:email_address],
+                class: "input" %>
+        </div>
+        <p class="text-sm leading-relaxed text-loam-500"><%= t("ui.login_code.default_hint") %></p>
+
+        <%= form.submit t("ui.login_code.request_link"), class: "btn btn-primary w-full" %>
+      <% end %>
     <% end %>
 
-    <%# ISC-1554 — LA SECONDE VOIE. Pour qui a perdu son mot de passe (ou n'en
-        veut pas) : un lien et un code par email. En `btn-secondary`, sous un
-        filet « ou » : le formulaire reste la voie par défaut, celle-ci se voit
-        sans lui voler la place. %>
     <div class="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-loam-400" aria-hidden="true">
       <span class="h-px flex-1 bg-loam-200"></span>
       <span><%= t("ui.login_code.or") %></span>
       <span class="h-px flex-1 bg-loam-200"></span>
     </div>
-    <%= link_to t("ui.login_code.request_link"), new_login_code_path,
-          class: "btn btn-secondary w-full whitespace-normal text-center",
-          data: { testid: "login-code-entry" } %>
+    <% if params[:with] == "password" %>
+      <%= link_to t("ui.login_code.request_link"), new_session_path(email_address: params[:email_address].presence),
+            class: "btn btn-secondary w-full whitespace-normal text-center",
+            data: { testid: "login-code-entry" } %>
+    <% else %>
+      <%= link_to t("ui.login_code.use_password"), new_session_path(with: "password", email_address: params[:email_address].presence),
+            class: "btn btn-secondary w-full whitespace-normal text-center",
+            data: { testid: "password-entry" } %>
+    <% end %>
   </div>
 
   <p class="mt-5 text-center text-sm text-loam-500">
-    <%= link_to t("ui.forgot_password"), new_password_path, class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
+    <%= link_to t(params[:with] == "password" ? "ui.forgot_password" : "ui.login_code.set_password"), new_password_path, class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
   </p>
 
 </div>

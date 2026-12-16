@@ -26,7 +26,7 @@ const browser = await chromium.launch()
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 2 })
 const page = await ctx.newPage()
 
-await page.goto(`${BASE}/session/new`, { waitUntil: "networkidle" })
+await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "networkidle" })
 await page.fill('input[name="email_address"]', EMAIL)
 await page.fill('input[name="password"]', PASSWORD)
 await Promise.all([ page.waitForNavigation({ waitUntil: "networkidle" }), page.click("input[type=submit]") ])

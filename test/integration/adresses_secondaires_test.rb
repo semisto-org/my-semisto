@@ -44,7 +44,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     # Tant que non confirmée : n'ouvre rien.
     delete session_path
     post session_path, params: { email_address: @gmail, password: "password" }
-    assert_redirected_to new_session_path
+    assert_redirected_to %r{/session/new\?.*with=password}
 
     token = lien_de_confirmation
     get member_email_confirmation_path(token: token)

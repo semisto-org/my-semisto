@@ -40,7 +40,7 @@ const VIEWPORTS = [
 async function login(ctx) {
   const page = await ctx.newPage()
   try {
-    await page.goto(`${BASE}/session/new`, { waitUntil: "networkidle", timeout: 15000 })
+    await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "networkidle", timeout: 15000 })
     const email = page.locator('input[name="email_address"]')
     if ((await email.count()) > 0) {
       await email.fill(EMAIL)

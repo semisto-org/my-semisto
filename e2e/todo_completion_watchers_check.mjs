@@ -25,7 +25,7 @@ const has = async (loc) => (await loc.count()) > 0
 // `networkidle` n'arrive jamais sur ce shell (Solid Cable garde une connexion
 // ouverte) : on attend l'URL, pas le silence réseau.
 async function login(page) {
-  await page.goto(`${BASE}/session/new`, { waitUntil: "domcontentloaded" })
+  await page.goto(`${BASE}/session/new?with=password`, { waitUntil: "domcontentloaded" })
   await page.fill('input[name="email_address"]', EMAIL)
   await page.fill('input[name="password"]', PASSWORD)
   await page.click("input[type=submit]")

@@ -1,7 +1,7 @@
 class SessionsController < ApplicationController
   include MySemistoSessionCookies
   allow_unauthenticated_access only: %i[ new create ]
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: t("flash.sessions.retry_later") }
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path(with: "password"), alert: t("flash.sessions.retry_later") }
 
   def new
   end
@@ -20,7 +20,7 @@ class SessionsController < ApplicationController
       sign_in_member member
       redirect_to member_landing_path
     else
-      redirect_to new_session_path, alert: t("flash.sessions.bad_credentials")
+      redirect_to new_session_path(with: "password", email_address: params[:email_address].presence), alert: t("flash.sessions.bad_credentials")
     end
   end
 
