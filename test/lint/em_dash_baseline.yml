@@ -580,7 +580,7 @@ app/views/schedule_entries/transcripts/_stream.html.erb: 7
 app/views/search/index.html.erb: 7
 app/views/search/jump.html.erb: 4
 app/views/semos_mailer/flags_to_review.html.erb: 1
-app/views/sessions/new.html.erb: 4
+app/views/sessions/new.html.erb: 3
 app/views/shared/_activity_feed.html.erb: 4
 app/views/shared/_activity_thumb.html.erb: 3
 app/views/shared/_avatar.html.erb: 7
