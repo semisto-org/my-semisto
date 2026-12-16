@@ -14,7 +14,9 @@ class PasswordsController < ApplicationController
   def create
     # 2026-10-21 — toute adresse de la personne ; le lien part à celle qu'elle a
     # tapée (c'est la boîte qu'elle a sous la main), jamais à une autre.
-    if user = User.find_by_any_email(params[:email_address])
+    # 2026-12-16 — une seule porte : un membre de l'ASBL sans compte de l'app
+    # choisit aussi son mot de passe par ici.
+    if user = User.find_by_any_email(params[:email_address]) || Member.signing_in_on_its_own(params[:email_address])
       typed = params[:email_address].to_s.strip.downcase
       PasswordsMailer.reset(user, **(typed == user.email_address ? {} : { to: typed })).deliver_later
     end
@@ -26,8 +28,8 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @user.update(params.permit(:password, :password_confirmation))
-      @user.sessions.destroy_all
+    if params[:password].present? && @user.update(params.permit(:password, :password_confirmation))
+      @user.sessions.destroy_all if @user.is_a?(User)
       redirect_to new_session_path, notice: t("flash.passwords.reset_done")
     else
       redirect_to edit_password_path(params[:token]), alert: t("flash.passwords.mismatch")
@@ -65,6 +67,10 @@ class PasswordsController < ApplicationController
       if @user = User.find_by_password_reset_token(params[:token])
         return
       end
+      # Le jeton d'un membre sans compte (signé au nom de Member : il n'ouvre
+      # jamais un User, et inversement).
+      @user = Member.find_by_password_reset_token(params[:token])
+      return if @user&.signs_in_on_its_own?
 
       @user, etat = User.resolve_invitation_token(params[:token])
       case etat

@@ -271,7 +271,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     entrer_par_le_portail
     delete "/api/v1/my/session", headers: ORIGINE
     assert_response :success
-    assert_equal "/my/login", json["redirect"]
+    assert_equal "/session/new", json["redirect"]
     get "/api/v1/me"
     assert_response :unauthorized
   end

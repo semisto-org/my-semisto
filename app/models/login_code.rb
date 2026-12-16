@@ -32,8 +32,18 @@
 #     MAX_ATTEMPTS_PER_DAY par compte sur 24 h (ISC-1560). Le lien survit à
 #     l'épuisement du code : sinon n'importe qui, connaissant l'adresse, tuerait
 #     en cinq essais la connexion de la personne qui a bien reçu son email.
+#
+# À QUI (2026-12-16, une seule porte pour tout le monde) : une demande
+# appartient à un compte de l'app (`user`) OU à un membre de l'ASBL qui n'en a
+# pas (`member`, voir `Member#signs_in_on_its_own?`), jamais aux deux
+# (contrainte `login_codes_one_owner`). Partout ci-dessous, « le compte » est
+# ce propriétaire ; les méthodes rendent l'un ou l'autre, et l'appelant ouvre
+# la session qui va avec.
 class LoginCode < ApplicationRecord
-  belongs_to :user
+  belongs_to :user, optional: true
+  belongs_to :member, optional: true
+
+  def owner = user || member
 
   EXPIRES_IN = 15.minutes
   CODE_LENGTH = 6
@@ -64,11 +74,24 @@ MAX_ATTEMPTS_PER_DAY = 10
   class << self
     # Seuls les humains entrent par ici : Nova (et toute IA) n'a pas de boîte
     # mail à elle, et un compte IA ouvert par email serait un compte détourné.
-    def eligible?(user) = user.present? && user.human?
+    #
+    # Un membre sans compte y a droit s'il a accès à son espace membre.
+    def eligible?(owner)
+      case owner
+      when User then owner.human?
+      when Member then owner.signs_in_on_its_own?
+      else false
+      end
+    end
+
+    # Le compte, ou à défaut le membre sans compte, qui porte cette adresse.
+    def owner_for_email(email_address)
+      User.find_by_any_email(email_address) || Member.signing_in_on_its_own(email_address)
+    end
 
     # Émet une demande pour `user`. `nil` si le compte n'y a pas droit ou si le
     # plafond (horaire ou journalier) est atteint — l'appelant n'envoie alors rien.
-    def issue_for(user, now: Time.current)
+    def issue_for(user, now: Time.current) # `user` : un User ou un Member
       return nil unless eligible?(user)
 
       token = SecureRandom.urlsafe_base64(32)
@@ -101,14 +124,14 @@ MAX_ATTEMPTS_PER_DAY = 10
     # tout l'intérêt : un scanner de messagerie peut suivre le GET cent fois.
     def find_live_by_token(token)
       return nil if token.blank?
-      record = live.includes(:user).find_by(token_digest: digest_token(token.to_s))
-      record if record && eligible?(record.user)
+      record = live.includes(:user, :member).find_by(token_digest: digest_token(token.to_s))
+      record if record && eligible?(record.owner)
     end
 
     # Le lien : rend l'utilisateur à connecter, ou nil.
     def redeem_token(token, now: Time.current)
       record = find_live_by_token(token)
-      record&.consume!(now) ? record.user : nil
+      record&.consume!(now) ? record.owner : nil
     end
 
     # Le code : rend l'utilisateur à connecter, ou nil — la même réponse que
@@ -119,7 +142,7 @@ MAX_ATTEMPTS_PER_DAY = 10
     # même temps obtiennent au plus MAX_ATTEMPTS réservations, là où « lire le
     # compteur, comparer, écrire » en laisserait passer autant qu'on en envoie.
     def redeem_code(email_address, code, now: Time.current)
-      user = User.find_by_any_email(email_address) # 2026-10-21 — toutes ses adresses
+      user = owner_for_email(email_address) # 2026-10-21 — toutes ses adresses
       return nil unless eligible?(user)
 
       digits = code.to_s.gsub(/\D/, "")
@@ -145,7 +168,12 @@ MAX_ATTEMPTS_PER_DAY = 10
 
     def digest_token(token) = OpenSSL::Digest::SHA256.hexdigest(token)
 
-    def digest_code(user, code) = OpenSSL::HMAC.hexdigest("SHA256", code_key, "#{user.id}:#{code}")
+    # Le code est lié à son propriétaire : un compte garde sa forme d'origine,
+    # un membre a son préfixe (les deux tables ont leurs propres identifiants).
+    def digest_code(owner, code)
+      subject = owner.is_a?(Member) ? "member:#{owner.id}" : owner.id.to_s
+      OpenSSL::HMAC.hexdigest("SHA256", code_key, "#{subject}:#{code}")
+    end
 
     private
       def code_key
@@ -163,7 +191,7 @@ MAX_ATTEMPTS_PER_DAY = 10
                   .update_all(consumed_at: now, updated_at: now)
     return false unless claimed == 1
 
-    user.login_codes.live.where.not(id: id).update_all(expires_at: now, updated_at: now)
+    owner.login_codes.live.where.not(id: id).update_all(expires_at: now, updated_at: now)
     true
   end
 end

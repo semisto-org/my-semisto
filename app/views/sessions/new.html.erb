@@ -52,11 +52,4 @@
     <%= link_to t("ui.forgot_password"), new_password_path, class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
   </p>
 
-  <%# Refonte, étape 8 — l'adresse unique : les membres de l'association qui
-      arrivent ici par l'ancienne adresse de My Semisto entrent par leur porte,
-      le code envoyé par mail. %>
-  <p class="mt-3 text-center text-sm text-loam-500">
-    <%= t("adresse.membre_question") %>
-    <%= link_to t("adresse.membre_lien"), "/my/login", class: "font-medium text-brand-700 underline-offset-2 hover:underline", data: { testid: "connexion-membre" } %>
-  </p>
 </div>

@@ -21,7 +21,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     get new_session_path
     assert_response :success
     assert_select "input[name=password]", 1
-    assert_select "a[href=?]", new_login_code_path, text: "Recevoir un lien par email"
+    assert_select "a[href=?]", new_login_code_path, text: "Recevoir un code par email"
   end
 
   test "ISC-1554 — l'écran de demande s'affiche" do

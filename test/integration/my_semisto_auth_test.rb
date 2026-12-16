@@ -30,11 +30,12 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   end
 
   # ── Routing dual (ISC-210.1) ───────────────────────────────────────────────
-  test "the dedicated host serves the portal login at the root path" do
+  # 2026-12-16 — une seule porte pour tout le monde (SingleSignInDoorTest) :
+  # l'ancien écran de connexion du portail y mène.
+  test "the dedicated host sends the portal login to the single door" do
     on_dedicated_host!
     get "/login"
-    assert_response :success
-    assert_match I18n.t("my_semisto.auth.subtitle"), response.body
+    assert_redirected_to new_session_path
   end
 
   test "the dedicated host serves the dashboard at / (guarded → portal login)" do
@@ -44,10 +45,9 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     assert_match %r{/login\z}, response.location
   end
 
-  test "the /my prefix serves the portal off the dedicated host" do
+  test "the /my prefix sends the portal login to the single door" do
     get "/my/login"
-    assert_response :success
-    assert_match I18n.t("my_semisto.auth.subtitle"), response.body
+    assert_redirected_to new_session_path
   end
 
   test "the dedicated host does NOT serve an internal route (redirects to root)" do
@@ -127,7 +127,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     expired = Rails.application.message_verifier(:member_login)
                    .generate({ member_id: @member.id }, purpose: :member_login, expires_in: -1.second)
     get "/my/auth/verify", params: { token: expired }
-    assert_redirected_to "/my/login"
+    assert_redirected_to new_session_path
     follow_redirect!
     assert_match I18n.t("my_semisto.auth.invalid_link"), response.body
 
@@ -137,7 +137,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
 
   test "a garbage token is rejected without a cookie" do
     get "/my/auth/verify", params: { token: "not-a-real-token" }
-    assert_redirected_to "/my/login"
+    assert_redirected_to new_session_path
     get "/my"
     assert_redirected_to "/my/login"
   end
@@ -146,7 +146,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     foreign = Rails.application.message_verifier(:member_login)
                    .generate({ member_id: @member.id }, purpose: :member_password_reset)
     get "/my/auth/verify", params: { token: foreign }
-    assert_redirected_to "/my/login"
+    assert_redirected_to new_session_path
     get "/my"
     assert_redirected_to "/my/login"
   end
@@ -240,19 +240,6 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
 
     get "/my"
     assert_redirected_to "/my/login"
-  end
-
-  # ── Écran Login parité (ISC-261) ───────────────────────────────────────────
-  test "the login screen renders the parity labels" do
-    get "/my/login"
-    assert_response :success
-    body = response.body
-    assert_match I18n.t("my_semisto.auth.subtitle"), body
-    assert_match I18n.t("my_semisto.auth.email_label"), body
-    assert_match I18n.t("my_semisto.auth.email_hint"), body
-    assert_match I18n.t("my_semisto.auth.submit"), body
-    assert_match "forêts comestibles", body # tagline (apostrophe échappée par ERB)
-    assert_select "input[type=email][required]"
   end
 
   # ── Shell portail (ISC-262) ────────────────────────────────────────────────

@@ -106,18 +106,6 @@ class MySemistoDesignsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=design-stamp-wishlist]", text: /#{@member.name}/
   end
 
-  # Trouvé en mesurant l'écran (2026-08-11) : les blobs décoratifs de la page de
-  # connexion débordaient de 132 px et TOUT le portail se défilait latéralement,
-  # dès la première page qu'un membre voit. `overflow: hidden` sur <body> ne les
-  # clippait pas — il se propage au viewport. Le calque décoratif clippe désormais.
-  test "l'écran de connexion clippe son décor" do
-    get "/my/login"
-    assert_response :success
-    assert_select ".my-auth-decor .my-blob", 5,
-      "les blobs doivent vivre DANS le calque qui les clippe, jamais en enfants directs du body"
-    assert_select "body > .my-blob", 0
-  end
-
   test "un champ hors questionnaire n'écrit rien" do
     sign_in_member
     patch "/my/designs/#{@design.id}/answer",

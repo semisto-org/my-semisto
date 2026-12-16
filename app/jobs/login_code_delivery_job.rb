@@ -20,9 +20,9 @@ class LoginCodeDeliveryJob < ApplicationJob
     # 2026-10-21 — l'adresse principale OU une secondaire confirmée ; l'email
     # part à l'adresse TAPÉE, la boîte que la personne a sous la main.
     address = email_address.to_s.strip.downcase
-    user = User.find_by_any_email(address)
-    return envoyer_lien_membre(address) if user.nil? && membre_du_portail(address)
-
+    # 2026-12-16 — un compte de l'app, ou un membre de l'ASBL sans compte
+    # (une seule porte pour tout le monde) : les deux reçoivent un code.
+    user = LoginCode.owner_for_email(address)
     issued = LoginCode.issue_for(user) if user
     if issued.nil? # inconnu, IA, ou plafond atteint : rien ne part
       journaliser_code_retenu(user, address)
@@ -34,38 +34,18 @@ class LoginCodeDeliveryJob < ApplicationJob
 
   private
 
-  # 2026-12-16 (Florine, bénévole) — un membre de l'ASBL SANS compte de l'app
-  # tape son adresse sur l'écran de connexion de l'app : avant, rien ne partait
-  # (no_account) et l'écran lui disait d'attendre un code. Depuis la bascule,
-  # c'est le seul écran de connexion qu'on lui montre : il reçoit donc son lien
-  # My Semisto, le même que /my/login, avec les mêmes plafonds. L'écran ne
-  # change pas (« Ouvre le lien, ou recopie ici le code ») : rien ne dit à un
-  # inconnu si l'adresse est celle d'un membre.
-  def membre_du_portail(address)
-    member = Member.find_by_any_email(address)
-    member if member&.portal_reachable?
-  end
-
-  def envoyer_lien_membre(address)
-    if MySemisto::AuthThrottle.email_exceeded?(address)
-      EmailDelivery.record_skipped!(kind: "MySemistoMailer#login_link", recipient: address, reason: "rate_limited")
-    else
-      MySemistoMailer.login_link(membre_du_portail(address), to: address).deliver_now
-    end
-  end
-
   # Journal des emails (2026-10-27) : la demande d'une personne CONNUE qui
   # n'a rien reçu se lit dans l'admin du hub. Une adresse inconnue de l'app ne
   # laisse rien (elle n'appartient à aucun hub), une IA non plus.
   #   - un compte humain sous plafond atteint      → rate_limited
-  #   - pas de compte, membre SANS accès au portail → no_account (un membre
-  #     avec accès reçoit son lien My Semisto, voir envoyer_lien_membre)
+  #   - pas de compte, membre SANS accès à son espace → no_account (un membre
+  #     avec accès reçoit son code, comme un compte)
   def journaliser_code_retenu(user, address)
     reason =
       if user
         "rate_limited" if LoginCode.eligible?(user)
       elsif Member.find_by_any_email(address)
-        "no_account"
+        "no_account" # membre sans compte NI accès à son espace membre
       end
     EmailDelivery.record_skipped!(kind: "LoginCodesMailer#sign_in", recipient: address, reason: reason) if reason
   end

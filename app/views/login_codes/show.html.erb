@@ -7,7 +7,7 @@
            locals: { title: t("ui.login_code.link_title"),
                      subtitle: t("ui.login_code.link_subtitle"),
                      back: false } do %>
-  <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("ui.login_code.link_body_html", email: @login_code.user.email_address) %></p>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("ui.login_code.link_body_html", email: @login_code.owner.email_address) %></p>
 
   <%= button_to t("ui.login_code.link_action"), redeem_login_code_path,
                 params: { token: params[:token] },

@@ -41,7 +41,7 @@ class MySemistoPortalOptInTest < ActionDispatch::IntegrationTest
   # ── Gating : verify ─────────────────────────────────────────────────────────
   test "jeton login valide d'un non-membre ASBL → refus générique, aucune session" do
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@disabled) }
-    assert_redirected_to "/my/login"
+    assert_redirected_to new_session_path
     assert_equal I18n.t("my_semisto.auth.invalid_link"), flash[:alert]
 
     get "/my" # aucune session posée
@@ -50,7 +50,7 @@ class MySemistoPortalOptInTest < ActionDispatch::IntegrationTest
 
   test "jeton one-click valide d'un non-membre ASBL → aucune session" do
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_one_click_token(@disabled) }
-    assert_redirected_to "/my/login"
+    assert_redirected_to new_session_path
     get "/my"
     assert_redirected_to "/my/login"
   end

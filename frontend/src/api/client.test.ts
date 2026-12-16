@@ -44,7 +44,7 @@ describe("api", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("renvoie une session du portail expirée vers /my/login, pas vers la connexion d'équipe", async () => {
+  it("renvoie une session du portail expirée vers l'écran de connexion unique", async () => {
     sessionStorage.clear();
     const reload = vi.fn();
     const assign = vi.fn();
@@ -56,7 +56,7 @@ describe("api", () => {
     try {
       vi.stubGlobal("fetch", reply(401, { error: { code: "unauthorized" } }));
       await expect(api("/me")).rejects.toBeInstanceOf(ApiError);
-      expect(assign).toHaveBeenCalledWith("/my/login");
+      expect(assign).toHaveBeenCalledWith("/session/new");
       expect(reload).not.toHaveBeenCalled();
     } finally {
       meta.remove();

@@ -8,9 +8,17 @@ class SessionsController < ApplicationController
 
   def create
     # 2026-10-21 — l'adresse principale OU une secondaire confirmée.
-    if user = User.authenticate_by_any_email(params[:email_address].to_s, params[:password].to_s)
+    email, password = params[:email_address].to_s, params[:password].to_s
+    if user = User.authenticate_by_any_email(email, password)
       start_new_session_for user
       redirect_to after_authentication_url
+    # 2026-12-16 — une seule porte : un membre de l'ASBL sans compte de l'app
+    # entre aussi ici, avec le mot de passe choisi par « Mot de passe oublié ? ».
+    # Il n'est cherché que si l'adresse n'est pas celle d'un compte.
+    elsif !User.find_by_any_email(email) && (member = Member.authenticate_by_any_email(email, password))
+      session.delete(:return_to_after_authenticating)
+      sign_in_member member
+      redirect_to member_landing_path
     else
       redirect_to new_session_path, alert: t("flash.sessions.bad_credentials")
     end

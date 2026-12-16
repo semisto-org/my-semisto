@@ -33,6 +33,10 @@ module MySemistoSessionCookies
     Current.member = member
   end
 
+  # 2026-12-16 — où atterrit un membre sans compte qui vient de se connecter
+  # par la porte unique (mot de passe ou code) : son espace membre.
+  def member_landing_path = "/my"
+
   # Supprime UNIQUEMENT les cookies du portail (jamais celui de l'app).
   def sign_out_member
     cookies.delete(SESSION_COOKIE)

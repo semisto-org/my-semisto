@@ -31,7 +31,8 @@ module Api
           Current.session&.destroy
           cookies.delete(:session_id)
         end
-        render json: { redirect: Adresse.portail_dedie?(request.host) ? "/login" : "/my/login" }
+        # 2026-12-16 — une seule porte pour tout le monde, membre ou non.
+        render json: { redirect: "/session/new" }
       end
     end
   end

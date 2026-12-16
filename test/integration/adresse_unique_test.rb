@@ -60,9 +60,10 @@ class AdresseUniqueTest < ActionDispatch::IntegrationTest
     assert_match %r{/my/auth/verify\?}, MySemisto::Routing.verify_url(token: "abc")
   end
 
-  test "la page de connexion ouvre la porte des membres" do
+  # 2026-12-16 — plus de porte à part : les membres entrent par le même écran.
+  test "la page de connexion n'envoie plus les membres ailleurs" do
     get new_session_path
-    assert_select "[data-testid=connexion-membre][href=?]", "/my/login"
+    assert_select "[data-testid=connexion-membre]", 0
   end
 
   test "un lien vers l'ancienne ou la nouvelle adresse est un lien interne" do

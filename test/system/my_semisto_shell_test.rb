@@ -20,18 +20,6 @@ class MySemistoShellTest < ApplicationSystemTestCase
     JS
   end
 
-  test "login screen shows the magic-link form with the portal identity" do
-    visit my_semisto_login_path
-
-    assert_text I18n.t("my_semisto.auth.subtitle")
-    assert_selector "input[type=email][required]"
-    assert_button I18n.t("my_semisto.auth.submit")
-    assert_text I18n.t("my_semisto.auth.tagline")
-
-    freeze_animations
-    screenshot_responsive "my-semisto-login"
-  end
-
   test "a member lands on the shell after following a magic link" do
     token = MySemisto::Token.login_link(@member)
     visit my_semisto_verify_path(token: token)
