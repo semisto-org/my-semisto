@@ -180,4 +180,32 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings/#{a_venir.id}/minutes", headers: auth(@participant) # le créateur
     assert_response :accepted
   end
+
+  # ── « Cette réunion n'a pas eu lieu » ───────────────────────────────────────
+
+  test "une réunion terminée par erreur redevient à venir ; le compte rendu reste" do
+    @entry.start_meeting!(@organisateur)
+    @entry.end_meeting!(@organisateur)
+    @entry.update!(minutes: "<p>Brouillon</p>")
+
+    post "/api/v1/recordings/#{@recording.id}/meeting_reset", headers: auth(@organisateur)
+    assert_response :success
+    @entry.reload
+    assert_nil @entry.meeting_started_at
+    assert_nil @entry.meeting_ended_at
+    assert @entry.meeting_upcoming?
+    assert_equal "Brouillon", @entry.minutes.to_plain_text.strip
+  end
+
+  test "remettre à venir : organisateurs seulement, et seulement une réunion commencée" do
+    post "/api/v1/recordings/#{@recording.id}/meeting_reset", headers: auth(@organisateur)
+    assert_response :unprocessable_content
+    assert_equal "meeting_state", JSON.parse(response.body).dig("error", "code")
+
+    @entry.start_meeting!(@organisateur)
+    post "/api/v1/recordings/#{@recording.id}/meeting_reset", headers: auth(@participant)
+    assert_response :forbidden
+    assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
+    assert_not_nil @entry.reload.meeting_started_at
+  end
 end

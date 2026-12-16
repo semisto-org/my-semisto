@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useRef, useState, type MouseEvent } from "react";
+import { createContext, useContext, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Evenement } from "../../api/agenda";
 import { useMe } from "../../api/me";
@@ -6,7 +6,8 @@ import { useDeleteMeeting, useMeeting, type AgendaPoint, type MeetingPage } from
 import { RichText } from "../../components/RichText";
 import { dateLongue, heure, jourDe } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
-import { AvatarStack } from "../../ui/Avatar";
+import { Avatar } from "../../ui/Avatar";
+import { Icon, type IconName } from "../../ui/Icon";
 import { classesBouton, ContenuBouton } from "../../ui/Button";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { CarteLieu } from "./CarteLieu";
@@ -42,7 +43,10 @@ export function useClicPanneau() {
 
 type Scope = "this" | "following" | "all";
 
-const LIGNE = "flex flex-col gap-0.5";
+const LIGNE = "flex flex-col gap-1.5";
+const LIEN = "inline-flex items-center gap-1 self-start text-secondaire font-bold text-prune underline-offset-2 hover:underline max-md:min-h-11";
+// The footer sticks to the bottom of the drawer, on the panel's own surface.
+const PIED = "sticky bottom-0 z-10 -mx-6 mt-auto flex border-t border-encre/10 bg-surface px-6 py-4";
 // The sur-titre role of DESIGN.md (11 px, 900, capitals, letter-spaced).
 export const ETIQUETTE = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
 // 44 px targets on a phone (the kit button is 38 px).
@@ -50,10 +54,36 @@ const CIBLE = "max-md:h-11";
 
 // « mardi 15 décembre, 14:00 à 16:30 »: the hours as the grid and the mockup write them (the event page says
 // « 14 h 00 », its own format, left as it is). Weekdays stay lowercase in French.
-function quand(e: Evenement): string {
+// Two lines, as on the event page header: the day (bold), then the hours and the length (« 09:30 à 16:30 · 7 h »).
+function quand(e: Evenement): { jour: string; horaire: string | null } {
   const jour = dateLongue(e.starts_at);
-  if (e.all_day) return e.ends_at && jourDe(e.ends_at) > jourDe(e.starts_at) ? `${jour} au ${dateLongue(e.ends_at)}` : `${jour}, toute la journée`;
-  return e.ends_at ? `${jour}, ${heure(e.starts_at)} à ${heure(e.ends_at)}` : `${jour}, ${heure(e.starts_at)}`;
+  if (e.all_day) return e.ends_at && jourDe(e.ends_at) > jourDe(e.starts_at) ? { jour: `${jour} au ${dateLongue(e.ends_at)}`, horaire: "Toute la journée" } : { jour, horaire: "Toute la journée" };
+  if (!e.ends_at) return { jour, horaire: heure(e.starts_at) };
+  const minutes = Math.round((new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime()) / 60000);
+  const duree = minutes > 0 && minutes < 24 * 60 ? ` · ${formatMinutes(minutes)}` : "";
+  return { jour, horaire: `${heure(e.starts_at)} à ${heure(e.ends_at)}${duree}` };
+}
+
+// A fact of the panel (when, where, visio): an icon in a soft square, then its lines.
+function Fait({ icone, children }: { icone: IconName; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span aria-hidden="true" className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-icone bg-canevas text-encre-douce">
+        <Icon name={icone} size={18} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">{children}</div>
+    </div>
+  );
+}
+
+// A person: their face and first-name-or-full name, in a soft pill.
+function Personne({ nom }: { nom: string }) {
+  return (
+    <li className="inline-flex items-center gap-1.5 rounded-full bg-canevas py-0.5 pl-0.5 pr-3 text-secondaire text-encre">
+      <Avatar name={nom} size={24} />
+      <span className="truncate">{nom}</span>
+    </li>
+  );
 }
 
 export function PanneauEvenement({
@@ -81,8 +111,9 @@ export function PanneauEvenement({
 
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={() => (origine?.isConnected ? origine : null)}>
-      <article className="flex min-h-full flex-col gap-5 p-6" data-testid="panneau-evenement">
-        <header className="flex items-start gap-3">
+      <article className="flex min-h-full flex-col gap-6 px-6" data-testid="panneau-evenement">
+        {/* The header and the footer stay in view: a long ordre du jour scrolls between them. */}
+        <header className="sticky top-0 z-10 -mx-6 flex items-start gap-3 border-b border-encre/10 bg-surface px-6 pb-4 pt-6">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2 text-secondaire text-encre-douce">
               <PoleChip pole={poleFromKey(e.pole)} label={libelleDuPole(e.pole)} />
@@ -104,7 +135,13 @@ export function PanneauEvenement({
           </button>
         </header>
 
-        <p className="text-courant font-bold text-encre">{quand(e)}</p>
+        <div className="flex flex-col gap-4 text-courant text-encre" data-testid="panneau-faits">
+          <Fait icone="agenda">
+            <span className="block font-bold first-letter:uppercase">{quand(e).jour}</span>
+            {quand(e).horaire && <span className="text-encre-douce">{quand(e).horaire}</span>}
+          </Fait>
+          {m && <FaitsDuLieu m={m} />}
+        </div>
 
         {page.isPending && <Skeleton label="Chargement de l'événement" />}
         {page.isError && (
@@ -117,7 +154,7 @@ export function PanneauEvenement({
         {m ? (
           <Gestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} />
         ) : (
-          <footer className="mt-auto flex justify-end border-t border-encre/10 pt-4">
+          <footer className={`${PIED} justify-end`}>
             <VoirLeDetail id={e.id} memeHub={memeHub} />
           </footer>
         )}
@@ -145,52 +182,36 @@ function VoirLeDetail({ id, memeHub }: { id: number; memeHub: boolean }) {
   );
 }
 
-function Contenu({ m }: { m: MeetingPage }) {
-  const lignes = [
-    (m.location || m.video_url) && (
-      <div key="lieu" className={LIGNE}>
-        <dt className={ETIQUETTE}>Lieu</dt>
-        <dd className="flex flex-col gap-1">
-          {m.location && <span className="break-words">{m.location}</span>}
+// Where: the place (with « Itinéraire » when there is no training place and its map) and the visio link.
+function FaitsDuLieu({ m }: { m: MeetingPage }) {
+  const visite = !m.training_location ? lieuAVisiter(m.location) : null;
+  return (
+    <>
+      {m.location && (
+        <Fait icone="lieu">
+          <span className="break-words">{m.location}</span>
           {/* Sans lieu de formation (et sa carte), l'itinéraire part du texte saisi. */}
-          {!m.training_location && lieuAVisiter(m.location) && (
-            <a
-              href={lienItineraireTexte(lieuAVisiter(m.location)!)}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center self-start font-bold text-prune underline underline-offset-2 max-md:min-h-11"
-              data-testid="panneau-itineraire"
-            >
-              Itinéraire{" "}<span className="sr-only">vers {lieuAVisiter(m.location)} sur Google Maps (nouvel onglet)</span>
+          {visite && (
+            <a href={lienItineraireTexte(visite)} target="_blank" rel="noreferrer noopener" className={LIEN} data-testid="panneau-itineraire">
+              Itinéraire <span aria-hidden="true">↗</span>
+              <span className="sr-only"> vers {visite} sur Google Maps (nouvel onglet)</span>
             </a>
           )}
-          {m.video_url && (
-            <a href={m.video_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center self-start font-bold text-prune underline underline-offset-2 max-md:min-h-11">
-              Rejoindre la visio<span className="sr-only"> (nouvel onglet)</span>
-            </a>
-          )}
-        </dd>
-      </div>
-    ),
-    m.organizers.length > 0 && (
-      <div key="organisateurs" className={LIGNE}>
-        <dt className={ETIQUETTE}>Organisé par</dt>
-        <dd>{m.organizers.join(", ")}</dd>
-      </div>
-    ),
-    m.participants.length > 0 && (
-      <div key="participants" className={LIGNE}>
-        <dt className={ETIQUETTE}>{m.participants.length > 1 ? `${m.participants.length} participants` : "1 participant"}</dt>
-        <dd className="flex items-center gap-3">
-          <span aria-hidden="true">
-            <AvatarStack names={m.participants} max={5} size={28} />
-          </span>
-          <span className="min-w-0">{m.participants.join(", ")}</span>
-        </dd>
-      </div>
-    ),
-  ].filter(Boolean);
+        </Fait>
+      )}
+      {m.video_url && (
+        <Fait icone="visio">
+          <a href={m.video_url} target="_blank" rel="noreferrer noopener" className={LIEN}>
+            Rejoindre la visio <span aria-hidden="true">↗</span>
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
+        </Fait>
+      )}
+    </>
+  );
+}
 
+function Contenu({ m }: { m: MeetingPage }) {
   return (
     <>
       {m.cancelled && (
@@ -199,14 +220,41 @@ function Contenu({ m }: { m: MeetingPage }) {
         </p>
       )}
 
-      {lignes.length > 0 && <dl className="flex flex-col gap-4 text-courant text-encre">{lignes}</dl>}
-
       {/* La carte, seulement depuis le lieu de formation du projet (jamais géocodée) : sans lui, le lieu reste du texte.
           S'il diffère du lieu saisi, la carte montre quand même le lieu de formation, écrit en toutes lettres. */}
       {m.training_location && <CarteLieu lieu={m.training_location} />}
 
+      {(m.organizers.length > 0 || m.participants.length > 0) && (
+        <dl className="m-0 flex flex-col gap-4 text-courant text-encre">
+          {m.organizers.length > 0 && (
+            <div className={LIGNE}>
+              <dt className={ETIQUETTE}>Organisé par</dt>
+              <dd className="m-0">
+                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                  {m.organizers.map((n) => (
+                    <Personne key={n} nom={n} />
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {m.participants.length > 0 && (
+            <div className={LIGNE}>
+              <dt className={ETIQUETTE}>{m.participants.length > 1 ? `${m.participants.length} participants` : "1 participant"}</dt>
+              <dd className="m-0">
+                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={m.participants.join(", ")} data-testid="panneau-participants">
+                  {m.participants.map((n) => (
+                    <Personne key={n} nom={n} />
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+
       {m.notes_html && (
-        <section aria-labelledby="panneau-notes" className="flex flex-col gap-1">
+        <section aria-labelledby="panneau-notes" className="flex flex-col gap-1.5">
           <h3 id="panneau-notes" className={ETIQUETTE}>
             Notes
           </h3>
@@ -230,24 +278,38 @@ function formatMinutes(total: number): string {
 // Compact, read-only agenda for the drawer: titles and durations only, no cover /
 // reorder / notes gestures (those stay on the full meeting page).
 function OrdreDuJour({ points }: { points: AgendaPoint[] }) {
+  const total = points.reduce((t, p) => t + (p.duration_minutes ?? 0), 0);
+  let numero = 0;
   return (
-    <section aria-labelledby="panneau-ordre-du-jour" className="flex flex-col gap-1" data-testid="panneau-ordre-du-jour">
-      <h3 id="panneau-ordre-du-jour" className={ETIQUETTE}>
-        Ordre du jour
-      </h3>
+    <section aria-labelledby="panneau-ordre-du-jour" className="flex flex-col gap-1.5" data-testid="panneau-ordre-du-jour">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id="panneau-ordre-du-jour" className={ETIQUETTE}>
+          Ordre du jour
+        </h3>
+        {total > 0 && (
+          <span className="text-xs font-bold tabular-nums text-texte-discret" data-testid="panneau-ordre-total">
+            {points.filter((p) => p.kind === "point").length} points · {formatMinutes(total)}
+          </span>
+        )}
+      </div>
       {points.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Pas encore d'ordre du jour.</p>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-1 p-0" data-testid="panneau-ordre-du-jour-liste">
+        <ol className="m-0 flex list-none flex-col p-0" data-testid="panneau-ordre-du-jour-liste">
           {points.map((p) => {
             const traite = p.state === "covered";
+            const pause = p.kind === "pause";
+            if (!pause) numero += 1;
             return (
               <li
                 key={p.id}
-                className={`flex items-baseline gap-2 text-courant ${p.kind === "pause" ? "italic text-encre-douce" : traite ? "text-texte-discret" : "text-encre"}`}
-                data-testid={p.kind === "pause" ? "panneau-ordre-pause" : "panneau-ordre-point"}
+                className={`flex items-baseline gap-3 border-b border-encre/[0.06] py-2 text-courant last:border-b-0 ${pause ? "italic text-encre-douce" : traite ? "text-texte-discret" : "text-encre"}`}
+                data-testid={pause ? "panneau-ordre-pause" : "panneau-ordre-point"}
               >
-                <span className={`min-w-0 flex-1 break-words ${traite && p.kind === "point" ? "line-through" : ""}`}>{p.title}</span>
+                <span aria-hidden="true" className="w-5 shrink-0 text-right text-xs font-bold tabular-nums text-texte-discret">
+                  {pause ? "" : numero}
+                </span>
+                <span className={`min-w-0 flex-1 break-words ${traite && !pause ? "line-through" : ""}`}>{p.title}</span>
                 {p.duration_minutes != null && (
                   <span className="shrink-0 text-xs tabular-nums text-texte-discret">{formatMinutes(p.duration_minutes)}</span>
                 )}
@@ -299,7 +361,7 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
   };
 
   return (
-    <footer className="mt-auto flex flex-col gap-3 border-t border-encre/10 pt-4">
+    <footer className={`${PIED} flex-col gap-3`}>
       {refus && (
         <p role="alert" className="m-0 text-courant font-bold text-alerte">
           {refus}

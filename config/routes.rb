@@ -2419,6 +2419,9 @@ end
           # T10 — le rattrapage d'une réunion tenue sans qu'on ait cliqué
           # « Démarrer » : pose les deux horodatages d'un coup.
           post   :meeting_held
+          # « Cette réunion n'a pas eu lieu » : remet une réunion démarrée ou
+          # terminée par erreur à « à venir ». Organisateurs (garde au modèle).
+          post   :meeting_reset
           # T9 (ISC-821/822) — obtenir un lien de visio Google Meet et le poser
           # dans le Lieu. ORGANISATEURS seulement (garde au modèle) ; jamais un
           # second lien sans `force=true`.

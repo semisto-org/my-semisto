@@ -9,6 +9,7 @@ import {
   useMoveMeeting,
   useMoveTargets,
   useReinstateEvent,
+  useResetMeeting,
   useResyncGoogle,
   useStartMeeting,
   type MeetingEvent,
@@ -37,7 +38,7 @@ export function aDesGestesOrganisation(m: MeetingPage) {
   const e = m.event;
   const mode = Boolean(e.can_toggle_meeting_mode) && m.status !== "running";
   const google = Boolean(e.can_resync_google);
-  return mode || google || m.can_write || e.can_cancel || e.can_reinstate || Boolean(e.can_delete);
+  return mode || google || m.can_write || Boolean(m.can_reset_meeting) || e.can_cancel || e.can_reinstate || Boolean(e.can_delete);
 }
 
 export function aDesGestesDeRangement(e: MeetingEvent) {
@@ -52,6 +53,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
   const renvoyer = useResyncGoogle(m.id);
   const annuler = useCancelEvent(m.id);
   const retablir = useReinstateEvent(m.id);
+  const remettre = useResetMeeting(m.id);
   const supprimer = useDeleteMeeting(m.id);
   const deplacer = useMoveMeeting(m.id);
   const archiver = useArchiveMeeting(m.id);
@@ -62,6 +64,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
   const [confirmMode, setConfirmMode] = useState(false);
   const [confirmAnnuler, setConfirmAnnuler] = useState(false);
   const [confirmRetablir, setConfirmRetablir] = useState(false);
+  const [confirmRemettre, setConfirmRemettre] = useState(false);
   const [confirmSupprimer, setConfirmSupprimer] = useState<Scope | null>(null);
   const [choisir, setChoisir] = useState(false);
   const [cible, setCible] = useState("");
@@ -85,6 +88,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
   const modifierDispo = m.can_write;
   const annulerDispo = Boolean(e.can_cancel);
   const retablirDispo = Boolean(e.can_reinstate);
+  const remettreDispo = Boolean(m.can_reset_meeting);
   const supprimerDispo = Boolean(e.can_delete);
   const reunion = m.meeting_mode;
   const nom = reunion ? "la réunion" : "l'événement";
@@ -109,7 +113,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
     if (confirmAnnuler) champMotif.current?.focus();
   }, [confirmAnnuler]);
 
-  if (!menuDispo && !demarrerDispo && !terminerDispo && !confirmFin && !confirmMode && !confirmAnnuler && !confirmRetablir && !confirmSupprimer && !choisir) return null;
+  if (!menuDispo && !demarrerDispo && !terminerDispo && !confirmFin && !confirmMode && !confirmAnnuler && !confirmRetablir && !confirmRemettre && !confirmSupprimer && !choisir) return null;
 
   const fermer = () => {
     setOuvert(false);
@@ -297,7 +301,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
     : [["this", "Supprimer l'événement"]];
 
   return (
-    <div className="flex flex-col items-end gap-2" data-testid="meeting-organisation">
+    <div className="relative flex flex-col items-end gap-2" data-testid="meeting-organisation">
       {(menuDispo || demarrerDispo || terminerDispo) && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {demarrerDispo && (
@@ -348,6 +352,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
                   setConfirmMode(false);
                   setConfirmAnnuler(false);
                   setConfirmRetablir(false);
+                  setConfirmRemettre(false);
                   setConfirmSupprimer(null);
                   setChoisir(false);
                   setCible("");
@@ -396,6 +401,25 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
                       {googleDispo && (
                         <button type="button" role="menuitem" aria-disabled={renvoyer.isPending || undefined} onClick={google} className={item} data-testid="event-google-resync">
                           {renvoyer.isPending ? "Envoi vers Google…" : "Renvoyer vers Google Agenda"}
+                        </button>
+                      )}
+                      {remettreDispo && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-focus="meeting-reset"
+                          onClick={() => {
+                            setOuvert(false);
+                            setConfirmAnnuler(false);
+                            setConfirmRetablir(false);
+                            setConfirmSupprimer(null);
+                            setChoisir(false);
+                            setConfirmRemettre(true);
+                          }}
+                          className={item}
+                          data-testid="meeting-reset"
+                        >
+                          {m.status === "running" ? "Annuler le démarrage…" : "Cette réunion n'a pas eu lieu…"}
                         </button>
                       )}
                       {annulerDispo && (
@@ -475,6 +499,9 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
         </div>
       )}
 
+      {/* Confirmations float under « ··· » like the menu: in the header's narrow column they squeezed the title to a
+          letter-wide strip on a phone. */}
+      <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(30rem,calc(100vw-2rem))] flex-col items-stretch gap-2 empty:hidden [&>*]:max-w-none [&>*]:bg-white [&>*]:shadow-lg">
       {confirmFin && (
         <div
           role="group"
@@ -610,6 +637,32 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
         />
       )}
 
+      {confirmRemettre && remettreDispo && (
+        <ConfirmationEnLigne
+          texte="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
+          libelle="Remettre à venir"
+          nommeeParLaQuestion
+          envoi={remettre.isPending}
+          testId="meeting-reset-confirm"
+          onConfirmer={() => {
+            feedback.clear();
+            remettre.mutate(undefined, {
+              onSuccess: () => {
+                setConfirmRemettre(false);
+                feedback.announce("La réunion est de nouveau à venir.");
+                refocus("meeting-organisation");
+              },
+              onError: feedback.fail,
+            });
+          }}
+          libelleRetour="Ne rien changer"
+          onAnnuler={() => {
+            setConfirmRemettre(false);
+            refocus("meeting-organisation");
+          }}
+        />
+      )}
+
       {confirmSupprimer && supprimerDispo && (
         <ConfirmationEnLigne
           texte={confirmSupprimer === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
@@ -677,6 +730,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

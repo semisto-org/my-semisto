@@ -56,6 +56,9 @@ class MeetingPageResource
         # réels (les horaires prévus, en heure locale `AAAA-MM-JJThh:mm`).
         can_record_past_meeting: (organise && !entry.cancelled? && entry.can_record_past_meeting? ? true : false),
         held_defaults: (horaires_prevus(entry) if organise && !entry.cancelled? && entry.can_record_past_meeting?),
+        # « Cette réunion n'a pas eu lieu » : aux organisateurs, sur une réunion
+        # démarrée ou terminée, non annulée.
+        can_reset_meeting: (organise && !entry.cancelled? && entry.can_reset_meeting? ? true : false),
         status: (statut(entry) if reunion),
         # L'horloge de la réunion (v1 `meeting-clock`, bandeau « En réunion
         # depuis … ») : l'instant du démarrage, la durée prévue de l'événement
