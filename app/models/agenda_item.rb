@@ -219,6 +219,46 @@ class AgendaItem < ApplicationRecord
     self
   end
 
+  # ── REPORTER UN POINT NON TRAITÉ (Weekly Academy, Michael 2026-12-16) ──────
+  # « Un point non terminé peut partir à la réunion suivante. » Il y part comme
+  # une PROPOSITION, jamais comme un point de son ordre du jour : l'ordre du jour
+  # de la prochaine réunion appartient à SES organisateurs (D2), qui l'acceptent
+  # ou non, exactement comme une proposition reportée (`AgendaProposal#postpone!`).
+  # Le point reste ici, non traité, et se lit « Reporté au … ».
+  #
+  # Autorité : organiser CETTE réunion (celle qu'on quitte), comme le report
+  # d'une proposition ; la cible est celle de `postpone_target`, bornée à ce que
+  # `user` voit. Le dépôt dans la cible se fait donc hors garde de dépôt
+  # (`Current.user` effacé le temps de l'écriture) : la garde de dépôt demande
+  # d'être participant de la cible, ce que le report d'une proposition existante
+  # ne demande pas non plus. Rejouer le geste ne crée pas de doublon.
+  def postpone!(user)
+    raise ArgumentError, PAUSE_NON_COUVRABLE if pause?
+
+    garde_utilisateur!(user)
+    raise NotOrganizer unless schedule_entry.organized_by?(user)
+
+    cible = schedule_entry.postpone_target(user)
+    raise AgendaProposal::NoNextMeeting, schedule_entry.meeting_type unless cible
+
+    existante = postponed_proposal
+    return existante if existante
+
+    Current.set(user: nil) do
+      AgendaProposal.create!(
+        schedule_entry: cible, author: user, postponed_from: schedule_entry, postponed_at: Time.current,
+        title: display_title.to_s.truncate(AgendaProposal::TITLE_MAX),
+        description: description_text.presence&.truncate(AgendaProposal::DESCRIPTION_MAX)
+      )
+    end
+  end
+
+  # La proposition née du report de ce point, s'il a été reporté.
+  def postponed_proposal
+    AgendaProposal.where(postponed_from_id: schedule_entry_id, title: display_title.to_s.truncate(AgendaProposal::TITLE_MAX))
+                  .order(:id).last
+  end
+
   # DÉ-MARQUER. Réversible, et sans jamais toucher au curseur : rouvrir un point
   # ne rouvre pas la réunion dessus (pour ça, « Passer à ce point »).
   def uncover!(user)

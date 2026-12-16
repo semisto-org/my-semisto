@@ -16,6 +16,9 @@ module Api
       include MeetingModeGuarded
 
       rescue_from AgendaItem::NotOrganizer, with: :organizers_only
+      rescue_from AgendaProposal::NoNextMeeting do |e|
+        render_error("no_next_meeting", :unprocessable_content, message: e.message)
+      end
 
       def index
         # `rich_text_description` (#1254) au même titre que la note : sans lui,
@@ -64,6 +67,20 @@ module Api
         item = entry.agenda_items.find(params[:id])
         item.uncover!(Current.user)
         render json: { agenda_item: serialize(item) }
+      end
+
+      # Michael, 2026-12-16 — un point non traité part à la prochaine réunion du
+      # même type, comme PROPOSITION (ses organisateurs l'acceptent). Rejouer ne
+      # crée pas de doublon. 422 `no_next_meeting` sans édition future,
+      # 422 `pause_not_postponable` sur une pause.
+      def postpone
+        item = entry.agenda_items.find(params[:id])
+        proposal = item.postpone!(Current.user)
+        cible = proposal.schedule_entry
+        render json: { agenda_item: serialize(item),
+                       postponed_to: { recording_id: cible.recording&.id, title: cible.recording&.title, starts_at: cible.starts_at } }
+      rescue ArgumentError
+        render_error("pause_not_postponable", :unprocessable_content)
       end
 
       private

@@ -399,6 +399,13 @@ class MeetingPageResource
       (entry.organizers.to_a + entry.participants.to_a).uniq(&:id).sort_by(&:display_name).map { |u| { id: u.id, name: u.display_name } }
     end
 
+    def postponed_to_label(item)
+      cible = item.postponed_proposal&.schedule_entry
+      return nil unless cible&.starts_at
+
+      { date: I18n.l(cible.starts_at.to_date, format: :long), url: cible.recording && "/app/meetings/#{cible.recording.id}" }
+    end
+
     def ordre_du_jour(entry, tient)
       entry.agenda_items.includes(:owner, :rich_text_description, note: :rich_text_body).map do |item|
         {
@@ -418,7 +425,9 @@ class MeetingPageResource
           # quiconque écrit au projet (aucune garde de rôle, ISC-1064), jamais sur
           # une pause. Le HTML de travail, assaini, préremplit l'éditeur.
           can_note: tient && !item.pause?,
-          note_source: (travail(item.note&.body) if tient && !item.pause?)
+          note_source: (travail(item.note&.body) if tient && !item.pause?),
+          # Michael, 2026-12-16 — un point non traité reporté à la prochaine réunion.
+          postponed_to: (postponed_to_label(item) if item.point? && !item.covered?)
         }
       end
     end

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../../api/client";
+import { Link } from "react-router";
 import {
+  useAddAction,
   useAddPoint,
   useCoverPoint,
   useEditPoint,
   useFinishPoint,
   useMoveToPoint,
+  usePostponePoint,
   useRemovePoint,
   useReorderPoints,
   type AgendaPoint,
@@ -21,6 +24,7 @@ import { bouton, focus } from "../academy/CadreAcademy";
 import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
 import { PointChrono } from "./MeetingClock";
 import { PointNote } from "./PointNote";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 
 // The agenda of a meeting (mock-up « Ordre du jour d'un événement », 2026-12-16).
 // Before: one line per point in fixed columns (cover, planned start, title,
@@ -232,6 +236,8 @@ export function MeetingAgenda({
   const [traitesOuverts, setTraitesOuverts] = useState(false);
   const enDirect = m.status === "running" && !m.cancelled;
   const enCours = organise && enDirect;
+  // Once the meeting has ended, an unfinished point can become a task or go to the next meeting.
+  const apres = m.meeting_mode && m.status === "ended" && !m.cancelled;
   const debuts = debutsPrevus(m.starts_at, points);
   const avecHeures = debuts.size > 0;
   const now = useMaintenant(enDirect);
@@ -677,6 +683,9 @@ export function MeetingAgenda({
             </span>
           )}
         </div>
+        {apres && !pause && !traite && (
+          <Suites m={m} p={p} feedback={feedback} style={{ "--retrait": `${retrait}px`, "--retrait-m": `${retraitMobile}px` } as CSSProperties} />
+        )}
         {(ouvert || (note === p.id && !notesInSidebar)) && (
           <div className="mb-3 ml-(--retrait-m) flex flex-col gap-2 sm:mr-(--outils) sm:ml-(--retrait)" style={{ "--retrait": `${retrait}px`, "--retrait-m": `${retraitMobile}px`, "--outils": `${largeurOutils}px` } as CSSProperties}>
             {ouvert && p.description_html && (
@@ -966,6 +975,85 @@ type ErreursAjout = Partial<Record<"title" | "duration", string>>;
 // The quick add, after the mock-up: one line, title first, Entrée adds at the
 // end and keeps the focus for the next one. Nature, duration and owner sit on
 // the same line. Escape empties it (or closes it once the meeting has run).
+// What follows an unfinished point once the meeting has ended (Weekly Academy,
+// Michael 2026-12-16): make it a task of the meeting (to file and edit in
+// « Tâches à ranger »), or postpone it to the next meeting of the type, where
+// it lands as a proposal for that meeting's organizers.
+function Suites({ m, p, feedback, style }: { m: MeetingPage; p: AgendaPoint; feedback: Feedback; style: CSSProperties }) {
+  const tache = useAddAction(m.id);
+  const reporter = usePostponePoint(m.id);
+  const occupe = tache.isPending || reporter.isPending;
+  const dejaTache = m.actions.some((a) => a.body.trim() === p.title.trim());
+  const peutReporter = m.can_organize && !p.postponed_to;
+  const peutTache = m.can_write && !dejaTache;
+  if (!p.postponed_to && !dejaTache && !peutReporter && !peutTache) return null;
+
+  const enTache = () => {
+    if (occupe) return;
+    feedback.clear();
+    tache.mutate(
+      { body: p.title, assignee_ids: p.owner_id ? [p.owner_id] : [] },
+      { onSuccess: () => feedback.announce(`« ${p.title} » est dans les tâches à ranger.`), onError: feedback.fail },
+    );
+  };
+  const versLaProchaine = () => {
+    if (occupe) return;
+    feedback.clear();
+    reporter.mutate(p.id, {
+      onSuccess: () => feedback.announce(`« ${p.title} » est proposé à la prochaine réunion.`),
+      onError: (x: unknown) => {
+        if (x instanceof ApiError && x.code === "no_next_meeting")
+          feedback.refuse(
+            (x.details.error as { message?: string } | undefined)?.message ?? "Aucune prochaine réunion du même type n'est planifiée : planifie-la d'abord pour y reporter ce point.",
+          );
+        else feedback.fail(x);
+      },
+    });
+  };
+  const geste = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold text-prune hover:bg-survol-liste aria-disabled:opacity-60 md:min-h-8 ${focus}`;
+  return (
+    <div className="-mt-1 mb-2 ml-(--retrait-m) flex flex-wrap items-center gap-x-1 gap-y-1 sm:ml-(--retrait)" style={style} data-testid="agenda-item-follow-up">
+      {p.postponed_to ? (
+        <span className="inline-flex items-center gap-1.5 px-2.5 text-[13px] font-bold text-ton-succes" data-testid="agenda-item-postponed">
+          Reporté au{" "}
+          {p.postponed_to.url ? (
+            <Link to={p.postponed_to.url.replace(/^\/app/, "")} className={`underline ${focus}`}>
+              {p.postponed_to.date}
+            </Link>
+          ) : (
+            p.postponed_to.date
+          )}
+        </span>
+      ) : (
+        peutReporter && (
+          <button type="button" aria-disabled={occupe || undefined} onClick={versLaProchaine} className={geste} aria-label={`Reporter à la prochaine : « ${p.title} »`}>
+            <span aria-hidden="true">→</span> Reporter<span className="hidden sm:inline"> à la prochaine</span>
+          </button>
+        )
+      )}
+      {dejaTache ? (
+        <span className="inline-flex items-center px-2.5 text-[13px] font-bold text-ton-succes" data-testid="agenda-item-tasked">
+          Dans les tâches
+        </span>
+      ) : (
+        peutTache && (
+          <button type="button" aria-disabled={occupe || undefined} onClick={enTache} className={geste} aria-label={`En faire une tâche : « ${p.title} »`}>
+            <span aria-hidden="true">+</span> <span className="sm:hidden">Créer une tâche</span><span className="hidden sm:inline">En faire une tâche</span>
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
+// The editor's HTML, or "" when nothing is written (an empty editor still yields a paragraph).
+function texteRiche(html: string): string {
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  const plein = (div.textContent ?? "").trim() !== "" || div.querySelector("img, li, table") !== null;
+  return plein ? html : "";
+}
+
 function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose?: () => void }) {
   const ajouter = useAddPoint(m.id);
   const [kind, setKind] = useState<PointFields["kind"]>("point");
@@ -973,8 +1061,12 @@ function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedb
   const [owner, setOwner] = useState("");
   const [duration, setDuration] = useState("");
   const [errors, setErrors] = useState<{ e: ErreursAjout; n: number }>({ e: {}, n: 0 });
+  // The description is optional and written in the rich editor; a new key empties it after each add.
+  const description = useRef("");
+  const [versionDescription, setVersionDescription] = useState(0);
   const champTitre = useRef<HTMLInputElement>(null);
   const champDuree = useRef<HTMLInputElement>(null);
+  const idDescription = useId();
 
   useEffect(() => {
     if (onClose) champTitre.current?.focus();
@@ -989,6 +1081,8 @@ function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedb
     setTitle("");
     setDuration("");
     setOwner("");
+    description.current = "";
+    setVersionDescription((v) => v + 1);
     setErrors((x) => ({ e: {}, n: x.n }));
   };
 
@@ -1005,7 +1099,8 @@ function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedb
       return;
     }
     setErrors((x) => ({ e: {}, n: x.n }));
-    const champs: PointFields = { kind, title: t, owner_id: kind === "point" && owner ? Number(owner) : null, duration_minutes: d ? Number(d) : null };
+    const desc = kind === "point" ? texteRiche(description.current) : "";
+    const champs: PointFields = { kind, title: t, owner_id: kind === "point" && owner ? Number(owner) : null, duration_minutes: d ? Number(d) : null, ...(desc ? { description: desc } : {}) };
     ajouter.mutate(champs, {
       onSuccess: () => {
         vider();
@@ -1093,18 +1188,37 @@ function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedb
             className="w-40"
           />
         )}
+      </div>
+      {kind === "point" && (
+        <div className="mt-2 flex flex-col gap-1" data-testid="point-add-description">
+          <span id={`${idDescription}-libelle`} className="text-[13px] font-bold text-encre-douce">
+            Description <span className="font-normal text-texte-discret">(optionnel)</span>
+          </span>
+          <EditeurDocument
+            key={versionDescription}
+            id={`${idDescription}-editeur`}
+            label="Description du point"
+            labelledBy={`${idDescription}-libelle`}
+            placeholder="De quoi on va parler, ce qu'on attend du point…"
+            initial=""
+            hauteur="min-h-16"
+            onChange={(html) => (description.current = html)}
+          />
+        </div>
+      )}
+      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
+        {onClose && (
+          <button type="button" onClick={onClose} className={`inline-flex h-10 items-center rounded-lg px-3 text-[13px] text-texte-discret hover:bg-survol-liste ${focus}`}>
+            Fermer
+          </button>
+        )}
         <button
           type="submit"
           aria-disabled={ajouter.isPending || undefined}
           className={`inline-flex h-10 items-center rounded-lg bg-vert-action px-4 text-[13px] font-bold text-white hover:bg-vert-action-fort aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`}
         >
-          {ajouter.isPending ? "Ajout…" : "Ajouter"}
+          {ajouter.isPending ? "Ajout…" : kind === "point" ? "Ajouter le point" : "Ajouter la pause"}
         </button>
-        {onClose && (
-          <button type="button" onClick={onClose} className={`inline-flex h-10 items-center rounded-lg px-2.5 text-[13px] text-texte-discret hover:bg-survol-liste ${focus}`}>
-            Fermer
-          </button>
-        )}
       </div>
       {(errors.e.title || errors.e.duration) && (
         <p key={errors.n} className="m-0 mt-1.5 flex flex-col text-sm font-bold text-alerte">
@@ -1146,6 +1260,8 @@ function PointForm({
   const [title, setTitle] = useState(point?.kind === "pause" && point.title === "Pause" ? "" : (point?.title ?? ""));
   const [owner, setOwner] = useState(point?.owner_id ? String(point.owner_id) : "");
   const [duration, setDuration] = useState(point?.duration_minutes ? String(point.duration_minutes) : "");
+  const description = useRef(point?.description_html ?? "");
+  const [versionDescription, setVersionDescription] = useState(0);
   const [errors, setErrors] = useState<{ e: Errors; n: number }>({ e: {}, n: 0 });
   const champTitre = useRef<HTMLInputElement>(null);
   const champDuree = useRef<HTMLInputElement>(null);
@@ -1171,13 +1287,23 @@ function PointForm({
       return;
     }
     setErrors((x) => ({ e: {}, n: x.n }));
-    const champs: PointFields = { kind, title: t, owner_id: kind === "point" && owner ? Number(owner) : null, duration_minutes: d ? Number(d) : null };
+    const desc = kind === "point" ? texteRiche(description.current) : "";
+    // Editing sends the description even when emptied, so clearing it sticks; a pause never carries one.
+    const champs: PointFields = {
+      kind,
+      title: t,
+      owner_id: kind === "point" && owner ? Number(owner) : null,
+      duration_minutes: d ? Number(d) : null,
+      ...(kind === "point" && (point || desc) ? { description: desc } : {}),
+    };
     const fini = () => {
       const libelle = t || "Pause";
       if (!point) {
         setTitle("");
         setDuration("");
         setOwner("");
+        description.current = "";
+        setVersionDescription((v) => v + 1);
         champTitre.current?.focus();
       }
       onDone(libelle);
@@ -1243,6 +1369,21 @@ function PointForm({
         <input id={`${ident}-duration`} ref={champDuree} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} autoComplete="off" className={champ} {...err("duration")} />
         {message("duration")}
       </div>
+      {kind === "point" && (
+        <div className={`${etiquette} col-span-full`} data-testid="point-description-field">
+          <span id={`${ident}-description-libelle`}>Description (optionnel)</span>
+          <EditeurDocument
+            key={versionDescription}
+            id={`${ident}-description`}
+            label="Description du point"
+            labelledBy={`${ident}-description-libelle`}
+            placeholder="De quoi on va parler, ce qu'on attend du point…"
+            initial={description.current}
+            hauteur="min-h-20"
+            onChange={(html) => (description.current = html)}
+          />
+        </div>
+      )}
       <div className="col-span-full flex flex-wrap items-center gap-2">
         <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {enCours ? "Enregistrement…" : point ? "Enregistrer" : "Ajouter"}
