@@ -208,6 +208,8 @@
   /* Canvas + surfaces */
   --color-canvas:    #f7f3ea;  /* beige clair de la charte (redesign 2026-10-24), était #f7f5f2 */
   --color-vertpale:  #eef0dc;
+  /* Le papier de l'illustration des écrans du compte (compte/sol.webp). */
+  --color-papier:    #f7f0e5;
 
   /* Success — Germination */
   --color-success-50:  #edfaf1;

@@ -14,18 +14,33 @@
 
     S'emploie EN LAYOUT : `render layout: "screen", locals: { … } do … end`,
     le bloc étant le contenu sous le titre. `back: true` ajoute le retour vers
-    la connexion ; `aside:` un encart d'aide sous le geste. %>
+    la connexion ; `aside:` un encart d'aide sous le geste.
+
+    L'écran de connexion (2026-12-16) porte le même habit, avec trois options :
+    `subtitle:` facultatif, `entrance: true` (la légende sous l'illustration,
+    l'illustration entière en tête de colonne sur téléphone, et l'invitation
+    « Pas encore de compte ? » en pied). %>
 <% back = local_assigns.fetch(:back, false) %>
+<% subtitle = local_assigns[:subtitle] %>
+<% entrance = local_assigns.fetch(:entrance, false) %>
 <% aside = local_assigns[:aside] %>
 <div class="mx-auto flex min-h-dvh w-full max-w-7xl flex-col lg:grid lg:grid-cols-2 lg:gap-4 lg:p-4">
-  <%= render "shared/account_art" %>
+  <%= render "shared/account_art", caption: entrance %>
 
   <div class="flex min-w-0 flex-1 flex-col px-4 pt-6 sm:px-10 lg:px-14">
     <%= render "shared/account_mark" %>
 
+    <% if entrance %>
+      <div class="mt-4 flex justify-center rounded-[22px] bg-papier py-2 lg:hidden" aria-hidden="true">
+        <%= image_tag "compte/sol.webp", alt: "", class: "h-[280px] w-[210px] object-contain", width: 900, height: 1200 %>
+      </div>
+    <% end %>
+
     <main class="mx-auto w-full max-w-md py-10 lg:my-auto" data-testid="ecran-compte">
-      <h1 class="mb-3 text-3xl font-black leading-tight tracking-tight text-brand-900 sm:text-4xl"><%= title %></h1>
-      <p class="mb-7 text-base leading-relaxed text-loam-500"><%= subtitle %></p>
+      <h1 class="<%= subtitle ? "mb-3" : "mb-7" %> text-3xl font-black leading-tight tracking-tight text-brand-900 sm:text-4xl"><%= title %></h1>
+      <% if subtitle %>
+        <p class="mb-7 text-base leading-relaxed text-loam-500"><%= subtitle %></p>
+      <% end %>
 
       <% if alert = flash[:alert] %>
         <p class="mb-5 rounded-2xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" id="alert" role="alert"><%= alert %></p>
@@ -50,7 +65,10 @@
       <% end %>
     </main>
 
-    <footer class="flex flex-wrap justify-center gap-x-5 py-6 text-sm text-loam-400">
+    <footer class="flex flex-wrap items-center justify-center gap-x-5 py-6 text-sm text-loam-500">
+      <% if entrance %>
+        <span class="text-center"><%= t("ui.compte.pas_de_compte") %> <%= link_to t("ui.compte.rejoindre"), "https://www.semisto.org/fr/contribuer", class: "inline-flex min-h-11 items-center font-bold text-brand-700 no-underline hover:underline" %></span>
+      <% end %>
       <%= link_to t("ui.compte.pied_site"), "https://www.semisto.org", class: "inline-flex min-h-11 items-center text-loam-500 no-underline hover:underline" %>
     </footer>
   </div>

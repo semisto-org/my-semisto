@@ -6,6 +6,6 @@
 <%= t("mailers.login_code.code_intro") %>
 <%= @code %>
 
-<%= t("mailers.login_code.expiry", duration: distance_of_time_in_words(0, @expires_in)) %>
+<%= t("mailers.login_code.expiry", duration: t("mailers.login_code.hours", count: (@expires_in / 1.hour).to_i)) %>
 
 <%= t("mailers.login_code.not_you") %>

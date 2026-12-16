@@ -27,7 +27,8 @@
 #   · le premier usage, par le lien OU par le code — l'autre clé meurt avec ;
 #   · une nouvelle demande — seule la dernière vit ;
 #   · une connexion réussie — toutes les demandes encore vivantes du compte ;
-#   · EXPIRES_IN (15 min) ;
+#   · EXPIRES_IN (2 h depuis 2026-12-16, à la demande de Michael : 15 min
+#     ne laissaient pas le temps à un email lent ou lu plus tard) ;
 #   · pour le CODE seulement, MAX_ATTEMPTS essais par demande et
 #     MAX_ATTEMPTS_PER_DAY par compte sur 24 h (ISC-1560). Le lien survit à
 #     l'épuisement du code : sinon n'importe qui, connaissant l'adresse, tuerait
@@ -45,7 +46,7 @@ class LoginCode < ApplicationRecord
 
   def owner = user || member
 
-  EXPIRES_IN = 15.minutes
+  EXPIRES_IN = 2.hours
   CODE_LENGTH = 6
   # Essais sur un même code. 5 sur 10⁶ : une chance sur 200 000 par demande, et
   # les demandes elles-mêmes sont plafonnées (MAX_PER_HOUR) et limitées par IP.

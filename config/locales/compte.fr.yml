@@ -6,6 +6,10 @@ fr:
     compte:
       marque: "my semisto"
       pied_site: "semisto.org"
+      # 2026-12-16 : l'écran de connexion (sessions/new) porte cet habit.
+      legende_html: "En route vers l'ère des <strong class=\"text-brand-900\">forêts comestibles</strong>, une rencontre, un chantier, une activité à la fois."
+      pas_de_compte: "Pas encore de compte ?"
+      rejoindre: "Rejoins l'aventure Semisto"
       bonjour: "Bonjour %{prenom} !"
       bonjour_sans_prenom: "Bonjour !"
       activation_sous_titre: "Choisis ton mot de passe pour entrer dans ton espace. Tu pourras aussi te connecter avec un code reçu par e-mail."

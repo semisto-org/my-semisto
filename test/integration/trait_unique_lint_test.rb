@@ -127,7 +127,6 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     # C10 : `passwords/_screen` QUITTE l'inventaire (1 → 0). La maquette
     # ActivationCompte pose le formulaire à même la page, sans carte : le cran
     # que #1206 avait assumé pour la carte d'authentification redescend.
-    "app/views/sessions/new.html.erb"                               => 1,
     "app/views/todosets/_cards.html.erb"                            => 1,
     # T-j (2026-08-05) : le Hill Chart a perdu son cumul (surface sans bordure
     # ni ombre, §19 mesuré) — 2 → 1. Le cliquet descend, le plafond suit.
