@@ -373,3 +373,72 @@ describe("Academy, éditeur du workflow d'un type", () => {
     expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
   });
 });
+
+describe("Academy, workflow d'un type vu par rôle", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const parcours = () => screen.getByRole("region", { name: /·/ });
+  const lignes = () =>
+    within(parcours())
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+
+  it("« Par rôle » : un rôle à la fois, une phrase par moment, gardé dans l'adresse", async () => {
+    stub([INFOS()]);
+    const router = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Par rôle" }));
+    expect(screen.getByRole("button", { name: "Par rôle" })).toHaveAttribute("aria-pressed", "true");
+    expect(router.state.location.search).toBe("?vue=roles");
+    // L'éditeur se retire : on ne modifie qu'en « Par phase ».
+    expect(screen.queryByRole("heading", { name: "Qui fait quoi" })).not.toBeInTheDocument();
+
+    // Participant·e d'abord : l'email du workflow ; le rappel remplacé et la relance éteinte n'y sont pas.
+    expect(screen.getByRole("button", { name: "Participant·e" })).toHaveAttribute("aria-pressed", "true");
+    expect(parcours()).toHaveTextContent("Reçoit 1 email. N'a rien à faire.");
+    expect(lignes()).toEqual(["J-14 · 9hReçoit « Infos »"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Coordination" }));
+    expect(router.state.location.search).toBe("?vue=roles&role=coordination");
+    expect(parcours()).toHaveTextContent("Coordination · Qui a créé la session");
+    expect(lignes()).toEqual(["J-14 · 9hVérifier le covoiturage"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Par phase" }));
+    expect(router.state.location.search).toBe("");
+    expect(await screen.findByRole("heading", { name: "Qui fait quoi" })).toBeInTheDocument();
+  });
+
+  it("un email à relire donne une tâche à la coordination ; un rôle sans personne retombe sur elle", async () => {
+    const tot = {
+      ...etape(30, "Commander", [action({ id: 60, genre: "task", titre: "Commander les repas", role: "coordination" })]),
+      decalage: -60,
+      moment: "J-60",
+    };
+    const equipe = etape(32, "Équipe", [
+      action({ id: 70, genre: "email", titre: "Détails pour l'équipe", destinataires: ["trainers", "coordination"], envoi: "review" }),
+      action({ id: 71, genre: "task", titre: "Préparer le matériel", role: "trainers" }),
+      action({ id: 72, genre: "event", titre: "Préparation logistique", duree_minutes: 60 }),
+    ]);
+    stub([equipe, tot]);
+    renderPage("/academy/types/4/workflow?vue=roles&role=trainers");
+    expect(await screen.findByRole("button", { name: "Animation" })).toHaveAttribute("aria-pressed", "true");
+    expect(parcours()).toHaveTextContent("1 tâche, 1 email et 1 rendez-vous.");
+    expect(parcours()).toHaveTextContent("Personne n'est choisi pour ce rôle : ses tâches vont à la coordination.");
+    expect(lignes()).toEqual([
+      "J-14 · 9hReçoit « Détails pour l'équipe »",
+      "J-14 · 9hPréparer le matériel",
+      "J-14 · 9hRendez-vous : Préparation logistique, 1 h",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Coordination" }));
+    // Rangé par moment (J-60 avant J-14), l'email à relire devient sa tâche, sans doublon « Reçoit ».
+    expect(lignes()).toEqual([
+      "J-60Commander les repas",
+      "J-14 · 9hRelire et envoyer « Détails pour l'équipe »",
+      "J-14 · 9hRendez-vous : Préparation logistique, 1 h",
+    ]);
+    expect(parcours()).not.toHaveTextContent("Personne n'est choisi");
+  });
+});
