@@ -5,7 +5,7 @@ fr:
   echeancier:
     title: "Échéancier"
     hint_empty: "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."
-    hint_set: "Rappel automatique %{lead} jours avant chaque échéance, puis %{lag} jours après si rien n'est arrivé, avec copie à formations@semisto.org. Un virement rapproché en banque coche l'échéance tout seul."
+    hint_set: "Rappel automatique %{lead} jours avant chaque échéance, puis %{lag} jours après et chaque semaine tant que rien n'est arrivé, avec copie à formations@semisto.org. Un virement rapproché en banque coche l'échéance tout seul."
     amount: "Montant (€)"
     due_on: "Date de l'échéance"
     label_placeholder: "Libellé (facultatif)"
@@ -77,21 +77,27 @@ fr:
         subject: "Échéance du %{date} en attente : %{activity}"
         title: "Une échéance est en attente"
         body_html: "L'échéance « %{label} » du <strong>%{date}</strong> pour ton inscription à <strong>%{activity}</strong> ne nous est pas encore parvenue. Montant : <strong>%{amount}</strong>."
+      weekly:
+        subject: "Toujours en attente : échéance du %{date}, %{activity}"
+        title: "Ton échéance est toujours en attente"
+        body_html: "Nous n'avons pas encore reçu l'échéance « %{label} » du <strong>%{date}</strong> pour ton inscription à <strong>%{activity}</strong>. Montant : <strong>%{amount}</strong>. Si un imprévu t'empêche de payer, réponds à cet e-mail : on trouve une solution ensemble."
   training:
     emails:
       kinds:
         payment_plan: "Échéancier envoyé"
         installment_upcoming: "Rappel d'échéance"
         installment_overdue: "Échéance en attente"
+        installment_weekly: "Échéance toujours en attente"
         installments: "Rappels d'échéance"
       kinds_short:
         payment_plan: "Échéancier"
         installment_upcoming: "Échéance J-7"
         installment_overdue: "Échéance J+3"
+        installment_weekly: "Échéance, relance hebdo"
   academio:
     types:
       emails:
-        installments: "Rappels d'échéancier (J-7 avant chaque échéance, J+3 si non réglée)"
+        installments: "Rappels d'échéancier (J-7 avant chaque échéance, puis J+3 et chaque semaine tant qu'elle n'est pas réglée)"
     session:
       auto_emails:
         kinds:

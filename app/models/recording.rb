@@ -907,7 +907,11 @@ class Recording < ApplicationRecord
   # s'empiler. Les rappels d'un événement (J-5, la veille, 1 h avant, 15 min
   # avant) disaient quatre fois la même chose ; il n'en reste qu'une, la plus
   # récente, remontée en tête et de nouveau non lue.
-  def notify!(kind:, actor:, recipients:, coalesce: nil, replace: false)
+  #
+  # `push:` (2026-12-16) : le corps et la destination du push quand la phrase
+  # par défaut (acteur · titre, vers /notifications) ne dit pas assez, ex. une
+  # nouvelle inscription Academy (`Academio::NewRegistrationAlert`).
+  def notify!(kind:, actor:, recipients:, coalesce: nil, replace: false, push: nil)
     recipients.uniq.each do |user|
       # #794 — le MUTE reste une suppression, et c'est délibéré. « Je ne veux plus
       # rien entendre de cette personne » n'est pas « pas maintenant » : différer
@@ -939,8 +943,8 @@ class Recording < ApplicationRecord
         # L'interpolation nue levait un `NoMethodError` sur `nil` — la
         # notification en base était bien créée, puis le push la faisait
         # exploser, et l'appelant recevait une panne pour un canal secondaire.
-        corps = [ actor&.display_name, title ].compact_blank.join(" · ")
-        WebPushService.deliver(user: user, title: I18n.t("app.name"), body: corps, path: "/notifications")
+        corps = push&.dig(:body) || [ actor&.display_name, title ].compact_blank.join(" · ")
+        WebPushService.deliver(user: user, title: I18n.t("app.name"), body: corps, path: push&.dig(:path) || "/notifications")
       end
     end
   end

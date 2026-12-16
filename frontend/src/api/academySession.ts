@@ -50,7 +50,19 @@ export type Inscription = {
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };
-  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number } | null;
+  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number; retard: RetardEcheancier | null } | null;
+};
+
+// Où en est le retard d'un échéancier : montant en retard, depuis quand, relances parties et prochaine.
+export type RetardEcheancier = {
+  en_retard_cents: number;
+  echeances: number;
+  depuis: string;
+  jours: number;
+  relances: number;
+  derniere_relance: string | null;
+  prochaine_relance: string | null;
+  relance_coupee: boolean;
 };
 
 export type PageSession = {

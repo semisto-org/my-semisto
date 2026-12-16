@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAccueilAcademy, type EcheanceWorkflow, type EtapeWorkflow, type Frise, type Onglet, type Seance, type SessionAcademy } from "../../api/academy";
+import { useAccueilAcademy, type EcheanceWorkflow, type EtapeWorkflow, type Frise, type InscriptionEnRetard, type Onglet, type Seance, type SessionAcademy } from "../../api/academy";
 import { useMe } from "../../api/me";
 import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte } from "../../lib/dates";
 import { StackedSectionTabs } from "../../ui/Navigation";
+import { euros } from "./EnteteSession";
+import { depuis, relances } from "./retardEcheancier";
 
 // L'accueil de l'Academy, « Activités », d'après l'écran v1 `/academio/activities`
 // et la maquette v2 de la lentille : la frise de la saison sur dix mois, ce que
@@ -93,6 +95,7 @@ export function Activites() {
           <Onglets onglets={accueil.data.onglets} sous={accueil.data.sous_onglets} />
           <FriseSaison frise={accueil.data.frise} chargement={accueil.isPlaceholderData} />
           <CetteSemaine {...accueil.data.cette_semaine} />
+          <PaiementsEnRetard inscriptions={accueil.data.echeances_en_retard ?? []} />
           <Sessions aVenir={accueil.data.a_venir} passees={accueil.data.passees} ajouter={accueil.data.actions.ajouter_activite} />
         </>
       ) : null}
@@ -432,6 +435,48 @@ function CetteSemaine({ total, echeances }: { total: number; echeances: Echeance
           et {pluriel(total - echeances.length, "autre échéance", "autres échéances")}
         </p>
       )}
+    </section>
+  );
+}
+
+// ── Les échéanciers en retard (Weekly Academy 2026-12-16) ───────────────────
+// Toutes sessions confondues, le plus ancien retard d'abord. Chaque ligne ouvre
+// l'inscription dans sa session, « Encaisser » déplié.
+
+function PaiementsEnRetard({ inscriptions }: { inscriptions: InscriptionEnRetard[] }) {
+  if (inscriptions.length === 0) return null;
+  const total = inscriptions.reduce((somme, i) => somme + i.retard.en_retard_cents, 0);
+  return (
+    <section aria-labelledby="retards-titre">
+      <h2 id="retards-titre" className="m-0 mb-1 flex items-baseline gap-2 text-[19px] font-black text-encre">
+        Échéanciers en retard <span className="text-sm font-bold text-ton-erreur">{inscriptions.length}</span>
+      </h2>
+      <p className="m-0 mb-3 text-sm text-texte-discret">
+        {euros(total)} attendus. Une relance part 3 jours après l'échéance, puis chaque semaine tant que rien n'arrive.
+      </p>
+      <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid="echeanciers-en-retard">
+        {inscriptions.map((i) => (
+          <li key={i.id}>
+            <Lien
+              url={i.url}
+              className={`grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-encre no-underline hover:bg-survol-liste sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] ${focus}`}
+            >
+              <span className="text-[15px] font-bold tabular-nums text-ton-erreur">{euros(i.retard.en_retard_cents)}</span>
+              <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
+                <span className="font-bold">{i.nom}</span>
+                <span className="inline-flex items-baseline gap-1.5 text-xs text-texte-discret">
+                  <span aria-hidden="true" className="inline-block size-2 flex-none translate-y-[-1px] rounded-full" style={{ background: i.couleur }} />
+                  {i.session}
+                </span>
+              </span>
+              <span className="col-start-2 flex flex-col text-xs text-texte-discret sm:col-start-3 sm:text-right">
+                <span className="font-semibold text-ton-erreur">{depuis(i.retard)}</span>
+                <span>{relances(i.retard)}</span>
+              </span>
+            </Lien>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

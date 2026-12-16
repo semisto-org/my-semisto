@@ -75,4 +75,22 @@ describe("Tasks panel of the My Bar", () => {
     expect(within(list).getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projets/7/todos/22");
     expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/ouvrir/recording/23");
   });
+
+  it("« Toutes » lists every open task, dated first by due date, undated last", async () => {
+    serve([
+      task(31, "Sans date", { due_on: null }),
+      task(32, "Dans un mois", { due_on: "2027-01-05" }),
+      task(33, "Aujourd'hui même", { due_on: "2026-12-01" }),
+      task(34, "Prioritaire", { due_on: null, prioritaire: true }),
+    ]);
+    renderPanel();
+    const chip = await screen.findByRole("button", { name: /Toutes/ });
+    expect(chip).toHaveTextContent("3");
+    expect(screen.queryByText("Dans un mois")).not.toBeInTheDocument();
+    chip.click();
+    const list = await screen.findByRole("list", { name: "Toutes" });
+    const titles = within(list).getAllByRole("link").map((a) => a.textContent);
+    expect(titles).toEqual(["Aujourd'hui même", "Dans un mois", "Sans date"]);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+  });
 });

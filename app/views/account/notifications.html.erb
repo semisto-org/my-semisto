@@ -88,7 +88,7 @@
       <h3 class="form-label"><%= t("account.notifications.what.title") %></h3>
       <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.what.hint") %></p>
       <div class="space-y-2.5">
-        <% User::MUTABLE_NOTIFICATION_KINDS.each do |kind| %>
+        <% @user.mutable_notification_kinds.each do |kind| %>
           <label class="flex items-center gap-3 text-sm text-loam-700">
             <%= check_box_tag "user[notify_kinds][]", kind, @user.notifies_kind?(kind),
                   class: "checkbox", id: "notify_kind_#{kind}", data: { testid: "notify-kind-#{kind}" } %>
