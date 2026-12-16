@@ -43,29 +43,37 @@ export function PostItsDeRappels({
 
   return (
     <section aria-label="Mes rappels" className="flex flex-col gap-3" data-testid="post-its">
-      <h2 className="m-0 flex items-baseline gap-2 text-h2 font-black leading-normal text-encre">
-        Mes rappels
-        {rappels.length > 0 && <span className="text-courant font-semibold text-texte-discret tabular-nums">{rappels.length}</span>}
-      </h2>
-      {/* Sur téléphone, les post-it défilent de côté : les tâches restent à portée de pouce. */}
-      <ul className="-mx-4 m-0 flex list-none snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 pt-0.5 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:p-0 lg:grid-cols-3" data-testid="post-its-liste">
-        {montres.map((r) => (
-          <PostIt key={r.id} r={r} date={date} hub={nomDuHub(r.hub_id)} onOuvrir={() => onOuvrir(r)} annoncer={annoncer} />
-        ))}
-        <li className="flex w-[78%] flex-none snap-start sm:w-auto">
-          <button
-            type="button"
-            onClick={onNouveau}
-            className="flex min-h-24 w-full flex-col items-start justify-center gap-1 rounded-lg border-2 border-dashed border-filet-champ/60 bg-transparent px-4 py-3 text-left text-texte-discret hover:border-prune hover:text-prune focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
-            data-testid="post-it-nouveau"
-          >
-            <span className="font-bold">
-              <span aria-hidden="true">+ </span>Nouveau rappel
-            </span>
-            {rappels.length === 0 && <span className="text-sm">Ce que tu ne veux pas oublier, rien que pour toi.</span>}
-          </button>
-        </li>
-      </ul>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="m-0 flex items-baseline gap-2 text-h2 font-black leading-normal text-encre">
+          Mes rappels
+          {rappels.length > 0 && <span className="text-courant font-semibold text-texte-discret tabular-nums">{rappels.length}</span>}
+        </h2>
+        <button
+          type="button"
+          onClick={onNouveau}
+          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-dashed border-prune/45 bg-transparent px-3.5 text-sm font-semibold text-prune hover:border-prune hover:bg-prune/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
+          data-testid="post-it-nouveau"
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Nouveau rappel
+        </button>
+      </div>
+      {rappels.length === 0 ? (
+        <p className="m-0 rounded-xl bg-planche px-5 py-4 text-sm text-encre-douce">Ce que tu ne veux pas oublier, rien que pour toi.</p>
+      ) : (
+        // Une planche de pense-bêtes carrés ; sur téléphone, ils défilent de côté
+        // et les tâches restent à portée de pouce.
+        <ul
+          className="m-0 flex list-none snap-x snap-mandatory gap-3.5 overflow-x-auto rounded-xl bg-planche p-4 sm:grid sm:snap-none sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-5 sm:overflow-visible sm:p-5 lg:grid-cols-[repeat(auto-fill,minmax(11rem,13rem))]"
+          data-testid="post-its-liste"
+        >
+          {montres.map((r) => (
+            <PostIt key={r.id} r={r} date={date} hub={nomDuHub(r.hub_id)} onOuvrir={() => onOuvrir(r)} annoncer={annoncer} />
+          ))}
+        </ul>
+      )}
       {(caches > 0 || tous) && rappels.length > VISIBLES && (
         <button type="button" onClick={() => setTous((x) => !x)} className="min-h-11 self-start text-sm font-bold text-prune hover:underline" data-testid="post-its-tous">
           {tous ? "Replier mes rappels" : `Voir mes ${caches} autres rappels`}
@@ -75,14 +83,24 @@ export function PostItsDeRappels({
   );
 }
 
+// Tous sur le jaune canari des vrais Post-it (Michael, 2026-12-16) ; le retard
+// se lit sur la date, en rouge.
+const CALENDRIER = (
+  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  </svg>
+);
+
 function PostIt({ r, date, hub, onOuvrir, annoncer }: { r: Rappel; date: string; hub: string | null; onOuvrir: () => void; annoncer: (m: string) => void }) {
   const cocher = useCocherRappel();
-  const enRetard = !!r.due_on && !!date && ecartEnJours(r.due_on, date) < 0;
+  const ecart = r.due_on && date ? ecartEnJours(r.due_on, date) : null;
+  const enRetard = ecart !== null && ecart < 0;
   const coche = cocher.isPending || cocher.isSuccess;
 
   return (
     <li
-      className={`group relative flex min-h-24 w-[78%] flex-none snap-start flex-col gap-2 rounded-lg bg-tuile-ble px-4 pb-3 pt-3.5 shadow-carte-douce transition-[opacity,box-shadow] hover:shadow-[0_2px_4px_rgba(43,40,64,0.08),0_12px_28px_rgba(43,40,64,0.1)] sm:w-auto ${coche ? "opacity-60" : ""}`}
+      className={`group relative flex aspect-square w-40 flex-none snap-start flex-col gap-2 rounded-[2px] px-3.5 pb-3 pt-[1.875rem] shadow-pense-bete transition-[opacity,box-shadow,transform] before:absolute before:inset-x-0 before:top-0 before:h-[1.125rem] before:bg-black/5 before:content-[''] hover:-translate-y-0.5 hover:shadow-pense-bete-leve sm:w-auto bg-post-it ${coche ? "opacity-60" : ""}`}
       data-testid="post-it"
     >
       <div className="flex items-start gap-2.5">
@@ -96,31 +114,32 @@ function PostIt({ r, date, hub, onOuvrir, annoncer }: { r: Rappel; date: string;
           aria-label={`Marquer « ${r.title} » comme fait`}
           className="relative z-10 -m-2.5 flex h-11 w-11 flex-none items-center justify-center"
         >
-          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${coche ? "border-prune bg-prune" : "border-encre/40 bg-white/60"}`} />
+          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${coche ? "border-prune bg-prune" : "border-encre/45 bg-white/70"}`} />
         </button>
         <button
           type="button"
           onClick={onOuvrir}
-          className={`min-w-0 flex-1 text-left font-bold leading-snug text-encre [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-lg after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-prune ${coche ? "line-through" : ""}`}
+          className={`min-w-0 flex-1 text-left text-[0.9375rem] font-semibold leading-snug sm:text-base text-encre [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[2px] after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-prune ${coche ? "line-through" : ""}`}
           data-testid="post-it-titre"
         >
           {r.title}
         </button>
       </div>
       {r.notes_excerpt && (
-        <p className="m-0 line-clamp-3 pl-[2.125rem] text-sm leading-snug text-encre-douce [overflow-wrap:anywhere]" data-testid="post-it-details">
+        <p className="m-0 line-clamp-2 text-sm leading-snug text-encre/75 [overflow-wrap:anywhere]" data-testid="post-it-details">
           {r.notes_excerpt}
         </p>
       )}
       {cocher.isError && (
-        <p role="alert" className="m-0 pl-[2.125rem] text-sm font-semibold text-alerte">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           Ça n'a pas marché. Réessaie.
         </p>
       )}
       {(r.due_on || hub || r.saved_message_id) && (
-        <p className="m-0 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pl-[2.125rem] text-sm">
+        <p className="m-0 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           {r.due_on && date && (
-            <span className={enRetard ? "font-bold text-alerte" : "text-encre-douce"}>
+            <span className={`inline-flex items-center gap-1.5 font-semibold ${enRetard ? "text-alerte" : "text-encre"}`}>
+              {CALENDRIER}
               {enRetard && <span className="sr-only">En retard : </span>}
               {echeance(r.due_on, date)}
             </span>
@@ -130,7 +149,7 @@ function PostIt({ r, date, hub, onOuvrir, annoncer }: { r: Rappel; date: string;
               Voir le message
             </a>
           )}
-          {hub && <span className="rounded-full bg-white/70 px-2 py-px text-pastille font-bold text-encre-douce">{hub}</span>}
+          {hub && <span className="rounded-full bg-white/60 px-2 py-px text-pastille font-bold text-encre-douce">{hub}</span>}
         </p>
       )}
     </li>

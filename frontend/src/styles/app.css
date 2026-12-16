@@ -175,6 +175,9 @@
   --color-vert-action-fort: #264f2b;
   --color-tuile-lavande: #e6e3f3;
   --color-tuile-ble: #fbe9b7;
+  /* Pense-bêtes de « Mes rappels » : le jaune canari des Post-it, sur une planche beige. */
+  --color-post-it: #fff68f;
+  --color-planche: #efe6d3;
   --color-tuile-rose: #f6d9d6;
   --color-tuile-pousse: #e2ebc9;
   /* The « Hier » tag of a late task on the home page (Bénévole mockup). */
@@ -194,6 +197,8 @@
   --radius-carte: 22px;
   --radius-champ: 12px;
   --radius-menu: 14px;
+  --shadow-pense-bete: 0 1px 1px rgba(26, 26, 26, 0.06), 0 10px 14px -10px rgba(70, 50, 0, 0.5);
+  --shadow-pense-bete-leve: 0 2px 2px rgba(26, 26, 26, 0.06), 0 16px 20px -12px rgba(70, 50, 0, 0.5);
   --shadow-carte-douce: 0 1px 2px rgba(43, 40, 64, 0.05), 0 8px 24px rgba(43, 40, 64, 0.06);
   --shadow-menu: 0 12px 30px rgba(43, 40, 64, 0.16), 0 0 0 1px rgba(43, 40, 64, 0.08);
   --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.2);
