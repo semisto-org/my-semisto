@@ -1,12 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import {
-  Link,
-  Navigate,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { VisagesProvider } from "./Visages";
 import { VisionneuseImages } from "./VisionneuseImages";
@@ -15,22 +8,13 @@ import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
-import {
-  AnnonceEcritEntree,
-  EntreeMessagerie,
-  PanneauMessagerie,
-  useBarreMessagerie,
-} from "../pages/messagerie/PanneauMessagerie";
+import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
 import { SpotlightRecherche } from "./Spotlight";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName } & (
-  | { to: string }
-  | { href: string }
-  | { action: "recherche" | "deconnexion" }
-);
+type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" | "deconnexion" });
 
 // The menu, group by group. First what is personal, for everyone.
 const PERSONAL_ENTRIES: Entry[] = [
@@ -56,112 +40,48 @@ const ACTIVE_MEMBER_ENTRIES: Entry[] = [
   // « Outils d'équipe » : l'entrée reste allumée sur ses sous-pages (les Sondages).
   { label: "Outils d'équipe", icon: "outils", to: "/outils" },
 ];
-const POUR_TOI: Entry = {
-  label: "Pour toi",
-  icon: "cloche",
-  to: "/notifications",
-};
+const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications" };
 
 // L'Academy n'apparaît qu'à qui a la lentille `academio` dans ce hub (la même
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
-const ADMINISTRATIF: Entry = {
-  label: "Administratif",
-  icon: "administratif",
-  to: "/administratif",
-};
+const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
 // Finances, de même, à qui a le droit `financio` dans ce hub.
-const FINANCES: Entry = {
-  label: "Finances",
-  icon: "finances",
-  to: "/finances",
-};
+const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
-const CONTACTS: Entry = {
-  label: "Contacts",
-  icon: "contacts",
-  to: "/contacts",
-};
+const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 // « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
-const RAPPORTS: Entry = {
-  label: "Rapports",
-  icon: "sondages",
-  to: "/rapports",
-};
+const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" };
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
-const CHANGER_DE_HUB: Entry = {
-  label: "Changer de hub",
-  icon: "tout",
-  to: "/hubs",
-};
+const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
 // Member depth entries (no separate « Espace membre » home: everyone lands on `/`).
 // « Mes activités » and « Carnets »: every person with a door on the member space (`me.espace_membre`).
-const MES_ACTIVITES: Entry = {
-  label: "Mes activités",
-  icon: "activites",
-  to: "/member/activities",
-};
-const CARNETS: Entry = {
-  label: "Carnets",
-  icon: "carnets",
-  to: "/member/notebooks",
-};
+const MES_ACTIVITES: Entry = { label: "Mes activités", icon: "activites", to: "/member/activities" };
+const CARNETS: Entry = { label: "Carnets", icon: "carnets", to: "/member/notebooks" };
 // « Missions » : Food Forest Heroes; in the main rail / « Plus », when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
-const MISSIONS: Entry = {
-  label: "Missions",
-  icon: "missions",
-  to: "/member/missions",
-};
+const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
 // « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`).
-const DIRECTORY: Entry = {
-  label: "Annuaire",
-  icon: "annuaire",
-  to: "/member/directory",
-};
-const MARKETPLACE: Entry = {
-  label: "Marketplace",
-  icon: "marketplace",
-  to: "/marketplace",
-};
+const DIRECTORY: Entry = { label: "Annuaire", icon: "annuaire", to: "/member/directory" };
+const MARKETPLACE: Entry = { label: "Marketplace", icon: "marketplace", to: "/marketplace" };
 // « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
 // activities (`me.espace_formateur`).
-const ESPACE_FORMATEUR: Entry = {
-  label: "Espace formateur",
-  icon: "espaceFormateur",
-  to: "/member/trainer",
-};
+const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
 // « Semisto Experience » : same bottom block, for an invited Experience trainer
 // (`me.espace_experience`).
-const ESPACE_EXPERIENCE: Entry = {
-  label: "Semisto Experience",
-  icon: "espaceExperience",
-  to: "/member/experience",
-};
+const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExperience", to: "/member/experience" };
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
 // A member session (no team account) has its profile in place of « Mon compte », and leaves by its own door.
-const MON_PROFIL: Entry = {
-  label: "Mon profil",
-  icon: "compte",
-  to: "/member/profile",
-};
-const DECONNEXION: Entry = {
-  label: "Me déconnecter",
-  icon: "fermer",
-  action: "deconnexion",
-};
+const MON_PROFIL: Entry = { label: "Mon profil", icon: "compte", to: "/member/profile" };
+const DECONNEXION: Entry = { label: "Me déconnecter", icon: "fermer", action: "deconnexion" };
 // « Adminland » : le tableau de bord admin du hub (v1 `/adminland`), réservé
 // aux admins du hub courant, dernier élément de la rail et de « Plus ».
-const ADMINLAND: Entry = {
-  label: "Adminland",
-  icon: "adminland",
-  to: "/hub/settings/adminland",
-};
+const ADMINLAND: Entry = { label: "Adminland", icon: "adminland", to: "/hub/settings/adminland" };
 // « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
@@ -180,23 +100,12 @@ const PERSONNELLES: Entry[] = [
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
 const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
 // A member session has neither agenda, tasks nor messaging: its own four.
-const PRIMAIRES_MOBILE_MEMBRE = [
-  "/",
-  "/member/activities",
-  "/member/missions",
-  "/member/notebooks",
-];
+const PRIMAIRES_MOBILE_MEMBRE = ["/", "/member/activities", "/member/missions", "/member/notebooks"];
 // Off the desktop rail only. Messagerie is the floating button; tasks, notes
 // and « Pour toi » open from My Bar (desktop). The mobile bar still has Tâches;
 // « Pour toi » stays in « Plus » (opens the side panel via /notifications).
-const RAIL_HIDDEN = new Set([
-  "/messagerie",
-  "/taches",
-  "/notes",
-  "/notifications",
-]);
-const estPrimaire = (primaires: string[]) => (e: Entry) =>
-  "to" in e && primaires.includes(e.to);
+const RAIL_HIDDEN = new Set(["/messagerie", "/taches", "/notes", "/notifications"]);
+const estPrimaire = (primaires: string[]) => (e: Entry) => "to" in e && primaires.includes(e.to);
 // Short captions for the mobile tab bar.
 const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
@@ -221,12 +130,7 @@ type EntryGroup = { hint: string | null; entries: Entry[] };
 // The screens a member session (portal, no team account) may open: the single
 // home `/`, then the member depth. A team URL typed by hand goes back home. The
 // server refuses every other API anyway (403 `member_session_only`).
-export const ECRANS_MEMBRE = [
-  "member",
-  "semos",
-  "marketplace",
-  "news",
-] as const;
+export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const;
 
 export function estEcranMembre(chemin: string) {
   const premier = chemin.split("/").filter(Boolean)[0];
@@ -265,8 +169,7 @@ function Cadre() {
   useEffect(() => {
     if (barre.ouvert && pourToi.ouvert) pourToi.fermer(false);
   }, [barre.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
-  const panneauCote =
-    (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large);
+  const panneauCote = (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large);
   const location = useLocation();
   const navigate = useNavigate();
   // `/recherche` is a deep link: the overlay opens on that address. From the
@@ -281,8 +184,7 @@ function Cadre() {
     if (location.pathname === "/recherche") navigate("/", { replace: true });
   };
   const relacherRecherche = () => setDemande(false);
-  const basculerRecherche = () =>
-    rechercheOuverte ? fermerRecherche() : setDemande(true);
+  const basculerRecherche = () => (rechercheOuverte ? fermerRecherche() : setDemande(true));
 
   useEffect(() => {
     const fermer = () => {
@@ -290,14 +192,7 @@ function Cadre() {
       if (location.pathname === "/recherche") navigate("/", { replace: true });
     };
     const raccourci = (e: KeyboardEvent) => {
-      if (
-        !searchShortcut ||
-        e.isComposing ||
-        e.repeat ||
-        e.altKey ||
-        e.shiftKey
-      )
-        return;
+      if (!searchShortcut || e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "j") return;
       // Ctrl+J opens downloads in Chrome: cancel it, this shortcut owns the key.
       e.preventDefault();
@@ -327,20 +222,11 @@ function Cadre() {
   ];
   // Admin du hub courant : même règle que CadreReglages / Adminland (rôle
   // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
-  const adminDuHub = me.data
-    ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role ===
-      "admin"
-    : false;
+  const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
   const groups: EntryGroup[] = [
     // A member session: the home only (no messaging, no tasks of the team).
-    {
-      hint: null,
-      entries: portail ? PERSONAL_ENTRIES.slice(0, 1) : PERSONAL_ENTRIES,
-    },
-    {
-      hint: "Réservé aux membres actifs du hub",
-      entries: me.data?.active_member ? ACTIVE_MEMBER_ENTRIES : [],
-    },
+    { hint: null, entries: portail ? PERSONAL_ENTRIES.slice(0, 1) : PERSONAL_ENTRIES },
+    { hint: "Réservé aux membres actifs du hub", entries: me.data?.active_member ? ACTIVE_MEMBER_ENTRIES : [] },
     {
       // The member space lives in the same rail for everybody (no « Membre / Hub » switch).
       hint: portail ? null : "Ton espace de membre de Semisto",
@@ -350,24 +236,15 @@ function Cadre() {
       ],
     },
     // « Changer de hub » is no lens: alone in this group, it gets no hint.
-    {
-      hint: lentilles.every((e) => e === CHANGER_DE_HUB)
-        ? null
-        : "Réservé à certains membres, selon leur fonction dans le hub",
-      entries: lentilles,
-    },
+    { hint: lentilles.every((e) => e === CHANGER_DE_HUB) ? null : "Réservé à certains membres, selon leur fonction dans le hub", entries: lentilles },
   ].filter((g) => g.entries.length > 0);
-  const entrees = [
-    ...groups.flatMap((g) => g.entries),
-    ...(portail ? [] : [POUR_TOI]),
-  ];
+  const entrees = [...groups.flatMap((g) => g.entries), ...(portail ? [] : [POUR_TOI])];
   const primaires = portail ? PRIMAIRES_MOBILE_MEMBRE : PRIMAIRES_MOBILE;
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
   // A team URL typed by hand in a member session: back to the single home.
-  if (portail && !estEcranMembre(location.pathname))
-    return <Navigate to="/" replace />;
+  if (portail && !estEcranMembre(location.pathname)) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-full">
@@ -400,12 +277,7 @@ function Cadre() {
           <Fragment key={group.entries[0]!.label}>
             {i > 0 && <RailGroupStart hint={group.hint} />}
             {group.entries.map((entry) => (
-              <RailEntry
-                key={entry.label}
-                entry={entry}
-                rechercheOuverte={rechercheOuverte}
-                onRecherche={basculerRecherche}
-              />
+              <RailEntry key={entry.label} entry={entry} rechercheOuverte={rechercheOuverte} onRecherche={basculerRecherche} />
             ))}
           </Fragment>
         ))}
@@ -413,9 +285,7 @@ function Cadre() {
         {me.data?.espace_membre && me.data.espace_formateur && (
           <NavLink
             to="/member/trainer"
-            className={({ isActive }) =>
-              `${railItem} mt-auto ${isActive ? railActive : ""}`
-            }
+            className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
             data-tip={ESPACE_FORMATEUR.label}
           >
@@ -441,10 +311,7 @@ function Cadre() {
             end
             className={({ isActive }) =>
               `${railItem} ${
-                me.data?.espace_membre &&
-                (me.data.espace_formateur || me.data.espace_experience)
-                  ? ""
-                  : "mt-auto "
+                me.data?.espace_membre && (me.data.espace_formateur || me.data.espace_experience) ? "" : "mt-auto "
               }${isActive ? railActive : ""}`
             }
             aria-label={ADMINLAND.label}
@@ -461,24 +328,14 @@ function Cadre() {
         tabIndex={-1}
         className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${panneauCote ? "lg:pr-[28.5rem]" : ""}`}
       >
-        {me.data?.impersonation && (
-          <BandeauPriseIdentite prise={me.data.impersonation} />
-        )}
+        {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         {me.data?.portal_impersonation && (
-          <p
-            role="status"
-            data-testid="bandeau-lecture-seule"
-            className="mb-4 max-w-page rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention"
-          >
-            Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun
-            geste ne se fait à sa place. Pour quitter, déconnecte-toi.
+          <p role="status" data-testid="bandeau-lecture-seule" className="mb-4 max-w-page rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention">
+            Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place. Pour quitter, déconnecte-toi.
           </p>
         )}
         {deconnexion.refus && (
-          <p
-            role="alert"
-            className="mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur"
-          >
+          <p role="alert" className="mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
             La déconnexion n'a pas abouti. Réessaie dans un instant.
           </p>
         )}
@@ -491,35 +348,21 @@ function Cadre() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
       >
-        {primaires
-          .map((to) => entrees.find((e) => "to" in e && e.to === to))
+        {primaires.map((to) => entrees.find((e) => "to" in e && e.to === to))
           .filter((e): e is Entry => e !== undefined)
           .map((entry) =>
             "to" in entry && entry.to === "/messagerie" ? (
-              <EntreeMessagerie
-                key={entry.label}
-                barre={barre}
-                className={itemClass}
-                actif={mobileActive}
-                taille={20}
-                label={MOBILE_LABELS[entry.to] ?? entry.label}
-                dense
-                onLight
-              />
+              <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
             ) : "to" in entry ? (
               <NavLink
                 key={entry.label}
                 to={entry.to}
                 end
-                className={({ isActive }) =>
-                  `${itemClass} ${isActive ? mobileActive : ""}`
-                }
+                className={({ isActive }) => `${itemClass} ${isActive ? mobileActive : ""}`}
                 aria-label={entry.label}
               >
                 <Icon name={entry.icon} size={20} />
-                <span aria-hidden="true">
-                  {MOBILE_LABELS[entry.to] ?? entry.label}
-                </span>
+                <span aria-hidden="true">{MOBILE_LABELS[entry.to] ?? entry.label}</span>
               </NavLink>
             ) : null,
           )}
@@ -528,15 +371,9 @@ function Cadre() {
           onRecherche={() => setDemande(true)}
           pourToi={pourToi}
           onDeconnexion={deconnexion.partir}
-          entrees={[
-            ...entrees.filter((e) => !estPrimaire(primaires)(e)),
-            ...(portail ? [] : PERSONNELLES),
-            ...(me.data?.espace_membre && me.data.espace_formateur
-              ? [ESPACE_FORMATEUR]
-              : []),
-            ...(me.data?.espace_membre && me.data.espace_experience
-              ? [ESPACE_EXPERIENCE]
-              : []),
+          entrees={[...entrees.filter((e) => !estPrimaire(primaires)(e)), ...(portail ? [] : PERSONNELLES),
+            ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
+            ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
             ...(portail ? [MON_PROFIL, DECONNEXION] : [COMPTE]),
             ...(adminDuHub ? [ADMINLAND] : []),
           ]}
@@ -551,62 +388,38 @@ function Cadre() {
         <MyBar portail onDeconnexion={deconnexion.partir} />
       ) : (
         <>
-          <MyBar
-            docked={panneauCote}
-            bouton={!barre.surLaMessagerie}
-            pourToi={pourToi}
-          />
+          <MyBar docked={panneauCote} bouton={!barre.surLaMessagerie} pourToi={pourToi} />
 
-          {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
+      {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
           s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
-          {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
+      {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
           un focus caché (WCAG 2.4.11) ; derrière la modale, inerte comme le fond. */}
-          {/* Toujours rendu (caché sur la pleine page Messagerie) : l'infobulle
+      {/* Toujours rendu (caché sur la pleine page Messagerie) : l'infobulle
           s'attache une fois pour toutes à ce nœud. */}
-          <div
-            ref={bulle}
-            data-my-bar-neighbor=""
-            data-shell-fond=""
-            inert={barre.ouvert || pourToi.ouvert || undefined}
-            className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
-          >
-            <EntreeMessagerie
-              barre={barre}
-              className={bulleMessagerie}
-              actif=""
-              taille={24}
-              bulle
-            />
-          </div>
+      <div
+        ref={bulle}
+        data-my-bar-neighbor=""
+        data-shell-fond=""
+        inert={barre.ouvert || pourToi.ouvert || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
+      >
+        <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} bulle />
+      </div>
 
-          <AnnonceEcritEntree barre={barre} />
-          <PanneauMessagerie barre={barre} />
-          <PanneauPourToi barre={pourToi} />
+      <AnnonceEcritEntree barre={barre} />
+      <PanneauMessagerie barre={barre} />
+      <PanneauPourToi barre={pourToi} />
         </>
       )}
-      {rechercheOuverte && (
-        <SpotlightRecherche
-          lierAdresse={parAdresse}
-          onFermer={fermerRecherche}
-          onRelacher={relacherRecherche}
-        />
-      )}
+      {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
   );
 }
 
 // One entry of the desktop rail. Messagerie, Mes tâches and « Pour toi » are not
 // there (floating button, My Bar).
-function RailEntry({
-  entry,
-  rechercheOuverte,
-  onRecherche,
-}: {
-  entry: Entry;
-  rechercheOuverte: boolean;
-  onRecherche: () => void;
-}) {
+function RailEntry({ entry, rechercheOuverte, onRecherche }: { entry: Entry; rechercheOuverte: boolean; onRecherche: () => void }) {
   const icon = <Icon name={entry.icon} size={RAIL_ICON_SIZE} />;
   if ("action" in entry) {
     return (
@@ -627,25 +440,14 @@ function RailEntry({
   }
   if ("href" in entry) {
     return (
-      <a
-        href={entry.href}
-        className={railItem}
-        aria-label={entry.label}
-        data-tip={entry.label}
-      >
+      <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
         {icon}
       </a>
     );
   }
   if (RAIL_HIDDEN.has(entry.to)) return null;
   return (
-    <NavLink
-      to={entry.to}
-      end
-      className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
-      aria-label={entry.label}
-      data-tip={entry.label}
-    >
+    <NavLink to={entry.to} end className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
       {icon}
     </NavLink>
   );
@@ -656,8 +458,7 @@ function RailEntry({
 // up. Same 13 px as a plain rule.
 function RailGroupStart({ hint }: { hint: string | null }) {
   const rule = "block h-px w-5 bg-white/[.18]";
-  if (!hint)
-    return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
+  if (!hint) return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
   return (
     <span
       role="img"
@@ -666,9 +467,7 @@ function RailGroupStart({ hint }: { hint: string | null }) {
       data-tip={hint}
       className="group relative flex h-[13px] w-9 flex-none cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-bourgeon"
     >
-      <span
-        className={`${rule} transition-[width,background-color] duration-200 ease-out group-hover:w-8 group-hover:bg-white/45 group-focus-visible:w-8 group-focus-visible:bg-white/45 motion-reduce:transition-none`}
-      />
+      <span className={`${rule} transition-[width,background-color] duration-200 ease-out group-hover:w-8 group-hover:bg-white/45 group-focus-visible:w-8 group-focus-visible:bg-white/45 motion-reduce:transition-none`} />
       {/* The ink ring cuts the rule around the dot. */}
       <span className="absolute size-1 rounded-full bg-texte-rail/70 ring-2 ring-encre transition-[scale,background-color] duration-200 ease-out group-hover:scale-175 group-hover:bg-bourgeon group-focus-visible:scale-175 group-focus-visible:bg-bourgeon motion-reduce:transition-none" />
     </span>
@@ -699,12 +498,7 @@ function MenuPlus({
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const courante = entrees.find(
-    (e) =>
-      "to" in e &&
-      (e.to === location.pathname ||
-        (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))),
-  );
+  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
   const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
@@ -730,15 +524,13 @@ function MenuPlus({
     };
     const pointe = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!feuille.current?.contains(t) && !bouton.current?.contains(t))
-        fermer(false);
+      if (!feuille.current?.contains(t) && !bouton.current?.contains(t)) fermer(false);
     };
     // Le focus qui sort au clavier (Tab après « Fermer », Maj+Tab depuis
     // « Plus ») referme la feuille.
     const entre = (e: FocusEvent) => {
       const t = e.target as Node | null;
-      if (t && !feuille.current?.contains(t) && !bouton.current?.contains(t))
-        setOuvert(false);
+      if (t && !feuille.current?.contains(t) && !bouton.current?.contains(t)) setOuvert(false);
     };
     document.addEventListener("keydown", touche);
     document.addEventListener("pointerdown", pointe);
@@ -750,8 +542,7 @@ function MenuPlus({
     };
   }, [ouvert]);
 
-  const ligne =
-    "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-white/90 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  const ligne = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-white/90 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
   return (
     <>
       <button
@@ -759,9 +550,7 @@ function MenuPlus({
         type="button"
         aria-expanded={ouvert}
         aria-controls={id}
-        aria-label={
-          courante ? `Plus (page en cours : ${courante.label})` : "Plus"
-        }
+        aria-label={courante ? `Plus (page en cours : ${courante.label})` : "Plus"}
         onClick={() => setOuvert((o) => !o)}
         className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
       >
@@ -778,11 +567,7 @@ function MenuPlus({
           onBlur={(e) => {
             // Sans destination (Tab hors de la page, fenêtre quittée), elle se referme aussi.
             const vers = e.relatedTarget as Node | null;
-            if (
-              !vers ||
-              (!feuille.current?.contains(vers) && vers !== bouton.current)
-            )
-              setOuvert(false);
+            if (!vers || (!feuille.current?.contains(vers) && vers !== bouton.current)) setOuvert(false);
           }}
           className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-encre p-2 shadow-xl"
         >
@@ -790,11 +575,7 @@ function MenuPlus({
             {entrees.map((entry) => (
               <li key={entry.label}>
                 {"action" in entry && entry.action === "deconnexion" ? (
-                  <button
-                    type="button"
-                    onClick={onDeconnexion}
-                    className={ligne}
-                  >
+                  <button type="button" onClick={onDeconnexion} className={ligne}>
                     <Icon name={entry.icon} size={20} />
                     {entry.label}
                   </button>
@@ -827,10 +608,7 @@ function MenuPlus({
                     <Icon name={entry.icon} size={20} />
                     {entry.label}
                     {pourToi.total > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="ml-auto rounded-full bg-alerte px-1.5 text-[11px] font-bold leading-5 text-white"
-                      >
+                      <span aria-hidden="true" className="ml-auto rounded-full bg-alerte px-1.5 text-[11px] font-bold leading-5 text-white">
                         {pourToi.total > 99 ? "99+" : pourToi.total}
                       </span>
                     )}
@@ -843,10 +621,7 @@ function MenuPlus({
                       donnerLeFocusALaPage();
                       setOuvert(false);
                     }}
-                    className={({ isActive }) =>
-                      `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`
-                    }
-                  >
+                    className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
                     <Icon name={entry.icon} size={20} />
                     {entry.label}
                   </NavLink>
@@ -859,11 +634,7 @@ function MenuPlus({
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={() => fermer(true)}
-            className={`${ligne} mt-1 justify-center border border-white/20`}
-          >
+          <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
             Fermer
           </button>
         </div>
@@ -885,14 +656,7 @@ function donnerLeFocusALaPage() {
     const ici = document.activeElement;
     const main = document.getElementById("contenu");
     const surCible = !!cible && ici === cible && cible.isConnected;
-    if (
-      ici &&
-      ici !== document.body &&
-      ici !== lien &&
-      ici !== main &&
-      !surCible
-    )
-      return;
+    if (ici && ici !== document.body && ici !== lien && ici !== main && !surCible) return;
     if (!(ici === lien && lien?.isConnected) && !surCible) {
       const h1 = main?.querySelector<HTMLElement>("h1") ?? null;
       if (h1) {
@@ -914,23 +678,12 @@ export function MessageDeNavigation() {
   const location = useLocation();
   const naviguer = useNavigate();
   const recu = (location.state as { message?: unknown } | null)?.message;
-  const [message, setMessage] = useState<{
-    texte: string;
-    chemin: string;
-    alerte?: boolean;
-  } | null>(null);
+  const [message, setMessage] = useState<{ texte: string; chemin: string; alerte?: boolean } | null>(null);
   useEffect(() => {
     if (typeof recu === "string" && recu) {
       // La région existe déjà (vide) : la remplir suffit à l'annoncer.
       setMessage({ texte: recu, chemin: location.pathname });
-      naviguer(
-        {
-          pathname: location.pathname,
-          search: location.search,
-          hash: location.hash,
-        },
-        { replace: true, state: null },
-      );
+      naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
     }
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le message laissé par le serveur à cette page (flash de la v1, après un
@@ -944,21 +697,14 @@ export function MessageDeNavigation() {
     alerte?.remove();
     notice?.remove();
     // Un refus l'emporte sur une notice : c'est lui que la personne doit lire.
-    if (texteAlerte)
-      setMessage({
-        texte: texteAlerte,
-        chemin: location.pathname,
-        alerte: true,
-      });
-    else if (texteNotice)
-      setMessage({ texte: texteNotice, chemin: location.pathname });
+    if (texteAlerte) setMessage({ texte: texteAlerte, chemin: location.pathname, alerte: true });
+    else if (texteNotice) setMessage({ texte: texteNotice, chemin: location.pathname });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
     setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
   }, [location.pathname]);
-  const courant =
-    message && message.chemin === location.pathname ? message : null;
+  const courant = message && message.chemin === location.pathname ? message : null;
   const visible = courant ? courant.texte : "";
   return (
     // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
