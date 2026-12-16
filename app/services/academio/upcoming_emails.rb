@@ -53,10 +53,10 @@ module Academio
     # échéances ont leurs propres rappels (même règle que le job).
     def balance_due? = @participants.any? { |pa| pa.payment_plan.nil? && pa.payments.any? { |pmt| pmt.status == "pending" } }
 
-    # Échéancier — le prochain rappel d'une échéance non réglée (J-7, J+3).
+    # Échéancier : le prochain rappel d'une échéance non réglée (J-7, J+3, puis chaque semaine).
     def next_installment_reminder
       @participants.filter_map(&:payment_plan).flat_map do |plan|
-        plan.payment_installments.reject(&:paid?).flat_map { |i| AcademyLifecycleEmailsJob.installment_reminder_dates(i) }
+        plan.payment_installments.reject(&:paid?).flat_map { |i| AcademyLifecycleEmailsJob.installment_reminder_dates(i, @today) }
       end.select { |d| d >= @today }.min
     end
 

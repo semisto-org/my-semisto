@@ -180,7 +180,7 @@ fr:
         bodies:
           confirmation: "Confirme l'inscription : montant dû, séances à venir et lien vers My Semisto."
           deposit_reminder: "Relance l'acompte qui n'est pas arrivé, 7 puis 21 jours après l'inscription."
-          installments: "Rappelle chaque échéance d'un échéancier, puis relance 3 jours après si elle n'est pas réglée."
+          installments: "Rappelle chaque échéance d'un échéancier, puis relance 3 jours après et chaque semaine tant qu'elle n'est pas réglée."
           reminder: "Rappelle la séance et sa logistique à chaque participant·e."
           balance: "Relance le solde, seulement pour qui doit encore quelque chose."
           feedback: "Demande un retour le lendemain de chaque séance."

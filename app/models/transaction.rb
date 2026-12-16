@@ -189,6 +189,26 @@ class Transaction < ApplicationRecord
     revenue
   end
 
+  # 2026-12-04 — encaisser un virement reçu pour une INSCRIPTION qui a un solde
+  # dû mais aucun paiement en attente de ce montant (virement direct, sans lien
+  # de paiement) : le paiement du montant reçu est posé (acompte s'il n'y a rien
+  # encore, solde sinon), puis encaissé comme un autre (`reconcile_with_payment!`).
+  # Un paiement en attente du même montant est réutilisé plutôt que doublé.
+  def reconcile_with_registration!(participant)
+    du = participant.expected_cents - participant.paid_cents
+    unless credit? && amount_cents.to_i.positive? && amount_cents <= du
+      errors.add(:base, I18n.t("administratio.reconciliation.erreur.inscription_montant"))
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    ActiveRecord::Base.transaction do
+      payment = participant.payments.find_by(status: "pending", amount_cents: amount_cents) ||
+                participant.payments.create!(amount_cents: amount_cents, status: "pending",
+                                             kind: participant.paid_cents.zero? && amount_cents < du ? "deposit" : "balance")
+      reconcile_with_payment!(payment)
+    end
+  end
+
   # Montant en euros, TOUJOURS positif en affichage (le sens est porté par `direction`).
   # Le setter accepte une chaîne FR (« 12,50 ») et stocke une magnitude en cents ; le
   # signe est appliqué par `apply_direction` avant validation.

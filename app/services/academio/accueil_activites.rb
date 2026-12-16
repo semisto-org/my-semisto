@@ -70,6 +70,26 @@ module Academio
     def workflow = @workflow ||= WorkflowGlance.lines(sessions)
     def cette_semaine = @cette_semaine ||= WorkflowGlance.this_week(sessions)
 
+    # Weekly Academy 2026-12-16 : les échéanciers en retard, toutes sessions
+    # visibles confondues : [[participant, résumé]], le plus ancien retard
+    # d'abord. Les inscriptions annulées et les sessions annulées n'y sont pas.
+    def echeances_en_retard(today = Date.current)
+      @echeances_en_retard ||= begin
+        ids = sessions.reject(&:academy_cancelled?).map(&:id)
+        plans = ids.empty? ? [] : PaymentPlan.joins(participant: :recording)
+                                             .merge(Recording.visible_to(user, hub).active)
+                                             .where(recordings: { bucket_id: ids })
+                                             .where(payment_installments: { id: PaymentInstallment.where("due_on < ?", today).select(:id) })
+                                             .joins(:payment_installments).distinct
+                                             .preload(payment_installments: %i[payment academy_email_deliveries],
+                                                      participant: [ :contact, :payments, { recording: { bucket: [ :training_type, { tools: :root_recording } ] } } ])
+                                             .to_a
+        plans.reject { |pl| pl.participant.status == "cancelled" }
+             .filter_map { |pl| (r = InstallmentFollowUp.summary(pl, today: today)) && [ pl.participant, r ] }
+             .sort_by { |_, r| r[:depuis] }
+      end
+    end
+
     # { session_id => [[location, meeting_point], …] } — place of each dated,
     # non-cancelled séance, in chronological order. A multi-day session can
     # change place. Blank strings stay: the serializer falls through to the

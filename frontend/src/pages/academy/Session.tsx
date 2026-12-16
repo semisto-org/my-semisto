@@ -18,6 +18,7 @@ import { Breadcrumb } from "../../ui/Navigation";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { PaymentPlan } from "./PaymentPlan";
 import { SessionFunnel } from "./SessionFunnel";
+import { depuis, relances } from "./retardEcheancier";
 
 export { dates, euros } from "./EnteteSession";
 
@@ -550,6 +551,15 @@ function Ligne({ l }: { l: Inscription }) {
             </span>
           )}
         </div>
+      )}
+      {l.echeancier?.retard && (
+        <p className="m-0 pb-1 text-xs text-texte-discret" data-testid="retard-echeancier">
+          <span className="font-semibold text-ton-erreur">
+            {euros(l.echeancier.retard.en_retard_cents)} {depuis(l.echeancier.retard)}
+          </span>
+          {" · "}
+          {relances(l.echeancier.retard)}
+        </p>
       )}
       {gestes && encaisser && <Encaisser id={panneau} l={l} gestes={gestes} />}
     </li>
