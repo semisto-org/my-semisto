@@ -19,6 +19,7 @@ fr:
         past: Passées
       empty: "Aucune activité pour l'instant."
       dates_undefined: Dates à définir
+      status_archived: Archivée
       seances:
         one: "1 séance"
         other: "%{count} séances"

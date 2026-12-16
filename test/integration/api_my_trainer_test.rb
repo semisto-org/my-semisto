@@ -88,6 +88,26 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Pas la mienne"
   end
 
+  # 2026-12-16 (Michael) : une activité annulée, ou archivée avant d'avoir eu
+  # lieu (statut resté « Planifiée »), ne s'annonce plus dans « À venir » ni
+  # sur l'accueil (« Tu animes bientôt » lit cette section).
+  test "l'espace : ni les activités annulées ni celles archivées avant d'avoir eu lieu" do
+    former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21)))
+    former(create_activity("Annulée à venir", Date.new(2026, 12, 1), Date.new(2026, 12, 1), academy_status: "cancelled"))
+    former(create_activity("Annulée passée", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "cancelled"))
+    archivee = former(create_activity("Archivée à venir", Date.new(2027, 5, 10), Date.new(2027, 5, 14), academy_status: "planned", status: "archived"))
+    former(create_activity("Archivée passée", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "done", status: "archived"))
+
+    get "/api/v1/my/trainer"
+    assert_response :success
+    sections = body["trainer_space"]["sections"].to_h { [ _1["key"], _1["activities"].map { |a| a["name"] } ] }
+    assert_equal({ "upcoming" => [ "Taille fruitière" ], "past" => [ "Archivée passée" ] }, sections)
+
+    get "/api/v1/my/trainer/#{archivee.id}"
+    assert_response :success
+    assert_equal({ "key" => "archived", "label" => "Archivée", "color" => "#a89f92" }, body["trainer_activity"]["status"])
+  end
+
   test "la page d'une activité : séances, lieux, places, documents et gestes du formateur" do
     a = former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21), max_participants: 12))
     j1 = add_session(a, "Les outils", Time.zone.local(2026, 11, 20, 9), ends_at: Time.zone.local(2026, 11, 20, 17), location: "Ferme du Bois").recordable
