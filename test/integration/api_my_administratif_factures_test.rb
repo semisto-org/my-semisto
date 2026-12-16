@@ -96,6 +96,19 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
   # Règle portée de la v1 (`administratio_tableau_factures_test.rb`) : toutes les factures sans pagination
   # (55 lignes), le total en pied (55 x 12,10 = 665,50) et les colonnes dans l'ordre du tableau.
+  test "une facture rattachée à un pôle : le tableau et la fiche nomment le pôle (son libellé)" do
+    pole = @hub.poles.create!(label: "Design Labs", canonical_key: "design", position: 0, enabled: true)
+    facture = brouillon
+    facture.update!(pole: pole)
+    get FACTURES
+    assert_response :success
+    ligne = json["administratif_factures"]["lignes"].find { _1["id"] == facture.id }
+    assert_equal({ "id" => pole.id, "name" => "Design Labs" }, ligne["pole"])
+    get "#{FACTURES}/#{facture.id}"
+    assert_response :success
+    assert_includes response.body, "Design Labs"
+  end
+
   test "le tableau : 55 factures sans pagination, total en pied, colonnes dans l'ordre de la table" do
     55.times do |i|
       facture = @hub.sales_invoices.new(structure: @asbl, contact: @client, title: "Facture #{i}")

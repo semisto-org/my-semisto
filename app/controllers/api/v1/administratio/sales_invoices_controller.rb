@@ -187,7 +187,7 @@ module Api
             label: invoice.label, reference: invoice.reference,
             buyer_name: invoice.buyer[:name],
             structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
-            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.name },
+            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.label },
             signed_total_incl_vat_cents: signe * invoice.total_incl_vat_cents.to_i,
             sent: invoice.sent?, received: invoice.revenue&.received? || false,
             fiscal_locked: verrouillee?(invoice, clotures),
@@ -206,7 +206,7 @@ module Api
           {
             reference: invoice.reference,
             structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
-            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.name },
+            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.label },
             contact: invoice.contact && { id: invoice.contact.id, name: invoice.contact.display_name },
             revenue: invoice.revenue && { id: invoice.revenue.id, name: invoice.revenue.name, received: invoice.revenue.received?,
                                           url: ::Administratio::LiensReact.recette(invoice.revenue.id) },

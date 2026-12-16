@@ -32,7 +32,7 @@ class HubReassignmentPage
     counts = person && build(person: person, project: project, action: "unassign").counts
     {
       people: people.map { |u| { id: u.id, name: u.display_name } },
-      projects: projects.map { |p| { id: p.id, name: p.name, pole: p.pole&.name } },
+      projects: projects.map { |p| { id: p.id, name: p.name, pole: p.pole&.label } },
       actions: MassReassignment::ACTIONS.map do |key|
         { key: key, label: I18n.t("ui.reassign_action_#{key}"), hint: I18n.t("ui.reassign_action_#{key}_hint") }
       end,
