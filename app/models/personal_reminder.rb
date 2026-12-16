@@ -17,6 +17,10 @@ class PersonalReminder < ApplicationRecord
   # 2026-11-04 — le rappel né d'un message « gardé de côté » : la ligne de
   # « Mes tâches » ramène au message.
   has_one :saved_message, dependent: :nullify
+  # 2026-12-16 (Weekly Academy) — les détails du rappel : du texte riche et des
+  # fichiers, comme les notes d'une tâche. Ils suivent le rappel quand on le
+  # range dans un projet (`TaskMove#file_reminder!`).
+  has_rich_text :notes
   scope_regime :hub # ISC-204
 
   validates :title, presence: true, length: { maximum: TITLE_MAX }
@@ -30,6 +34,15 @@ class PersonalReminder < ApplicationRecord
   scope :ordered, -> { order(Arel.sql("due_on IS NULL, due_on, created_at, id")) }
 
   def completed? = completed_at.present?
+
+  def notes? = notes.present? && notes.body.present?
+
+  # Le début des détails en texte brut, pour le post-it de « Mes tâches ».
+  def notes_excerpt(limit = 160)
+    return nil unless notes?
+
+    notes.to_plain_text.squish.truncate(limit, separator: " ", omission: "…").presence
+  end
 
   def toggle!
     update!(completed_at: completed? ? nil : Time.current)

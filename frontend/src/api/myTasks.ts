@@ -47,6 +47,21 @@ export type Rappel = {
   completed_at: string | null;
   // Né d'un message gardé de côté : « Voir le message » y ramène.
   saved_message_id?: number | null;
+  // Le début de ses détails en texte brut (le post-it le montre), null sans détails.
+  notes_excerpt?: string | null;
+};
+
+// Un rappel ouvert dans son panneau (GET /my/reminders/:id) : ses détails rendus
+// et leur source pour l'éditeur, fichiers compris.
+export type RappelDetaille = {
+  id: number;
+  title: string;
+  due_on: string | null;
+  completed: boolean;
+  completed_at: string | null;
+  notes_html: string | null;
+  notes_source_html: string;
+  saved_message_id: number | null;
 };
 
 export type HubRef = { id: number; name: string };
@@ -109,6 +124,29 @@ export function useCocherRappel() {
   return useGeste((r: { id: number; hubId: number; fait: boolean }) =>
     api(`/my/reminders/${r.id}`, { method: "PATCH", body: { personal_reminder: { completed: r.fait } }, hubId: r.hubId }),
   );
+}
+
+export function useRappel(id: number, hubId: number) {
+  return useQuery({
+    queryKey: [...base, "rappel", id],
+    queryFn: ({ signal }) =>
+      api<{ personal_reminder: RappelDetaille }>(`/my/reminders/${id}`, { signal, hubId }).then((r) => r.personal_reminder),
+  });
+}
+
+export type ModificationRappel = { title?: string; due_on?: string | null; notes?: string };
+
+export function useModifierRappel() {
+  return useGeste((r: { id: number; hubId: number } & ModificationRappel) => {
+    const { id, hubId, ...personal_reminder } = r;
+    return api<{ personal_reminder: RappelDetaille }>(`/my/reminders/${id}`, { method: "PATCH", body: { personal_reminder }, hubId }).then(
+      (x) => x.personal_reminder,
+    );
+  });
+}
+
+export function useSupprimerRappel() {
+  return useGeste((r: { id: number; hubId: number }) => api(`/my/reminders/${r.id}`, { method: "DELETE", hubId: r.hubId }));
 }
 
 // Ce que la création rapide et « Déplacer » proposent, hub par hub

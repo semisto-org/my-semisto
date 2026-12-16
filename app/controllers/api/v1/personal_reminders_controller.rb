@@ -55,6 +55,11 @@ module Api
         render_error("invalid_destination", :unprocessable_content)
       end
 
+      # Un fichier des détails qui n'est pas celui du porteur dans ce hub.
+      rescue_from ApiDirectUpload::Refused do |e|
+        render_error(e.code, :unprocessable_content, field: "notes")
+      end
+
       private
 
       def mine = PersonalReminder.for_owner(Current.user, Current.hub)
@@ -64,7 +69,12 @@ module Api
       end
 
       def reminder_params
-        params.require(:personal_reminder).permit(:title, :due_on, :completed).to_h.symbolize_keys
+        attrs = params.require(:personal_reminder).permit(:title, :due_on, :completed, :notes).to_h.symbolize_keys
+        if attrs.key?(:notes)
+          attrs[:notes] = CorpsRicheAvecPieces.resoudre(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                        existants: CorpsRicheAvecPieces.sgids_de(@reminder&.notes))
+        end
+        attrs
       end
     end
   end

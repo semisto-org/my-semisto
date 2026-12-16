@@ -213,6 +213,13 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
     todo = Recording.where(recordable_type: "Todo").order(:id).last
     assert todo.parent.recordable.loose?
 
+    # 2026-12-16 — les détails du rappel deviennent les notes de la tâche.
+    detaille = PersonalReminder.create!(user: @user, hub: @hub, title: "Avec détails", notes: "<p>Les étiquettes <em>bleues</em></p>")
+    post "/api/v1/my/reminders/#{detaille.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
+    assert_response :created
+    notes = Recording.where(recordable_type: "Todo").order(:id).last.recordable.notes
+    assert_includes notes.to_s, "<em>bleues</em>"
+
     autre = PersonalReminder.create!(user: @user, hub: @hub, title: "Encore")
     post "/api/v1/my/reminders/#{autre.id}/move", params: { destination: "list:0" }, headers: auth, as: :json
     assert_response :unprocessable_content

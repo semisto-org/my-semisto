@@ -82,8 +82,11 @@ class TaskMove
 
     liste = resoudre!(destination)
     ActiveRecord::Base.transaction do
+      # Les détails du rappel deviennent les notes de la tâche, fichiers compris.
+      notes = reminder.notes? ? reminder.notes.body.to_html : nil
       todo = TodoComposer.add!(liste, creator: user,
-                                      attrs: { title: reminder.title, due_on: reminder.due_on, assignee_ids: [ user.id ] })
+                                      attrs: { title: reminder.title, due_on: reminder.due_on, notes: notes,
+                                               assignee_ids: [ user.id ] })
       reminder.destroy!
       todo
     end

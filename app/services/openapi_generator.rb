@@ -879,7 +879,7 @@ class OpenapiGenerator
                                            "Every line carries hub_id. Open to the portal session (member blocks for enrollment hubs; team blocks nil)." } },
       "/my/tasks" => { "post" => { "summary" => "Quick create from « Mes tâches » (QuickTask), in the hub of X-Hub-Id: title, destination project|meeting|reminder, due_on (project and reminder), project_id or schedule_entry_id. A project gets a to-do in its loose to-dos, assigned to me; a meeting gets an agenda point when I organize it, a proposal otherwise; a reminder is mine. 201 with the message the screen says; 422 invalid with messages. Scope projecto." },
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
-                                               "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
+                                               "(Up Next, flagged prioritaire), and open personal reminders (rappels [{id, title, due_on, hub_id, completed_at, saved_message_id, notes_excerpt (the start of its details as plain text, or null)}]). Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
       "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /brouillons/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
@@ -4952,17 +4952,17 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "status", "in" => "query", "required" => false,
                               "schema" => { "type" => "string", "enum" => %w[open completed all], "default" => "open" } } ]
         },
-        "post" => { "summary" => "Create a personal reminder for the bearer: body `personal_reminder` { title (required, max 500), due_on (date, optional) }. 201." }
+        "post" => { "summary" => "Create a personal reminder for the bearer: body `personal_reminder` { title (required, max 500), due_on (date, optional), notes (rich HTML details, optional; new files as <action-text-attachment signed-id> from POST /direct_uploads, 422 invalid_signed_id / upload_incomplete) }. 201." }
       },
       "/my/reminders/{id}" => {
         "get" => { "summary" => "Show one of the bearer's reminders (404 for anyone else's)" },
-        "patch" => { "summary" => "Edit a reminder by present key: `personal_reminder` { title, due_on, completed (boolean: tick or untick) }" },
+        "patch" => { "summary" => "Edit a reminder by present key: `personal_reminder` { title, due_on, completed (boolean: tick or untick), notes (rich HTML details: files already attached are kept by their <action-text-attachment sgid>, new ones come as signed-id, an absent file is detached; \"\" empties them) }" },
         "put" => { "summary" => "Same as PATCH." },
         "delete" => { "summary" => "Delete one of the bearer's reminders. 204." }
       },
       "/my/reminders/{id}/move" => {
         "post" => { "summary" => "File an open reminder into a to-do list: it is born there as a to-do assigned to the bearer " \
-                                 "(same title and due date) and the reminder is deleted. Body `destination` = " \
+                                 "(same title, due date and details, files included, as its notes) and the reminder is deleted. Body `destination` = " \
                                  "\"list:<recording id of a Todolist or TodoGroup>\" or \"project:<project id>\" (that project's " \
                                  "loose to-dos). Offered projects: the bearer's and all-access ones with a To-dos tool, not design. " \
                                  "201 + the to-do; 422 invalid_destination otherwise." }
@@ -5807,6 +5807,9 @@ class OpenapiGenerator
           "due_on" => { "type" => "string", "format" => "date", "nullable" => true },
           "completed" => { "type" => "boolean" },
           "completed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "notes_html" => { "type" => "string", "nullable" => true, "description" => "The details, rendered and sanitized (null when empty)" },
+          "notes_source_html" => { "type" => "string", "description" => "The details with their attached files described, for the editor" },
+          "saved_message_id" => { "type" => "integer", "nullable" => true, "description" => "The saved message it was born from" },
           "created_at" => { "type" => "string", "format" => "date-time" },
           "updated_at" => { "type" => "string", "format" => "date-time" }
         }
