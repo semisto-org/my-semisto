@@ -161,6 +161,7 @@ import { ProjetsArchives } from "../pages/projet/ProjetsArchives";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
 import { ReglagesOutil } from "../pages/projet/ReglagesOutil";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
+import { SectionTaches } from "../pages/projet/TachesCartes";
 import { ModelesDeListe } from "../pages/projet/ModelesDeListe";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
@@ -300,9 +301,10 @@ export const routes = [
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
       // « Tâches » du collectif, hors projet : les mêmes écrans, sans projet dans la route.
-      { path: "tasks", element: <TachesDuProjet /> },
-      { path: "tasks/todolists/:todolistId", element: <TodolistPage /> },
-      { path: "tasks/todos/:todoId", element: <TodoDetail /> },
+      // Une carte par liste ; la liste et ses tâches s'ouvrent en modale par-dessus (TachesCartes.tsx).
+      { path: "tasks", element: <SectionTaches /> },
+      { path: "tasks/todolists/:todolistId", element: <SectionTaches /> },
+      { path: "tasks/todos/:todoId", element: <SectionTaches /> },
       // « Messages » du collectif, hors projet.
       { path: "messages", element: <MessagesDuCollectif /> },
       { path: "messages/new", element: <NouveauMessageDuCollectif /> },

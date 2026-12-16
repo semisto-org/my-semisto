@@ -383,6 +383,11 @@ class OpenapiGenerator
                                  "or when the proposed hours do not hold (end before start, end in the future). " \
                                  "Real attendees stay empty — nobody was on the page." }
       },
+      "/recordings/{id}/meeting_reset" => {
+        "post" => { "summary" => "Undo a meeting started or ended by mistake (ScheduleEntry only): clears both timestamps, " \
+                                 "the meeting is upcoming again. Minutes, notes, tasks and agenda stay. " \
+                                 "ORGANIZERS only (403 organizers_only); 422 meeting_state when the meeting never started." }
+      },
       # T9 (ISC-821/822) — the meeting's video link, created on Google Meet and
       # written into the event's `location` (no parallel field: the whole app
       # already reads the video link from there).
@@ -4197,6 +4202,15 @@ class OpenapiGenerator
                      "201 {todoset_id}. 403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/sessions/{id}/funnel" => { "get" => {
+        "summary" => "Registration funnel of an Academy session ({id} = the ParticipantList recording), same guard as the « Inscrit·es » tab. Read only. " \
+                     "configured (PLAUSIBLE_API_KEY set), since (session creation, start of the range), form_tracked_since, " \
+                     "registrations {total (enrolled), online (through the public form)} from My Semisto, " \
+                     "page {url, paths (the semisto.org page and its translations), found_by (link: its registration button points to this session | type: TrainingType#website_url), visitors} or null, " \
+                     "form {visitors} or null, sources [{name, visitors (of the form), registrations (Plausible goal « Inscription »)}], " \
+                     "error (null | unavailable: Plausible did not answer). Visitors come from Plausible (stats.semisto.org), cached 15 minutes.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
@@ -4381,7 +4395,7 @@ class OpenapiGenerator
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
-                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents, retard {en_retard_cents, echeances, depuis, jours, relances, derniere_relance, prochaine_relance (null when automatic reminders are off: no e-mail, or the activity type disables them), relance_coupee} or null (no overdue installment; reminders go 3 days after the due date, then weekly while unpaid)} or null}], inscription_publique {mode (open|invite|closed, or past when the setting is open but the activity's last day, the end of its latest session, is before today), mode_libelle, lien, apercu (both null unless the public form is actually open: mode open, not cancelled, last day today or later)}, " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable, prelevement {etat (processing|failed|succeeded), libelle, motif} or null}], reste_cents, total_cents, self_service, prelevement_auto {moyen} or null (the participant chose monthly installments with automatic debit), retard {en_retard_cents, echeances, depuis, jours, relances, derniere_relance, prochaine_relance (null when automatic reminders are off: no e-mail, or the activity type disables them), relance_coupee} or null (no overdue installment; reminders go 3 days after the due date, then weekly while unpaid)} or null}], inscription_publique {mode (open|invite|closed, or past when the setting is open but the activity's last day, the end of its latest session, is before today), mode_libelle, lien, apercu (both null unless the public form is actually open: mode open, not cancelled, last day today or later)}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
                      "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \

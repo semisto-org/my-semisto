@@ -19,6 +19,8 @@ export type Echeance = {
   etat_libelle: string;
   // Ticked paid by hand (not through Stripe): it can be unticked.
   unmarkable: boolean;
+  // Échéancier choisi par la personne : où en est le prélèvement automatique.
+  prelevement?: { etat: "processing" | "failed" | "succeeded"; libelle: string; motif: string | null } | null;
 };
 
 export type Inscription = {
@@ -50,7 +52,11 @@ export type Inscription = {
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };
-  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number; retard: RetardEcheancier | null } | null;
+  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number;
+    retard: RetardEcheancier | null;
+    self_service?: boolean;
+    prelevement_auto?: { moyen: string | null } | null;
+  } | null;
 };
 
 // Où en est le retard d'un échéancier : montant en retard, depuis quand, relances parties et prochaine.
@@ -247,5 +253,29 @@ export function useUnmarkInstallment(listId: number) {
     mutationFn: (c: { registrationId: number; installmentId: number }) =>
       api(`/participants/${c.registrationId}/payment_plan/installments/${c.installmentId}/unmark_paid`, { method: "POST" }),
     onSettled: reread,
+  });
+}
+
+// Weekly Academy 2026-12-16 : le parcours d'inscription d'une session
+// (`GET /api/v1/my/academy/sessions/:id/funnel`) : visiteurs de sa page
+// semisto.org et de son formulaire (Plausible), inscriptions (My Semisto), sources.
+export type ParcoursInscription = {
+  configured: boolean;
+  since: string;
+  form_tracked_since: string;
+  registrations: { total: number; online: number };
+  page: { url: string; paths: string[]; found_by: "link" | "type"; visitors: number | null } | null;
+  form: { visitors: number } | null;
+  sources: { name: string; visitors: number; registrations: number }[];
+  error: "unavailable" | null;
+};
+
+export function useParcoursInscription(id: string | undefined) {
+  return useQuery({
+    queryKey: ["academy", "session", id, "funnel"],
+    queryFn: ({ signal }) => api<ParcoursInscription>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/funnel`, { signal }),
+    enabled: !!id && /^\d+$/.test(id),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 }

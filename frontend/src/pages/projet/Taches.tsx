@@ -621,7 +621,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 // « Me notifier… » (v1 ISC-890) and « Copier le lien » behind ···, same pattern as Messages GestesDeLOutil.
 const itemMenu = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focusable}`;
 
-function GestesDeLOutil({
+export function GestesDeLOutil({
   todoset,
   hubId,
   projetId,

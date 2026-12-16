@@ -467,14 +467,14 @@ function LienEvenement({ e, children, className }: { e: Evenement; children: Rea
 function LigneTache({ t, hub }: { t: TacheDatee; hub: string | null }) {
   return (
     <li className="flex items-center gap-3 border-t border-encre/10 bg-tuile-pousse px-2 py-2 first:border-t-0" data-testid="agenda-tache">
-      <span aria-hidden="true" className="w-24 flex-none pl-1 text-ton-succes">
+      <span aria-hidden="true" className="w-5 flex-none pl-1 text-ton-succes md:w-24">
         ✓
       </span>
       <a href={ouvrirRecording(t.id)} className="min-w-0 flex-1 truncate font-bold text-ton-succes no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
         <span className="sr-only">Tâche : </span>
         {t.title}
       </a>
-      <span className="flex-none truncate text-xs text-texte-discret">{t.project}</span>
+      <span className="max-w-[40%] flex-none truncate text-xs text-texte-discret">{t.project}</span>
       {hub && <span className="flex-none rounded-full bg-encre/7 px-2 py-px text-xs font-bold text-encre-douce">{hub}</span>}
     </li>
   );

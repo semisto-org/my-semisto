@@ -28,6 +28,7 @@ const PAGE: PagePrix = {
   },
   base: { id: 40, libelle: "Adulte", prix_cents: 25000, acompte_cents: 5000 },
   tva: 21,
+  etalement: false,
   libelle_defaut: "Participation",
   autres_tarifs: [
     { id: 41, libelle: "Enfant", prix_cents: 12050, acompte_cents: 0, quota: 4, suppression: null },
@@ -140,7 +141,7 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.click(within(prix).getByRole("button", { name: "Enregistrer le prix" }));
     await waitFor(() =>
       expect(ecritures).toEqual([
-        { methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "260.5", deposit_euros: "", vat_rate: "21", price_label: "Adulte" } },
+        { methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "260.5", deposit_euros: "", vat_rate: "21", price_label: "Adulte", installments_allowed: false } },
       ]),
     );
     expect(await within(prix).findByText("Activité mise à jour.")).toHaveAttribute("role", "status");
@@ -367,7 +368,7 @@ describe("Academy, le prix d'une session", () => {
     expect(tva).toHaveValue("0");
     fireEvent.change(tva, { target: { value: "" } });
     fireEvent.click(within(prix).getByRole("button", { name: "Enregistrer le prix" }));
-    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "250", deposit_euros: "50", vat_rate: "0", price_label: "Adulte" } }]));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "250", deposit_euros: "50", vat_rate: "0", price_label: "Adulte", installments_allowed: false } }]));
   });
 
   it("un tarif : la virgule devient un point, l'intitulé vide et un quota non entier sont refusés sur place", async () => {

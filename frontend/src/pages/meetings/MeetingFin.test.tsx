@@ -341,3 +341,25 @@ describe("Les heures du groupe", () => {
     expect(screen.queryByTestId("group-timesheets")).toBeNull();
   });
 });
+
+describe("Cette réunion n'a pas eu lieu", () => {
+  it("une réunion terminée par erreur se remet à venir depuis « ··· », après confirmation", async () => {
+    const terminee = { ...FINIE, can_reset_meeting: true };
+    const { calls } = stub(terminee, { "/recordings/40/meeting_reset": { recording: { id: 40 } } }, { ...BASE, meeting_mode: true, can_organize: true, status: "upcoming" });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByTestId("meeting-organisation-trigger"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cette réunion n'a pas eu lieu…" }));
+    const confirmation = await screen.findByTestId("meeting-reset-confirm");
+    expect(confirmation).toHaveTextContent("Le compte rendu, les notes et les tâches restent.");
+    expect(calls.some((c) => c.url.endsWith("/meeting_reset"))).toBe(false);
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Remettre à venir" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_reset"))).toBe(true));
+  });
+
+  it("sans le droit, le geste n'est pas offert", async () => {
+    stub({ ...FINIE, can_reset_meeting: false });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByTestId("meeting-organisation-trigger"));
+    expect(screen.queryByTestId("meeting-reset")).toBeNull();
+  });
+});

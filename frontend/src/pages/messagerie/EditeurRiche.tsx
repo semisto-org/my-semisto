@@ -900,7 +900,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     </>
   );
 
-  const zoneClasse = `block w-full overflow-y-auto px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`;
+  // Les paragraphes s'écartent comme à la lecture (`[&_p]:my-2` des corps rendus) :
+  // on voit pendant l'écriture si Entrée ouvre un paragraphe ou si Maj + Entrée
+  // passe à la ligne. La Messagerie (`emojis`) colle ses paragraphes, comme son fil.
+  const paragraphes = emojis ? "" : "leading-relaxed [&_p]:my-2 [&>:first-child]:mt-0 [&>:last-child]:mb-0";
+  const zoneClasse = `block w-full overflow-y-auto px-3 py-2 text-[15px] text-encre ${paragraphes} [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`;
 
   const flotter = (noeud: ReactNode) => (flottant ? createPortal(noeud, document.body) : noeud);
 
@@ -1087,7 +1091,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         {!carte && boutons}
         <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? "relative min-w-full flex-1 @sm:min-w-0" : "relative min-w-0 flex-1"}>
           {vide && placeholder && (
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 right-3 top-2 truncate text-[15px] text-texte-discret">
+            <span aria-hidden="true" className={`pointer-events-none absolute left-3 right-3 top-2 truncate text-[15px] text-texte-discret ${emojis ? "" : "leading-relaxed"}`}>
               {placeholder}
             </span>
           )}

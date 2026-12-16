@@ -2419,6 +2419,9 @@ end
           # T10 — le rattrapage d'une réunion tenue sans qu'on ait cliqué
           # « Démarrer » : pose les deux horodatages d'un coup.
           post   :meeting_held
+          # « Cette réunion n'a pas eu lieu » : remet une réunion démarrée ou
+          # terminée par erreur à « à venir ». Organisateurs (garde au modèle).
+          post   :meeting_reset
           # T9 (ISC-821/822) — obtenir un lien de visio Google Meet et le poser
           # dans le Lieu. ORGANISATEURS seulement (garde au modèle) ; jamais un
           # second lien sans `force=true`.
@@ -3262,6 +3265,8 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      # Weekly Academy 2026-12-16 — le parcours d'inscription (Plausible + inscriptions).
+      get "my/academy/sessions/:id/funnel", to: "my_academy_sessions#funnel"
       get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"
       post "my/academy/sessions/:id/documents", to: "my_academy_session_documents#create"
       get "my/academy/sessions/:id/answers", to: "my_academy_session_answers#show"

@@ -39,7 +39,8 @@ class AcademyEmailDelivery < ApplicationRecord
   # février.
   KINDS = %w[confirmation deposit_reminder deposit_reminder_d7 deposit_reminder_d21
              reminder balance feedback payment_link
-             payment_plan installment_upcoming installment_overdue installment_weekly].freeze
+             payment_plan installment_upcoming installment_overdue installment_weekly
+             installment_debit_failed installment_receipt].freeze
 
   belongs_to :participant
   belongs_to :schedule_entry, optional: true

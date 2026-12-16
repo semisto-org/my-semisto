@@ -58,6 +58,14 @@ describe("EditeurRiche", () => {
     vi.restoreAllMocks();
   });
 
+  it("les paragraphes s'écartent pendant l'écriture comme à la lecture, sauf dans la Messagerie", () => {
+    const { champ } = monter();
+    expect(champ.className).toContain("[&_p]:my-2");
+    cleanup();
+    const { champ: chat } = monter({ emojis: true });
+    expect(chat.className).not.toContain("[&_p]:my-2");
+  });
+
   it("« A » déplie la barre de la v1, dans son ordre, et les flèches passent d'un outil à l'autre", () => {
     monter();
     const a = screen.getByRole("button", { name: "Mise en forme" });

@@ -193,4 +193,40 @@ class StripeWebhookTest < ActionDispatch::IntegrationTest
     assert_equal(-12600, tx.amount_cents)
     assert_equal "unmatched", tx.status
   end
+  # ── Étalement en self-service (2026-12-16) : le prélèvement SEPA conclut par webhook ──
+
+  def sepa_installment_in_flight
+    user = @hub.users.first
+    activity = Project.create!(hub: @hub, name: "Focus", kind: "academy", creator: user)
+    list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: user).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Sam", email: "sam@exemple.org")
+    participant = Recording.compose!(bucket: activity, creator: user, parent: list,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
+    plan = PaymentPlan.define_self_service!(participant, count: 2, amount_cents: 20_000, start: Date.current - 1.month)
+    plan.update!(stripe_customer_id: "cus_x", stripe_payment_method_id: "pm_sepa", stripe_payment_method_type: "sepa_debit")
+    installment = plan.payment_installments.second
+    installment.update!(debit_status: "processing", debit_attempts: 1)
+    installment.payment.update!(stripe_payment_intent_id: "pi_sepa")
+    installment
+  end
+
+  test "prélèvement SEPA réussi : la mensualité est payée et notée prélevée" do
+    installment = sepa_installment_in_flight
+    post_event(type: "payment_intent.succeeded", data: { object: { id: "pi_sepa" } })
+    assert_response :ok
+    assert installment.reload.paid?
+    assert_equal "succeeded", installment.debit_status
+  end
+
+  test "prélèvement SEPA rejeté : noté refusé avec son motif, la personne reçoit un lien" do
+    installment = sepa_installment_in_flight
+    assert_enqueued_emails 1 do
+      post_event(type: "payment_intent.payment_failed",
+        data: { object: { id: "pi_sepa", last_payment_error: { message: "Compte clôturé" } } })
+    end
+    assert_response :ok
+    assert_equal "failed", installment.reload.debit_status
+    assert_equal "Compte clôturé", installment.debit_failure_reason
+    assert_not installment.paid?
+  end
 end

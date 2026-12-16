@@ -1,0 +1,13 @@
+<%= t("echeancier.mail.alert.body", label: @installment.label, name: @name, amount: eur_cents(@installment.remaining_cents),
+      date: l(@installment.due_on, format: "%-d %B %Y"), days: @days) %>
+<% if @plan.payment_method_label.present? %>
+
+<%= t("echeancier.mail.alert.method", method: @plan.payment_method_label) %>
+<% end %>
+<% if @installment.debit_failure_reason.present? %>
+<%= t("echeancier.mail.alert.reason", reason: @installment.debit_failure_reason) %>
+<% end %>
+<% if @url %>
+
+<%= t("echeancier.mail.alert.cta") %> : <%= @url %>
+<% end %>

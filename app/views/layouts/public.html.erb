@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <%= csp_meta_tag %>
     <%= yield :head %>
+    <%= render "public/plausible", session: @plausible_session, goal: @plausible_goal if @plausible_session %>
 
     <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
     <meta name="theme-color" content="#5b5781">

@@ -98,13 +98,14 @@ describe("Agenda, panneau d'un événement", () => {
     const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
     expect(router.state.location.pathname).toBe("/agenda");
     // Les heures comme la grille (« 10:00 »), pas comme la page (« 10 h 00 »).
-    expect(within(panneau).getByText("mercredi 2 décembre, 10:00 à 12:00")).toBeInTheDocument();
+    expect(within(panneau).getByText("mercredi 2 décembre")).toBeInTheDocument();
+    expect(within(panneau).getByText("10:00 à 12:00 · 2 h")).toBeInTheDocument();
     expect(await within(panneau).findByText("Les 4 Sources")).toBeInTheDocument();
     // Le projet reste dans la charge API ; le tiroir ne l'affiche plus (comme l'entête Meeting).
     expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
     expect(within(panneau).queryByText("Projet")).toBeNull();
     expect(within(panneau).getByText("2 participants")).toBeInTheDocument();
-    expect(within(panneau).getByText("Julie Collin, Louis Berger")).toBeInTheDocument();
+    expect(within(panneau).getByRole("list", { name: "Julie Collin, Louis Berger" })).toBeInTheDocument();
     expect(within(panneau).getByText("Apporter des gants.")).toBeInTheDocument();
     expect(within(panneau).queryByTestId("panneau-en-cours")).toBeNull();
     // Hors mode réunion : pas d'ordre du jour dans le tiroir. Pas de .ics non plus.
@@ -152,8 +153,9 @@ describe("Agenda, panneau d'un événement", () => {
     const ordre = await within(panneau).findByTestId("panneau-ordre-du-jour");
     expect(within(ordre).getByRole("heading", { name: "Ordre du jour" })).toBeInTheDocument();
     const liste = within(ordre).getByTestId("panneau-ordre-du-jour-liste");
-    expect(within(liste).getAllByTestId("panneau-ordre-point").map((li) => li.textContent)).toEqual(["Budget 202720 min", "Prochain chantier15 min"]);
+    expect(within(liste).getAllByTestId("panneau-ordre-point").map((li) => li.textContent)).toEqual(["1Budget 202720 min", "2Prochain chantier15 min"]);
     expect(within(liste).getByTestId("panneau-ordre-pause")).toHaveTextContent("Pause10 min");
+    expect(within(ordre).getByTestId("panneau-ordre-total")).toHaveTextContent("2 points · 45 min");
     // Les gestes du pied restent intacts.
     expect(within(panneau).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
     expect(within(panneau).getByRole("link", { name: "Modifier" })).toBeInTheDocument();

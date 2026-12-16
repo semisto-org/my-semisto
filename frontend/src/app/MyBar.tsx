@@ -409,9 +409,7 @@ function DesktopBar({
             }`}
             actif="bg-white text-encre"
             taille={17}
-            label="Pour toi"
-            // Room for the count, which sits over the bell's right edge.
-            labelClass={`${label} ${notifCount > 0 ? "lg:pl-1.5" : ""}`}
+            // Bell and count only (Michael 2026-12-16): the name stays in its aria-label and tooltip.
           />
         )}
         {portail && onDeconnexion && (
