@@ -14,6 +14,15 @@ class ApplicationMailerTest < ActionMailer::TestCase
     end
   end
 
+  test "every email is signed My Semisto, whatever name MAILER_FROM carries" do
+    [ "no-reply@semisto.org", "no-reply <no-reply@semisto.org>" ].each do |from|
+      with_env("MAILER_FROM" => from) do
+        mail = LoginCodesMailer.sign_in(users(:one), token: "jeton", code: "123456")
+        assert_equal "My Semisto <no-reply@semisto.org>", mail[:from].value
+      end
+    end
+  end
+
   test "every email carries the supervision bcc when MAIL_BCC_ALL is set" do
     with_env("MAIL_BCC_ALL" => "hello@semisto.org") do
       mail = ProjectInvitationMailer.invite(users(:one), projet, users(:two))

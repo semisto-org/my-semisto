@@ -9,7 +9,7 @@ class MembershipMailer < ApplicationMailer
   # Emails administratifs de l'ASBL (retour Michael 2026-07-18) : expéditeur
   # « Semisto ASBL <admin@semisto.org> » quand `ADMIN_MAILER_FROM` est posé (après
   # validation SES de semisto.org) ; sinon on garde l'expéditeur vérifié par défaut.
-  default from: -> { ENV["ADMIN_MAILER_FROM"].presence || ENV.fetch("MAILER_FROM", "from@example.com") }
+  default from: -> { ENV["ADMIN_MAILER_FROM"].presence || ApplicationMailer.app_sender }
 
   # Bienvenue — promotion d'un contact en membre adhérent (P2, email n°4 du flux).
   def welcome(member_enrollment)

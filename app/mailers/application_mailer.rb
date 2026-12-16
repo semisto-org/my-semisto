@@ -1,11 +1,26 @@
 class ApplicationMailer < ActionMailer::Base
   # Expéditeur réel piloté par l'env (SES ne délivre que depuis une identité
   # vérifiée) ; le fallback ne sert qu'aux environnements sans envoi.
-  default from: -> { ENV.fetch("MAILER_FROM", "from@example.com") },
+  # Nom affiché « My Semisto » pour tous les emails
+  # (retour Michael 2026-12-16 : les emails arrivaient signés « no-reply »).
+  default from: -> { ApplicationMailer.app_sender },
           # Copie de supervision (phase de lancement) : CCI globale, coupée en
           # retirant simplement MAIL_BCC_ALL de l'environnement.
           bcc: -> { ENV["MAIL_BCC_ALL"].presence }
   layout "mailer"
+
+  SENDER_NAME = "My Semisto".freeze
+
+  # Toujours « My Semisto » comme nom, même si MAILER_FROM en porte un autre :
+  # seule l'adresse vient de l'env.
+  def self.app_sender(from = ENV.fetch("MAILER_FROM", "from@example.com"))
+    address = begin
+      Mail::Address.new(from).address
+    rescue Mail::Field::ParseError
+      from
+    end
+    email_address_with_name(address, SENDER_NAME)
+  end
   # #886 — le registre de styles du gabarit partagé. Sur TOUS les mailers :
   # le layout l'appelle, donc aucune vue ne peut s'en passer — et aucune n'a
   # à recopier un hex.
