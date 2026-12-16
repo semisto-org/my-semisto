@@ -539,6 +539,26 @@ class ScheduleEntry < ApplicationRecord
     broadcast_meeting_live!
   end
 
+  # « Cette réunion n'a pas eu lieu » (Michael, 2026-12-16) : un clic de trop
+  # sur « Démarrer » puis « Terminer » laissait une réunion à venir marquée
+  # « Terminée », sans retour possible. Le geste remet les deux horodatages à
+  # zéro : la réunion redevient « à venir ». Ce qu'on y a écrit (compte rendu,
+  # notes, tâches, ordre du jour) reste tel quel ; seul l'état change. Même
+  # garde que les autres transitions : organisateurs, pas sur un événement annulé.
+  def reset_meeting!(user)
+    ensure_not_cancelled!
+    ensure_meeting!
+    ensure_organizer!(user)
+    raise MeetingStateError, "la réunion n'a pas commencé" if meeting_started_at.blank?
+
+    update!(meeting_started_at: nil, meeting_ended_at: nil,
+            current_agenda_item: nil, current_agenda_item_since: nil)
+    broadcast_projection!
+    broadcast_meeting_live!
+  end
+
+  def can_reset_meeting? = meeting_mode? && meeting_started_at.present?
+
   # Le geste est-il OFFERT ? — un événement PASSÉ que personne n'a jamais
   # démarré, et lui seul. Discret par construction : sur une réunion à venir la
   # question ne se pose pas, sur une réunion démarrée elle est déjà réglée.

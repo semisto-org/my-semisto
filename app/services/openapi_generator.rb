@@ -383,6 +383,11 @@ class OpenapiGenerator
                                  "or when the proposed hours do not hold (end before start, end in the future). " \
                                  "Real attendees stay empty — nobody was on the page." }
       },
+      "/recordings/{id}/meeting_reset" => {
+        "post" => { "summary" => "Undo a meeting started or ended by mistake (ScheduleEntry only): clears both timestamps, " \
+                                 "the meeting is upcoming again. Minutes, notes, tasks and agenda stay. " \
+                                 "ORGANIZERS only (403 organizers_only); 422 meeting_state when the meeting never started." }
+      },
       # T9 (ISC-821/822) — the meeting's video link, created on Google Meet and
       # written into the event's `location` (no parallel field: the whole app
       # already reads the video link from there).
