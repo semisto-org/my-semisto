@@ -87,7 +87,7 @@ export function PointChrono({ since, planned }: { since: string; planned: number
   const tone = toneOf(elapsed, planned);
   const part = planned && planned > 0 ? Math.min(100, (seconds / (planned * 60)) * 100) : 0;
   return (
-    <div className="flex w-36 shrink-0 flex-col items-end text-right" data-testid="agenda-item-duration" data-live="true" data-tone={tone || undefined}>
+    <div className="flex w-full shrink-0 flex-wrap items-baseline gap-x-2 sm:w-36 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-x-0 sm:text-right" data-testid="agenda-item-duration" data-live="true" data-tone={tone || undefined}>
       <span className={`text-[2rem] leading-none font-black tabular-nums ${TON_CHRONO[tone].texte}`} aria-hidden="true">
         {chronoLabel(seconds)}
       </span>
@@ -101,7 +101,7 @@ export function PointChrono({ since, planned }: { since: string; planned: number
           <span className="mt-1 text-[13px] text-texte-discret" aria-hidden="true">
             sur {minutesLabel(planned, true)}
           </span>
-          <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-encre/[0.07]" aria-hidden="true">
+          <span className="mt-2 block h-1 w-full basis-full overflow-hidden rounded-full bg-encre/[0.07]" aria-hidden="true">
             <span className={`block h-full rounded-full ${TON_CHRONO[tone].barre}`} style={{ width: `${part}%` }} />
           </span>
         </>
