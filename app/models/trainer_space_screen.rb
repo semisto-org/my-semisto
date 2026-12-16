@@ -35,6 +35,7 @@ class TrainerSpaceScreen
     entries = ids.index_with { [] }
     MySemisto::AcademySessions.for_many(ids).each { |r| entries[r.bucket_id] << r.recordable }
     seats = ::Academio::SeatCounts.by_activity(ids)
+    activities = activities.reject { |a| trainer_activity_withdrawn?(a, last_day(a, entries[a.id]), @today) }
     upcoming, past = activities.partition { |a| (last_day(a, entries[a.id]) || @today) >= @today }
 
     {
@@ -69,7 +70,7 @@ class TrainerSpaceScreen
       id: activity.id,
       name: activity.name,
       type: activity.training_type&.name.presence,
-      status: { key: activity.academy_status.to_s, label: my_semisto_status_label(activity.academy_status), color: my_semisto_status_color(activity.academy_status) },
+      status: trainer_activity_status(activity),
       dates: trainer_activity_dates(activity, entries),
       sessions: entries.any? ? t("my_semisto.trainer.seances", count: entries.size) : nil,
       place: places.first,

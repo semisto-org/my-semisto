@@ -2,6 +2,24 @@ module MySemisto
   # 2026-10-28 — l'Espace formateur : dates et lieux d'une activité, lus sur ses
   # séances (`ScheduleEntry`) avec repli sur la fiche de l'activité.
   module TrainerHelper
+    # 2026-12-16 (Michael) — le statut que voit le formateur. Une activité
+    # ARCHIVÉE avant d'avoir eu lieu (statut resté « Planifiée ») n'aura pas
+    # lieu : on dit « Archivée », jamais « Planifiée ». Annulée et terminée
+    # gardent leur propre statut.
+    def trainer_activity_status(activity)
+      key = activity.academy_status.to_s
+      key = "archived" if activity.archived? && !%w[cancelled done].include?(key)
+      label = key == "archived" ? t("my_semisto.trainer.status_archived") : my_semisto_status_label(key)
+      { key: key, label: label, color: my_semisto_status_color(key) }
+    end
+
+    # Ni « À venir » ni « Passées » : une activité annulée, ou archivée avant
+    # d'avoir eu lieu, n'est pas une activité que le formateur anime ou a animée.
+    def trainer_activity_withdrawn?(activity, last_day, today)
+      return true if activity.academy_cancelled?
+
+      activity.archived? && activity.academy_status != "done" && (last_day.nil? || last_day >= today)
+    end
     # « 3 – 5 juin 2027 » depuis les séances, sinon les dates de l'activité.
     def trainer_activity_dates(activity, entries)
       days = entries.filter_map { |e| e.starts_at&.to_date }

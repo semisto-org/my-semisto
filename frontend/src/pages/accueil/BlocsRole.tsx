@@ -17,6 +17,7 @@ const titre = "m-0 text-h2 font-black leading-tight text-encre";
 const lienTete = `inline-flex min-h-11 items-center text-corps font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`;
 const item = "border-t border-encre/10 first:border-t-0";
 const ligne = `flex min-h-11 items-center gap-4 py-3 text-encre no-underline hover:bg-canevas ${FOCUS}`;
+const ligneAnimation = `grid min-h-11 grid-cols-[auto_minmax(0,1fr)] gap-x-4 py-3 text-encre no-underline hover:bg-canevas sm:grid-cols-[auto_minmax(0,1fr)_auto] ${FOCUS}`;
 
 export function BlocsRole() {
   const me = useMe();
@@ -48,13 +49,14 @@ function TuAnimesBientot({ activites }: { activites: CarteFormateur[] }) {
       <ul className="m-0 list-none p-0">
         {activites.map((a) => (
           <li key={a.id} className={item}>
-            <Lien url={a.href} className={ligne}>
-              <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: a.status.color }} />
-              <span className="min-w-0 flex-1">
+            {/* Sur mobile, les places passent sous les dates : à côté, elles écrasaient le titre. */}
+            <Lien url={a.href} className={ligneAnimation}>
+              <span aria-hidden="true" className="size-2.5 flex-none self-center rounded-full" style={{ background: a.status.color }} />
+              <span className="min-w-0">
                 <b className="block truncate text-h3-carte font-black">{a.name}</b>
                 <span className="block truncate text-sm text-texte-discret">{[a.dates, a.place].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="flex-none text-right text-sm text-texte-discret">{a.confirmed}</span>
+              <span className="col-start-2 text-sm text-texte-discret sm:col-start-3 sm:row-start-1 sm:self-center sm:text-right">{a.confirmed}</span>
             </Lien>
           </li>
         ))}
