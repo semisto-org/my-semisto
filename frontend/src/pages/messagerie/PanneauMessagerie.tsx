@@ -125,7 +125,7 @@ export type Barre = ReturnType<typeof useBarreMessagerie>;
 // le clic simple ouvre le panneau : ⌘-clic et clic molette gardent l'onglet.
 // `label`: the visible caption under the icon (white mobile tab bar); `onLight`: badge ring for a light background;
 // `dense`: the small badge of the mockups (14 px); on the rail (dark) it sits in the corner of the entry, on the mobile bar (light) next to the icon.
-export function EntreeMessagerie({ barre, className, actif, taille, label, onLight = false, dense = false }: { barre: Barre; className: string; actif: string; taille?: number; label?: string; onLight?: boolean; dense?: boolean }) {
+export function EntreeMessagerie({ barre, className, actif, taille, label, onLight = false, dense = false, bulle = false }: { barre: Barre; className: string; actif: string; taille?: number; label?: string; onLight?: boolean; dense?: boolean; bulle?: boolean }) {
   const ecrivent = useEcriventPartout();
   const etiquette = etiquetteEntree(barre.total);
   const ecrit = ecrivent.length > 0 ? phraseEcrit(ecrivent) : "";
@@ -148,18 +148,30 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
       aria-controls={barre.surLaMessagerie || !barre.ouvert ? undefined : ID_PANNEAU}
       className={({ isActive }) => `${className} ${isActive || barre.ouvert ? actif : ""}`}
     >
-      <span className={`${pinnedToEntry ? "" : "relative "}inline-flex`}>
+      {bulle && barre.total > 0 && <span aria-hidden="true" className="bulle-halo" />}
+      <span className={`${pinnedToEntry ? "" : "relative "}inline-flex`} data-bulle-icone={bulle ? "" : undefined}>
         <Icon name="messagerie" size={taille} />
         {barre.total > 0 && (
           <span
             aria-hidden="true"
             data-testid="entree-non-lus"
-            className={`unread-badge absolute rounded-full bg-alerte text-center font-bold text-white ${badgePlace} ${dense ? "min-w-3.5 px-[3px] text-[9px] leading-3.5" : "min-w-[1.125rem] px-1 text-[11px] leading-[1.125rem]"} ring-2 ${onLight ? "ring-white" : "ring-encre"}`}
+            className={`unread-badge absolute rounded-full bg-alerte text-center font-bold text-white ${badgePlace} ${dense ? "min-w-3.5 px-[3px] text-[9px] leading-3.5" : "min-w-[1.125rem] px-1 text-[11px] leading-[1.125rem]"} ring-2 ${onLight || bulle ? "ring-white" : "ring-encre"}`}
           >
             {barre.total > 99 ? "99+" : barre.total}
           </span>
         )}
-        {ecrit && (
+        {ecrit && bulle && (
+          <span
+            aria-hidden="true"
+            data-testid="entree-ecrit"
+            className="bulle-ecrit absolute -left-5 -top-4 inline-flex h-5 items-center gap-[3px] rounded-full rounded-br-[4px] bg-white px-1.5 shadow-menu"
+          >
+            <span className="size-1 rounded-full bg-prune" />
+            <span className="size-1 rounded-full bg-prune" />
+            <span className="size-1 rounded-full bg-prune" />
+          </span>
+        )}
+        {ecrit && !bulle && (
           <span
             aria-hidden="true"
             data-testid="entree-ecrit"

@@ -34,6 +34,17 @@ const avecHub = (chemin: string, hubId: number | null, extra = "") => {
   const q = [hubId ? `hub=${hubId}` : "", extra].filter(Boolean).join("&");
   return q ? `${chemin}?${q}` : chemin;
 };
+
+// La pastille du jour : « Aujourd'hui », « Hier », sinon « Jeudi 11 décembre ».
+function jourDuFil(jour: string): string {
+  const aujourdhui = jourDe(new Date());
+  const hier = jourDe(new Date(Date.now() - 86_400_000));
+  if (jour === aujourdhui) return "Aujourd'hui";
+  if (jour === hier) return "Hier";
+  const texte = dateLongue(jour);
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
 export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
   avecHub(`/messagerie${lieu && id ? `/${lieu}/${id}` : ""}`, hubId);
 export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | null, extra = "") =>
@@ -657,7 +668,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
                   {nouveauJour && (
                     <p className="m-0 mb-1 mt-4 flex items-center gap-3 px-3 first:mt-1">
                       <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
-                      <span className="rounded-full border border-encre/10 bg-white px-3 py-0.5 text-pastille font-bold text-texte-discret">{dateLongue(jourDe(m.created_at))}</span>
+                      <span className="rounded-full border border-encre/10 bg-white px-3 py-0.5 text-pastille font-bold text-texte-discret">{jourDuFil(jourDe(m.created_at))}</span>
                       <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
                     </p>
                   )}

@@ -101,20 +101,20 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   }, [refocus, sommaire.isFetching, sommaire.status]);
 
   const entete = (
-    <h1 ref={titre} tabIndex={-1} className="m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre focus:outline-none">
+    <h1 ref={titre} tabIndex={-1} data-free-title="" className="m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre focus:outline-none">
       Messagerie
     </h1>
   );
 
   return (
-    // The whole screen is the content area (viewport minus the shell's top
-    // padding and the My Bar reserve): the list scrolls on its own, the
-    // conversation is a full-height card whose messages scroll inside it.
-    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:h-[calc(100dvh-var(--spacing-page-haut)-var(--spacing-reserve-bas))] md:flex-row md:gap-5">
+    // The whole screen is the content area: the conversation card runs down to
+    // the bottom edge (like the mock-up), only the list keeps the My Bar reserve
+    // so the floating My Bar sits under it; messages scroll inside the card.
+    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:-mb-[calc(var(--spacing-reserve-bas)-1.25rem)] md:h-[calc(100dvh-var(--spacing-page-haut)-1.25rem)] md:flex-row md:gap-5">
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <div className={`flex min-h-0 min-w-0 flex-col md:w-[264px] md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
+      <div className={`flex min-h-0 min-w-0 flex-col md:w-[264px] md:flex-none md:pb-[calc(var(--spacing-reserve-bas)-1.25rem)] ${aDroite ? "hidden md:flex" : ""}`}>
         {hubs.length > 1 && (
           <label className="mb-2 flex flex-col gap-1 px-2 text-pastille font-bold text-texte-discret">
             Hub
@@ -389,6 +389,7 @@ const classeLigne =
   "flex min-h-11 items-center gap-2 rounded-ligne px-2 text-courant no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
 const actif = "bg-tuile-lavande font-bold text-encre hover:bg-tuile-lavande";
 const glyphe = "flex w-5 flex-none items-center justify-center text-texte-discret";
+const deuxLignes = "line-clamp-2 py-1 leading-[1.3] [overflow-wrap:anywhere]";
 const titreSection = "mb-1 mt-5 flex items-center gap-1.5 px-2 text-[11px] font-black uppercase tracking-[0.06em] text-texte-discret";
 
 function Pastille({ n, mention = false }: { n: number; mention?: boolean }) {
@@ -402,11 +403,12 @@ function Pastille({ n, mention = false }: { n: number; mention?: boolean }) {
 
 // « Projet · salon » (a project with several rooms): the room leads, the
 // project follows in a muted tone, so the list reads by room name.
+// A long name wraps on a second line instead of being cut.
 function NomDuCanal({ nom }: { nom: string }) {
   const coupe = nom.indexOf(" · ");
-  if (coupe < 0) return <span className="truncate">{nom}</span>;
+  if (coupe < 0) return <span className={deuxLignes}>{nom}</span>;
   return (
-    <span className="truncate">
+    <span className={deuxLignes}>
       {nom.slice(coupe + 3)}
       <span className="font-normal text-texte-discret">
         {" · "}

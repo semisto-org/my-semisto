@@ -145,9 +145,15 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
           </p>
         )}
         {!dansLeFil && m.fil_de && m.fil_racine_id && actions.lienFil && (
-          <p className="m-0 text-xs text-texte-discret">
-            <Link to={actions.lienFil(m.fil_racine_id)} className={`inline-flex min-h-11 items-center md:min-h-6 ${lien}`}>
-              A répondu dans le fil de {m.fil_de}
+          <p className="m-0">
+            {/* A small grey label: the reply also went to the conversation, its thread stays one click away. */}
+            <Link
+              to={actions.lienFil(m.fil_racine_id)}
+              aria-label={`A répondu dans le fil de ${m.fil_de}`}
+              className={`inline-flex min-h-11 items-center gap-1 text-pastille text-texte-discret no-underline hover:text-prune hover:underline md:min-h-5 ${focus}`}
+            >
+              <Icon name="fil" size={12} />
+              Dans le fil de {m.fil_de}
             </Link>
           </p>
         )}
