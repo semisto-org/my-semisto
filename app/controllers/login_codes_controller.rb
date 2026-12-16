@@ -18,6 +18,9 @@
 class LoginCodesController < ApplicationController
   include MySemistoSessionCookies
   allow_unauthenticated_access
+  # 2026-12-16 : la coquille des écrans du compte, sans le cadre de l'app
+  # (qui ajoutait une marge et faisait déborder l'illustration).
+  layout "compte"
 
   # Même garde par IP que `SessionsController#create`. Le plafond PAR COMPTE
   # (LoginCode::MAX_PER_HOUR) et les essais PAR CODE (LoginCode::MAX_ATTEMPTS)

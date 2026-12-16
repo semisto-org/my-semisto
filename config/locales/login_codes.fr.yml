@@ -10,7 +10,15 @@ fr:
       # l'écran de connexion, « lien » dit déjà à quoi il sert.
       request_link: Recevoir un code par email
       # 2026-12-16 — le code est la voie par défaut ; le mot de passe, la seconde.
-      default_hint: "Pas besoin de mot de passe : on t'envoie un code à 6 chiffres."
+      default_hint:
+        one: "Rien à retenir : on t'envoie un code à 6 chiffres, valable %{count} heure."
+        other: "Rien à retenir : on t'envoie un code à 6 chiffres, valable %{count} heures."
+      # 2026-12-16 : la maquette « Page de connexion My Semisto ».
+      sign_in_title: Entre dans ton espace
+      ways: Façon de te connecter
+      tab_code: Code par email
+      tab_password: Mot de passe
+      request_code: Recevoir mon code
       use_password: Utiliser mon mot de passe
       set_password: Choisir ou changer mon mot de passe
       # login_codes/new
@@ -34,7 +42,7 @@ fr:
       link_body_html: "Tu vas entrer en tant que <strong>%{email}</strong>."
       link_action: Me connecter
       link_dead_title: Ce lien ne marche plus
-      link_dead_subtitle: Un lien de connexion ne sert qu'une fois, et un quart d'heure.
+      link_dead_subtitle: Un lien de connexion ne sert qu'une fois, et deux heures.
       link_dead_body: "Il a déjà servi, a expiré, ou un lien plus récent l'a remplacé. Demande-en un nouveau : ça prend dix secondes."
       link_dead_action: Recevoir un nouveau lien
   flash:
@@ -51,4 +59,7 @@ fr:
       button: Me connecter à My Semisto
       code_intro: "Ou, dans l'app installée sur ton téléphone, recopie ce code :"
       expiry: "Le lien et le code servent une seule fois et expirent dans %{duration}."
+      hours:
+        one: "%{count} heure"
+        other: "%{count} heures"
       not_you: "Tu n'as rien demandé ? Ignore cet email : personne ne peut se connecter sans lui."

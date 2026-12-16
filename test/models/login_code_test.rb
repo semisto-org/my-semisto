@@ -41,13 +41,14 @@ class LoginCodeTest < ActiveSupport::TestCase
     assert_equal @user, LoginCode.redeem_token(nouvelle.token)
   end
 
-  test "ISC-1559 — lien et code expirent au bout de 15 minutes" do
+  # 2026-12-16 (Michael) : 2 heures, au lieu de 15 minutes.
+  test "ISC-1559 — lien et code expirent au bout de 2 heures" do
     issued = LoginCode.issue_for(@user)
 
-    travel 14.minutes do
-      assert LoginCode.find_live_by_token(issued.token), "encore bon à 14 minutes"
+    travel 119.minutes do
+      assert LoginCode.find_live_by_token(issued.token), "encore bon à 1 h 59"
     end
-    travel 16.minutes do
+    travel 121.minutes do
       assert_nil LoginCode.find_live_by_token(issued.token)
       assert_nil LoginCode.redeem_token(issued.token)
       assert_nil LoginCode.redeem_code(@user.email_address, issued.code)

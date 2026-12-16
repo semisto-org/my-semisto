@@ -28,7 +28,8 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
 
     get new_session_path(with: "password")
     assert_select "input[name=password]", 1
-    assert_select "a[data-testid=login-code-entry][href=?]", new_session_path, text: "Recevoir un code par email"
+    assert_select "a[data-testid=login-code-entry][href=?]", new_session_path, text: "Code par email"
+    assert_select "a[data-testid=password-entry][aria-current=page]"
   end
 
   test "ISC-1554 — l'écran de demande s'affiche" do
@@ -81,7 +82,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     assert_includes html, code
     assert_includes html, lien
     assert_includes mail.subject, code
-    assert_includes texte, "15 minutes"
+    assert_includes texte, "2\u00a0heures"
   end
 
   test "ISC-1557 — le GET du lien ne consomme rien : un scanner peut le suivre autant qu'il veut" do
@@ -113,9 +114,9 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Ce lien ne marche plus"
   end
 
-  test "ISC-1559 — un lien vieux de 16 minutes est mort" do
+  test "ISC-1559 — un lien vieux de plus de 2 heures est mort" do
     lien, = demander_et_lire_email
-    travel 16.minutes do
+    travel 121.minutes do
       post redeem_login_code_path, params: { token: lien }
       assert_redirected_to new_login_code_path
       assert_nil cookies[:session_id].presence

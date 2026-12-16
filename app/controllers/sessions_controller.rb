@@ -1,6 +1,9 @@
 class SessionsController < ApplicationController
   include MySemistoSessionCookies
   allow_unauthenticated_access only: %i[ new create ]
+  # 2026-12-16 : la coquille des écrans du compte, sans le cadre de l'app
+  # (qui ajoutait une marge et faisait déborder l'illustration).
+  layout "compte"
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path(with: "password"), alert: t("flash.sessions.retry_later") }
 
   def new
