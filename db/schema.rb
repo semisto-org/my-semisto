@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -3594,6 +3594,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_190000) do
     t.bigint "minutes_edited_by_id"
     t.datetime "minutes_edited_at"
     t.bigint "pole_id"
+    t.bigint "recap_summary_edited_by_id"
+    t.datetime "recap_summary_edited_at"
     t.index ["cancelled_at"], name: "index_schedule_entries_on_cancelled_at", where: "(cancelled_at IS NOT NULL)"
     t.index ["cancelled_by_id"], name: "index_schedule_entries_on_cancelled_by_id"
     t.index ["current_agenda_item_id"], name: "index_schedule_entries_on_current_agenda_item_id"
@@ -3601,6 +3603,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_190000) do
     t.index ["meeting_type_id"], name: "index_schedule_entries_on_meeting_type_id"
     t.index ["minutes_edited_by_id"], name: "index_schedule_entries_on_minutes_edited_by_id"
     t.index ["pole_id"], name: "index_schedule_entries_on_pole_id"
+    t.index ["recap_summary_edited_by_id"], name: "index_schedule_entries_on_recap_summary_edited_by_id"
     t.index ["recurrence_role"], name: "index_schedule_entries_on_recurrence_role"
     t.index ["series_id"], name: "index_schedule_entries_on_series_id"
     t.index ["starts_at"], name: "index_schedule_entries_on_starts_at"
@@ -4972,6 +4975,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_190000) do
   add_foreign_key "schedule_entries", "poles", on_delete: :nullify
   add_foreign_key "schedule_entries", "users", column: "cancelled_by_id"
   add_foreign_key "schedule_entries", "users", column: "minutes_edited_by_id", on_delete: :nullify
+  add_foreign_key "schedule_entries", "users", column: "recap_summary_edited_by_id", on_delete: :nullify
   add_foreign_key "schedule_entry_organizers", "schedule_entries"
   add_foreign_key "schedule_entry_organizers", "users"
   add_foreign_key "schedule_entry_participants", "schedule_entries"

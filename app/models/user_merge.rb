@@ -210,6 +210,7 @@ class UserMerge
     "retrospectives.facilitator_id"         => {}, # 2026-10-27 — qui facilite la rétro
     "schedule_entries.cancelled_by_id"      => {},
     "schedule_entries.minutes_edited_by_id" => {}, # la dernière retouche du compte rendu
+    "schedule_entries.recap_summary_edited_by_id" => {}, # la correction du résumé du compte rendu
     "schedule_entry_participants.user_id"   => { dedupe: %w[schedule_entry_id] },
     # #746 — même stratégie que sa sœur : la référence se RÉÉCRIT vers l'absorbant,
     # et l'index unique (événement × personne) impose le dédoublonnage — sans lui,

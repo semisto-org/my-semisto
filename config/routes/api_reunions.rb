@@ -72,3 +72,9 @@ get  "recordings/:recording_id/transcript/download", to: "transcripts#download",
 # (ouvrir, configurer, fermer) et les inscriptions (lire, pointer, désinscrire).
 resources :event_registration_forms, only: %i[index show create update]
 resources :event_registrations, only: %i[index show update]
+
+# Le RÉSUMÉ du compte rendu (Michael, 2026-12-16) : le corriger à la main, ou
+# l'écrire depuis la routine quotidienne (`source: "routine"`), et la liste des
+# comptes rendus qui attendent le leur.
+patch "recordings/:recording_id/recap_summary", to: "recap_summaries#update", as: :reunions_recap_summary_update
+get   "recap_summaries", to: "recap_summaries#index", as: :reunions_recap_summaries

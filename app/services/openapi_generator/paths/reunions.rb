@@ -166,6 +166,29 @@ class OpenapiGenerator
               "summary" => "Ask Nova to REGENERATE the recap summary the next edition's 'last time' will tell " \
                            "(async job; 202 queued). ORGANIZERS only (403 organizers_only); 409 no_minutes.",
               "parameters" => [ RECORDING_ID ]
+            },
+            "patch" => {
+              "summary" => "Write the minutes' summary (~150 words, plain text, paragraphs separated by a blank line; " \
+                           "shown in the Agenda panel, at the top of the event page and on the meeting type page). " \
+                           "Body `summary` (empty = clear it). Without `source`, a person's correction: it is signed " \
+                           "and never overwritten by Nova or the daily routine. With `source: \"routine\"`, the daily " \
+                           "routine's write: 409 summary_by_hand when a person corrected it, 422 summary_missing. " \
+                           "403 read_only_project; 409 no_minutes; 422 summary_too_long (over 1500 characters).",
+              "parameters" => [ RECORDING_ID ]
+            }
+          },
+          "/recap_summaries" => {
+            "get" => {
+              "summary" => "The minutes AWAITING their summary, for the daily routine: written or changed since " \
+                           "`since` (ISO date or time, default yesterday 00:00 Brussels) and before `before` (optional), " \
+                           "with no summary or a summary older than the minutes, never one a person corrected. Each " \
+                           "row: recording_id, title, starts_at, project, meeting_type, minutes_updated_at, " \
+                           "minutes_text (plain text to summarise), current_summary, url. Bounded to what the token " \
+                           "holder can see. 400 invalid_date.",
+              "parameters" => [
+                { "name" => "since", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+              ]
             }
           },
 

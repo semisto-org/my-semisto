@@ -161,6 +161,25 @@ describe("Agenda, panneau d'un événement", () => {
     expect(within(panneau).getByRole("link", { name: "Modifier" })).toBeInTheDocument();
   });
 
+  it("une réunion passée avec compte rendu : son résumé, au-dessus de l'ordre du jour", async () => {
+    stub({
+      1: page(1, {
+        meeting_mode: true,
+        agenda: [{ id: 10, kind: "point", title: "Budget 2027", duration_minutes: 20, owner: null, owner_id: null, state: "covered", description_html: null, note_html: null }],
+        recap_summary: { text: "On a voté le budget.\n\nLe chantier est fixé.", paragraphs: ["On a voté le budget.", "Le chantier est fixé."], by_hand: false, edited_by: null, written_at: null },
+      }),
+      2: page(2),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const resume = await within(panneau).findByTestId("panneau-resume");
+    expect(within(resume).getByRole("heading", { name: "Résumé du compte rendu" })).toBeInTheDocument();
+    expect(within(resume).getByText("Le chantier est fixé.")).toBeInTheDocument();
+    const ordre = within(panneau).getByTestId("panneau-ordre-du-jour");
+    expect(resume.compareDocumentPosition(ordre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("une réunion sans points : état vide discret ; un événement hors réunion : pas de bloc", async () => {
     stub({
       1: page(1, { meeting_mode: true, agenda: [] }),

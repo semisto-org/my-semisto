@@ -13,6 +13,7 @@ import { MeetingAgenda } from "./MeetingAgenda";
 import { RunningSince } from "./MeetingClock";
 import { MeetingHeld } from "./MeetingHeld";
 import { MeetingLastTime } from "./MeetingLastTime";
+import { ResumeEnTete } from "./RecapSummary";
 import { EventMinutes, MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingOrganisation } from "./MeetingOrganisation";
@@ -293,6 +294,7 @@ function Page({ m }: { m: MeetingPage }) {
       ) : (
         <div className="mt-7 grid grid-cols-1 gap-7 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-8" data-testid="meeting-layout">
           <div className={`flex min-w-0 flex-col gap-6 ${moment === "ended" || moment === "upcoming" ? "" : "order-2 xl:order-none"}`} data-testid="meeting-main">
+            <ResumeEnTete m={m} feedback={feedback} />
             <Principal m={m} moment={moment} feedback={feedback} />
           </div>
           <aside aria-label="Infos" className={`flex min-w-0 flex-col gap-4 ${moment === "ended" || moment === "upcoming" ? "" : "order-1 xl:order-none"}`}>

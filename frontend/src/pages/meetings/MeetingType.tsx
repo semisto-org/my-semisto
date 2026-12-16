@@ -66,6 +66,18 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
                 ) : (
                   <span className="ml-auto text-sm italic text-texte-discret">aucune tâche relevée</span>
                 )}
+                {e.recap_summary && (
+                  <div className="mb-1 flex w-full flex-col gap-1.5 text-sm leading-relaxed text-encre-douce" data-testid="meeting-type-edition-summary">
+                    {e.recap_summary
+                      .split(/\n\s*\n/)
+                      .filter((p) => p.trim())
+                      .map((p, i) => (
+                        <p key={i} className="m-0 break-words">
+                          {p.trim()}
+                        </p>
+                      ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
