@@ -52,8 +52,8 @@ import {
 // pas garder (hors fichiers) renvoie le texte à l'ancienne version, le titre et la
 // catégorie se modifiant quand même.
 
-const NEWS_TITRE = "Une nouvelle pour tous les membres";
-const NEWS_TEXTE =
+export const NEWS_TITRE = "Une nouvelle pour tous les membres";
+export const NEWS_TEXTE =
   "Ce message sera affiché sur l'accueil de tous les membres de l'association dans My Semisto, et leur sera envoyé une seule fois par e-mail dès sa publication. Une correction après publication ne renvoie pas d'e-mail.";
 
 // Titre et catégorie, communs aux deux écrans.

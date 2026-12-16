@@ -12,8 +12,10 @@ import {
 import { envoyerFichier } from "../../api/envoiDirect";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
-import { TitreEtCategorie } from "../projet/MessageEcrire";
-import { Chargement, Corps, Entete, Introuvable, bouton, carte, etiquette, focus, lienDiscret, refusServeur, titreManquant, useAlerte, type Erreurs } from "../projet/ecriture";
+import { NEWS_TEXTE, NEWS_TITRE } from "../projet/MessageEcrire";
+import type { CategorieProposee } from "../../api/projectMessage";
+import { Icon } from "../../ui/Icon";
+import { Chargement, ChampTitre, Corps, Entete, Introuvable, bouton, carte, etiquette, focus, lienDiscret, refusServeur, titreManquant, useAlerte, type Erreurs } from "../projet/ecriture";
 
 // « Nouveau message » et « Modifier » de la section « Messages » du collectif
 // (Michael, 2026-12-15). Le titre, la catégorie, le corps, puis « Qui peut le
@@ -30,7 +32,68 @@ const refus = (e: unknown, defaut: string) => {
   return refusServeur(e, defaut, "message");
 };
 
-// « Qui peut lire ce message » : un choix à deux branches, puis les groupes.
+// Une pastille par catégorie (radio), plus lisible qu'une liste déroulante pour
+// sept choix ; recliquer la catégorie choisie la retire (facultative).
+function ChoixCategorie({
+  ids,
+  categories,
+  categorie,
+  setCategorie,
+  occupe,
+}: {
+  ids: string;
+  categories: CategorieProposee[];
+  categorie: string;
+  setCategorie: (c: string) => void;
+  occupe: boolean;
+}) {
+  const news = categories.find((c) => String(c.id) === categorie)?.news;
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={news ? `${ids}-news` : undefined}>
+      <legend className={`${etiquette} mb-2`}>
+        Catégorie <span className="font-normal text-texte-discret">(facultative)</span>
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {categories.map((c) => {
+          const on = String(c.id) === categorie;
+          return (
+            <label
+              key={c.id}
+              className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+                on ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"
+              }`}
+            >
+              <input
+                type="radio"
+                name={`${ids}-categorie`}
+                value={c.id}
+                checked={on}
+                disabled={occupe}
+                onChange={() => setCategorie(String(c.id))}
+                onClick={() => on && setCategorie("")}
+                className="sr-only"
+              />
+              {c.label}
+            </label>
+          );
+        })}
+      </div>
+      {news && (
+        <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-prune/20 bg-tuile-lavande px-4 py-3 text-sm text-encre-douce">
+          <span aria-hidden="true" className="text-lg leading-none">
+            📣
+          </span>
+          <div>
+            <p className="m-0 font-bold text-encre">{NEWS_TITRE}</p>
+            <p className="m-0 mt-0.5 text-encre-douce">{NEWS_TEXTE}</p>
+          </div>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+// « Qui peut le lire ? » : deux cartes à choisir, puis les groupes en pastilles.
 function ChampAudience({
   ids,
   groupes,
@@ -57,62 +120,125 @@ function ChampAudience({
   const [cherche, setCherche] = useState("");
   const visibles = groupes.filter((g) => g.name.toLowerCase().includes(cherche.trim().toLowerCase()));
   const basculer = (id: number) => setChoisis(choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id]);
+  const fermee = news || groupes.length === 0;
+  const options = [
+    {
+      on: !restreint,
+      choisir: () => setRestreint(false),
+      titre: "Tous les membres actifs",
+      detail: membresActifs !== undefined ? `${membresActifs} personne${membresActifs > 1 ? "s" : ""}, toi compris.` : "Toute personne active du collectif.",
+      desactive: false,
+    },
+    {
+      on: restreint,
+      choisir: () => setRestreint(true),
+      titre: "Seulement certains groupes",
+      detail: news
+        ? "« Nouvelles du mois » s'adresse toujours à tous les membres."
+        : groupes.length === 0
+          ? "Aucun groupe dans ce hub : ils se créent dans les réglages du hub."
+          : "Le message porte un cadenas et le nom des groupes.",
+      desactive: fermee,
+    },
+  ];
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={`${ids}-audience-aide`}>
-      <legend className={`${etiquette} mb-1`}>Qui peut lire ce message ?</legend>
-      <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
-        <input type="radio" name={`${ids}-audience`} checked={!restreint} onChange={() => setRestreint(false)} disabled={occupe} className="size-4 accent-prune" />
-        Tous les membres actifs{membresActifs !== undefined ? ` (${membresActifs})` : ""}
-      </label>
-      <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
-        <input
-          type="radio"
-          name={`${ids}-audience`}
-          checked={restreint}
-          onChange={() => setRestreint(true)}
-          disabled={occupe || news || groupes.length === 0}
-          className="size-4 accent-prune"
-        />
-        Seulement certains groupes
-      </label>
+    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+      <legend className={`${etiquette} mb-2`}>Qui peut le lire ?</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((o) => (
+          <label
+            key={o.titre}
+            className={`flex items-start gap-3 rounded-2xl p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+              o.desactive ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+            } ${o.on ? "bg-tuile-lavande ring-2 ring-inset ring-prune" : "bg-white ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
+          >
+            <input
+              type="radio"
+              name={`${ids}-audience`}
+              checked={o.on}
+              onChange={o.choisir}
+              disabled={occupe || o.desactive}
+              className="mt-0.5 size-4 flex-none accent-prune"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[15px] font-bold text-encre">{o.titre}</span>
+              <span className="text-[13px] text-encre-douce">{o.detail}</span>
+            </span>
+          </label>
+        ))}
+      </div>
       {restreint && (
-        <div className="ml-6 flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide p-3">
-          {groupes.length > 6 && (
+        <div className="flex flex-col gap-2">
+          {groupes.length > 8 && (
             <input
               type="search"
               value={cherche}
               onChange={(e) => setCherche(e.target.value)}
               placeholder="Chercher un groupe…"
               aria-label="Chercher un groupe"
-              className={`min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] ${focus}`}
+              className={`min-h-10 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] sm:max-w-sm ${focus}`}
             />
           )}
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {visibles.map((g) => (
-              <li key={g.id}>
-                <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
-                  <input type="checkbox" checked={choisis.includes(g.id)} onChange={() => basculer(g.id)} disabled={occupe} className="size-4 accent-prune" />
-                  {g.name}
-                  {g.mien && <span className="text-xs text-texte-discret">(tu en fais partie)</span>}
-                </label>
-              </li>
-            ))}
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Groupes qui peuvent le lire">
+            {visibles.map((g) => {
+              const on = choisis.includes(g.id);
+              return (
+                <li key={g.id}>
+                  <label
+                    className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+                      on ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"
+                    }`}
+                  >
+                    <input type="checkbox" checked={on} onChange={() => basculer(g.id)} disabled={occupe} className="sr-only" />
+                    {on && <span aria-hidden="true">✓</span>}
+                    {g.name}
+                    {g.mien && <span className={`font-normal ${on ? "text-white/70" : "text-texte-discret"}`}>· le tien</span>}
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
-      <p id={`${ids}-audience-aide`} className="m-0 text-xs text-texte-discret">
-        {news
-          ? "« Nouvelles du mois » s'adresse toujours à tous les membres."
-          : groupes.length === 0
-            ? "Aucun groupe dans ce hub : les groupes se créent dans les réglages du hub."
-            : "En publiant, toutes les personnes qui peuvent le lire sont prévenues. Tu le liras toujours, même hors de ces groupes."}
-      </p>
       {erreur && (
         <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
     </fieldset>
+  );
+}
+
+// Qui sera prévenu en publiant, en clair, dans la bande du bas.
+const listeEnClair = (noms: string[]) => (noms.length <= 1 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
+const prevenusEnClair = (restreint: boolean, choisis: number[], groupes: GroupeDuHub[], membresActifs?: number) => {
+  if (!restreint) return membresActifs !== undefined ? `En publiant, les ${membresActifs} membres actifs sont prévenus.` : "En publiant, tous les membres actifs sont prévenus.";
+  const noms = groupes.filter((g) => choisis.includes(g.id)).map((g) => g.name);
+  if (noms.length === 0) return "Choisis au moins un groupe.";
+  return `En publiant, les membres de ${listeEnClair(noms)} sont prévenus.`;
+};
+
+function Pied({ texte, annuler, libelle, occupe, alerte, nAlerte }: { texte: string; annuler: string; libelle: string; occupe: boolean; alerte: string | null; nAlerte: number }) {
+  return (
+    <div className="-mx-5 -mb-5 mt-1 flex flex-col gap-2 rounded-b-2xl border-t border-encre/10 bg-fond-vide px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="m-0 flex min-w-0 flex-1 items-center gap-2 text-sm text-encre-douce">
+          <span className="flex-none text-texte-discret"><Icon name="cloche" size={16} /></span>
+          {texte}
+        </p>
+        <Link to={annuler} className={lienDiscret}>
+          Annuler
+        </Link>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-vert-action text-white aria-disabled:opacity-60`}>
+          {libelle}
+        </button>
+      </div>
+      {alerte && (
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {alerte}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -194,21 +320,10 @@ function FormulaireNouveau({ composeur }: { composeur: NonNullable<ReturnType<ty
         e.preventDefault();
         envoyer();
       }}
-      className={`${carte} flex flex-col gap-5`}
+      className={`${carte} flex max-w-[820px] flex-col gap-6`}
     >
-      <TitreEtCategorie
-        ids={ids}
-        titre={titre}
-        setTitre={setTitre}
-        categorie={categorie}
-        setCategorie={setCategorie}
-        categories={composeur.categories}
-        erreur={erreurs.titre}
-        cle={nErreurs}
-        occupe={occupe}
-        champTitre={champTitre}
-        cherchable
-      />
+      <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurs.titre} cle={nErreurs} occupe={occupe} champTitre={champTitre} />
+      <ChoixCategorie ids={ids} categories={composeur.categories} categorie={categorie} setCategorie={setCategorie} occupe={occupe} />
       <Corps ids={ids} editeur={editeur} initial="" onChange={setCorps} televerser={(f) => envoyerFichier(f, { hubId: composeur.projet.hub_id })} />
       <ChampAudience
         ids={ids}
@@ -222,21 +337,14 @@ function FormulaireNouveau({ composeur }: { composeur: NonNullable<ReturnType<ty
         erreur={erreurs.audience}
         occupe={occupe}
       />
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-            {occupe ? "Publication…" : "Publier"}
-          </button>
-          <Link to="/messages" className={lienDiscret}>
-            Annuler
-          </Link>
-        </div>
-        {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
-            {alerte}
-          </p>
-        )}
-      </div>
+      <Pied
+        texte={prevenusEnClair(restreint, choisis, composeur.groupes, composeur.membres_actifs)}
+        annuler="/messages"
+        libelle={occupe ? "Publication…" : "Publier"}
+        occupe={occupe}
+        alerte={alerte}
+        nAlerte={nAlerte}
+      />
     </form>
   );
 }
@@ -331,20 +439,9 @@ function FormulaireModifier({ donnees, edit }: { donnees: MessageDuCollectif; ed
   };
 
   return (
-    <form noValidate onSubmit={enregistrer} className={`${carte} flex flex-col gap-5`}>
-      <TitreEtCategorie
-        ids={ids}
-        titre={titre}
-        setTitre={setTitre}
-        categorie={categorie}
-        setCategorie={setCategorie}
-        categories={edit.categories}
-        erreur={erreurs.titre}
-        cle={nErreurs}
-        occupe={occupe}
-        champTitre={champTitre}
-        cherchable
-      />
+    <form noValidate onSubmit={enregistrer} className={`${carte} flex max-w-[820px] flex-col gap-6`}>
+      <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurs.titre} cle={nErreurs} occupe={occupe} champTitre={champTitre} />
+      <ChoixCategorie ids={ids} categories={edit.categories} categorie={categorie} setCategorie={setCategorie} occupe={occupe} />
       {edit.body_editable ? (
         <Corps ids={ids} editeur={editeur} initial={initial} televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
@@ -363,20 +460,14 @@ function FormulaireModifier({ donnees, edit }: { donnees: MessageDuCollectif; ed
         erreur={erreurs.audience}
         occupe={occupe}
       />
-      <p className="m-0 -mt-3 text-xs text-texte-discret">Ouvrir le message à plus de personnes les prévient une fois. Le restreindre ne prévient personne.</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-          {occupe ? "Enregistrement…" : "Enregistrer"}
-        </button>
-        <Link to={`/messages/${id}`} className={lienDiscret}>
-          Annuler
-        </Link>
-      </div>
-      {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {alerte}
-        </p>
-      )}
+      <Pied
+        texte="Ouvrir le message à plus de personnes les prévient une fois. Le restreindre ne prévient personne."
+        annuler={`/messages/${id}`}
+        libelle={occupe ? "Enregistrement…" : "Enregistrer"}
+        occupe={occupe}
+        alerte={alerte}
+        nAlerte={nAlerte}
+      />
     </form>
   );
 }

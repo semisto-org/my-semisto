@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContenuBouton, PageHeaderActions, classesBouton } from "../../ui/Button";
 import { Link, useSearchParams } from "react-router";
-import { SearchInput } from "../../ui/Champs";
+import { SearchInput, SegmentedControl } from "../../ui/Champs";
 import { SearchSelect } from "../../ui/SearchSelect";
 import { ApiError } from "../../api/client";
 import { useMessagesDuCollectif, visibleParEnClair, type MessageDuCollectifEnLigne } from "../../api/hubMessages";
-import { FUSEAU } from "../../lib/dates";
+import { ajouterJours, dateListe, ilYa, jourDe, lundiDe, moisAnnee } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "../projet/annonceDArrivee";
@@ -16,13 +16,35 @@ import { useAnnonceDArrivee } from "../projet/annonceDArrivee";
 // (« Visible par : … »). Les épinglés (par un admin) restent en tête.
 //
 // Filtres : le texte (au serveur, `?q=`), la catégorie et le groupe (à l'écran),
-// et « Messages archivés » (au serveur, `?archives=1`).
+// et « En cours / Archivés » (au serveur, `?archives=1`). Les épinglés sont des
+// cartes en tête ; le reste se range par période (référence de design du
+// 2026-12-16 : https://claude.ai/artifact/SiuRVKqEP8U4qCw2TX2WRz).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
+const surTitre = "m-0 flex items-center gap-1.5 text-[12px] font-black uppercase tracking-[.1em] text-texte-discret";
+const carte = "rounded-carte bg-white shadow-card";
 
-const dateDuMessage = (iso: string) =>
-  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
+// « il y a 3 jours » dans la semaine, « 9 déc. » au-delà.
+const dateDuMessage = (iso: string, aujourdhui: string) => {
+  const jour = jourDe(iso);
+  return jour >= ajouterJours(aujourdhui, -6) ? ilYa(iso) : dateListe(jour, aujourdhui);
+};
+
+// La liste se range par période : cette semaine, plus tôt ce mois-ci, puis mois par mois.
+function parPeriode(messages: MessageDuCollectifEnLigne[], aujourdhui: string) {
+  const lundi = lundiDe(aujourdhui);
+  const mois = aujourdhui.slice(0, 7);
+  const groupes: { titre: string; messages: MessageDuCollectifEnLigne[] }[] = [];
+  for (const m of messages) {
+    const jour = jourDe(m.created_at);
+    const titre = jour >= lundi ? "Cette semaine" : jour.slice(0, 7) === mois ? "Plus tôt ce mois-ci" : moisAnnee(jour);
+    const dernier = groupes[groupes.length - 1];
+    if (dernier?.titre === titre) dernier.messages.push(m);
+    else groupes.push({ titre, messages: [m] });
+  }
+  return groupes;
+}
 
 const commentairesEnClair = (n: number) => `${n} commentaire${n > 1 ? "s" : ""}`;
 const messagesEnClair = (n: number) => `${n} message${n > 1 ? "s" : ""}`;
@@ -65,26 +87,28 @@ export function MessagesDuCollectif() {
   const [categorieChoisie, setCategorieChoisie] = useState<string | null>(() => params.get("categorie"));
   const [groupe, setGroupe] = useState<string>(TOUS);
   const categorie = donnees?.categories.find((c) => String(c.id) === categorieChoisie) ?? null;
-  const visibles = (donnees?.messages ?? []).filter(
-    (m) =>
-      (!categorie || m.category?.id === categorie.id) &&
-      (groupe === TOUS || (groupe === OUVERTS ? m.groupes.length === 0 : m.groupes.some((g) => String(g.id) === groupe))),
-  );
+  const dansLeGroupe = (m: MessageDuCollectifEnLigne) =>
+    groupe === TOUS || (groupe === OUVERTS ? m.groupes.length === 0 : m.groupes.some((g) => String(g.id) === groupe));
+  const tous = (donnees?.messages ?? []).filter(dansLeGroupe);
+  const visibles = tous.filter((m) => !categorie || m.category?.id === categorie.id);
+  const compte = (id: number | null) => (id === null ? tous.length : tous.filter((m) => m.category?.id === id).length);
   const epingles = visibles.filter((m) => m.epingle);
   const autres = visibles.filter((m) => !m.epingle);
+  const aujourdhui = jourDe(new Date());
+  const periodes = parPeriode(autres, aujourdhui);
   const filtre = Boolean(q || categorie || groupe !== TOUS);
 
   const refus = requete.error instanceof ApiError ? requete.error : null;
   const annonce = requete.isPending || requete.isPlaceholderData || !filtre ? "" : `${messagesEnClair(visibles.length)} affiché${visibles.length > 1 ? "s" : ""}.`;
 
   return (
-    <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
+    <div className="flex max-w-page flex-col gap-7 pb-reserve-bas pt-page-haut">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-2">
           <h1 ref={titre} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
             Messages
           </h1>
-          <p className="m-0 max-w-3xl text-corps text-texte-discret">Les messages du collectif, hors projet. Chaque membre actif les lit, sauf ceux réservés à certains groupes.</p>
+          <p className="m-0 max-w-3xl text-corps text-texte-discret">Les annonces, les nouvelles et la veille du collectif, hors projet.</p>
         </div>
         {donnees?.projet.writable && (
           <PageHeaderActions>
@@ -116,51 +140,66 @@ export function MessagesDuCollectif() {
         </div>
       ) : (
         <>
-          <div role="search" className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              id="filtre-messages-collectif"
-              label="Filtrer les messages"
-              className="min-w-0 flex-1 basis-48"
-              value={texte}
-              onChange={(e) => {
-                setTexte(e.target.value);
-                setArrivee("");
-              }}
-              placeholder="Filtrer…"
-              title="Réduit les messages : le titre et le texte."
-            />
-            {donnees.groupes.length > 0 && (
-              <SearchSelect
-                etiquette="Visible par"
-                className="w-full sm:w-64"
-                valeur={groupe}
-                onChoisir={setGroupe}
-                options={[
-                  { valeur: TOUS, libelle: "Tous les messages" },
-                  { valeur: OUVERTS, libelle: "Ouverts à tous les membres" },
-                  ...donnees.groupes.map((g) => ({ valeur: String(g.id), libelle: `Réservés à ${g.name}`, groupe: "Groupes" })),
+          <div className="flex flex-col gap-4">
+            <div role="search" className="flex flex-wrap items-center gap-2">
+              <SearchInput
+                id="filtre-messages-collectif"
+                label="Chercher dans les messages"
+                className="min-w-0 flex-1 basis-56"
+                value={texte}
+                onChange={(e) => {
+                  setTexte(e.target.value);
+                  setArrivee("");
+                }}
+                placeholder="Chercher un titre, un mot…"
+                title="Réduit les messages : le titre et le texte."
+              />
+              <SegmentedControl
+                label="Messages en cours ou archivés"
+                valeur={archives ? "archives" : "en-cours"}
+                onChange={(v) => poser("archives", v === "archives" ? "1" : "")}
+                choix={[
+                  { valeur: "en-cours", libelle: "En cours" },
+                  { valeur: "archives", libelle: "Archivés" },
                 ]}
               />
-            )}
-          </div>
+              {donnees.groupes.length > 0 && (
+                <SearchSelect
+                  etiquette="Visible par"
+                  className="w-full sm:w-60"
+                  valeur={groupe}
+                  onChoisir={setGroupe}
+                  options={[
+                    { valeur: TOUS, libelle: "Toutes les audiences" },
+                    { valeur: OUVERTS, libelle: "Ouverts à tous les membres" },
+                    ...donnees.groupes.map((g) => ({ valeur: String(g.id), libelle: `Réservés à ${g.name}`, groupe: "Groupes" })),
+                  ]}
+                />
+              )}
+            </div>
 
-          <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
-            <Filtre actif={categorie === null} onClick={() => setCategorieChoisie(null)}>
-              Toutes les catégories
-            </Filtre>
-            {donnees.categories.map((c) => (
-              <Filtre key={c.id} actif={categorie?.id === c.id} onClick={() => setCategorieChoisie(String(c.id))}>
-                {c.label}
-              </Filtre>
-            ))}
-            {donnees.admin && (
-              <Link
-                to="/messages/categories"
-                className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-encre-douce no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
-              >
-                Modifier les catégories…
-              </Link>
-            )}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
+                <Filtre actif={categorie === null} onClick={() => setCategorieChoisie(null)} nombre={compte(null)}>
+                  Toutes
+                </Filtre>
+                {/* Une catégorie sans message ne s'affiche pas, sauf si elle est choisie. */}
+                {donnees.categories.filter((c) => c.id === categorie?.id || compte(c.id) > 0).map((c) => (
+                  <Filtre key={c.id} actif={categorie?.id === c.id} onClick={() => setCategorieChoisie(String(c.id))} nombre={compte(c.id)}>
+                    {c.label}
+                  </Filtre>
+                ))}
+              </div>
+              {donnees.admin && (
+                <Link
+                  to="/messages/categories"
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-secondaire font-bold text-texte-discret no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune md:min-h-8"
+                >
+                  <Icon name="crayon" size={15} />
+                  Gérer les catégories
+                </Link>
+              )}
+            </div>
           </div>
 
           {visibles.length === 0 ? (
@@ -177,106 +216,140 @@ export function MessagesDuCollectif() {
           ) : (
             <>
               {epingles.length > 0 && (
-                <section aria-labelledby="t-epingles" className="rounded-xl border border-ton-attention/20 bg-tuile-ble/60 px-4 pb-2 pt-4">
-                  <h2 id="t-epingles" className="m-0 text-sm font-bold text-ton-attention">
+                <section aria-labelledby="t-epingles" className="flex flex-col gap-3">
+                  <h2 id="t-epingles" className={surTitre}>
+                    <span className="text-point-miel">{EPINGLE}</span>
                     Épinglés
                   </h2>
-                  <Liste messages={epingles} />
+                  <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
+                    {epingles.map((m) => (
+                      <CarteEpinglee key={m.id} m={m} aujourdhui={aujourdhui} />
+                    ))}
+                  </ul>
                 </section>
               )}
-              {autres.length > 0 && (
-                <section aria-labelledby="t-messages">
-                  <h2 id="t-messages" className="sr-only">
-                    Messages
+              {periodes.map((p, i) => (
+                <section key={p.titre} aria-labelledby={`t-periode-${i}`} className="flex flex-col gap-3">
+                  <h2 id={`t-periode-${i}`} className={surTitre}>
+                    {p.titre}
                   </h2>
-                  <Liste messages={autres} />
+                  <ul className={`m-0 list-none p-1.5 ${carte}`}>
+                    {p.messages.map((m) => (
+                      <Ligne key={m.id} m={m} aujourdhui={aujourdhui} />
+                    ))}
+                  </ul>
                 </section>
-              )}
+              ))}
             </>
           )}
-
-          <p className="m-0">
-            <button
-              type="button"
-              onClick={() => poser("archives", archives ? "" : "1")}
-              className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
-            >
-              {archives ? "Revenir aux messages en cours" : "Voir les messages archivés"}
-            </button>
-          </p>
         </>
       )}
     </div>
   );
 }
 
-function Filtre({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
+const EPINGLE = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z" />
+  </svg>
+);
+
+function Filtre({ actif, onClick, nombre, children }: { actif: boolean; onClick: () => void; nombre: number; children: React.ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={actif}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center rounded-full px-4 text-secondaire font-bold [overflow-wrap:anywhere] md:min-h-8 focus-visible:outline-2 focus-visible:outline-prune ${actif ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:ring-prune/40"}`}
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-[13px] text-secondaire font-bold [overflow-wrap:anywhere] md:min-h-8 focus-visible:outline-2 focus-visible:outline-prune ${actif ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:ring-prune/40"}`}
     >
       {children}
+      <span className={`text-[12px] ${actif ? "text-white/75" : "text-texte-discret"}`}>
+        <span className="sr-only">, </span>
+        {nombre}
+        <span className="sr-only"> {nombre > 1 ? "messages" : "message"}</span>
+      </span>
     </button>
   );
 }
 
-function Liste({ messages }: { messages: MessageDuCollectifEnLigne[] }) {
-  return (
-    <ul className="m-0 list-none p-0">
-      {messages.map((m) => (
-        <Ligne key={m.id} m={m} />
-      ))}
-    </ul>
-  );
-}
-
-// La pastille d'un message réservé à des groupes : un cadenas et leurs noms.
+// La pastille d'un message réservé à des groupes : un cadenas et leurs noms, en
+// gris discret (le jaune reste pour ce qui demande une action).
 export function PastilleRestreinte({ groupes }: { groupes: { id: number; name: string }[] }) {
   const texte = visibleParEnClair(groupes);
   if (!texte) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention [overflow-wrap:anywhere]">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" />
-      </svg>
+    <span className="inline-flex flex-none items-center gap-1 whitespace-nowrap text-encre-douce">
+      <Icon name="cadenas" size={13} />
       {texte}
     </span>
   );
 }
 
-function Ligne({ m }: { m: MessageDuCollectifEnLigne }) {
+function PastilleCategorie({ label }: { label: string }) {
+  return <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-[12px] font-bold text-prune">{label}</span>;
+}
+
+function CarteEpinglee({ m, aujourdhui }: { m: MessageDuCollectifEnLigne; aujourdhui: string }) {
   const auteur = m.auteur?.name ?? "Quelqu'un";
   return (
-    <li className="relative flex gap-3 border-b border-encre/10 pb-4 pt-5 last:border-b-0">
-      <span aria-hidden="true" className="flex-none">
+    <li className={`relative flex flex-col gap-2 px-[22px] py-5 transition-shadow hover:shadow-card-hover ${carte}`}>
+      <p className="m-0 flex flex-wrap items-center gap-2 text-[12px] text-texte-discret">
+        <span aria-hidden="true">
+          <Avatar name={auteur} size={22} />
+        </span>
+        <span>
+          {auteur} · <time dateTime={m.created_at}>{dateDuMessage(m.created_at, aujourdhui)}</time>
+        </span>
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          <PastilleRestreinte groupes={m.groupes} />
+          {m.category && <PastilleCategorie label={m.category.label} />}
+        </span>
+      </p>
+      <h3 className="m-0 text-[17px] font-black leading-snug [overflow-wrap:anywhere]">
+        <Lien m={m} />
+      </h3>
+      {m.extrait && <p className="m-0 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</p>}
+    </li>
+  );
+}
+
+// Le lien du titre couvre toute la carte ou toute la ligne.
+function Lien({ m }: { m: MessageDuCollectifEnLigne }) {
+  return (
+    <Link
+      to={`/messages/${m.id}`}
+      className="text-inherit no-underline after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
+    >
+      {m.title}
+      {!m.lu && <span className="sr-only"> (non lu)</span>}
+    </Link>
+  );
+}
+
+function Ligne({ m, aujourdhui }: { m: MessageDuCollectifEnLigne; aujourdhui: string }) {
+  const auteur = m.auteur?.name ?? "Quelqu'un";
+  return (
+    <li className="relative grid grid-cols-[8px_36px_minmax(0,1fr)] items-center gap-x-3 rounded-2xl py-3.5 pl-2.5 pr-4 hover:bg-survol-liste md:grid-cols-[8px_40px_minmax(0,1fr)_auto]">
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${m.lu ? "" : "bg-prune"}`} />
+      <span aria-hidden="true" className="flex">
         <Avatar name={auteur} size={40} />
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
-            <Link
-              to={`/messages/${m.id}`}
-              className="text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
-            >
-              {m.title}
-              {!m.lu && <span className="sr-only"> (non lu)</span>}
-            </Link>
-          </h3>
-          {m.category && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune [overflow-wrap:anywhere]">{m.category.label}</span>}
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className={`m-0 truncate text-base leading-snug ${m.lu ? "font-bold text-encre-douce" : "font-black text-encre"}`}>
+          <Lien m={m} />
+        </h3>
+        <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-texte-discret md:flex-nowrap">
+          <span className="flex-none">
+            {auteur} · <time dateTime={m.created_at}>{dateDuMessage(m.created_at, aujourdhui)}</time>
+          </span>
+          {m.category && <PastilleCategorie label={m.category.label} />}
           <PastilleRestreinte groupes={m.groupes} />
-          {!m.lu && <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-prune" />}
-        </div>
-        <p className="m-0 mt-0.5 text-xs text-texte-discret [overflow-wrap:anywhere]">
-          {auteur} · <time dateTime={m.created_at}>{dateDuMessage(m.created_at)}</time>
+          {m.extrait && <span className="hidden min-w-0 truncate text-filet-champ md:inline">{m.extrait}</span>}
         </p>
-        {m.extrait && <p className="m-0 mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</p>}
       </div>
       {m.commentaires > 0 && (
-        <span className="flex flex-none items-start gap-1 pt-0.5 text-xs text-texte-discret">
-          <Icon name="messagerie" size={14} />
+        <span className="col-start-3 flex items-center gap-1 text-[13px] text-texte-discret md:col-start-auto">
+          <Icon name="messagerie" size={15} />
           <span aria-hidden="true">{m.commentaires}</span>
           <span className="sr-only">{commentairesEnClair(m.commentaires)}</span>
         </span>

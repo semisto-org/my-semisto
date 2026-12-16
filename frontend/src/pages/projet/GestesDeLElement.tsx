@@ -7,6 +7,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { lienDansLaBibliotheque } from "../../api/bibliotheque";
 import { dateEtHeure, type Annoncer } from "./FilDuRecording";
 import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
+import { Icon, type IconName } from "../../ui/Icon";
 
 // Les gestes ••• communs à tout élément d'un projet, écrits une fois sur la
 // spine et rendus ici une fois pour toutes les pages d'élément : mettre en
@@ -17,6 +18,10 @@ import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/14 hover:ring-prune/40 focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60";
+
+// En colonne (la page d'un message du collectif) : une liste de gestes comme un menu.
+const ligneDeMenu =
+  "flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[14px] font-bold text-encre hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60 md:min-h-10";
 
 const ACTIONS: Record<string, string> = {
   created: "a créé l'élément",
@@ -64,19 +69,24 @@ type Props = {
   sansCopieDuLien?: boolean;
   // L'historique s'ouvre depuis un menu de la page : chaque nouvelle `demande` l'ouvre, et le focus revient à `retour`.
   historique?: { demande: number; retour: RefObject<HTMLElement | null> };
+  // Les gestes en une colonne de lignes de menu, au lieu d'une rangée de boutons.
+  colonne?: boolean;
 };
 
-export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props) {
+export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique, colonne }: Props) {
   const requete = useGestesDuRecording(recordingId, hubId);
   const gestes = requete.data;
   // Les écrans voisins (ou une réponse inattendue) ne doivent rien casser.
   if (!gestes || typeof gestes.writable !== "boolean") return null;
-  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} sansCopieDuLien={sansCopieDuLien} historique={historique} />;
+  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} sansCopieDuLien={sansCopieDuLien} historique={historique} colonne={colonne} />;
 }
 
 type Panneau = "deplacer" | "copier" | "bibliotheque" | "lien" | "historique" | null;
 
-function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props & { gestes: GestesDuRecording }) {
+function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique, colonne }: Props & { gestes: GestesDuRecording }) {
+  const b = colonne ? ligneDeMenu : bouton;
+  // En colonne, chaque ligne porte son icône, comme un menu.
+  const ic = (nom: IconName) => (colonne ? <span className="inline-flex text-encre-douce"><Icon name={nom} size={16} /></span> : null);
   const geste = useGesteDuRecording(recordingId);
   const navigate = useNavigate();
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -148,59 +158,67 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
 
   return (
     <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2 print:hidden">
-      <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul className={colonne ? "m-0 flex list-none flex-col p-0" : "m-0 flex list-none flex-wrap items-center gap-2 p-0"}>
         {!sansSignet && (
           <li>
-            <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
+            <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={b}>
+              {ic("signets")}
               {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
             </button>
           </li>
         )}
         {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>
-            <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={bouton}>
+            <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={b}>
+              {ic("etoile")}
               {gestes.spotlighted ? "Ne plus mettre en avant" : "Mettre en avant"}
             </button>
           </li>
         )}
         {gestes.movable && (
           <li>
-            <button ref={(n) => void (declencheurs.current.deplacer = n)} type="button" aria-expanded={panneau === "deplacer"} onClick={() => ouvrir("deplacer")} className={bouton}>
+            <button ref={(n) => void (declencheurs.current.deplacer = n)} type="button" aria-expanded={panneau === "deplacer"} onClick={() => ouvrir("deplacer")} className={b}>
+              {ic("deplacer")}
               Déplacer vers un autre projet
             </button>
           </li>
         )}
         {gestes.library_movable && (
           <li>
-            <button ref={(n) => void (declencheurs.current.bibliotheque = n)} type="button" aria-expanded={panneau === "bibliotheque"} onClick={() => ouvrir("bibliotheque")} className={bouton}>
+            <button ref={(n) => void (declencheurs.current.bibliotheque = n)} type="button" aria-expanded={panneau === "bibliotheque"} onClick={() => ouvrir("bibliotheque")} className={b}>
+              {ic("bibliotheque")}
               Ranger dans la Bibliothèque
             </button>
           </li>
         )}
         {gestes.copyable && (
           <li>
-            <button ref={(n) => void (declencheurs.current.copier = n)} type="button" aria-expanded={panneau === "copier"} onClick={() => ouvrir("copier")} className={bouton}>
+            <button ref={(n) => void (declencheurs.current.copier = n)} type="button" aria-expanded={panneau === "copier"} onClick={() => ouvrir("copier")} className={b}>
+              {ic("copier")}
               Copier vers un autre projet
             </button>
           </li>
         )}
         {gestes.shareable && (
           <li>
-            <button ref={(n) => void (declencheurs.current.lien = n)} type="button" aria-expanded={panneau === "lien"} onClick={() => ouvrir("lien")} className={bouton}>
+            <button ref={(n) => void (declencheurs.current.lien = n)} type="button" aria-expanded={panneau === "lien"} onClick={() => ouvrir("lien")} className={b}>
+              {ic("oeil")}
               Lien public
             </button>
           </li>
         )}
         {!sansCopieDuLien && (
           <li>
-            <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
+            <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={b}>
+              {ic("lien")}
               Copier le lien
             </button>
           </li>
         )}
         {!historique && (
           <li>
-            <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
+            <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={b}>
+              {ic("heures")}
               Historique des modifications
             </button>
           </li>
@@ -277,7 +295,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
       )}
 
       {gestes.writable && gestes.notified && (
-        <p data-testid="notified" className="m-0 text-sm text-texte-discret">
+        <p data-testid="notified" className={`m-0 text-sm text-texte-discret ${colonne ? "px-3 pb-2 pt-1" : ""}`}>
           {gestes.notified.length > 0 ? (
             <>
               Prévenus : <span className="text-encre">{gestes.notified.join(", ")}</span>

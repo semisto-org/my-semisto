@@ -191,6 +191,8 @@ type PropsCommentaires = {
   reponseA?: string | null;
   // Le bouton pour suivre l'élément et son aide, au niveau du titre (la page d'une liste de tâches).
   suivreAuTitre?: boolean;
+  // L'éditeur reste un champ d'une ligne jusqu'au clic (la page d'un message du collectif), et le titre porte le compte.
+  compact?: boolean;
 };
 
 // « Référencé dans » (v1 `shared/_recording_references`) : chaque endroit qui lie cet
@@ -221,7 +223,12 @@ export function References({ references }: { references: ReferenceDuRecording[] 
   );
 }
 
-export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, suivreAuTitre = false }: PropsCommentaires) {
+export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, suivreAuTitre = false, compact = false }: PropsCommentaires) {
+  const [ouvert, setOuvert] = useState(!compact);
+  const ouvrirLeChamp = () => {
+    setOuvert(true);
+    window.setTimeout(() => editeur.current?.focus());
+  };
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
   // envoyée tout de suite, elle part avec le texte, ou seule.
@@ -308,11 +315,12 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, suivr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Commentaires
+          {compact && cible.commentaires.length > 0 && <span className="ml-2 font-bold text-texte-discret">{cible.commentaires.length}</span>}
         </h2>
         {suivreAuTitre && <SuivreLeFil cible={cible} annoncer={annoncer} />}
       </div>
       {cible.commentaires.length === 0 ? (
-        <p className="m-0 text-texte-discret">Aucun commentaire.</p>
+        !compact && <p className="m-0 text-texte-discret">Aucun commentaire.</p>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
           {cible.commentaires.map((c) => (
@@ -328,7 +336,16 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA, suivr
         </ol>
       )}
 
-      {ecrire && (
+      {ecrire && !ouvert && !texteDe(texte) && (
+        <button
+          type="button"
+          onClick={ouvrirLeChamp}
+          className="flex min-h-12 w-full items-center rounded-champ bg-white px-4 text-left text-[15px] text-texte-discret ring-1 ring-inset ring-encre/16 hover:ring-prune/40 focus-visible:outline-2 focus-visible:outline-prune print:hidden"
+        >
+          Écrire un commentaire… (@ pour citer quelqu'un)
+        </button>
+      )}
+      {ecrire && (ouvert || Boolean(texteDe(texte))) && (
         <form onSubmit={envoyer} className="flex flex-col gap-2 print:hidden" noValidate>
           <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
             Ajouter un commentaire
