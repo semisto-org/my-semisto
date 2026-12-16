@@ -10,19 +10,19 @@ module Api
 
       class VerrouillerSoiMeme < StandardError; end
 
-      # GET /my/bibliotheque — racine
+      # GET /my/library — racine
       def show
         page = BibliothequeDuHub.new(Current.user, current_hub)
         render json: { bibliotheque: page.as_json_dossier(page.dossier!) }
       end
 
-      # GET /my/bibliotheque/dossiers/:id
+      # GET /my/library/folders/:id
       def dossier
         page = BibliothequeDuHub.new(Current.user, current_hub)
         render json: { bibliotheque: page.as_json_dossier(page.dossier!(params[:id])) }
       end
 
-      # POST /my/bibliotheque/dossiers
+      # POST /my/library/folders
       def create_dossier
         page = BibliothequeDuHub.new(Current.user, current_hub)
         parent = page.dossier!(params[:parent_id])
@@ -34,7 +34,7 @@ module Api
         render json: { dossier: page.as_json_item(recording) }, status: :created
       end
 
-      # PATCH /my/bibliotheque/dossiers/:id — titre, couleur, groupes
+      # PATCH /my/library/folders/:id — titre, couleur, groupes
       def update_dossier
         page = BibliothequeDuHub.new(Current.user, current_hub)
         dossier = page.dossier!(params[:id])
@@ -151,7 +151,7 @@ module Api
         render json: { purged: partis.map(&:id) }
       end
 
-      # POST /my/bibliotheque/uploads/:id/version { signed_id } — « Nouvelle version » d'un fichier.
+      # POST /my/library/uploads/:id/version { signed_id } — « Nouvelle version » d'un fichier.
       # L'ancien fichier reste dans l'historique des versions.
       def create_upload_version
         page = BibliothequeDuHub.new(Current.user, current_hub)
@@ -201,7 +201,7 @@ module Api
         render json: { groups: page.groupes_du_hub }
       end
 
-      # POST /my/bibliotheque/uploads
+      # POST /my/library/uploads
       def create_uploads
         page = BibliothequeDuHub.new(Current.user, current_hub)
         parent = page.dossier!(params[:parent_id])
@@ -230,14 +230,14 @@ module Api
         render json: { error: { code: "no_file_added" }, uploads: [], failures: echecs }, status: :unprocessable_content
       end
 
-      # GET /my/bibliotheque/uploads/:id
+      # GET /my/library/uploads/:id
       def show_upload
         page = BibliothequeDuHub.new(Current.user, current_hub)
         recording = page.element!(params[:id], types: "Upload")
         render json: { upload: page.as_json_upload(recording) }
       end
 
-      # POST /my/bibliotheque/cloud_links
+      # POST /my/library/cloud_links
       def create_cloud_link
         page = BibliothequeDuHub.new(Current.user, current_hub)
         parent = page.dossier!(params[:parent_id])
@@ -258,14 +258,14 @@ module Api
         render_error("url_invalid", :unprocessable_content, field: "url")
       end
 
-      # GET /my/bibliotheque/cloud_links/:id
+      # GET /my/library/cloud_links/:id
       def show_cloud_link
         page = BibliothequeDuHub.new(Current.user, current_hub)
         recording = page.element!(params[:id], types: "CloudLink")
         render json: { cloud_link: page.as_json_cloud_link(recording) }
       end
 
-      # POST /my/bibliotheque/documents
+      # POST /my/library/documents
       def create_document
         page = BibliothequeDuHub.new(Current.user, current_hub)
         parent = page.dossier!(params[:parent_id])
@@ -279,14 +279,14 @@ module Api
         render json: { document: { id: recording.id } }, status: :created
       end
 
-      # GET /my/bibliotheque/documents/:id
+      # GET /my/library/documents/:id
       def show_document
         page = BibliothequeDuHub.new(Current.user, current_hub)
         recording = page.element!(params[:id], types: "Document")
         render json: { document: page.as_json_document(recording) }
       end
 
-      # POST /my/bibliotheque/importer — détacher un élément du coffre projet
+      # POST /my/library/import — détacher un élément du coffre projet
       def importer
         page = BibliothequeDuHub.new(Current.user, current_hub)
         destination = page.dossier!(params[:parent_id])
@@ -303,7 +303,7 @@ module Api
         render_error("read_only_project", :forbidden)
       end
 
-      # PATCH /my/bibliotheque/documents/:id — titre + corps HTML (co-édition Yjs synce aussi)
+      # PATCH /my/library/documents/:id — titre + corps HTML (co-édition Yjs synce aussi)
       def update_document
         page = BibliothequeDuHub.new(Current.user, current_hub)
         recording = page.element!(params[:id], types: "Document")

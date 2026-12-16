@@ -60,7 +60,7 @@ function stub(dossier: DossierBibliotheque = DOSSIER) {
       if (chemin === "/my/library/folders") return json({ folders: ARBRE });
       if (chemin.startsWith("/my/library/search"))
         return json({ items: [{ ...ITEMS[2], folder: { id: 30, title: "PV", path: ["Bibliothèque", "Gouvernance"] } }] });
-      if (chemin === `/my/bibliotheque/dossiers/${dossier.id}`) return json({ bibliotheque: dossier });
+      if (chemin === `/my/library/folders/${dossier.id}`) return json({ bibliotheque: dossier });
       return json({ error: { code: "not_found" } }, 404);
     }),
   );

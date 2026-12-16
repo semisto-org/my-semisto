@@ -79,8 +79,8 @@ export function useBibliotheque(dossierId?: string) {
     queryKey: cle(dossierId),
     queryFn: ({ signal }) =>
       dossierId
-        ? api<{ bibliotheque: DossierBibliotheque }>(`/my/bibliotheque/dossiers/${dossierId}`, { signal }).then((r) => r.bibliotheque)
-        : api<{ bibliotheque: DossierBibliotheque }>("/my/bibliotheque", { signal }).then((r) => r.bibliotheque),
+        ? api<{ bibliotheque: DossierBibliotheque }>(`/my/library/folders/${dossierId}`, { signal }).then((r) => r.bibliotheque)
+        : api<{ bibliotheque: DossierBibliotheque }>("/my/library", { signal }).then((r) => r.bibliotheque),
     // Un zip se prépare en arrière-plan : on relit le dossier jusqu'à ce qu'il soit prêt.
     refetchInterval: (q) => (q.state.data?.archive?.state === "preparing" ? 3000 : false),
   });
@@ -90,7 +90,7 @@ export function useCreerDossier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { title: string; parent_id?: number | null; color?: string | null }) =>
-      api<{ dossier: ItemBibliotheque }>("/my/bibliotheque/dossiers", { method: "POST", body: p }),
+      api<{ dossier: ItemBibliotheque }>("/my/library/folders", { method: "POST", body: p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -100,7 +100,7 @@ export function useDocumentBibliotheque(id?: string) {
     queryKey: [ "bibliotheque", "document", id ],
     enabled: !!id,
     queryFn: ({ signal }) =>
-      api<{ document: DetailDocument }>(`/my/bibliotheque/documents/${id}`, { signal }).then((r) => r.document),
+      api<{ document: DetailDocument }>(`/my/library/documents/${id}`, { signal }).then((r) => r.document),
   });
 }
 
@@ -109,7 +109,7 @@ export function useUploadBibliotheque(id?: string) {
     queryKey: [ "bibliotheque", "upload", id ],
     enabled: !!id,
     queryFn: ({ signal }) =>
-      api<{ upload: DetailFichier }>(`/my/bibliotheque/uploads/${id}`, { signal }).then((r) => r.upload),
+      api<{ upload: DetailFichier }>(`/my/library/uploads/${id}`, { signal }).then((r) => r.upload),
   });
 }
 
@@ -119,7 +119,7 @@ export function useLienBibliotheque(id?: string) {
     enabled: !!id,
     queryFn: ({ signal }) =>
       api<{ cloud_link: DetailCommun & { url: string; service: string | null; notes_html: string | null } }>(
-        `/my/bibliotheque/cloud_links/${id}`,
+        `/my/library/cloud_links/${id}`,
         { signal },
       ).then((r) => r.cloud_link),
   });
@@ -129,7 +129,7 @@ export function useCreerDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { parent_id: number; title: string; body?: string }) =>
-      api<{ document: { id: number } }>("/my/bibliotheque/documents", { method: "POST", body: p }),
+      api<{ document: { id: number } }>("/my/library/documents", { method: "POST", body: p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -138,7 +138,7 @@ export function useCreerLien() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { parent_id: number; url: string; title?: string }) =>
-      api<{ cloud_link: ItemBibliotheque }>("/my/bibliotheque/cloud_links", { method: "POST", body: p }),
+      api<{ cloud_link: ItemBibliotheque }>("/my/library/cloud_links", { method: "POST", body: p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -147,7 +147,7 @@ export function useImporterDansBibliotheque() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { recording_id: number; parent_id: number }) =>
-      api<{ item: ItemBibliotheque }>("/my/bibliotheque/importer", { method: "POST", body: p }),
+      api<{ item: ItemBibliotheque }>("/my/library/import", { method: "POST", body: p }),
     // L'élément quitte le coffre du projet : la Bibliothèque et le projet se relisent.
     onSuccess: () => qc.invalidateQueries(),
   });
@@ -177,7 +177,7 @@ export function useDeposerFichiersBibliotheque() {
         const lot = envoyes.slice(i, i + LOT);
         try {
           const r = await api<{ uploads: ItemBibliotheque[]; failures: { signed_id: string; code: string }[] }>(
-            "/my/bibliotheque/uploads",
+            "/my/library/uploads",
             { method: "POST", hubId, body: { parent_id: parentId, signed_ids: lot.map((e) => e.signedId) } },
           );
           poses.push(...r.uploads);
@@ -239,7 +239,7 @@ export function useAccesDossier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { id: number; group_ids: number[] }) =>
-      api<{ bibliotheque: DossierBibliotheque }>(`/my/bibliotheque/dossiers/${p.id}`, { method: "PATCH", body: { group_ids: p.group_ids } }),
+      api<{ bibliotheque: DossierBibliotheque }>(`/my/library/folders/${p.id}`, { method: "PATCH", body: { group_ids: p.group_ids } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -307,7 +307,7 @@ export function useNouvelleVersion() {
   return useMutation({
     mutationFn: async ({ id, hubId, fichier, progres }: { id: number; hubId: number; fichier: File; progres?: (x: number) => void }) => {
       const signedId = await envoyerFichier(fichier, { hubId, usage: "project_upload", progres });
-      return api<{ upload: DetailFichier }>(`/my/bibliotheque/uploads/${id}/version`, { method: "POST", hubId, body: { signed_id: signedId } });
+      return api<{ upload: DetailFichier }>(`/my/library/uploads/${id}/version`, { method: "POST", hubId, body: { signed_id: signedId } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });

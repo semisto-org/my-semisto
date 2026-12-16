@@ -72,12 +72,12 @@ function stub(dossier: DossierBibliotheque = DOSSIER, refus: Record<string, stri
       if (code) return json({ error: { code } }, 422);
       if (chemin === "/my/library/groups") return json({ groups: GROUPES });
       if (chemin === "/my/library/folders") return json({ folders: ARBRE });
-      if (method === "PATCH" && chemin === `/my/bibliotheque/dossiers/${etat.id}`) {
+      if (method === "PATCH" && chemin === `/my/library/folders/${etat.id}`) {
         etat.groups = GROUPES.filter((g) => (body.group_ids as number[]).includes(g.id)).map((g) => ({ id: g.id, name: g.name }));
         return json({ bibliotheque: etat });
       }
-      if (chemin === `/my/bibliotheque/dossiers/${etat.id}`) return json({ bibliotheque: structuredClone(etat) });
-      if (method === "POST" && chemin === "/my/bibliotheque/importer")
+      if (chemin === `/my/library/folders/${etat.id}`) return json({ bibliotheque: structuredClone(etat) });
+      if (method === "POST" && chemin === "/my/library/import")
         return json({ item: { id: body.recording_id, title: "Élément", type: "document", created_at: "", updated_at: "" } });
       return json({ error: { code: "not_found" } }, 404);
     }),
@@ -167,7 +167,7 @@ describe("Ranger dans la Bibliothèque", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ranger dans la Bibliothèque" }));
 
     await waitFor(() => expect(fini).toHaveBeenCalled());
-    const imports = appels.filter((a) => a.url.endsWith("/my/bibliotheque/importer")).map((a) => a.body);
+    const imports = appels.filter((a) => a.url.endsWith("/my/library/import")).map((a) => a.body);
     expect(imports).toEqual([
       { recording_id: 301, parent_id: 21 },
       { recording_id: 302, parent_id: 21 },
