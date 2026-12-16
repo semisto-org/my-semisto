@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { Recherche, Resultat } from "../api/mySearch";
 import { repondreSommaireVide } from "../test/sommaireVide";
+import { memoriserVisite } from "../lib/visites";
 
 const ME = {
   me: {
@@ -112,6 +113,25 @@ const champ = () => screen.getByRole("combobox", { name: "Chercher dans tous tes
 describe("Recherche, en spotlight", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  it("champ vide : les dernières pages visitées, sans la page en cours, et Entrée en ouvre une", async () => {
+    stub();
+    // Du plus ancien au plus récent.
+    memoriserVisite(1, "/projets/9", "Trop ancien", 0);
+    memoriserVisite(1, "/outils/sondages/2", "Journée de greffe", 1);
+    memoriserVisite(1, "/projets/5", "Verger des Sources", 2);
+    memoriserVisite(1, "/academy/sessions/7", "Focus forêt comestible", 3);
+    memoriserVisite(1, "/nulle-part", "Ici même", 4);
+    memoriserVisite(2, "/projets/99", "Une autre personne", 5);
+    const router = renderPage("/nulle-part");
+    fireEvent.click(await screen.findByRole("button", { name: "Recherche" }));
+    const groupe = await screen.findByRole("group", { name: "Récemment visités" });
+    expect(within(groupe).getAllByRole("option").map((o) => o.textContent)).toEqual(["Focus forêt comestibleAcademy", "Verger des SourcesProjet", "Journée de greffeOutils"]);
+    expect(screen.queryByText(/Tape un mot pour chercher/)).toBeNull();
+    fireEvent.keyDown(champ(), { key: "Enter" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/7"));
   });
 
   it("l'adresse /recherche ouvre l'overlay : conseil, focus, aucun appel", () => {
