@@ -31,7 +31,14 @@ const OUVERTES: Ouvertes = {
     tache(15, "Préparer le bilan", { due_on: "2027-01-15" }),
     tache(16, "Trier les graines"),
   ],
-  rappels: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null }],
+  rappels: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null, notes_excerpt: "Appeler le notaire avant vendredi" }],
+};
+
+const RAPPEL = {
+  personal_reminder: {
+    id: 3, title: "Rappeler Julie", due_on: "2026-12-01", completed: false, completed_at: null,
+    notes_html: "<p>Appeler le notaire avant vendredi</p>", notes_source_html: "<p>Appeler le notaire avant vendredi</p>", saved_message_id: null,
+  },
 };
 
 const TERMINEES: Terminees = {
@@ -74,6 +81,8 @@ function stub({ ouvertes = OUVERTES, echec = false, compteEnEchec = false }: { o
       if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
       if (url.endsWith("/my/tasks/delegated")) return json({ my_tasks: CONFIEES });
+      if (url.endsWith("/my/reminders/3")) return json(RAPPEL);
+      if (url.endsWith("/my/tasks/choices")) return json({ my_task_choices: { hubs: [{ id: 1, name: "Semisto Wallonie", projects: [], meetings: [], destinations: [] }] } });
       return json({}, 404);
     }),
   );
@@ -104,20 +113,58 @@ describe("Mes tâches", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Ma journée : en retard, aujourd'hui (rappels compris), puis les étoilées", async () => {
+  it("Ma journée : les rappels en post-it au-dessus, puis en retard, aujourd'hui et les étoilées", async () => {
     stub();
     renderPage();
     const journee = await screen.findByRole("region", { name: "Ma journée" });
     expect(titres(journee)).toEqual(["En retard", "Aujourd'hui", "Étoilées pour aujourd'hui"]);
     expect(within(journee).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/ouvrir/recording/11");
     expect(within(journee).getByText(/En retard :/)).toBeInTheDocument();
-    expect(within(journee).getByText("Rappeler Julie")).toBeInTheDocument();
-    expect(within(journee).getByText("Rappel")).toBeInTheDocument();
+    expect(within(journee).queryByText("Rappeler Julie")).not.toBeInTheDocument();
+    const rappels = screen.getByRole("region", { name: "Mes rappels" });
+    expect(within(rappels).getByRole("button", { name: "Rappeler Julie" })).toBeInTheDocument();
+    expect(within(rappels).getByText("Appeler le notaire avant vendredi")).toBeInTheDocument();
     expect(within(journee).getByRole("link", { name: "Appeler la pépinière" })).toBeInTheDocument();
     expect(within(journee).queryByText("Commander les piquets")).not.toBeInTheDocument();
     const bouton = screen.getByRole("button", { name: /^Ma journée/ });
     expect(bouton).toHaveAttribute("aria-pressed", "true");
-    expect(bouton).toHaveAccessibleName("Ma journée, 4 tâches");
+    expect(bouton).toHaveAccessibleName("Ma journée, 3 tâches");
+  });
+
+  it("un rappel s'ouvre dans un tiroir : on y change le titre et l'échéance", async () => {
+    const appels = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Rappeler Julie" }));
+    const tiroir = await screen.findByTestId("panneau-rappel");
+    const titre = await within(tiroir).findByRole("textbox", { name: "Titre" });
+    expect(await within(tiroir).findByText("Appeler le notaire avant vendredi", {}, { timeout: 3000 })).toBeInTheDocument();
+    fireEvent.change(titre, { target: { value: "Rappeler Julie Collin" } });
+    fireEvent.change(within(tiroir).getByLabelText("Échéance (facultative)"), { target: { value: "2026-12-05" } });
+    fireEvent.click(within(tiroir).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.url).toMatch(/\/api\/v1\/my\/reminders\/3$/);
+    expect(patch.body).toEqual({ personal_reminder: { title: "Rappeler Julie Collin", due_on: "2026-12-05" } });
+    expect(patch.headers["X-Hub-Id"]).toBe("1");
+  });
+
+  it("supprimer un rappel demande confirmation", async () => {
+    const appels = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Rappeler Julie" }));
+    const tiroir = await screen.findByTestId("panneau-rappel");
+    fireEvent.click(await within(tiroir).findByRole("button", { name: "Supprimer" }));
+    const modale = await screen.findByTestId("rappel-supprimer-confirmation");
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    fireEvent.click(within(modale).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && /\/my\/reminders\/3$/.test(a.url))).toBe(true));
+  });
+
+  it("« Nouveau rappel » ouvre le formulaire sur « Rappel perso »", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Nouveau rappel/ }));
+    expect(await screen.findByRole("radio", { name: "Rappel perso" })).toBeChecked();
   });
 
   it("Toutes : groupées par échéance, avec le hub quand on en a plusieurs", async () => {
@@ -125,7 +172,7 @@ describe("Mes tâches", () => {
     renderPage("/taches?vue=toutes");
     await screen.findByRole("region", { name: "Sans échéance" });
     const noms = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
-    expect(noms).toEqual(["En retard", "Aujourd'hui", "Cette semaine", "Plus tard", "Sans échéance"]);
+    expect(noms).toEqual(["Mes rappels", "En retard", "Aujourd'hui", "Cette semaine", "Plus tard", "Sans échéance"]);
     const aujourdhui = screen.getByRole("region", { name: "Aujourd'hui" });
     expect(within(aujourdhui).getByText("Semisto Catalunya")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Cette semaine" })).getByText("Commander les piquets")).toBeInTheDocument();
@@ -168,7 +215,7 @@ describe("Mes tâches", () => {
   it("cocher un rappel passe par mes rappels", async () => {
     const appels = stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Marquer « Rappeler Julie » comme faite" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Marquer « Rappeler Julie » comme fait" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.url).toMatch(/\/api\/v1\/my\/reminders\/3$/);

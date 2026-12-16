@@ -142,11 +142,11 @@ describe("Mes tâches : la parité de la v1", () => {
     expect(within(ligne).getByTestId("tache-faite-le")).toHaveTextContent("Faite le 30 nov.");
   });
 
-  it("Par projet : projet (pastille du pôle, lien), puis liste (lien), puis lignes ; les rappels ont leur bloc", async () => {
+  it("Par projet : projet (pastille du pôle, lien), puis liste (lien), puis lignes ; les rappels en post-it au-dessus", async () => {
     stub();
     renderPage("/taches?vue=toutes&groupe=projet");
     await screen.findByRole("region", { name: "Le reste de mes tâches" });
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Tâches prioritaires", "Mes rappels", "Le reste de mes tâches"]);
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mes rappels", "Tâches prioritaires", "Le reste de mes tâches"]);
 
     const prioritaires = screen.getByRole("region", { name: "Tâches prioritaires" });
     expect(within(prioritaires).getByRole("link", { name: "Verger nord" })).toHaveAttribute("href", "/ouvrir/projet/6");
