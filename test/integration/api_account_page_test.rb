@@ -23,7 +23,8 @@ class ApiAccountPageTest < ActionDispatch::IntegrationTest
     assert(choices["timezones"].all? { |z| ActiveSupport::TimeZone::MAPPING.key?(z["key"]) })
     assert_equal({ "key" => 2, "label" => "Février" }, choices["months"][1])
     assert_equal User::NOTIFICATION_SCOPES, choices["notification_scopes"].map { |s| s["key"] }
-    assert_equal User::MUTABLE_NOTIFICATION_KINDS, choices["notification_kinds"].map { |k| k["key"] }
+    # Sans lentille Academy, la case « nouvelle inscription » ne s'affiche pas.
+    assert_equal User::MUTABLE_NOTIFICATION_KINDS - %w[registration], choices["notification_kinds"].map { |k| k["key"] }
     assert_equal [ 1, 2, 3, 4, 5, 6, 0 ], choices["days"].map { |d| d["key"] }
     assert_equal "Dim", choices["days"].last["label"]
   end

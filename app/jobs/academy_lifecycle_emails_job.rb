@@ -58,6 +58,9 @@ class AcademyLifecycleEmailsJob < ApplicationJob
 
   def perform(on: Date.current)
     deposit_reminders(on)
+    # 2026-12-16 — paiement en plusieurs fois : prélèvement des mensualités du
+    # jour, nouvel essai 3 jours après un échec, alerte à la coordination à J+14.
+    Academio::InstallmentDebits.run(on: on)
     installment_reminders(on)
 
     # ── J-7 : rappel de séance + relance du solde ──────────────────────────
@@ -155,7 +158,9 @@ class AcademyLifecycleEmailsJob < ApplicationJob
       next unless AcademyEmailDelivery.record_once!(participant: participant, kind: "installment_upcoming", payment_installment: installment)
 
       installment.ensure_pending_payment!
-      AcademyMailer.installment_reminder(installment, "upcoming").deliver_later
+      # Prélèvement automatique : le J-7 annonce le prélèvement, rien à faire.
+      stage = installment.payment_plan.auto_debit? ? "debit_upcoming" : "upcoming"
+      AcademyMailer.installment_reminder(installment, stage).deliver_later
     end
 
     overdue_installments(on).each do |installment|
@@ -164,6 +169,12 @@ class AcademyLifecycleEmailsJob < ApplicationJob
 
       follow_up = Academio::InstallmentFollowUp.new(installment, today: on)
       next unless follow_up.due_today?
+      # Prélèvement automatique : le J+3 est le second essai de prélèvement, dont
+      # l'échec écrit lui-même (`InstallmentDebits.failed!`, genre
+      # installment_overdue) ; rien ne part pendant un prélèvement en cours.
+      if installment.payment_plan.auto_debit?
+        next if follow_up.next_kind == "installment_overdue" || installment.debit_status == "processing"
+      end
       next unless AcademyEmailDelivery.record_follow_up!(participant: participant, installment: installment,
                                                          kind: follow_up.next_kind, on: on,
                                                          within: Academio::InstallmentFollowUp::WEEKLY_DAYS)

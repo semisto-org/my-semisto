@@ -221,7 +221,7 @@ class Transaction::Propositions
     # la piste reste « probable » : deux inscrit·es peuvent partager un prénom.
     nom_complet = (Texte.new(nom.to_s).mots - texte.mots).empty?
     noter(:inscription, participant, tx, texte,
-          titre: session.presence || "–",
+          titre: session.presence || "Sans session",
           date: nil,
           tiers: nom,
           reference: nil,

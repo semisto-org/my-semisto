@@ -20,6 +20,10 @@ class Payment < ApplicationRecord
   # `transfer` = virement bancaire SEPA via le solde client Stripe (asynchrone : le
   # webhook `checkout.session.async_payment_succeeded` marque le paiement à réception).
   CHECKOUT_METHODS = %w[bancontact card transfer].freeze
+  # Paiement en plusieurs fois (2026-12-16) : les modes dont Stripe garde de quoi
+  # prélever les mensualités suivantes. Une carte reste une carte ; Bancontact
+  # laisse un mandat SEPA sur le compte de la personne.
+  SAVABLE_METHODS = %w[bancontact card].freeze
 
   # Epic #355 (P3) — ce que paie ce Payment : l'inscription d'un Participant (Academy)
   # ou une MembershipFee (cotisation ASBL) — ou, le temps d'être réglée, une
@@ -51,6 +55,8 @@ class Payment < ApplicationRecord
   # Rapprochement bancaire, encodage à la main), remet l'échéancier de
   # l'inscription d'aplomb : les échéances qu'il couvre cessent de réclamer.
   after_save :resync_payment_plan, if: -> { saved_change_to_status? && paid? && participant_id.present? }
+  # Paiement en plusieurs fois (2026-12-16) : chaque mensualité arrivée a son reçu.
+  after_save :send_installment_receipt, if: -> { saved_change_to_status? && paid? && participant_id.present? }
 
   # Jeton non devinable qui adresse la page de paiement publique (`/pay/:token`).
   # Généré à la création ; les paiements existants sont backfillés par la migration.
@@ -180,6 +186,18 @@ class Payment < ApplicationRecord
       cancel_url: cancel_url,
       metadata: { payment_id: id, participant_id: participant_id }
     }
+    if (plan = self_service_plan) && SAVABLE_METHODS.include?(method)
+      # Mensualité d'un échéancier en self-service : le même paiement enregistre
+      # la carte ou le mandat SEPA pour les prélèvements suivants. Payer une
+      # mensualité par ce lien remplace donc le moyen enregistré : c'est aussi
+      # comme ça qu'on change de carte.
+      params[:customer] = plan.stripe_customer_id.presence || stripe_customer_for(plan)
+      params.delete(:customer_email)
+      params[:payment_intent_data] = {
+        setup_future_usage: "off_session",
+        metadata: { payment_id: id, participant_id: participant_id }
+      }
+    end
     if method == "transfer"
       # Virement SEPA : Stripe génère des coordonnées de virement (IBAN virtuel) et
       # confirme la réception en asynchrone. Contraintes vérifiées en prod (2026-07-13) :
@@ -208,6 +226,22 @@ class Payment < ApplicationRecord
     session
   end
   private :ouvrir_checkout!
+
+  # L'échéancier en self-service dont ce paiement porte une mensualité, s'il y en a un.
+  def self_service_plan
+    plan = payment_installment&.payment_plan
+    plan if plan&.self_service?
+  end
+
+  def stripe_customer_for(plan)
+    customer = Stripe::Customer.create(
+      email: payer_email, name: payer_name,
+      metadata: { participant_id: participant_id, payment_plan_id: plan.id }
+    )
+    plan.update!(stripe_customer_id: customer.id)
+    customer.id
+  end
+  private :stripe_customer_for
 
   # Idempotent : marque le paiement `paid` une seule fois et mémorise l'id du
   # PaymentIntent Stripe. Un second appel (webhook rejoué) est un no-op. La propagation
@@ -367,6 +401,21 @@ class Payment < ApplicationRecord
 
   def resync_payment_plan
     PaymentPlan.find_by(participant_id: participant_id)&.resync_pending_payments!
+  end
+
+  # La première mensualité est dans la confirmation d'inscription ; les
+  # suivantes reçoivent un court reçu, une fois (journal par échéance).
+  def send_installment_receipt
+    installment = payment_installment
+    plan = installment&.payment_plan
+    return unless plan&.self_service? && installment.due_on.present?
+    return if plan.payment_installments.find(&:due_on)&.id == installment.id
+
+    person = plan.participant
+    return if person.contact&.email.blank? || person.status == "cancelled"
+    return unless AcademyEmailDelivery.record_once!(participant: person, kind: "installment_receipt", payment_installment: installment)
+
+    AcademyMailer.installment_receipt(installment).deliver_later
   end
 
   def record_in_stripe_ledger

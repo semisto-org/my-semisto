@@ -21,6 +21,7 @@ import { Avatar } from "../ui/Avatar";
 import { CLASSES_CHAMP, SearchInput, SegmentedControl } from "../ui/Champs";
 import { Echec as EchecPartage, echecInitial } from "../ui/Echec";
 import { Breadcrumb } from "../ui/Navigation";
+import { PanneauRappel, PostItsDeRappels } from "./MesRappels";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
 // « Mes tâches » v2, d'après la maquette du canevas. Tous hubs fusionnés :
@@ -31,12 +32,16 @@ import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 //   • Terminées : les plus récentes.
 // « Toutes » se groupe par échéance (la maquette) ou par projet puis liste, avec la
 // pastille du pôle (le groupement de la v1) : `?groupe=projet`.
+// Les rappels sont des post-it en haut de « Ma journée » et « Toutes », qui
+// s'ouvrent dans un tiroir avec leurs détails (MesRappels.tsx).
 // Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts). Les
 // gestes de la popup v1 (création rapide, déplacer, archiver) sont dans
 // MesTachesGestes.tsx.
 
 // Ce qui vient de se passer, lu par les lecteurs d'écran (une seule zone par page).
 const Annonce = createContext<(message: string) => void>(() => {});
+// Ouvrir un rappel dans son tiroir (le post-it, ou sa ligne dans « Terminées »).
+const OuvrirRappel = createContext<(r: Rappel) => void>(() => {});
 
 type Vue = "jour" | "toutes" | "confiees" | "terminees";
 const VUES: { id: Vue; label: string }[] = [
@@ -111,7 +116,11 @@ export function MesTaches() {
     [ouvertes.data],
   );
   const filtrees = lignesOuvertes.filter(garde);
-  const duJour = filtrees.filter((l) => estDuJour(l, date));
+  // Les rappels ont leurs post-it au-dessus : les lignes ne portent que les tâches.
+  const tachesFiltrees = filtrees.filter((l) => l.kind === "tache");
+  const rappelsFiltres = filtrees.flatMap((l) => (l.kind === "rappel" ? [l.r] : []));
+  const duJour = tachesFiltrees.filter((l) => estDuJour(l, date));
+  const nbTaches = lignesOuvertes.filter((l) => l.kind === "tache");
 
   const groupesConfies = useMemo(
     () => (confiees.data?.groupes ?? []).map(gardeGroupe).filter((g) => g.taches.length > 0),
@@ -130,7 +139,9 @@ export function MesTaches() {
   const listeProjets = useId();
   // Vidée puis reposée : une annonce identique à la précédente se redit.
   const [annonce, setAnnonce] = useAnnouncer();
-  const [creation, setCreation] = useState(false);
+  // Le formulaire de création, ouvert sur une destination (« Nouveau rappel » ouvre « Rappel perso »).
+  const [creation, setCreation] = useState<false | "project" | "reminder">(false);
+  const [rappelOuvert, setRappelOuvert] = useState<Rappel | null>(null);
   const formulaire = useId();
   const boutonNouvelle = useRef<HTMLButtonElement>(null);
   // Le formulaire refermé rend le focus à son bouton (effet à compteur).
@@ -141,6 +152,7 @@ export function MesTaches() {
 
   return (
     <Annonce.Provider value={setAnnonce}>
+    <OuvrirRappel.Provider value={setRappelOuvert}>
     {/* 1068 px: the content width of the mockup (its 1180 px page minus 56 px on each side). */}
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
@@ -152,9 +164,9 @@ export function MesTaches() {
         <button
           ref={boutonNouvelle}
           type="button"
-          aria-expanded={creation}
+          aria-expanded={!!creation}
           aria-controls={creation ? formulaire : undefined}
-          onClick={() => setCreation((x) => !x)}
+          onClick={() => setCreation((x) => (x ? false : "project"))}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]"
         >
           <span aria-hidden="true">+</span>Nouvelle tâche
@@ -162,7 +174,9 @@ export function MesTaches() {
       </header>
       {creation && (
         <NouvelleTache
+          key={creation}
           id={formulaire}
+          destinationInitiale={creation}
           annoncer={setAnnonce}
           onFermer={() => {
             setCreation(false);
@@ -177,7 +191,7 @@ export function MesTaches() {
         valeur={vue}
         onChange={(id) => setParams(id === "jour" ? {} : { vue: id }, { replace: true })}
         choix={VUES.map((v) => {
-          const n = !ouvertes.data ? null : v.id === "jour" ? lignesOuvertes.filter((l) => estDuJour(l, date)).length : v.id === "toutes" ? lignesOuvertes.length : null;
+          const n = !ouvertes.data ? null : v.id === "jour" ? nbTaches.filter((l) => estDuJour(l, date)).length : v.id === "toutes" ? nbTaches.length : null;
           return {
             valeur: v.id,
             ariaLabel: n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`,
@@ -242,12 +256,30 @@ export function MesTaches() {
           <Chargement />
         ) : ouvertes.isError ? (
           <Echec onRetry={() => void ouvertes.refetch()} />
-        ) : vue === "jour" ? (
-          <MaJournee lignes={duJour} date={date} nomDuHub={nomDuHub} total={lignesOuvertes.length} />
-        ) : parProjet ? (
-          <ParProjet lignes={filtrees} date={date} nomDuHub={nomDuHub} />
         ) : (
-          <Toutes lignes={filtrees} date={date} nomDuHub={nomDuHub} />
+          <>
+            {/* Un filtre qui n'en garde aucun cache la rangée ; sans filtre, elle invite à en créer un. */}
+            {(rappelsFiltres.length > 0 || !(texte.trim() || hub || projet.trim())) && (
+            <PostItsDeRappels
+              rappels={rappelsFiltres}
+              date={date}
+              nomDuHub={nomDuHub}
+              onOuvrir={setRappelOuvert}
+              onNouveau={() => {
+                setCreation("reminder");
+                requestAnimationFrame(() => document.getElementById(formulaire)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }));
+              }}
+              annoncer={setAnnonce}
+            />
+            )}
+            {vue === "jour" ? (
+              <MaJournee lignes={duJour} date={date} nomDuHub={nomDuHub} total={nbTaches.length} />
+            ) : parProjet ? (
+              <ParProjet lignes={tachesFiltrees} date={date} nomDuHub={nomDuHub} />
+            ) : (
+              <Toutes lignes={tachesFiltrees} date={date} nomDuHub={nomDuHub} />
+            )}
+          </>
         )
       ) : vue === "confiees" ? (
         confiees.isPending ? (
@@ -307,7 +339,9 @@ export function MesTaches() {
           filtre={texte.trim() !== ""}
         />
       )}
+      {rappelOuvert && <PanneauRappel key={rappelOuvert.id} rappel={rappelOuvert} onFermer={() => setRappelOuvert(null)} annoncer={setAnnonce} />}
     </div>
+    </OuvrirRappel.Provider>
     </Annonce.Provider>
   );
 }
@@ -510,6 +544,7 @@ function LigneTache({
   }, [cocher.isError, cocherRappel.isError, cancel]);
 
   const annoncer = useContext(Annonce);
+  const ouvrirRappel = useContext(OuvrirRappel);
   const caseRef = useRef<HTMLButtonElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
   const gestesId = useId();
@@ -582,6 +617,10 @@ function LigneTache({
                 {titre}
               </a>
             )
+          ) : ligne.kind === "rappel" ? (
+            <button type="button" onClick={() => ouvrirRappel(ligne.r)} className="text-left text-encre hover:underline" data-testid="ligne-rappel-ouvrir">
+              {titre}
+            </button>
           ) : (
             titre
           )}
@@ -726,10 +765,9 @@ function EnteteDePersonne({ nom, n, fait = false }: { nom: string; n: number; fa
 }
 
 // Le groupement de la v1 : projet (la pastille de son pôle), puis liste (ou « Table de cartes : colonne »), puis les lignes.
-// Un rappel n'a pas de projet : il a son bloc, avant le reste, comme dans la v1.
+// Les rappels n'y passent pas : ils ont leurs post-it au-dessus.
 function ParProjet({ lignes, date, nomDuHub }: { lignes: Ligne[]; date: string; nomDuHub: NomDuHub }) {
   const taches = lignes.filter((l): l is Extract<Ligne, { kind: "tache" }> => l.kind === "tache");
-  const rappels = lignes.filter((l) => l.kind === "rappel");
   const prioritaires = taches.filter((l) => l.t.prioritaire);
   const reste = taches.filter((l) => !l.t.prioritaire);
   if (lignes.length === 0) return <Vide>Aucune tâche ouverte ne correspond.</Vide>;
@@ -744,13 +782,6 @@ function ParProjet({ lignes, date, nomDuHub }: { lignes: Ligne[]; date: string; 
           <GroupesDeProjets lignes={prioritaires} date={date} nomDuHub={nomDuHub} />
         )}
       </Groupe>
-      {rappels.length > 0 && (
-        <Groupe titre="Mes rappels">
-          {rappels.map((l) => (
-            <LigneTache key={cle(l)} ligne={l} date={date} hub={nomDuHub(hubDe(l))} />
-          ))}
-        </Groupe>
-      )}
       {reste.length > 0 && (
         <Groupe titre="Le reste de mes tâches">
           <GroupesDeProjets lignes={reste} date={date} nomDuHub={nomDuHub} />

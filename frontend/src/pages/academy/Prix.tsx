@@ -151,10 +151,11 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
   // Une session neuve a une TVA de 0 : le champ le dit, et n'envoie jamais de vide.
   const [tva, setTva] = useState(String(page.tva ?? 0).replace(".", ","));
   const [libelle, setLibelle] = useState(page.base?.libelle ?? "");
+  const [etalement, setEtalement] = useState(page.etalement);
   // Le prix change ailleurs (« Appliquer ce prix » du calcul) : les champs
   // reprennent ce que le serveur sait, sinon « Enregistrer le prix » défairait
   // le prix appliqué. Seul un changement côté serveur les réécrit.
-  const serveur = `${page.base?.prix_cents ?? 0}|${page.base?.acompte_cents ?? 0}|${page.tva ?? 0}|${page.base?.libelle ?? ""}`;
+  const serveur = `${page.base?.prix_cents ?? 0}|${page.base?.acompte_cents ?? 0}|${page.tva ?? 0}|${page.base?.libelle ?? ""}|${page.etalement}`;
   const dernier = useRef(serveur);
   useEffect(() => {
     if (dernier.current === serveur) return;
@@ -163,6 +164,7 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
     setAcompte(versChamp(page.base?.acompte_cents ?? 0));
     setTva(String(page.tva ?? 0).replace(".", ","));
     setLibelle(page.base?.libelle ?? "");
+    setEtalement(page.etalement);
     setErreurs({});
   }, [serveur, page]);
   const [erreurs, setErreurs] = useState<Erreurs>({});
@@ -178,7 +180,7 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
     setErreurs(trouvees);
     if (p === null || a === null || t === null) return;
     agir(
-      { geste: "prix", champs: { price_euros: p, deposit_euros: a, vat_rate: t === "" ? "0" : t, price_label: libelle.trim() } },
+      { geste: "prix", champs: { price_euros: p, deposit_euros: a, vat_rate: t === "" ? "0" : t, price_label: libelle.trim(), installments_allowed: etalement } },
       MIS_A_JOUR,
       "prix",
       "prix-base",
@@ -213,6 +215,23 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
           aide="Ce que lit la personne qui s'inscrit, à côté du prix."
           className="sm:col-span-2"
         />
+        <div className="sm:col-span-3">
+          <label htmlFor="prix-etalement" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
+            <input
+              id="prix-etalement"
+              type="checkbox"
+              checked={etalement}
+              onChange={(e) => setEtalement(e.target.checked)}
+              aria-describedby="prix-etalement-aide"
+              className="h-5 w-5 flex-none accent-prune"
+            />
+            Paiement en plusieurs fois autorisé
+          </label>
+          <p id="prix-etalement-aide" className={`${aide} pl-8`}>
+            La personne choisit elle-même 2 à 6 mensualités de {"50\u00a0€"} au moins. Elle paie la première en ligne, les suivantes sont prélevées
+            automatiquement.
+          </p>
+        </div>
         <div className="flex flex-col gap-2 sm:col-span-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button type="submit" aria-disabled={occupe} className={principal}>

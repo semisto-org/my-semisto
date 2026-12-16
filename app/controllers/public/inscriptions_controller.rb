@@ -11,7 +11,7 @@ module Public
     # Version des CGV/politique de confidentialité acceptées — persistée dans
     # form_data avec l'horodatage (preuve de consentement). À bumper quand les
     # contenus de config/locales/fr.yml → public.legal.* changent.
-    TERMS_VERSION = "2026-09-18".freeze
+    TERMS_VERSION = "2026-12-16".freeze
 
     layout "public"
     helper AdministratioHelper # eur_cents pour formater les montants
@@ -76,6 +76,18 @@ module Public
         flash.now[:alert] = t("public.inscription.terms_required")
         return render(:show, status: :unprocessable_entity)
       end
+      # 2026-12-16 — payer en plusieurs fois : seulement si la session l'autorise,
+      # avec l'engagement coché, et par un moyen que Stripe peut prélever ensuite.
+      if installments_requested?
+        error = if !@activity.installments_allowed? then "echeancier.errors.self_service_unavailable"
+        elsif form_params[:installments_commitment] != "1" then "echeancier.errors.self_service_commitment"
+        elsif Stripe.configured? && !Payment::SAVABLE_METHODS.include?(form_params[:payment_method]) then "echeancier.errors.self_service_method"
+        end
+        if error
+          flash.now[:alert] = t(error)
+          return render(:show, status: :unprocessable_entity)
+        end
+      end
       # Covoiturage (cherche/propose) : la localité de départ est requise pour la carte.
       if form_params[:carpooling].in?(%w[seeking offering]) && form_params[:departure_city].blank?
         flash.now[:alert] = t("public.inscription.departure_required")
@@ -103,6 +115,8 @@ module Public
       # un·e accompagnant·e en cours de route ; sans transaction, la personne
       # principale resterait inscrite à moitié, sans paiement ni e-mail.
       ApplicationRecord.transaction { register! }
+      # Weekly Academy 2026-12-16 : l'équipe Academy l'apprend tout de suite.
+      NewRegistrationAlertJob.perform_later(@registration_recording.id)
 
       # Un montant est dû + Stripe configuré → redirection vers Stripe Checkout avec le
       # mode choisi (Bancontact, carte, virement). Sinon, page de remerciement classique.
@@ -127,6 +141,11 @@ module Public
       redirect_to public_inscription_confirmation_path(@list.registration_token)
     rescue ActiveRecord::RecordInvalid => e
       flash.now[:alert] = e.record.errors.full_messages.to_sentence
+      render(:show, status: :unprocessable_entity)
+    rescue PaymentPlan::Invalid => e
+      # Le nombre de mensualités ne tient pas pour ce montant (code promo, tarif
+      # changé) : la transaction a tout défait, on le dit.
+      flash.now[:alert] = e.message
       render(:show, status: :unprocessable_entity)
     rescue PromoCode::Refused => e
       # La dernière utilisation prise entre le contrôle et l'inscription : la
@@ -197,11 +216,13 @@ module Public
       params.require(:participant).permit(:contact_name, :email, :phone, :participant_category_id,
         :pricing, :carpooling, :departure_city, :departure_postal_code, :departure_country, :photo_consent,
         :remarks, :registration_answer, :membership_opt_in, :newsletter_opt_in, :terms,
-        :payment_type, :payment_method, :promo_code, pack_ids: [], companion_names: [], companion_emails: [])
+        :payment_type, :payment_method, :promo_code, :installments_count, :installments_commitment, pack_ids: [], companion_names: [], companion_emails: [])
     end
 
     # Academy (2026-10-09) — la question libre posée par le type d'activité, ou "".
     def registration_question = @activity.training_type&.registration_question.to_s
+
+    def installments_requested? = form_params[:payment_type] == "installments"
 
     # Le code promo tapé, retrouvé dans le hub et contrôlé pour CETTE activité.
     # Lève PromoCode::Refused (inconnu, inactif, hors activité, hors dates, épuisé).
@@ -351,6 +372,7 @@ module Public
       )
       recording = Recording.compose!(bucket: @activity, creator: creator, parent: @list.recording,
         recordable: participant, title: contact.display_name)
+      @registration_recording = recording
 
       packs.each { |pack| participant.registration_packs.create!(training_pack: pack, quantity: 1) }
 
@@ -412,7 +434,13 @@ module Public
       end
 
       amount = payment_amount_cents(packs, discount_cents: participant.discount_cents + participant.paid_cents)
-      if amount.positive?
+      if amount.positive? && installments_requested?
+        # 2026-12-16 — payer en plusieurs fois : l'échéancier naît ici, et la
+        # première mensualité est le paiement que Stripe encaisse tout de suite.
+        plan = PaymentPlan.define_self_service!(participant, count: form_params[:installments_count].to_i,
+                                                amount_cents: amount, already_paid_cents: participant.paid_cents)
+        @pending_payment = plan.first_due_installment&.payment
+      elsif amount.positive?
         deposit = form_params[:payment_type] == "deposit"
         @pending_payment = participant.payments.create!(amount_cents: amount, status: "pending", kind: deposit ? "deposit" : "full")
       end

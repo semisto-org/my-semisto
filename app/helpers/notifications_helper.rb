@@ -89,6 +89,8 @@ module NotificationsHelper
     "transcript_unavailable"      => [ "agenda",     :nav,  "video" ],
     # ── Suivi : l'état d'une chose a bougé ──────────────────────────────────
     "hill_chart"                  => [ "suivi",      :nav,  "reporting" ],
+    # Weekly Academy 2026-12-16 : une nouvelle inscription à une session.
+    "registration"                => [ "suivi",      :nav,  "participant_list" ],
     "created"                     => [ "suivi",      :nav,  "activity" ],
     "updated"                     => [ "suivi",      :nav,  "pencil" ]
   }.freeze

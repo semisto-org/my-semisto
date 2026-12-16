@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useDeplacerEtape,
@@ -23,6 +23,7 @@ import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { assainir, corpsGardable } from "../messagerie/riche";
 import { AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
+import { ChoixVue, ParRole } from "./WorkflowParRole";
 
 // Le workflow d'un type d'activité, d'après la toile de l'écran v1
 // `/academio/types/:id/workflow` : les six phases dans l'ordre de vie d'une
@@ -66,6 +67,18 @@ export function TypeWorkflow() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const workflow = useWorkflowType(id, lentille === true && Number.isInteger(id));
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
+  // « Par rôle » se garde dans l'adresse (?vue=roles&role=trainers) : un lien
+  // partagé à l'équipe ouvre le parcours d'un rôle.
+  const [params, setParams] = useSearchParams();
+  const vue = params.get("vue") === "roles" ? "roles" : "phases";
+  const changerVue = (v: "phases" | "roles", role?: string) => {
+    const p = new URLSearchParams(params);
+    if (v === "roles") p.set("vue", "roles");
+    else p.delete("vue");
+    if (v === "roles" && role) p.set("role", role);
+    if (v === "phases") p.delete("role");
+    setParams(p, { replace: true });
+  };
   const [annonce, setAnnonce] = useState("");
   const titre = useRef<HTMLHeadingElement>(null);
   const cibles = useRef(new Map<string, HTMLElement>());
@@ -124,49 +137,58 @@ export function TypeWorkflow() {
         <ErreurChargement quoi="le workflow" reessayer={() => void workflow.refetch()} />
       ) : (
         <>
-          <header className="flex min-w-0 flex-col gap-1">
-            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
-              <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.couleur }} />
-              <span className="break-words">{w.type.nom}</span>
-            </p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
-              Workflow
-            </h1>
-            <p className="m-0 text-encre-douce">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>
+          <header className="flex min-w-0 max-w-3xl flex-wrap items-end justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
+                <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.couleur }} />
+                <span className="break-words">{w.type.nom}</span>
+              </p>
+              <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
+                Workflow
+              </h1>
+              <p className="m-0 text-encre-douce">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>
+            </div>
+            {total > 0 && <ChoixVue vue={vue} changer={(v) => changerVue(v)} />}
           </header>
 
           <p role="status" className="m-0 font-bold text-encre">
             {annonce}
           </p>
 
-          {total === 0 && !ouvert && (
-            <Remplir
-              workflow={w}
-              annoncer={setAnnonce}
-              focaliser={focaliser}
-              pageBlanche={() => {
-                setOuvert({ phase: "prepare" });
-              }}
-            />
+          {vue === "roles" && total > 0 ? (
+            <ParRole workflow={w} role={params.get("role")} choisir={(r) => changerVue("roles", r)} />
+          ) : (
+            <>
+              {total === 0 && !ouvert && (
+                <Remplir
+                  workflow={w}
+                  annoncer={setAnnonce}
+                  focaliser={focaliser}
+                  pageBlanche={() => {
+                    setOuvert({ phase: "prepare" });
+                  }}
+                />
+              )}
+
+              <ol className="m-0 flex max-w-3xl list-none flex-col gap-4 p-0" aria-label="Phases du workflow">
+                {w.phases.map((p, i) => (
+                  <Phase
+                    key={p.cle}
+                    phase={p}
+                    numero={i + 1}
+                    workflow={w}
+                    ouvert={ouvert}
+                    ouvrir={setOuvert}
+                    annoncer={setAnnonce}
+                    focaliser={focaliser}
+                    cible={cible}
+                  />
+                ))}
+              </ol>
+
+              <Roles workflow={w} annoncer={setAnnonce} />
+            </>
           )}
-
-          <ol className="m-0 flex max-w-3xl list-none flex-col gap-4 p-0" aria-label="Phases du workflow">
-            {w.phases.map((p, i) => (
-              <Phase
-                key={p.cle}
-                phase={p}
-                numero={i + 1}
-                workflow={w}
-                ouvert={ouvert}
-                ouvrir={setOuvert}
-                annoncer={setAnnonce}
-                focaliser={focaliser}
-                cible={cible}
-              />
-            ))}
-          </ol>
-
-          <Roles workflow={w} annoncer={setAnnonce} />
         </>
       )}
     </div>
@@ -175,7 +197,17 @@ export function TypeWorkflow() {
 
 // ── Remplir un workflow vide ────────────────────────────────────────────────
 
-function Remplir({ workflow, annoncer, focaliser, pageBlanche }: { workflow: WorkflowDuType; annoncer: (s: string) => void; focaliser: Focus; pageBlanche: () => void }) {
+function Remplir({
+  workflow,
+  annoncer,
+  focaliser,
+  pageBlanche,
+}: {
+  workflow: WorkflowDuType;
+  annoncer: (s: string) => void;
+  focaliser: Focus;
+  pageBlanche: () => void;
+}) {
   const remplir = useRemplirWorkflow(workflow.type.id);
   const [source, setSource] = useState(String(workflow.copier_depuis[0]?.id ?? ""));
   const [erreur, setErreur] = useState("");
@@ -209,7 +241,12 @@ function Remplir({ workflow, annoncer, focaliser, pageBlanche }: { workflow: Wor
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <button type="button" onClick={() => lancer(null)} aria-disabled={remplir.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+        <button
+          type="button"
+          onClick={() => lancer(null)}
+          aria-disabled={remplir.isPending || undefined}
+          className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+        >
           Partir du workflow conseillé
         </button>
         {workflow.copier_depuis.length > 0 && (
@@ -398,7 +435,9 @@ function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: Pro
     <li data-testid="etape" className="rounded-xl border border-encre/10 p-3">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <h3 className="m-0 min-w-0 flex-1 break-words pt-2 text-base font-bold text-encre">{etape.titre}</h3>
-        <span className="mt-2 flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">{etape.moment}</span>
+        <span className="mt-2 flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">
+          {etape.moment}
+        </span>
       </div>
       <p className="m-0 text-sm text-texte-discret">{majuscule(etape.moment_phrase)}</p>
       {etape.actions.length > 0 && (
@@ -445,7 +484,17 @@ function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: Pro
   );
 }
 
-function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email: DejaEnPlace; annoncer: (s: string) => void; cible: (cle: string) => (el: HTMLElement | null) => void }) {
+function Automatique({
+  typeId,
+  email,
+  annoncer,
+  cible,
+}: {
+  typeId: number;
+  email: DejaEnPlace;
+  annoncer: (s: string) => void;
+  cible: (cle: string) => (el: HTMLElement | null) => void;
+}) {
   const basculer = useEmailDejaEnPlace(typeId);
   return (
     <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-encre/25 p-3 ${email.actif ? "" : "bg-fond-vide"}`}>
@@ -456,7 +505,9 @@ function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email
       </div>
       <p className="m-0 mt-1 text-sm text-encre-douce">{email.texte}</p>
       {email.remplace && email.actif && (
-        <p className="m-0 mt-1 text-sm text-ton-attention">Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.</p>
+        <p className="m-0 mt-1 text-sm text-ton-attention">
+          Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.
+        </p>
       )}
       <button
         ref={cible(`interrupteur-${email.cle}`)}
@@ -549,7 +600,14 @@ function versApi(a: ActionSaisie, position: number): ActionEcrite {
   const commun = { ...(a.id ? { id: a.id } : {}), kind: a.genre, position, title: a.titre };
   if (a.genre === "task") return { ...commun, assignee_role: a.role, due_offset_days: nombre(a.echeance), auto_check: a.verification };
   if (a.genre === "email")
-    return { ...commun, recipients: a.destinataires, subject: a.objet, ...(a.messageFige ? {} : { body: a.message }), send_mode: a.envoi, catch_up: a.rattrapage };
+    return {
+      ...commun,
+      recipients: a.destinataires,
+      subject: a.objet,
+      ...(a.messageFige ? {} : { body: a.message }),
+      send_mode: a.envoi,
+      catch_up: a.rattrapage,
+    };
   return { ...commun, duration_minutes: nombre(a.duree) };
 }
 
@@ -604,7 +662,18 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
     const decalage = (sens === "before" ? -1 : 1) * Math.abs(Number(jours) || 0);
     const ecrites = actions.filter((a) => a.id || !a.retiree).map((a, i) => versApi(a, i));
     enregistrer.mutate(
-      { id: etape?.id ?? null, etape: { title: titre, phase, anchor: ancre, offset_days: decalage, at_time: heure, actions: ecrites, ...(!etape && apres ? { insert_after_id: apres } : {}) } },
+      {
+        id: etape?.id ?? null,
+        etape: {
+          title: titre,
+          phase,
+          anchor: ancre,
+          offset_days: decalage,
+          at_time: heure,
+          actions: ecrites,
+          ...(!etape && apres ? { insert_after_id: apres } : {}),
+        },
+      },
       {
         onSuccess: (r) => {
           annoncer(etape ? "Étape enregistrée." : "Étape ajoutée.");
@@ -684,7 +753,16 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[6rem_minmax(0,1fr)_7rem]">
           <Champ id={`${prefixe}-jours`} label="Jours">
-            <input id={`${prefixe}-jours`} type="number" inputMode="numeric" min={0} max={365} value={jours} onChange={(e) => setJours(e.target.value)} className={champ} />
+            <input
+              id={`${prefixe}-jours`}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={365}
+              value={jours}
+              onChange={(e) => setJours(e.target.value)}
+              className={champ}
+            />
           </Champ>
           <Champ id={`${prefixe}-sens`} label="Avant, après">
             <select id={`${prefixe}-sens`} value={sens} onChange={(e) => setSens(e.target.value)} className={champ}>
@@ -742,7 +820,9 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
               onClick={() => {
                 setRetrait("");
                 ajouter(g.cle as Genre);
-              }} className={`${petitBouton} border-dashed`}>
+              }}
+              className={`${petitBouton} border-dashed`}
+            >
               + {g.libelle}
             </button>
           ))}
@@ -794,7 +874,12 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
                 : `Les ${etape.actions.length} choses qu'elle crée disparaissent avec elle, pour les sessions à venir.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={supprimerEtape} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
+            <button
+              type="button"
+              onClick={supprimerEtape}
+              aria-disabled={supprimer.isPending || undefined}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
+            >
               {supprimer.isPending ? "Suppression…" : "Supprimer l'étape"}
             </button>
             <button
@@ -936,9 +1021,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                   className="break-words rounded-xl border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
                   dangerouslySetInnerHTML={{ __html: assainir(a.message, true) }}
                 />
-                <p className={aide}>
-                  Ce message porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.
-                </p>
+                <p className={aide}>Ce message porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
               </>
             ) : (
               <div className="rounded-xl border border-encre/20 bg-white">
@@ -1025,8 +1108,8 @@ function Roles({ workflow, annoncer }: { workflow: WorkflowDuType; annoncer: (s:
         Qui fait quoi
       </h2>
       <p className={aide}>
-        Les tâches du workflow vont à la personne qui tient le rôle. Chaque session peut changer ce choix dans son onglet « Workflow ». Les animateur·rices n'ont
-        pas de compte : sans personne choisie, leurs tâches vont à la coordination.
+        Les tâches du workflow vont à la personne qui tient le rôle. Chaque session peut changer ce choix dans son onglet « Workflow ». Les animateur·rices
+        n'ont pas de compte : sans personne choisie, leurs tâches vont à la coordination.
       </p>
       <form onSubmit={envoyer} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1047,7 +1130,11 @@ function Roles({ workflow, annoncer }: { workflow: WorkflowDuType; annoncer: (s:
             {erreur}
           </p>
         )}
-        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} self-start bg-encre text-white aria-disabled:opacity-60`}>
+        <button
+          type="submit"
+          aria-disabled={enregistrer.isPending || undefined}
+          className={`${bouton} self-start bg-encre text-white aria-disabled:opacity-60`}
+        >
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer les rôles"}
         </button>
       </form>

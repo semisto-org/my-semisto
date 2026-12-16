@@ -2456,6 +2456,8 @@ end
           member do
             patch  :cover
             delete :cover, action: :uncover
+            # Michael, 2026-12-16 — reporter un point non traité à la prochaine réunion.
+            post   :postpone
           end
           # ISC-1069 (#1169) — la note du point par l'API, ressource SINGULIÈRE
           # sous le point (il y en a exactement une). GET lit, PUT écrit — même

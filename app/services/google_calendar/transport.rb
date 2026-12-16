@@ -27,6 +27,14 @@ module GoogleCalendar
       executer(uri, requete)
     end
 
+    # GET : lire la liste des événements de l'agenda (le ménage des orphelins).
+    def get_json(url, bearer:)
+      uri = URI(url)
+      requete = Net::HTTP::Get.new(uri)
+      requete["authorization"] = "Bearer #{bearer}"
+      executer(uri, requete)
+    end
+
     def post_json(url, body, bearer:) = ecrire(Net::HTTP::Post, url, body, bearer)
     def patch_json(url, body, bearer:) = ecrire(Net::HTTP::Patch, url, body, bearer)
 

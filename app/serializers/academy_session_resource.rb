@@ -295,12 +295,21 @@ class AcademySessionResource
           etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}"),
           # A paid installment that was ticked by hand (not paid through Stripe)
           # can be unticked (`PaymentInstallment#unmarkable?`).
-          unmarkable: inst.unmarkable?
+          unmarkable: inst.unmarkable?,
+          # Self-service plans: where the automatic debit of this installment
+          # stands (processing | failed | succeeded, null before any attempt).
+          prelevement: plan.auto_debit? && inst.debit_status.present? ? {
+            etat: inst.debit_status,
+            libelle: I18n.t("echeancier.debit_state.#{inst.debit_status}", count: inst.debit_attempts),
+            motif: inst.debit_status == "failed" ? inst.debit_failure_reason.presence : nil
+          } : nil
         }
       end,
       reste_cents: [ plan.outstanding_cents, 0 ].max,
       total_cents: plan.total_cents,
-      retard: Academio::InstallmentFollowUp.summary(plan)
+      retard: Academio::InstallmentFollowUp.summary(plan),
+      self_service: plan.self_service?,
+      prelevement_auto: plan.auto_debit? ? { moyen: plan.payment_method_label.presence } : nil
     }
   end
 end

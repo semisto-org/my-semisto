@@ -36,6 +36,17 @@
     <% end %>
   </div>
 
+  <% if (plan = @participant.payment_plan)&.self_service? %>
+    <%# Paiement en plusieurs fois (2026-12-16) : le calendrier et l'engagement. %>
+    <h2 style="font-family: Georgia, serif; color: #5b5781; font-size: 19px; margin: 24px 0 6px;"><%= t("echeancier.mail.self_service.title") %></h2>
+    <p style="font-size: 15px; line-height: 1.5; color: #332d25;">
+      <%= t("echeancier.mail.self_service.intro_html", total: eur_cents(plan.payment_installments.select(&:due_on).sum(&:amount_cents)),
+            count: plan.payment_installments.count(&:due_on), method: plan.payment_method_label.presence || t("echeancier.mail.self_service.method_fallback")) %>
+    </p>
+    <%= render "academy_mailer/installments_table", plan: plan, highlight: nil %>
+    <p style="font-size: 14px; line-height: 1.5; color: #554c3f;"><%= t("echeancier.mail.self_service.commitment") %></p>
+  <% end %>
+
   <%= render "my_semisto_button" %>
 
   <% if @experience_relay %>

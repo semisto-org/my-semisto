@@ -69,6 +69,7 @@ function stub(reponses: Record<string, [unknown, number]> = {}) {
       if (url.endsWith("/account")) return json({ account: { notifications: { weekly_tasks_email_enabled: false } }, choices: {}, timesheet_ratio: null });
       if (url.endsWith("/my/tasks/choices")) return json({ my_task_choices: { hubs: CHOIX } });
       if (url.endsWith("/my/tasks") && method === "GET") return json({ my_tasks: OUVERTES });
+      if (url.endsWith("/my/reminders/3") && method === "GET") return json({ personal_reminder: { id: 3, title: "Rappeler Julie", due_on: "2026-12-01", completed: false, completed_at: null, notes_html: null, notes_source_html: "", saved_message_id: null } });
       if (cle === "POST /my/tasks") return json({ my_task: { destination: "project", message: "Tâche ajoutée à « Chantier participatif ».", id: 90, url: "/app/projets/5/todos/90" } }, 201);
       if (/^PATCH \/my\/tasks\/\d+\/move$/.test(cle)) return json({ my_task: { id: 11, place: "Chantier participatif › Récolte", message: "Tâche déplacée vers « Chantier participatif › Récolte »." } });
       if (method !== "GET") return json({}, 201);
@@ -227,12 +228,13 @@ describe("Mes tâches : les gestes", () => {
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
   });
 
-  it("ranger un rappel : il naît en tâche dans la liste choisie", async () => {
+  it("ranger un rappel depuis son tiroir : il naît en tâche dans la liste choisie", async () => {
     const appels = stub();
     renderPage();
-    const gestes = await ouvrirGestes("Rappeler Julie");
-    expect(within(gestes).queryByRole("button", { name: "Archiver" })).not.toBeInTheDocument();
-    fireEvent.click(within(gestes).getByRole("button", { name: "Ranger dans un projet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Rappeler Julie" }));
+    const tiroir = await screen.findByTestId("panneau-rappel");
+    fireEvent.click(await within(tiroir).findByRole("button", { name: "Ranger dans un projet" }));
+    const gestes = within(tiroir).getByTestId("gestes-ligne");
     expect(within(gestes).getByText(/Il devient une tâche du projet choisi/)).toBeInTheDocument();
     await choisir("Chercher un projet ou une liste…", "Chantier participatif › Préparatifs", gestes);
     fireEvent.click(within(gestes).getByRole("button", { name: "Ranger" }));

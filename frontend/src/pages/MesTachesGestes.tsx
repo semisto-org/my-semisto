@@ -66,7 +66,18 @@ function useFocusDemande<C extends string>(ids: Record<C, string>) {
 
 type ErreurChamp = { champ: "titre" | "projet" | "reunion" | "hub"; message: string };
 
-export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer: (m: string) => void; onFermer: () => void }) {
+export function NouvelleTache({
+  id,
+  annoncer,
+  onFermer,
+  destinationInitiale = "project",
+}: {
+  id: string;
+  annoncer: (m: string) => void;
+  onFermer: () => void;
+  // « Nouveau rappel » (les post-it) ouvre le formulaire sur « Rappel perso ».
+  destinationInitiale?: Destination;
+}) {
   const choix = useChoix(true);
   const creer = useCreerTache();
   const base = useId();
@@ -80,7 +91,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
   const focaliser = useFocusDemande(ids);
 
   const [titre, setTitre] = useState("");
-  const [destination, setDestination] = useState<Destination>("project");
+  const [destination, setDestination] = useState<Destination>(destinationInitiale);
   const [projet, setProjet] = useState("");
   const [reunion, setReunion] = useState("");
   const [hubRappel, setHubRappel] = useState("");
@@ -350,25 +361,30 @@ export function GestesDeLigne({
   annoncer,
   apresDisparition,
   rendreFocus,
+  directDeplacer = false,
 }: {
   id: string;
   cible: Cible;
   annoncer: (m: string) => void;
   apresDisparition: () => void;
   rendreFocus: () => void;
+  // Ouvert droit sur le choix de la destination (le tiroir d'un rappel) : « Annuler » referme.
+  directDeplacer?: boolean;
 }) {
   const base = useId();
   const ids = { deplacer: `${base}-deplacer`, archiver: `${base}-archiver`, combo: `${base}-combo` };
   const focaliser = useFocusDemande(ids);
-  const [mode, setMode] = useState<"barre" | "deplacer">("barre");
+  const [mode, setMode] = useState<"barre" | "deplacer">(directDeplacer ? "deplacer" : "barre");
   const archiver = useArchiver();
   const peutDeplacer = cible.kind === "rappel" || cible.deplacable;
 
   // La barre s'ouvre sur son premier geste.
-  useEffect(() => focaliser(peutDeplacer ? "deplacer" : "archiver"), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!directDeplacer) focaliser(peutDeplacer ? "deplacer" : "archiver");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div id={id} className="flex flex-col gap-3 pb-3 pl-8" data-testid="gestes-ligne">
+    <div id={id} className={`flex flex-col gap-3 pb-3 ${directDeplacer ? "" : "pl-8"}`} data-testid="gestes-ligne">
       {mode !== "deplacer" && (
         <div className="flex flex-wrap gap-2">
           {peutDeplacer && (
@@ -414,6 +430,7 @@ export function GestesDeLigne({
           annoncer={annoncer}
           onFait={() => (cible.kind === "rappel" ? apresDisparition() : rendreFocus())}
           onAnnuler={() => {
+            if (directDeplacer) return rendreFocus();
             setMode("barre");
             focaliser("deplacer");
           }}
