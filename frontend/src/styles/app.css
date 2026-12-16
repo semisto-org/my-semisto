@@ -548,6 +548,33 @@ html.grille-glisse-hors * {
   }
 }
 
+/* Weekly Academy 2026-12-16: fruit rain for a new registration (FeteInscriptions). Each fruit falls
+   from above the viewport to below it, drifting sideways (--derive) and spinning (--tour). */
+.fruit-qui-tombe {
+  transform: translate3d(0, -12vh, 0);
+  animation-name: fruit-tombe;
+  animation-timing-function: cubic-bezier(0.35, 0.05, 0.6, 1);
+  animation-fill-mode: both;
+  will-change: transform;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.12));
+}
+@keyframes fruit-tombe {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translate3d(var(--derive, 0), 112vh, 0) rotate(var(--tour, 0deg)); opacity: 1; }
+}
+.annonce-inscription {
+  animation: annonce-inscription-entre 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes annonce-inscription-entre {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fruit-qui-tombe { display: none; }
+  .annonce-inscription { animation: none; }
+}
+
 /* A folded section of an ended meeting (Meeting.tsx, Plis): its summary
    already names the section, so the section's own title stays for screen
    readers only. */

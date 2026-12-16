@@ -24,6 +24,7 @@ module Api
           title: contact.display_name
         )
         recording.record_event!(actor: Current.user, action: "registered")
+        NewRegistrationAlertJob.perform_later(recording.id)
 
         render json: {
           recording_id: recording.id,

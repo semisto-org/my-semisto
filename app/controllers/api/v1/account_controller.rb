@@ -65,8 +65,7 @@ module Api
           :notification_scope, :event_reminders, :deadline_reminders, :daily_digest_enabled
         ))
         if params.key?(:notify_kinds)
-          kept = Array(params[:notify_kinds]).map(&:to_s)
-          user.muted_notification_kinds = User::MUTABLE_NOTIFICATION_KINDS - kept
+          user.keep_notification_kinds!(params[:notify_kinds])
         end
         if params.key?(:quiet_hours_days)
           user.quiet_hours_days = Array(params[:quiet_hours_days]).map(&:to_i).uniq.sort
@@ -149,7 +148,7 @@ module Api
           timezones: ActiveSupport::TimeZone.all.map { |z| { key: z.name, label: z.to_s } },
           months: (1..12).map { |m| { key: m, label: I18n.t("date.month_names")[m].capitalize } },
           notification_scopes: User::NOTIFICATION_SCOPES.map { |k| { key: k, label: I18n.t("account.notifications.scope.#{k}") } },
-          notification_kinds: User::MUTABLE_NOTIFICATION_KINDS.map { |k| { key: k, label: I18n.t("account.notifications.kinds.#{k}") } },
+          notification_kinds: user.mutable_notification_kinds.map { |k| { key: k, label: I18n.t("account.notifications.kinds.#{k}") } },
           days: [ 1, 2, 3, 4, 5, 6, 0 ].map { |d| { key: d, label: I18n.t("account.notifications.days.#{d}") } }
         }
       end
@@ -195,7 +194,7 @@ module Api
             quiet_hours_end: u.quiet_hours_end&.strftime("%H:%M"),
             quiet_hours_days: u.quiet_hours_days,
             muted_kinds: u.muted_notification_kinds,
-            mutable_kinds: User::MUTABLE_NOTIFICATION_KINDS
+            mutable_kinds: u.mutable_notification_kinds
           }
         }
       end

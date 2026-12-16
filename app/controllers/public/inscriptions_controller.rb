@@ -103,6 +103,8 @@ module Public
       # un·e accompagnant·e en cours de route ; sans transaction, la personne
       # principale resterait inscrite à moitié, sans paiement ni e-mail.
       ApplicationRecord.transaction { register! }
+      # Weekly Academy 2026-12-16 : l'équipe Academy l'apprend tout de suite.
+      NewRegistrationAlertJob.perform_later(@registration_recording.id)
 
       # Un montant est dû + Stripe configuré → redirection vers Stripe Checkout avec le
       # mode choisi (Bancontact, carte, virement). Sinon, page de remerciement classique.
@@ -346,6 +348,7 @@ module Public
       )
       recording = Recording.compose!(bucket: @activity, creator: creator, parent: @list.recording,
         recordable: participant, title: contact.display_name)
+      @registration_recording = recording
 
       packs.each { |pack| participant.registration_packs.create!(training_pack: pack, quantity: 1) }
 
