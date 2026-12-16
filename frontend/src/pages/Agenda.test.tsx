@@ -191,6 +191,19 @@ describe("Agenda", () => {
     expect(screen.getByRole("button", { name: /^vendredi 4 décembre, 2 événements, congé scolaire/ })).toBeInTheDocument();
   });
 
+  it("mois : les flèches nomment le mois voisin (année quand elle change) et « Ce mois-ci » ramène au mois courant", async () => {
+    stub(SEMAINE);
+    const router = renderPage("/agenda?vue=mois&date=2030-12-15");
+    expect(await screen.findByRole("button", { name: "Mois précédent, novembre 2030" })).toHaveTextContent("Novembre");
+    const suivant = screen.getByRole("button", { name: "Mois suivant, janvier 2031" });
+    expect(suivant).toHaveTextContent("Janvier 2031");
+    expect(screen.queryByRole("button", { name: "Aujourd'hui" })).not.toBeInTheDocument();
+    fireEvent.click(suivant);
+    expect(router.state.location.search).toContain("date=2031-01-01");
+    fireEvent.click(screen.getByRole("button", { name: "Ce mois-ci" }));
+    expect(router.state.location.search).not.toContain("date=");
+  });
+
   it("dit quand l'agenda ne charge pas", async () => {
     stub(null);
     renderPage("/agenda?vue=semaine&date=2026-12-02");

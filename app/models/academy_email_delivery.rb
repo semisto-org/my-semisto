@@ -39,7 +39,7 @@ class AcademyEmailDelivery < ApplicationRecord
   # février.
   KINDS = %w[confirmation deposit_reminder deposit_reminder_d7 deposit_reminder_d21
              reminder balance feedback payment_link
-             payment_plan installment_upcoming installment_overdue
+             payment_plan installment_upcoming installment_overdue installment_weekly
              installment_debit_failed installment_receipt].freeze
 
   belongs_to :participant
@@ -53,6 +53,23 @@ class AcademyEmailDelivery < ApplicationRecord
   # toujours « qu'est-ce qui est parti depuis hier ? ». `id` départage deux lignes
   # de la même seconde (un envoi en lot les pose à la milliseconde près).
   scope :recent_first, -> { order(sent_at: :desc, id: :desc) }
+
+  # Échéancier (Weekly Academy 2026-12-16) : la relance d'une échéance en
+  # retard se RÉPÈTE chaque semaine : une ligne automatique par envoi. Le
+  # verrou sur l'échéance empêche deux passages du job de la poser deux fois ;
+  # rien ne part si une relance de retard est déjà partie dans la fenêtre.
+  def self.record_follow_up!(participant:, installment:, kind:, on: Date.current, within: 7)
+    installment.with_lock do
+      recent = automatic.where(payment_installment: installment, kind: Academio::InstallmentFollowUp::KINDS)
+                        .where(sent_at: (on - (within - 1)).beginning_of_day..)
+      if recent.exists?
+        false
+      else
+        create!(participant: participant, kind: kind.to_s, payment_installment: installment, sent_at: Time.current)
+        true
+      end
+    end
+  end
 
   # Renvoie true si l'email n'avait pas encore été envoyé (→ à envoyer), false sinon.
   # Ne regarde QUE les envois automatiques : un renvoi manuel ne consomme pas le

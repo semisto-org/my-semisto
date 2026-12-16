@@ -166,6 +166,7 @@ fr:
         assignment: "Quand on m'assigne une tâche"
         todo_completed: "Quand une tâche que je guette est terminée"
         checkin: "Demandes de check-in"
+        registration: "Chaque nouvelle inscription à une activité Academy"
         boost: "Boosts (regroupés toutes les 3 h)"
       shhh:
         title: "Silence total"
@@ -3123,6 +3124,12 @@ fr:
       created: "a créé l'événement"
       updated: "a modifié l'événement"
       hill_chart: "a fait le point sur"
+      # Weekly Academy 2026-12-16 : sans acteur (la personne inscrite n'a pas de
+      # compte), la phrase se suffit ; le titre est le nom de la personne et le
+      # projet, la session : « Nouvelle inscription : « Marie Dupont » ».
+      registration: "Nouvelle inscription :"
+    push:
+      registration: "Nouvelle inscription"
     # ISC-1347 (#1274) — LES FAMILLES. Le nom sert le `title` de la tuile et le
     # lecteur d'écran : ce que la couleur dit à l'œil, le mot le dit à l'oreille.
     familles:

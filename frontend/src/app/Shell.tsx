@@ -10,6 +10,7 @@ import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
+import { FeteInscriptions } from "./FeteInscriptions";
 import { SpotlightRecherche } from "./Spotlight";
 import { useMemoriserLesVisites } from "../lib/visites";
 import { useClavierOuvert } from "../lib/clavier";
@@ -256,6 +257,7 @@ function Cadre() {
       <InfobulleDeBarre barre={rail} />
       <InfobulleDeBarre barre={bulle} cote="gauche" />
       <VisionneuseImages />
+      <FeteInscriptions userId={me.data?.id} actif={!portail && !!me.data?.grants.includes("academio")} />
       <a
         data-shell-fond=""
         href="#contenu"

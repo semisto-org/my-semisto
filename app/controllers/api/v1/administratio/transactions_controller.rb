@@ -9,7 +9,8 @@ module Api
         MAX_LIMIT = 200
         DEFAULT_LIMIT = 100
         GESTES = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
-                   km: "reconcile_km", payment: "reconcile_inscription" }.freeze
+                   km: "reconcile_km", payment: "reconcile_inscription",
+                   inscription: "reconcile_inscription" }.freeze
         # A5 — le tableau v1 des Mouvements. Ses onglets (`tab`) : le
         # rapprochement de chaque mouvement (`Administratio::TransactionsController::ONGLETS`).
         TABS = ::Administratio::TransactionsController::ONGLETS
@@ -207,12 +208,22 @@ module Api
         # POST /administratio/transactions/:id/reconcile_inscription — encaisser un
         # paiement en attente (inscription Academy / cotisation) du hub : recette
         # générée, paiement marqué payé, mouvement rapproché.
+        # Ou une inscription avec un solde dû (`participant_id`) : le paiement du
+        # montant reçu est posé puis encaissé.
         def reconcile_inscription
-          payment = Payment.where(status: "pending").find(params.require(:payment_id))
-          return render_not_found unless payment.hub_id_for_reconciliation == current_hub.id
-          return if geste_refuse?(:reconcile, payment)
+          if params[:participant_id].present?
+            participant = Participant.find(params[:participant_id])
+            return render_not_found unless participant.bucket&.hub_id == current_hub.id
+            return if geste_refuse?(:reconcile)
 
-          @transaction.reconcile_with_payment!(payment)
+            @transaction.reconcile_with_registration!(participant)
+          else
+            payment = Payment.where(status: "pending").find(params.require(:payment_id))
+            return render_not_found unless payment.hub_id_for_reconciliation == current_hub.id
+            return if geste_refuse?(:reconcile, payment)
+
+            @transaction.reconcile_with_payment!(payment)
+          end
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 
@@ -264,6 +275,7 @@ module Api
           parametres = case p.kind
           when :km then { claim_id: p.record.id }
           when :payment then { payment_id: p.record.id }
+          when :inscription then { participant_id: p.record.id }
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {

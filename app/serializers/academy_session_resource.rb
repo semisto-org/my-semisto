@@ -307,6 +307,7 @@ class AcademySessionResource
       end,
       reste_cents: [ plan.outstanding_cents, 0 ].max,
       total_cents: plan.total_cents,
+      retard: Academio::InstallmentFollowUp.summary(plan),
       self_service: plan.self_service?,
       prelevement_auto: plan.auto_debit? ? { moyen: plan.payment_method_label.presence } : nil
     }

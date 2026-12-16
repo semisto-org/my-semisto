@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { RetardEcheancier } from "./academySession";
 import { api } from "./client";
 
 // L'accueil « Activités » de l'Academy (GET /my/academy/activities), réservé à
@@ -86,6 +87,17 @@ export type AccueilAcademy = {
   passees: SessionAcademy[];
   cette_semaine: { total: number; echeances: EcheanceWorkflow[] };
   frise: Frise;
+  echeances_en_retard: InscriptionEnRetard[];
+};
+
+// Une inscription dont l'échéancier a une échéance en retard (toutes sessions confondues).
+export type InscriptionEnRetard = {
+  id: number;
+  nom: string;
+  session: string;
+  couleur: string;
+  url: string;
+  retard: RetardEcheancier;
 };
 
 export function useAccueilAcademy(debut: string | null, enabled = true) {

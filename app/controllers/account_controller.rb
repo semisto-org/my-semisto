@@ -200,8 +200,7 @@ class AccountController < ApplicationController
     # "Quoi" — checkboxes say which kinds to KEEP; we persist the inverse (muted).
     # Kinds absent from the form (unchecked) become muted. Boost is handled by its
     # own column via notification_params, so it is not part of this set.
-    kept = Array(params.dig(:user, :notify_kinds)).map(&:to_s)
-    @user.muted_notification_kinds = User::MUTABLE_NOTIFICATION_KINDS - kept
+    @user.keep_notification_kinds!(params.dig(:user, :notify_kinds))
 
     # #132 — "Heures calmes" : jours travaillés cochés (0 = dimanche). Absents = non travaillés.
     @user.quiet_hours_days = Array(params.dig(:user, :quiet_hours_days)).map(&:to_i).uniq.sort

@@ -55,6 +55,30 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("academy_activities")
   end
 
+  test "échéanciers en retard : ceux des sessions que je vois, avec le montant et les relances ; rien d'une session invisible ni d'une inscription annulée" do
+    mienne = session!("Focus d'automne", jours: [ Date.current + 30 ])
+    cachee = session!("Session d'une autre équipe", jours: [ Date.current + 30 ], membre: false)
+    plan_pour = lambda do |rec|
+      travel_to(Date.current - 40) { PaymentPlan.define!(rec.recordable, [ { amount_cents: 30_000, due_on: Date.current + 10 }, { amount_cents: 50_000, due_on: Date.current + 60 } ]) }
+    end
+    en_retard = inscrire!(mienne, "registered")
+    plan_pour.(en_retard)
+    annulee = inscrire!(mienne, "cancelled")
+    plan_pour.(annulee)
+    plan_pour.(inscrire!(cachee, "registered"))
+    memberships(:one_wallonie).update_column(:role, "member")
+
+    retards = lire.fetch("echeances_en_retard")
+    assert_equal [ en_retard.id ], retards.map { |r| r["id"] }
+    ligne = retards.first
+    assert_equal "Focus d'automne", ligne["session"]
+    assert_match %r{\A/app/academy/sessions/\d+\?collect=#{en_retard.id}\z}, ligne["url"]
+    assert_equal 30_000, ligne.dig("retard", "en_retard_cents")
+    assert_equal 30, ligne.dig("retard", "jours")
+    assert_equal 0, ligne.dig("retard", "relances")
+    assert_equal Date.current.iso8601, ligne.dig("retard", "prochaine_relance")
+  end
+
   test "les sessions : à venir par date, passées (faites ou annulées) repliées à part, inscrits et places" do
     tard = session!("Greffe d'avril", jours: [ Date.current + 60 ], places: 12)
     tot = session!("Taille d'hiver", jours: [ Date.current + 10, Date.current + 11 ])

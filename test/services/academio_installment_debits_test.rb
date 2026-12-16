@@ -117,4 +117,21 @@ class AcademioInstallmentDebitsTest < ActiveSupport::TestCase
     with_stripe(Intent.new(id: "pi_1", status: "succeeded")) { Academio::InstallmentDebits.run(on: Date.new(2027, 1, 16)) }
     assert_empty @calls
   end
+
+  test "dans le job quotidien : pas de relance J+3 en plus du second essai, puis la relance hebdomadaire reprend" do
+    refused = Stripe::CardError.new("Refusée", nil, code: "card_declined")
+    job = AcademyLifecycleEmailsJob.new
+    kinds = -> { AcademyEmailDelivery.where(payment_installment: @second).order(:sent_at).pluck(:kind) }
+
+    [ 16, 19 ].each do |day|
+      travel_to(Time.zone.local(2027, 1, day, 9)) { with_stripe(raise_error: refused) { job.perform(on: Date.new(2027, 1, day)) } }
+    end
+    assert_equal %w[installment_debit_failed installment_overdue], kinds.call - %w[installment_upcoming]
+
+    travel_to Time.zone.local(2027, 1, 26, 9) do
+      with_stripe(raise_error: refused) { job.perform(on: Date.new(2027, 1, 26)) }
+    end
+    assert_includes kinds.call, "installment_weekly"
+    assert_equal 2, @calls.size
+  end
 end

@@ -43,8 +43,8 @@ const ECRAN: Ecran = {
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, changements);
 
 const NIVEAUX: Record<string, string> = { sur: "sûr", probable: "probable", faible: "peu probable" };
-const SORTES: Record<string, string> = { expense: "Dépense", revenue: "Recette", km: "Note km", payment: "Paiement", vat_declaration: "Déclaration TVA" };
-const VERBES: Record<string, string> = { km: "Payer et rapprocher", payment: "Encaisser et rapprocher" };
+const SORTES: Record<string, string> = { expense: "Dépense", revenue: "Recette", km: "Note km", payment: "Paiement", inscription: "Inscription", vat_declaration: "Déclaration TVA" };
+const VERBES: Record<string, string> = { km: "Payer et rapprocher", payment: "Encaisser et rapprocher", inscription: "Encaisser et rapprocher" };
 const nomDe = (m: { counterpart: string | null; memo: string | null }) => m.counterpart || m.memo || "Sans libellé";
 const signe = (m: MouvementARapprocher) => `${m.amount_cents < 0 ? "−" : "+"}${euros(Math.abs(m.amount_cents))}`;
 const mois = (cle: string) => {

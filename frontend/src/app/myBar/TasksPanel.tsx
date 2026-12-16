@@ -16,10 +16,12 @@ import { dueLabel } from "./time";
 // prioritaires » box (the ↑ arrow promotes a line, ↓ takes it back). Below
 // that, the three chips filter the rest:
 // « Pour aujourd'hui » is overdue or due today, « En retard » is due before
-// today, « Cette semaine » is due in the next seven days. A priority line stays
-// in its box, so a chip never repeats it.
+// today, « Cette semaine » is due in the next seven days, « Toutes » is every
+// open line (dated first, by due date, then the undated ones). A priority line
+// stays in its box, so a chip never repeats it. The panel body scrolls under
+// its title row, so a long « Toutes » list stays reachable.
 
-export type TaskTab = "today" | "overdue" | "week";
+export type TaskTab = "today" | "overdue" | "week" | "all";
 type Line = { kind: "task"; t: Tache } | { kind: "reminder"; r: { id: number; title: string; due_on: string | null; hub_id: number } };
 
 const dueOf = (l: Line) => (l.kind === "task" ? l.t.due_on : l.r.due_on);
@@ -27,6 +29,7 @@ const keyOf = (l: Line) => (l.kind === "task" ? `t${l.t.id}` : `r${l.r.id}`);
 const priorityTask = (l: Line): l is { kind: "task"; t: Tache } => l.kind === "task" && l.t.prioritaire;
 
 export function inTab(l: Line, tab: TaskTab, today: string): boolean {
+  if (tab === "all") return true;
   const due = dueOf(l);
   const gap = due ? ecartEnJours(due, today) : null;
   if (tab === "overdue") return gap !== null && gap < 0;
@@ -38,7 +41,25 @@ const TABS: { id: TaskTab; label: string }[] = [
   { id: "today", label: "Pour aujourd'hui" },
   { id: "overdue", label: "En retard" },
   { id: "week", label: "Cette semaine" },
+  { id: "all", label: "Toutes" },
 ];
+
+// Dated lines first, soonest due first, then the undated ones (stable otherwise).
+export function byDue(a: Line, b: Line): number {
+  const x = dueOf(a);
+  const y = dueOf(b);
+  if (x === y) return 0;
+  if (!x) return 1;
+  if (!y) return -1;
+  return x < y ? -1 : 1;
+}
+
+const EMPTY: Record<TaskTab, string> = {
+  today: "Rien pour aujourd'hui.",
+  overdue: "Rien en retard.",
+  week: "Rien d'autre cette semaine.",
+  all: "Aucune autre tâche ouverte.",
+};
 
 export function TasksPanel({ onDone }: { onDone: () => void }) {
   const open = useOuvertes();
@@ -57,7 +78,8 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
   const priority = lines.filter(priorityTask);
   const rest = lines.filter((l) => l.kind !== "task" || !l.t.prioritaire);
   const counts = Object.fromEntries(TABS.map((x) => [x.id, rest.filter((l) => inTab(l, x.id, today)).length])) as Record<TaskTab, number>;
-  const shown = rest.filter((l) => inTab(l, tab, today));
+  const inChip = rest.filter((l) => inTab(l, tab, today));
+  const shown = tab === "all" ? [...inChip].sort(byDue) : inChip;
   const several = (open.data?.hubs.length ?? 0) > 1;
   const hubName = (id: number | null) => (several ? (open.data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const priorityTitle = useId();
@@ -121,7 +143,7 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
               </ul>
             )}
           </section>
-          <div role="group" aria-label="Quelles tâches" className="mt-4 flex flex-wrap gap-1">
+          <div role="group" aria-label="Quelles tâches" className="sticky top-0 z-10 mt-2 flex flex-wrap gap-1 bg-surface py-2">
             {TABS.map((x) => (
               <button
                 key={x.id}
@@ -139,11 +161,17 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
                     <span className="sr-only"> en retard</span>
                   </span>
                 )}
+                {x.id === "all" && counts.all > 0 && (
+                  <span className={`rounded-full px-1.5 text-sur-titre font-black ${tab === "all" ? "bg-white/20 text-white" : "bg-encre/10 text-encre-douce"}`}>
+                    {counts.all}
+                    <span className="sr-only"> tâches</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="m-0 mt-3 text-courant text-texte-discret">{tab === "today" ? "Rien pour aujourd'hui." : tab === "overdue" ? "Rien en retard." : "Rien d'autre cette semaine."}</p>
+            <p className="m-0 mt-3 text-courant text-texte-discret">{EMPTY[tab]}</p>
           ) : (
             <ul className="m-0 mt-2 list-none p-0" aria-label={TABS.find((x) => x.id === tab)?.label}>
               {shown.map((l) => (
