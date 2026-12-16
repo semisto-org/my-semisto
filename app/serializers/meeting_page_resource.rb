@@ -8,6 +8,18 @@ class MeetingPageResource
   GOOGLE_LIBELLES = { "synced" => "google_calendar.etat_synchronise", "pending" => "google_calendar.etat_en_attente", "failed" => "google_calendar.etat_echec" }.freeze
 
   class << self
+    # `paragraphs` : le texte découpé sur ses lignes vides, prêt à rendre en
+    # `<p>`. `by_hand` : une personne l'a corrigé (et la routine n'y touche plus).
+    def resume(entry)
+      return nil unless entry.recap_summary?
+
+      { text: entry.recap_summary,
+        paragraphs: entry.recap_summary.split(/\n\s*\n/).map(&:strip).reject(&:empty?),
+        by_hand: entry.recap_summary_by_hand?,
+        edited_by: (entry.recap_summary_edited_by&.display_name if entry.recap_summary_by_hand?),
+        written_at: entry.recap_summary_at&.iso8601 }
+    end
+
     def call(recording, viewer:)
       entry = recording.recordable
       project = recording.bucket
@@ -92,6 +104,11 @@ class MeetingPageResource
         # sauf sur une réunion TERMINÉE, dont la section du compte rendu
         # (`minutes_gestures`) le porte.
         minutes: (compte_rendu(recording, entry, ecrit: ecrit, avec_lien: !(reunion && entry.meeting_ended?)) if entry.minutes?),
+        # Le RÉSUMÉ du compte rendu (~150 mots, Michael 2026-12-16) : en tête de
+        # la page et dans le panneau de l'Agenda. Écrit par la routine
+        # quotidienne ou par Nova, corrigeable par qui écrit au projet.
+        recap_summary: (resume(entry) if reunion && entry.minutes? && entry.recap_summary?),
+        can_edit_summary: (reunion && ecrit && entry.minutes? ? true : false),
         # Les gestes du compte rendu, une fois la réunion terminée (v1
         # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les

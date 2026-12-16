@@ -115,6 +115,16 @@ describe("Meetings", () => {
     expect(within(screen.getByTestId("meeting-type-decisions")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
   });
 
+  it("a type page: the summary of an edition's minutes sits under its link, nothing when there is none", async () => {
+    const autre = { ...TYPE.editions[0], recording_id: 41, title: "Réunion d'équipe : décembre", recap_summary: null };
+    stub({ "/meeting_types/7": { meeting_type: { ...TYPE, editions: [{ ...TYPE.editions[0], recap_summary: "On a planté la haie nord." }, autre] } } });
+    renderPage("/meetings/types/7");
+    await screen.findByRole("heading", { name: "Réunion d'équipe", level: 1 });
+    const resumes = screen.getAllByTestId("meeting-type-edition-summary");
+    expect(resumes).toHaveLength(1);
+    expect(resumes[0]).toHaveTextContent("On a planté la haie nord.");
+  });
+
   it("a meeting page reads its facts, agenda, notes and tasks", async () => {
     stub({ "/my/meetings/40": { meeting: MEETING } });
     renderPage("/meetings/40");

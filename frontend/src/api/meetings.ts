@@ -12,6 +12,8 @@ import { api } from "./client";
 
 export type MeetingLink = { id: number; label: string; url: string; internal: boolean };
 
+export type RecapSummary = { text: string; paragraphs: string[]; by_hand: boolean; edited_by: string | null; written_at: string | null };
+
 export type MeetingTypeSummary = { id: number; name: string; description: string | null; links: MeetingLink[] };
 
 export type MeetingEdition = {
@@ -23,6 +25,8 @@ export type MeetingEdition = {
   actions_total: number;
   actions_settled: number;
   completion_percent: number;
+  // The minutes' summary (~150 words); null when there is none (nothing shown).
+  recap_summary?: string | null;
 };
 
 export type MeetingTypeDetail = MeetingTypeSummary & {
@@ -291,6 +295,10 @@ export type MeetingPage = {
   } | null;
   // « Regénérer le résumé » that the next edition's « La dernière fois » tells.
   can_regenerate_summary?: boolean;
+  // The minutes' summary (~150 words), shown in the Agenda panel and at the top of the page. Written by the daily
+  // routine or by Nova; `by_hand` once a person corrected it (the routine then leaves it alone).
+  recap_summary?: RecapSummary | null;
+  can_edit_summary?: boolean;
   minutes_gestures: {
     source: string;
     by_hand: boolean;
@@ -454,6 +462,8 @@ export const useUpdateMeetingLocation = (id: number) =>
     }),
   );
 // Le lien public du compte rendu : l'obtenir, puis le désactiver ou le réactiver.
+// Correct the summary by hand (an empty string clears it, and the daily routine writes a new one).
+export const useWriteSummary = (id: number) => useGesture(id, (summary: string) => api(`/recordings/${id}/recap_summary`, { method: "PATCH", body: { summary } }));
 export const useRegenerateSummary = (id: number) => useGesture(id, () => api(`/recordings/${id}/recap_summary`, { method: "POST" }));
 export const useCreateMinutesLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/public_link`, { method: "POST" }));
 export const useToggleMinutesLink = (id: number) => useGesture(id, (active: boolean) => api(`/recordings/${id}/public_link`, { method: "PATCH", body: { active } }));

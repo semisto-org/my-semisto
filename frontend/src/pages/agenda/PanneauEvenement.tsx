@@ -4,6 +4,7 @@ import type { Evenement } from "../../api/agenda";
 import { useMe } from "../../api/me";
 import { useDeleteMeeting, useMeeting, type AgendaPoint, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
+import { ResumePanneau } from "../meetings/RecapSummary";
 import { dateLongue, heure, jourDe } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
@@ -261,6 +262,9 @@ function Contenu({ m }: { m: MeetingPage }) {
           <RichText html={m.notes_html} level={4} />
         </section>
       )}
+
+      {/* The minutes' summary (~150 words) when there are minutes, above the agenda (Michael 2026-12-16). */}
+      {m.recap_summary && <ResumePanneau resume={m.recap_summary} />}
 
       {/* Réunion only: compact read-only ordre du jour from the same meeting page payload. */}
       {m.meeting_mode && <OrdreDuJour points={m.agenda ?? []} />}

@@ -89,7 +89,10 @@ module Api
           actions_settled: edition.settled,
           actions_outstanding: edition.outstanding,
           completion_percent: edition.percent,
-          decisions: edition.decisions }
+          decisions: edition.decisions,
+          # Le résumé du compte rendu (Michael, 2026-12-16), sous le lien de
+          # l'édition. Absent : rien ne s'affiche.
+          recap_summary: edition.entry.recap_summary.presence }
       end
     end
   end

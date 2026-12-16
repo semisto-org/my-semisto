@@ -66,6 +66,9 @@ class ScheduleEntry < ApplicationRecord
   # La dernière main humaine sur le compte rendu (Michael, 2026-10-26) — voir
   # `write_minutes_by_hand!`.
   belongs_to :minutes_edited_by, class_name: "User", optional: true
+  # La main humaine sur le RÉSUMÉ du compte rendu (Michael, 2026-12-16) — voir
+  # `write_recap_summary_by_hand!`.
+  belongs_to :recap_summary_edited_by, class_name: "User", optional: true
 
   # Les deux faces d'une même colonne, écrites UNE fois : tout ce qui demande
   # « annulé ou pas » passe par là — le modèle, les jobs, l'écran, l'API. La
@@ -1347,9 +1350,11 @@ class ScheduleEntry < ApplicationRecord
     # ISC-1091 (#1173) — le résumé de Nova parlait de l'ANCIEN compte rendu.
     # Le garder ferait raconter à « La dernière fois » une réunion qui n'est plus
     # celle qui est écrite. On l'efface : le repli déterministe reprend la main
-    # sur le texte qui vient d'être saisi, et « Regénérer le résumé » est là pour
-    # redemander mieux à Nova.
-    forget_recap_summary!
+    # sur le texte qui vient d'être saisi, et la routine quotidienne (ou
+    # « Regénérer le résumé ») en réécrit un. Un résumé écrit À LA MAIN reste
+    # (Michael, 2026-12-16) : c'est à sa personne de le corriger, sauf quand le
+    # compte rendu disparaît, et lui avec.
+    forget_recap_summary! unless recap_summary_by_hand? && minutes?
     self
   end
 
@@ -1386,15 +1391,57 @@ class ScheduleEntry < ApplicationRecord
   # Un résumé VIDE n'écrase rien : Nova qui oublie son marqueur ne doit pas
   # effacer celui d'une rédaction précédente. Pour l'effacer, il y a
   # `forget_recap_summary!`, et c'est un geste explicite.
+  #
+  # Un résumé corrigé À LA MAIN n'est plus jamais écrasé par un service (Nova, la
+  # routine quotidienne) : `false`, comme pour un texte vide.
   def write_recap_summary!(texte)
     return false if texte.blank?
+    return false if recap_summary_by_hand?
 
     update_columns(recap_summary: texte.to_s.strip, recap_summary_at: Time.current)
   end
 
-  def forget_recap_summary! = update_columns(recap_summary: nil, recap_summary_at: nil)
+  def forget_recap_summary!
+    update_columns(recap_summary: nil, recap_summary_at: nil, recap_summary_edited_by_id: nil, recap_summary_edited_at: nil)
+  end
 
   def recap_summary? = recap_summary.present?
+
+  # ── LE RÉSUMÉ LU PARTOUT (Michael, 2026-12-16) ──────────────────────────────
+  # Le même résumé (~150 mots) se lit dans le panneau de l'Agenda, en tête de la
+  # page de l'événement et sous chaque édition de la page du type de réunion.
+  # Une routine quotidienne (tâche planifiée de Claude, hors de l'app, pour ne
+  # pas dépenser de jetons ici) écrit ceux des comptes rendus créés ou modifiés
+  # la veille, par l'API (`PATCH …/recap_summary`, `source: "routine"`).
+  RECAP_SUMMARY_MAX = 1500
+
+  class RecapSummaryTooLong < StandardError; end
+
+  # Une personne corrige le résumé : sa main se signe, et ni Nova ni la routine
+  # ne le réécrivent ensuite. Le vider rend la main à la routine.
+  def write_recap_summary_by_hand!(user, texte)
+    raise MeetingStateError, "no minutes" unless minutes?
+
+    texte = texte.to_s.strip
+    return forget_recap_summary! if texte.empty?
+    raise RecapSummaryTooLong if texte.length > RECAP_SUMMARY_MAX
+
+    maintenant = Time.current
+    update_columns(recap_summary: texte, recap_summary_at: maintenant,
+                   recap_summary_edited_by_id: user&.id, recap_summary_edited_at: maintenant)
+  end
+
+  def recap_summary_by_hand? = recap_summary_edited_at.present? && recap_summary?
+
+  # Les comptes rendus qui attendent leur résumé : écrits ou modifiés depuis
+  # `since` (la veille par défaut), sans résumé ou avec un résumé plus ancien
+  # que le compte rendu, jamais un résumé corrigé à la main.
+  def self.awaiting_recap_summary(since:, before: nil)
+    joins(:rich_text_minutes)
+      .where(meeting_mode: true, recap_summary_edited_at: nil, action_text_rich_texts: { updated_at: since..before })
+      .where("schedule_entries.recap_summary IS NULL OR schedule_entries.recap_summary = '' OR " \
+             "schedule_entries.recap_summary_at < action_text_rich_texts.updated_at")
+  end
 
   # ISC-832 — la DIFFUSION du compte rendu : il apparaît en direct sur la page
   # de tous ceux qui la regardent, et les participants (absents compris) en sont
