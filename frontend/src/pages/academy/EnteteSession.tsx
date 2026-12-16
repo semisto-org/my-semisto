@@ -73,6 +73,7 @@ export function EnteteSession({
   children?: ReactNode;
 }) {
   const s = entete.session;
+  const salons = s.salons ?? [];
   const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
   return (
     <>
@@ -92,7 +93,20 @@ export function EnteteSession({
           <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
             {s.nom}
           </h1>
-          {meta.length > 0 && <p className="m-0 mt-1 text-texte-discret">{meta.join(" · ")}</p>}
+          {(meta.length > 0 || salons.length > 0) && (
+            <p className="m-0 mt-1 text-texte-discret">
+              {meta.join(" · ")}
+              {/* Le salon de la session, dans la Messagerie (demande de la coordination Academy). */}
+              {salons.map((salon, i) => (
+                <span key={salon.url} data-testid="session-salon">
+                  {meta.length > 0 || i > 0 ? " · " : ""}
+                  <Lien url={salon.url} className={`font-semibold text-prune underline underline-offset-2 hover:text-encre ${focus}`}>
+                    {salons.length === 1 ? "Salon de la session" : `Salon « ${salon.nom} »`}
+                  </Lien>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
 
         {jourJ && s.jour_j && (

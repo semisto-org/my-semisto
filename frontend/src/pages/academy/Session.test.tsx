@@ -153,6 +153,26 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/reglages");
   });
 
+  it("le salon de la session s'ouvre dans la Messagerie ; plusieurs salons se nomment ; aucun, pas de bouton", async () => {
+    stub(200, { ...PAGE, session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messagerie/canal/77" }] } });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Salon de la session" })).toHaveAttribute("href", "/messagerie/canal/77");
+    cleanup();
+
+    stub(200, {
+      ...PAGE,
+      session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messagerie/canal/77" }, { nom: "Coulisses", url: "/app/messagerie/canal/78" }] },
+    });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Salon « Coulisses »" })).toHaveAttribute("href", "/messagerie/canal/78");
+    cleanup();
+
+    stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" });
+    expect(screen.queryByTestId("session-salon")).toBeNull();
+  });
+
   it("les places, le prix et le bandeau d'argent comme la v1", async () => {
     stub();
     renderPage();

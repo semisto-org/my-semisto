@@ -130,6 +130,15 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_nil s.dig("inscription_publique", "lien"), "inscriptions fermées : pas de lien public"
   end
 
+  test "l'en-tête mène aux salons actifs de la session, dans la Messagerie" do
+    @session.tools.where(kind: "campfire").find_each { |t| t.update!(enabled: false) }
+    actif = @session.install_tool!(kind: "campfire", name: "Groupe des participant·es", creator: @moi)
+    @session.install_tool!(kind: "campfire", name: "Coulisses", creator: @moi).update!(enabled: false)
+
+    salons = lire.dig("session", "salons")
+    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messagerie/canal/#{actif.root_recording.id}" } ], salons
+  end
+
   test "inscriptions ouvertes : le lien public et son aperçu" do
     @session.update!(registration_mode: "open")
     i = lire["inscription_publique"]

@@ -130,7 +130,7 @@ class AcademySessionResource
   def self.session_sans_parcours(page)
     a = page.activity
     { projet_id: a.id, nom: a.name, parcours: { cle: "", libelle: "" }, type: nil, du: nil, au: nil, lieu: nil,
-      animateurs: [], annulee: false, jour_j: nil }
+      animateurs: [], annulee: false, jour_j: nil, salons: [] }
   end
 
   def self.session(page)
@@ -148,8 +148,21 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && "/app/academy/sessions/#{page.list.id}/jour-j?seance=#{today.id}"
+      jour_j: today && "/app/academy/sessions/#{page.list.id}/jour-j?seance=#{today.id}",
+      salons: salons(a)
     }
+  end
+
+  # Le salon de discussion de la session (demande de la coordination Academy) :
+  # ses canaux de la Messagerie, seulement si je peux lire le projet (sinon le
+  # canal refuserait) et si le hub offre le Chat.
+  def self.salons(projet)
+    return [] unless Current.user && Tool.hub_offers?("campfire", projet.hub)
+    return [] unless Project.accessible_to(Current.user, projet.hub).exists?(projet.id)
+
+    projet.salons.select(&:enabled).map do |t|
+      { nom: t.root_recording.title.presence || t.display_name, url: "/app/messagerie/canal/#{t.root_recording.id}" }
+    end
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
