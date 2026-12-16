@@ -382,13 +382,14 @@ class OpenapiGenerator
           },
           "/administratio/transactions/{id}/proposals" => {
             "get" => {
-              "summary" => "Scored reconciliation proposals for this movement, as the Rapprochement screen shows them: exact-amount expenses/revenues, approved mileage claims, pending payments, plus open pieces of a close amount linked by counterparty or reference. Each has level (sur | probable | faible), score, reasons, warnings, days_apart, amount_gap_cents, obvious (what Enter would reconcile) and the action to call"
+              "summary" => "Scored reconciliation proposals for this movement, as the Rapprochement screen shows them: exact-amount expenses/revenues, approved mileage claims, pending payments, registrations whose balance due covers the amount and whose person is named in the counterparty or memo (kind inscription), plus open pieces of a close amount linked by counterparty or reference. Each has level (sur | probable | faible), score, reasons, warnings, days_apart, amount_gap_cents, obvious (what Enter would reconcile) and the action to call"
             }
           },
           "/administratio/transactions/{id}/reconcile_inscription" => {
             "post" => {
-              "summary" => "Cash in a pending payment of the hub (Academy registration or membership fee): creates the revenue, marks the payment paid, reconciles this movement",
-              "parameters" => [ param("payment_id", "integer", required: true) ]
+              "summary" => "Cash in a pending payment of the hub (Academy registration or membership fee): creates the revenue, marks the payment paid, reconciles this movement. With participant_id instead (a registration with a balance due, proposal kind `inscription`), a payment of the movement's amount is created first (422 when the amount exceeds what is due)",
+              "parameters" => [ param("payment_id", "integer", "Pending payment to cash in (or send participant_id)"),
+                                param("participant_id", "integer", "Registration whose balance due covers the movement (or send payment_id)") ]
             }
           }
         }

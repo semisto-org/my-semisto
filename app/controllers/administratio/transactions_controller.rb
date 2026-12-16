@@ -38,11 +38,21 @@ class Administratio::TransactionsController < Administratio::BaseController
   # Encaisser un paiement en attente (inscription Academy / cotisation) : crée la
   # recette correspondante, marque le paiement payé (le payable est notifié par
   # l'invariant modèle) et rapproche le mouvement.
+  #
+  # 2026-12-04 — ou une inscription avec un solde dû (`participant_id`) : le
+  # paiement du montant reçu est posé puis encaissé.
   def reconcile_inscription
-    payment = Payment.where(status: "pending").find(params[:payment_id])
-    return head :not_found unless payment.hub_id_for_reconciliation == current_hub.id
+    if params[:participant_id].present?
+      participant = Participant.find(params[:participant_id])
+      return head :not_found unless participant.bucket&.hub_id == current_hub.id
 
-    @transaction.reconcile_with_payment!(payment)
+      @transaction.reconcile_with_registration!(participant)
+    else
+      payment = Payment.where(status: "pending").find(params[:payment_id])
+      return head :not_found unless payment.hub_id_for_reconciliation == current_hub.id
+
+      @transaction.reconcile_with_payment!(payment)
+    end
     redirect_back fallback_location: administratio_reconciliation_path, notice: t("flash.administratio_reconciliation.reconciled")
   rescue ActiveRecord::RecordInvalid => e
     redirect_back fallback_location: administratio_reconciliation_path, alert: e.record.errors.full_messages.to_sentence

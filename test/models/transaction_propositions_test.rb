@@ -159,4 +159,95 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     end
     assert_equal 0, requetes
   end
+
+  # 2026-12-04 — un virement direct pour une inscription (sans lien de paiement,
+  # donc sans `Payment` en attente) : l'inscription qui doit encore la somme est
+  # proposée dès que le nom de la personne est dans la communication.
+  def inscription(nom, prenom, tarif_cents:, deja_paye_cents: 0, session: "Focus sur mon jardin-forêt 03/2027")
+    admin = users(:one)
+    @act ||= @hub.projects.create!(name: session, kind: "academy", creator: admin, status: "active", registration_mode: "open",
+                                   training_type: @hub.training_types.create!(name: "Focus #{SecureRandom.hex(2)}", color: "#22C55E"))
+    @liste ||= @act.install_tool!(kind: "participant_list", name: "Participants", creator: admin).root_recording
+    @tarif ||= {}
+    categorie = @tarif[tarif_cents] ||= ParticipantCategory.add_to!(@liste, creator: admin,
+                                                                    attributes: { label: "Tarif", price_euros: tarif_cents / 100 }).recordable
+    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, email: "#{prenom.downcase}@exemple.org")
+    participant = Recording.compose!(bucket: @act, creator: admin, parent: @liste,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: categorie)).recordable
+    participant.payments.create!(amount_cents: deja_paye_cents, status: "paid", kind: "deposit") if deja_paye_cents.positive?
+    participant
+  end
+
+  test "le solde exact d'une inscription, nom dans la communication : proposition sûre et évidente" do
+    lina = inscription("Delcourt", "Lina", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    inscription("Martin", "Paul", tarif_cents: 98_000, deja_paye_cents: 20_000) # même solde, autre nom
+    tx = credit("780", date: Date.new(2026, 11, 3), counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
+
+    proposition = tx.propositions.sole
+    assert_equal lina, proposition.record
+    assert_equal :inscription, proposition.kind
+    assert proposition.sur?
+    assert_includes proposition.raisons, "même contrepartie"
+    assert_includes proposition.raisons, "solde de l'inscription"
+    assert_equal "inscription, 780,00 € dus", proposition.statut
+    assert_equal lina, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
+  end
+
+  test "le payeur porte un autre nom : la communication suffit" do
+    ines = inscription("Verhoeven", "Ines", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    tx = credit("780", counterpart: "DUPONT-VERHOEVEN-LAMBERT", memo: "INES VERHOEVEN Focus mars 2027")
+    assert_equal [ ines ], tx.propositions.map(&:record)
+  end
+
+  test "une tranche plus petite que le solde est un paiement partiel, jamais sûr" do
+    tom = inscription("Moreau", "Tom", tarif_cents: 98_000, deja_paye_cents: 10_000)
+    tx = credit("440", counterpart: "Tom Moreau", memo: "Tom Moreau - Focus mars 2027")
+
+    proposition = tx.propositions.sole
+    assert_equal tom, proposition.record
+    assert_equal :probable, proposition.niveau
+    assert_includes proposition.raisons, "paiement partiel, 440,00 € resteront dus"
+  end
+
+  test "deux inscrit·es dans la contrepartie : seule celle dont prénom et nom sont là est sûre" do
+    camille = inscription("Durand", "Camille", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    inscription("Collin", "Sarah", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    tx = credit("780", counterpart: "DURAND-COLLIN-MARTIN", memo: "CAMILLE DURAND Focus mars 2027")
+
+    meilleure, autre = tx.propositions
+    assert meilleure.sur?
+    refute autre.sur?
+    assert_equal camille, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
+  end
+
+  test "sans le nom, ou pour plus que le solde, aucune inscription n'est proposée" do
+    inscription("Delcourt", "Lina", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    assert_empty credit("780", counterpart: "INCONNU", memo: "Focus mars 2027").propositions
+    assert_empty credit("900", counterpart: "LINA DELCOURT", memo: "Focus").propositions
+  end
+
+  test "un paiement en attente du même montant n'est pas proposé deux fois" do
+    lina = inscription("Delcourt", "Lina", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    attente = lina.payments.create!(amount_cents: 78_000, status: "pending", kind: "balance")
+    propositions = credit("780", counterpart: "LINA DELCOURT").propositions
+    assert_equal [ [ :payment, attente ] ], propositions.map { [ _1.kind, _1.record ] }
+  end
+
+  test "encaisser une inscription depuis un virement pose le paiement, la recette, et solde l'inscription" do
+    lina = inscription("Delcourt", "Lina", tarif_cents: 98_000, deja_paye_cents: 20_000)
+    tx = credit("780", counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
+
+    assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
+      tx.reconcile_with_registration!(lina)
+    end
+    paiement = lina.payments.order(:id).last
+    assert paiement.paid?
+    assert_equal "balance", paiement.kind
+    assert_equal 0, lina.expected_cents - lina.paid_cents
+    assert_equal paiement.amount_cents, tx.reload.reconciled_document.total_incl_vat_cents
+    assert_equal @act, tx.reconciled_document.project
+
+    trop = credit("50", counterpart: "LINA DELCOURT")
+    assert_raises(ActiveRecord::RecordInvalid) { trop.reconcile_with_registration!(lina) }
+  end
 end
