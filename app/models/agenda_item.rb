@@ -219,6 +219,25 @@ class AgendaItem < ApplicationRecord
     self
   end
 
+  # CONFIRMER LA FIN D'UNE PAUSE (Michael, 2026-12-17, vue réunion) : une pause
+  # ne se « traite » pas, mais elle se TERMINE, et seulement quand quelqu'un le
+  # confirme (jamais à l'horloge). Confirmée, elle rejoint les points traités
+  # dans la zone « Terminés » de l'ordre du jour et le curseur avance. Même
+  # garde que `cover!` ; les compteurs de points (`agenda_covered_count`, le
+  # compte rendu) filtrent déjà sur `kind: "point"`.
+  def confirm_pause!(user)
+    raise ArgumentError, "seule une pause se confirme" unless pause?
+
+    garde_utilisateur!(user)
+    etait_courant = schedule_entry.current_agenda_item_id == id
+    transaction do
+      skip_broadcast! if etait_courant
+      update!(covered_at: Time.current, covered_by: user)
+      schedule_entry.advance_to_next_uncovered!(user) if etait_courant
+    end
+    self
+  end
+
   # ── REPORTER UN POINT NON TRAITÉ (Weekly Academy, Michael 2026-12-16) ──────
   # « Un point non terminé peut partir à la réunion suivante. » Il y part comme
   # une PROPOSITION, jamais comme un point de son ordre du jour : l'ordre du jour

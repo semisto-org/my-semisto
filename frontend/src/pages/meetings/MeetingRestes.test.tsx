@@ -1,11 +1,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { AgendaPoint, MeetingAction, MeetingPage } from "../../api/meetings";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { POINT_NOTES_WIDE_KEY } from "./Meeting";
+import { retenirVueReunion } from "./vue/VueReunion";
+
+// These tests read the page's own running layout; the full-screen meeting
+// view (« Vue réunion ») has its own tests in vue/.
+beforeEach(() => [39, 40, 41].forEach((id) => retenirVueReunion(id, false)));
 
 // What a participant uses at every meeting and the page did not carry yet: the
 // agenda cursor (« Passer à ce point », « Terminer ce point »), the note of a

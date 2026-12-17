@@ -65,7 +65,7 @@ export type MeetingAction = {
   added_by: string | null;
   state: "outstanding" | "todo_open" | "todo_done" | "done_inline";
   carried: boolean;
-  todo: { location: string | null; list_id: number | null; url: string | null } | null;
+  todo: { location: string | null; list_id: number | null; url: string | null; in_meeting_list?: boolean } | null;
   // Le détail de la tâche née : sa description et ses sous-tâches (null sans tâche).
   detail?: { description_html: string; subtasks: { id: number; title: string; completed: boolean }[] } | null;
   no_access: string | null;
