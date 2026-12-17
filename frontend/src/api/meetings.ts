@@ -179,6 +179,9 @@ export type GroupTimesheetPerson = {
   beyond_package: boolean;
 };
 export type GroupTimesheet = {
+  // « group » : le lot de tout le monde (organisateurs, admins du hub) ;
+  // « self » : un participant, sa ligne seule.
+  scope: "group" | "self";
   project_name: string;
   tracking_enabled: boolean;
   can_open_settings: boolean;

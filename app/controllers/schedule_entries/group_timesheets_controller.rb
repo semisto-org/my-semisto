@@ -88,7 +88,9 @@ module ScheduleEntries
     # jamais désignable) ; la re-nommer ici serait une seconde règle à tenir.
     def garder_le_geste
       raise ActiveRecord::RecordNotFound unless @entry.group_timesheets_available?
-      raise ActiveRecord::RecordNotFound unless @entry.organized_by?(Current.user)
+      # Le lot de tout le monde : organisateurs et admins du hub (2026-12-17).
+      # Le pointage de sa seule ligne par un participant passe par l'écran React.
+      raise ActiveRecord::RecordNotFound unless @entry.group_timesheets_composable_by?(Current.user)
     end
 
     # ISC-1449 — les lignes DE CETTE RÉUNION (par `schedule_entry_id`, repli

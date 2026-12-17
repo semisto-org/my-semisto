@@ -1006,6 +1006,45 @@ class ScheduleEntry < ApplicationRecord
     (starts_at || recording&.created_at)&.in_time_zone(zone)&.to_date
   end
 
+  # ── QUI POINTE LES HEURES D'UN ÉVÉNEMENT (Michael, 2026-12-17) ────────────
+  # Avant : les seuls organisateurs, et l'admin du hub seulement quand personne
+  # n'était désigné (repli #1010). Sur l'inauguration ULB (10619), organisée
+  # par deux collègues, Michael, participant et admin, ne pouvait rien pointer.
+  # Deux portées désormais :
+  #   • :group, le lot de tout le monde : organisateurs ET admins du hub ;
+  #   • :self, SA ligne et rien d'autre : toute personne concernée (invitée ou
+  #     relevée présente) qui n'a pas la portée de groupe.
+  # Nova n'a aucune des deux. Un seul prédicat pour la garde, l'écran et l'API.
+  def group_timesheets_composable_by?(user)
+    return false if user.blank? || user.ai?
+    return true if organized_by?(user)
+
+    hub = recording&.bucket&.hub
+    hub.present? && Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
+  end
+
+  def timesheet_concerned?(user)
+    return false if user.blank? || user.ai?
+
+    participant_ids.include?(user.id) || meeting_presences.attended.exists?(user_id: user.id)
+  end
+
+  def group_timesheet_scope_for(user)
+    return :group if group_timesheets_composable_by?(user)
+
+    :self if timesheet_concerned?(user)
+  end
+
+  # La porte des deux gestes : qui, et pour qui. En portée :self, la liste ne
+  # peut contenir que la personne elle-même.
+  private def ensure_timesheet_scope!(by, ids)
+    portee = group_timesheet_scope_for(by)
+    raise NotOrganizerError, "seuls les organisateurs, les admins du hub et les participants pointent les heures" if portee.nil?
+    raise NotOrganizerError, "un participant ne pointe que ses propres heures" if portee == :self && ids.any? && ids.uniq != [ by.id ]
+
+    portee
+  end
+
   # LE GESTE. Tout ou rien : une transaction, aucune ligne partielle si une
   # validation échoue. `people` = [{ user_id:, kilometers:, billable:,
   # beyond_package: }] — normalisé par l'appelant, pour que l'écran et l'API
@@ -1013,16 +1052,16 @@ class ScheduleEntry < ApplicationRecord
   # défaut : un appelant qui l'ignore pointe exactement comme avant.
   def compose_group_timesheets!(by:, hours:, description: nil, people: [])
     raise NotOrganizerError, "seuls les organisateurs pointent les heures de la réunion" if by.nil? || by.ai?
-    ensure_organizer!(by)
+    lignes = Array(people).uniq { |p| p[:user_id].to_i }
+    ids = lignes.map { |l| l[:user_id].to_i }
+    ensure_timesheet_scope!(by, ids)
     raise MeetingStateError, "la réunion n'est pas terminée" unless group_timesheets_available?
 
     projet = recording&.bucket
     raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless projet&.time_tracking_enabled?
 
-    lignes = Array(people).uniq { |p| p[:user_id].to_i }
     raise GroupTimesheetError, "aucune personne cochée" if lignes.empty?
 
-    ids = lignes.map { |l| l[:user_id].to_i }
     intrus = ids - designatable_ids(ids)
     raise GroupTimesheetError, "hors du hub : #{intrus.join(', ')}" if intrus.any?
 
@@ -1101,16 +1140,16 @@ class ScheduleEntry < ApplicationRecord
   # lui laquelle était la bonne.
   def update_group_timesheets!(by:, hours:, description: nil, people: [])
     raise NotOrganizerError, "seuls les organisateurs corrigent les heures de la réunion" if by.nil? || by.ai?
-    ensure_organizer!(by)
+    lignes = Array(people).uniq { |p| p[:user_id].to_i }
+    ids = lignes.map { |l| l[:user_id].to_i }
+    portee = ensure_timesheet_scope!(by, ids)
     raise MeetingStateError, "la réunion n'est pas terminée" unless group_timesheets_available?
 
     projet = recording&.bucket
     raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless projet&.time_tracking_enabled?
 
-    lignes = Array(people).uniq { |p| p[:user_id].to_i }
     raise GroupTimesheetError, "aucune personne cochée" if lignes.empty?
 
-    ids = lignes.map { |l| l[:user_id].to_i }
     intrus = ids - designatable_ids(ids)
     raise GroupTimesheetError, "hors du hub : #{intrus.join(', ')}" if intrus.any?
 
@@ -1118,6 +1157,8 @@ class ScheduleEntry < ApplicationRecord
     jour = group_timesheet_day
     note = description.presence
     existantes = group_timesheets_logged.includes(:recording).group_by(&:user_id)
+    # Portée :self : sa ligne seule, jamais celles des autres (ni corrigées ni jetées).
+    existantes = existantes.slice(by.id) if portee == :self
 
     transaction do
       updated = []

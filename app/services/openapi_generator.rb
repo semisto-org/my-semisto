@@ -692,7 +692,8 @@ class OpenapiGenerator
                                  "people[] of { user_id, kilometers?, billable?, beyond_package? } — one Timesheet recording per person, " \
                                  "composed in the meeting's project, worked_on = the meeting's day in the hub's time zone, " \
                                  "creator = the token bearer. All or nothing (one transaction). " \
-                                 "ORGANIZERS only (403 not_organizer); 422 time_tracking_disabled when the project does not " \
+                                 "Organizers and hub admins log anyone; any other invited or attended participant logs their OWN line only " \
+                                 "(403 not_organizer otherwise); 422 time_tracking_disabled when the project does not " \
                                  "track time (#112); 422 meeting_state before the meeting is over; 422 invalid " \
                                  "(no one listed, someone outside the hub, hours ≤ 0). " \
                                  "GET /recordings/{id} exposes participants, attendees and duration_minutes to prepare the call." }

@@ -29,7 +29,7 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
   return (
     <section aria-labelledby="meeting-timesheet-title" className="flex flex-col gap-3" data-testid="group-timesheets">
       <h2 id="meeting-timesheet-title" className={titreSection}>
-        Heures de la réunion
+        {t.scope === "self" ? "Mes heures" : m.meeting_mode ? "Heures de la réunion" : "Heures de l'événement"}
       </h2>
       {confirmation && (
         <p className="m-0 rounded-lg bg-tuile-lavande px-3 py-2 text-sm font-bold text-prune" data-testid="group-timesheets-confirmation">
@@ -43,7 +43,7 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
               setOuvert(true);
               refocus("timesheet-form");
             }} className={`${bouton} border-2 border-prune bg-white text-prune`} data-testid="group-timesheets-open">
-            {t.correction ? "Corriger les heures" : "Remplir les timesheets"}
+            {t.scope === "self" ? (t.correction ? "Corriger mes heures" : "Pointer mes heures") : t.correction ? "Corriger les heures" : "Remplir les timesheets"}
           </button>
         </div>
       )}
@@ -76,6 +76,12 @@ function refusPointage(err: unknown): string {
   return refusal(err);
 }
 
+function titreFormulaire(t: GroupTimesheet, reunion: boolean): string {
+  if (t.scope === "self") return t.correction ? "Corriger mes heures" : "Pointer mes heures";
+  const quoi = reunion ? "de la réunion" : "de l'événement";
+  return t.correction ? `Corriger les heures ${quoi}` : `Remplir les timesheets ${quoi}`;
+}
+
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; feedback: Feedback; onClose: () => void }) {
@@ -91,6 +97,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
   const premiere = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
 
+  const seul = t.scope === "self";
   const maj = (pid: number, v: Partial<Ligne>) => setLignes((l) => ({ ...l, [pid]: { ...l[pid]!, ...v } }));
 
   if (!t.tracking_enabled)
@@ -137,7 +144,9 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
       },
       {
         onSuccess: (r) => {
-          if (t.correction) {
+          if (seul) {
+            feedback.announce(t.correction ? "Ta ligne est mise à jour." : "Ta ligne est pointée.");
+          } else if (t.correction) {
             const morceaux = [
               r.updated ? pluriel(r.updated, "ligne mise à jour", "lignes mises à jour") : null,
               r.created ? pluriel(r.created, "ajoutée", "ajoutées") : null,
@@ -163,12 +172,12 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
     <form onSubmit={soumettre} noValidate className={`${carte} flex flex-col gap-4 p-4`} aria-labelledby={`${id}-titre`} data-testid="group-timesheets-form">
       <div>
         <h3 id={`${id}-titre`} data-focus="timesheet-form" tabIndex={-1} className="m-0 text-lg font-extrabold text-encre outline-none">
-          {t.correction ? "Corriger les heures de la réunion" : "Remplir les timesheets de la réunion"}
+          {titreFormulaire(t, m.meeting_mode)}
         </h3>
         <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="group-timesheets-day">
           Journée du {t.day_label} : les heures s'inscrivent à cette date.
         </p>
-        {t.correction && (
+        {t.correction && !seul && (
           <p className="m-0 mt-2 text-sm text-encre-douce" data-testid="group-timesheets-correction-hint">
             Les lignes déjà pointées sont reprises ci-dessous : corrige-les, ajoute quelqu'un, ou décoche une personne pour mettre sa ligne à la corbeille.
           </p>
@@ -179,9 +188,9 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
           {erreur.texte}
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
+      <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
         <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
-          Durée (h), pour tout le monde
+          {seul ? "Durée (h)" : "Durée (h), pour tout le monde"}
           <input
             ref={champHeures}
             type="text"
@@ -206,7 +215,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
       </div>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreurPersonnes ? `${id}-people-err` : undefined}>
-        <legend className="p-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">Qui pointe</legend>
+        <legend className="p-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">{seul ? "Trajet et nature" : "Qui pointe"}</legend>
         {erreurPersonnes && (
           <p id={`${id}-people-err`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurPersonnes}
@@ -222,26 +231,28 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
             const l = lignes[p.id]!;
             return (
               <li key={p.id} className="flex flex-col gap-2 py-2.5" data-testid="group-timesheets-person" data-user-id={p.id}>
-                <label className="inline-flex min-h-11 min-w-0 items-center gap-2">
-                  <input
-                    ref={i === 0 ? premiere : undefined}
-                    type="checkbox"
-                    checked={l.checked}
-                    onChange={(c) => maj(p.id, { checked: c.target.checked })}
-                    className="h-5 w-5 flex-none"
-                    data-testid={`group-timesheets-check-${p.id}`}
-                  />
-                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-encre" data-testid="group-timesheets-name">
-                    {p.name}
-                  </span>
-                  {p.logged && (
-                    <span className="flex-none rounded-full bg-encre/7 px-2 py-0.5 text-xs font-medium text-encre-douce" data-testid="group-timesheets-already">
-                      déjà pointé
+                {!seul && (
+                  <label className="inline-flex min-h-11 min-w-0 items-center gap-2">
+                    <input
+                      ref={i === 0 ? premiere : undefined}
+                      type="checkbox"
+                      checked={l.checked}
+                      onChange={(c) => maj(p.id, { checked: c.target.checked })}
+                      className="h-5 w-5 flex-none"
+                      data-testid={`group-timesheets-check-${p.id}`}
+                    />
+                    <span className="min-w-0 flex-1 break-words text-sm font-bold text-encre" data-testid="group-timesheets-name">
+                      {p.name}
                     </span>
-                  )}
-                </label>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-7">
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-texte-discret">
+                    {p.logged && (
+                      <span className="flex-none rounded-full bg-encre/7 px-2 py-0.5 text-xs font-medium text-encre-douce" data-testid="group-timesheets-already">
+                        déjà pointé
+                      </span>
+                    )}
+                  </label>
+                )}
+                <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${seul ? "" : "pl-7"}`}>
+                  <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-texte-discret">
                     Trajet · km
                     <input
                       type="text"
@@ -249,7 +260,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
                       value={l.km}
                       onChange={(c) => maj(p.id, { km: c.target.value.replace(/[^0-9]/g, "") })}
                       placeholder="0"
-                      className={`${champ} w-24 tabular-nums`}
+                      className={`${champ.replace("w-full ", "")} w-24 tabular-nums`}
                       data-testid={`group-timesheets-km-${p.id}`}
                     />
                   </label>
@@ -285,14 +296,14 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
         </ul>
         {t.people.length > 0 && (
           <p className="m-0 text-xs text-texte-discret" data-testid="group-timesheets-km-help">
-            Kilomètres aller-retour, pas des heures : la durée se règle une fois, en haut, pour tout le monde.
+            {seul ? "Kilomètres aller-retour, pas des heures." : "Kilomètres aller-retour, pas des heures : la durée se règle une fois, en haut, pour tout le monde."}
           </p>
         )}
       </fieldset>
 
       <div className="flex flex-wrap gap-2">
         <button type="submit" aria-disabled={envoyer.isPending || undefined} className={primaire} data-testid="group-timesheets-submit">
-          {envoyer.isPending ? "Envoi…" : t.correction ? "Enregistrer les corrections" : "Remplir les timesheets"}
+          {envoyer.isPending ? "Envoi…" : t.correction ? "Enregistrer les corrections" : seul ? "Pointer mes heures" : "Remplir les timesheets"}
         </button>
         <button type="button" data-focus="timesheet-close" onClick={onClose} className={neutre}>
           Annuler

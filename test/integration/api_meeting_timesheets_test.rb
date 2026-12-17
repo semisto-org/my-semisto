@@ -49,7 +49,39 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_equal @orga.id, ligne.recording.creator_id
   end
 
-  test "403 not_organizer : un participant n'est pas un organisateur" do
+  # Michael, 2026-12-17 : un participant pointe SA ligne, rattachée à
+  # l'événement, et rien d'autre.
+  test "un participant pointe sa propre ligne, rattachée à l'événement" do
+    assert_difference -> { lignes.count }, 1 do
+      post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
+           params: { hours: 2.5, people: [ { user_id: @invite.id, kilometers: 12 } ] }
+    end
+    assert_response :created
+    ligne = lignes.find_by!(user_id: @invite.id)
+    assert_equal [ @entry.id, 12, @invite.id ], [ ligne.schedule_entry_id, ligne.kilometers, ligne.recording.creator_id ]
+  end
+
+  test "403 not_organizer : un participant ne pointe pas les heures des autres" do
+    assert_no_difference -> { lignes.count } do
+      post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
+           params: { hours: 2.5, people: [ { user_id: @invite.id }, { user_id: @orga.id } ] }
+    end
+    assert_response :forbidden
+    assert_equal "not_organizer", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "un admin du hub pointe le lot même quand d'autres organisent" do
+    @entry.designate_organizers!([ @invite.id ])
+    assert_not @entry.reload.organized_by?(@orga)
+    assert_difference -> { lignes.count }, 2 do
+      post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
+           params: { hours: 2, people: [ { user_id: @orga.id }, { user_id: @invite.id } ] }
+    end
+    assert_response :created
+  end
+
+  test "403 not_organizer : ni organisateur, ni admin, ni participant" do
+    @entry.designate_participants!([ @orga.id ])
     assert_no_difference -> { lignes.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
            params: { hours: 2.5, people: [ { user_id: @invite.id } ] }
@@ -173,9 +205,21 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_nil lignes.joins(:recording).merge(Recording.active).find_by(user_id: @orga.id), "the unticked person's line is in the trash"
   end
 
-  test "PATCH : un participant n'est pas un organisateur (403 not_organizer)" do
+  test "PATCH : un participant corrige sa ligne sans toucher celle des autres" do
+    post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
+         params: { hours: 2, people: [ { user_id: @orga.id }, { user_id: @invite.id } ] }
     patch "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
-          params: { hours: 2, people: [ { user_id: @invite.id } ] }
+          params: { hours: 3, people: [ { user_id: @invite.id } ] }
+    assert_response :success
+    assert_equal({ "updated" => 1, "created" => 0, "trashed" => 0 }, JSON.parse(response.body))
+    actives = lignes.merge(Recording.active)
+    assert_equal 3.0, actives.find_by!(user_id: @invite.id).hours.to_f
+    assert_equal 2.0, actives.find_by!(user_id: @orga.id).hours.to_f, "the organizer's line is untouched"
+  end
+
+  test "PATCH : un participant ne corrige pas les heures des autres (403 not_organizer)" do
+    patch "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
+          params: { hours: 2, people: [ { user_id: @orga.id } ] }
     assert_response :forbidden
     assert_equal "not_organizer", JSON.parse(response.body).dig("error", "code")
   end

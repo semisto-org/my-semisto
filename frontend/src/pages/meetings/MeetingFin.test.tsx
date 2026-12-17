@@ -131,6 +131,7 @@ const FINIE: MeetingPage = {
   planned_minutes: null,
   agenda: [],
   group_timesheet: {
+    scope: "group",
     project_name: "Chantiers",
     tracking_enabled: true,
     can_open_settings: false,
@@ -269,6 +270,24 @@ describe("Les heures du groupe", () => {
     });
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("2 lignes pointées."));
     expect(screen.getByTestId("group-timesheets-confirmation")).toHaveTextContent("2 lignes pointées.");
+  });
+
+  it("un participant pointe sa seule ligne, sans case à cocher", async () => {
+    const SEUL: MeetingPage = {
+      ...FINIE,
+      group_timesheet: { ...FINIE.group_timesheet!, scope: "self", people: [FINIE.group_timesheet!.people[1]!] },
+    };
+    const { calls } = stub(SEUL, { "/recordings/40/timesheets": { recordings: [{}] } });
+    renderPage("/meetings/40");
+    expect(await screen.findByRole("heading", { name: "Mes heures" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pointer mes heures" }));
+    expect(screen.queryByTestId("group-timesheets-check-2")).toBeNull();
+    expect(screen.getByText("Durée (h)")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("group-timesheets-km-2"), { target: { value: "30" } });
+    fireEvent.click(screen.getByTestId("group-timesheets-submit"));
+    await waitFor(() => expect(calls.find((c) => c.method === "POST")).toBeDefined());
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.body!).people).toEqual([{ user_id: 2, kilometers: 30, billable: true, beyond_package: false }]);
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Ta ligne est pointée."));
   });
 
   it("pose le focus sur le formulaire d'heures à son ouverture, bouton démonté", async () => {
