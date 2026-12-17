@@ -849,7 +849,8 @@ class ScheduleEntry < ApplicationRecord
 
   # ISC-1061 (#1168) — « Terminer ce point » EST le geste « marquer traité »
   # appliqué au point courant : une seule porte, pas deux chemins qui divergent.
-  # Une PAUSE ne se marque pas traitée (elle se vit) : on l'avance seulement.
+  # Une PAUSE ne se marque pas traitée : « Pause terminée » la CONFIRME
+  # (`AgendaItem#confirm_pause!`, Michael 2026-12-17), puis le curseur avance.
   def finish_current_agenda_item!(user)
     ensure_meeting!
     ensure_organizer!(user)
@@ -858,14 +859,14 @@ class ScheduleEntry < ApplicationRecord
     courant = current_agenda_item
     return courant.cover!(user) if courant.point?
 
-    advance_to_next_uncovered!(user)
+    courant.confirm_pause!(user)
   end
 
   # Le curseur avance au premier point NON TRAITÉ en aval — et non plus
   # mécaniquement au suivant par position : depuis #1168, les points réglés
   # ailleurs sont déjà soldés, s'arrêter dessus ferait perdre le fil. Quand il
   # n'y a plus rien à traiter, le curseur se libère, comme en fin d'ODJ.
-  # Une pause n'est jamais « traitée » : elle reste donc toujours candidate.
+  # Une pause confirmée terminée n'est plus candidate ; les autres le restent.
   def advance_to_next_uncovered!(user)
     ensure_meeting!
     depuis = current_agenda_item&.position

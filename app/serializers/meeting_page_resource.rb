@@ -495,10 +495,17 @@ class MeetingPageResource
         state: a.state.to_s,
         carried: a.carried_from_id.present?,
         detail: (detail_tache(a, todo) if todo),
-        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : nil) },
+        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : nil),
+                       # Still in the list born with the meeting (« à ranger ») or filed elsewhere.
+                       in_meeting_list: liste_de_la_reunion?(todo, a) },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.
         no_access: (sans_acces(a, todo) if todo)
       }
+    end
+
+    def liste_de_la_reunion?(todo, a)
+      liste = todo.parent&.recordable
+      liste.is_a?(Todolist) && liste.schedule_entry_id == a.schedule_entry_id
     end
 
     # La modale de détail de la v1 (ISC-1056) : la description (notes de la

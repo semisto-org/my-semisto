@@ -24,6 +24,7 @@ import { MeetingHeures } from "./MeetingHeures";
 import { MeetingTimesheet } from "./MeetingTimesheet";
 import { MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
+import { VueReunion, retenirVueReunion, vueReunionVoulue } from "./vue/VueReunion";
 
 function showPageFact(m: MeetingPage): boolean {
   return Boolean(m.event.page) && legacyEventPageAllowed(m);
@@ -218,6 +219,25 @@ function Page({ m }: { m: MeetingPage }) {
     </p>
   );
 
+  // Pendant la réunion, la vue réunion plein écran (Michael, 2026-12-17) ; on
+  // peut la quitter pour la page complète, et y revenir.
+  const [vue, setVue] = useState(() => vueReunionVoulue(m.id));
+  if (enCours && vue) {
+    return (
+      <>
+        {regions}
+        <VueReunion
+          m={m}
+          feedback={feedback}
+          onQuitter={() => {
+            retenirVueReunion(m.id, false);
+            setVue(false);
+          }}
+        />
+      </>
+    );
+  }
+
   const infos = <Infos m={m} feedback={feedback} />;
   const suite = <Suite m={m} />;
 
@@ -243,6 +263,18 @@ function Page({ m }: { m: MeetingPage }) {
 
       {enCours ? (
         <>
+          <button
+            type="button"
+            onClick={() => {
+              retenirVueReunion(m.id, true);
+              setVue(true);
+            }}
+            className={`mt-5 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full bg-encre px-5 text-[15px] font-bold text-white hover:bg-encre-douce ${focus}`}
+            data-testid="meeting-focus-back"
+          >
+            <span className="h-2.5 w-2.5 rounded-full bg-[#5fae64]" aria-hidden="true" />
+            Revenir à la vue réunion
+          </button>
           {/* Running meeting: agenda (3) beside a sticky notes column (2).
               Wide notes take the first row; agenda and tasks share the next. */}
           <div

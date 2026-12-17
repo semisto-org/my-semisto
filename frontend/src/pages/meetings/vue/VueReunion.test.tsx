@@ -1,0 +1,217 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../../app/App";
+import type { MeetingPage } from "../../../api/meetings";
+import { repondreSommaireVide } from "../../../test/sommaireVide";
+
+// La vue réunion en cours (Michael, 2026-12-17) : plein écran par défaut,
+// ordre du jour à gauche, le point au centre, « Une tâche à ajouter » à
+// droite, le tiroir en bas, et « Terminer » qui ouvre l'écran de clôture.
+
+beforeEach(() => sessionStorage.clear());
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Chantier participatif",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
+  when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
+  location: "Le verger",
+  training_location: null,
+  video_url: null,
+  meeting_link_offer: null,
+  meet_presence: false,
+  notes_html: "<div>Prévoir des bottes.</div>",
+  cancelled: null,
+  meeting_mode: false,
+  can_organize: false,
+  can_write: true,
+  owner_options: [],
+  people: [],
+  status: null,
+  type: null,
+  previous: null,
+  next: null,
+  organizers: [],
+  participants: [],
+  attendees: [],
+  agenda: [],
+  meeting_notes: [],
+  actions: [],
+  my_note: null,
+  task_targets: null,
+  minutes: null,
+  minutes_gestures: null,
+  creator: "Léa Martin", created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  comments: [], can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
+  event: {
+    ics_url: "/schedule_entries/40/ical",
+    google_sync: { state: "synced", label: "Dans Google Agenda", url: "https://calendar.exemple.org/e/1" },
+    page: null,
+    can_create_page: true,
+    registrations: { form: true, open: true, status_label: "Inscriptions ouvertes", count: 3, url: "/app/events/40/registrations?hub=1" },
+    logistics: null,
+    can_cancel: false,
+    can_reinstate: false,
+    can_resync_google: false,
+  },
+};
+
+const EVENT: MeetingPage = {
+  ...BASE,
+  title: "Réunion d'équipe : décembre",
+  meeting_mode: true,
+  can_organize: true,
+  status: "running",
+  started_at: new Date(Date.now() - 42 * 60000).toISOString(),
+  planned_minutes: 120,
+  agenda: [
+    { id: 1, kind: "point", title: "Budget", duration_minutes: 25, owner: null, owner_id: null, state: "current", current_since: new Date(Date.now() - 20 * 60000).toISOString(), description_html: null, note_html: null },
+    { id: 2, kind: "point", title: "Verger", duration_minutes: 30, owner: null, owner_id: null, state: "pending", description_html: null, note_html: null },
+  ],
+  event: { ...BASE.event, registrations: null, google_sync: null, can_toggle_meeting_mode: true, meeting_data: true, can_delete: true, in_series: false },
+};
+
+
+const RUNNING: MeetingPage = {
+  ...EVENT,
+  people: [
+    { id: 1, name: "Léa Martin" },
+    { id: 2, name: "Tom Exemple" },
+  ],
+  organizers: ["Léa Martin"],
+  participants: ["Léa Martin", "Tom Exemple"],
+  starts_at: new Date(Date.now() - 30 * 60000).toISOString(),
+  actions: [
+    { id: 7, body: "Commander les piquets", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: "Léa Martin", state: "todo_open", carried: false, todo: { location: "Chantiers · Réunion d'équipe", list_id: 3, url: null, in_meeting_list: true }, no_access: null },
+  ],
+  minutes_gestures: { can_request: true, by_hand: false } as MeetingPage["minutes_gestures"],
+};
+
+type Appel = { url: string; method: string; body?: string };
+
+function stub(meeting: MeetingPage) {
+  const calls: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url, method, body: typeof init?.body === "string" ? init.body : undefined });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const chemin = url.replace(/^\/api\/v1/, "");
+      if (method !== "GET") return ok({}, 201);
+      if (chemin === "/my/meetings/40") return ok({ meeting });
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return { calls };
+}
+
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("La vue réunion en cours", () => {
+  it("s'ouvre en plein écran sur le point en cours, avec la suite à gauche", async () => {
+    stub(RUNNING);
+    renderPage();
+    const vue = await screen.findByTestId("meeting-focus-view");
+    expect(within(vue).getByRole("heading", { level: 1, name: "Réunion d'équipe : décembre" })).toBeInTheDocument();
+    expect(within(vue).getByTestId("focus-point-title")).toHaveTextContent("Budget");
+    expect(within(vue).getByTestId("focus-eyebrow")).toHaveTextContent("Point 1 sur 2 · en cours");
+    expect(within(vue).getByTestId("focus-progress")).toHaveTextContent("Point 1 sur 2");
+    expect(within(vue).getByTestId("focus-agenda-list")).toHaveTextContent("Verger");
+    expect(within(vue).getAllByTestId("focus-chrono").length).toBeGreaterThan(0);
+  });
+
+  it("« Traité » termine le point en cours", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("focus-done"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/current_agenda_item/finish"))).toBe(true));
+  });
+
+  it("ajoute une tâche, pour moi par défaut, et le tiroir la compte", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    expect(await screen.findByTestId("focus-drawer-tasks")).toHaveTextContent("1 tâche");
+    fireEvent.change(screen.getByLabelText("Quoi"), { target: { value: "Réserver la salle" } });
+    fireEvent.click(screen.getByTestId("focus-task-add"));
+    await waitFor(() => {
+      const envoi = calls.find((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_actions"));
+      expect(envoi).toBeDefined();
+      expect(JSON.parse(envoi?.body ?? "{}")).toMatchObject({ body: "Réserver la salle", assignee_ids: [1] });
+    });
+  });
+
+  it("refuse une tâche vide en le disant", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("focus-task-add"));
+    expect(await screen.findByText("Écris d'abord la tâche.")).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("le tiroir liste les tâches, avec leurs personnes", async () => {
+    stub(RUNNING);
+    renderPage();
+    const tiroir = await screen.findByTestId("focus-drawer");
+    fireEvent.click(within(tiroir).getAllByRole("button", { expanded: false })[0]!);
+    expect(within(tiroir).getByTestId("focus-drawer-task")).toHaveTextContent("Commander les piquets");
+    expect(within(tiroir).getByTestId("focus-drawer-task")).toHaveTextContent("Tom Exemple");
+  });
+
+  it("« Terminer » ouvre la clôture, qui termine et demande le compte rendu", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("focus-end"));
+    const cloture = await screen.findByTestId("focus-closing");
+    expect(within(cloture).getByText("Points non traités")).toBeInTheDocument();
+    expect(within(cloture).getByText("Commander les piquets")).toBeInTheDocument();
+    fireEvent.click(within(cloture).getByTestId("focus-closing-confirm"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_end"))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/minutes"))).toBe(true));
+  });
+
+  it("se quitte pour la page de l'événement, et y revient", async () => {
+    stub(RUNNING);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("focus-leave"));
+    await waitFor(() => expect(screen.queryByTestId("meeting-focus-view")).not.toBeInTheDocument());
+    fireEvent.click(await screen.findByTestId("meeting-focus-back"));
+    expect(await screen.findByTestId("meeting-focus-view")).toBeInTheDocument();
+  });
+
+  it("n'offre ni « Terminer » ni « Traité » à qui n'organise pas", async () => {
+    stub({ ...RUNNING, can_organize: false });
+    renderPage();
+    await screen.findByTestId("meeting-focus-view");
+    expect(screen.queryByTestId("focus-end")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("focus-done")).not.toBeInTheDocument();
+  });
+});

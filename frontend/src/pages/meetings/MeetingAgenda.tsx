@@ -1054,7 +1054,7 @@ function texteRiche(html: string): string {
   return plein ? html : "";
 }
 
-function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose?: () => void }) {
+export function AjoutRapide({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose?: () => void }) {
   const ajouter = useAddPoint(m.id);
   const [kind, setKind] = useState<PointFields["kind"]>("point");
   const [title, setTitle] = useState("");
