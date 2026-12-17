@@ -123,6 +123,24 @@ class OpenapiGenerator
             }
           },
 
+          # ── Les décisions de la réunion (Michael, 2026-12-17) ─────────────────
+          "/recordings/{recording_id}/meeting_decisions" => {
+            "get" => { "summary" => "Decisions recorded during a meeting (ScheduleEntry recording), ordered by position. " \
+                                    "They belong to the EVENT, not to an agenda point.",
+                       "parameters" => [ RECORDING_ID ] },
+            "post" => { "summary" => "Record a decision: `subject` (required, ≤200), `outcome` (what was decided, ≤2000). " \
+                                     "Anyone who can write to the event's project (403 read_only_project otherwise); " \
+                                     "422 invalid when the subject is missing. Decisions feed Nova's minutes and the " \
+                                     "meeting type's decisions register. 201 with the decision.",
+                        "parameters" => [ RECORDING_ID ] }
+          },
+          "/recordings/{recording_id}/meeting_decisions/{id}" => {
+            "patch" => { "summary" => "Edit a decision (`subject`, `outcome`). Same access as recording one.",
+                         "parameters" => [ RECORDING_ID, ID ] },
+            "delete" => { "summary" => "Delete a decision. Same access as recording one. 204.",
+                          "parameters" => [ RECORDING_ID, ID ] }
+          },
+
           # ── « La dernière fois » ──────────────────────────────────────────────
           "/recordings/{recording_id}/last_time/carry_all" => {
             "post" => {

@@ -880,6 +880,9 @@ class ScheduleEntry < ApplicationRecord
   # ceux qui ont accès à l'événement (D2) — aucune garde organisateurs : la
   # frontière est la visibilité du recording, tenue par les contrôleurs.
   has_many :meeting_actions, -> { order(:position, :id) }, dependent: :destroy
+  # Les décisions consignées pendant la séance (Michael, 2026-12-17) : de
+  # l'événement, pas d'un point. Elles nourrissent le compte rendu et le registre.
+  has_many :meeting_decisions, -> { order(:position, :id) }, dependent: :destroy
 
   # ── Présence en direct + présents réels (ISC-819/820, T3 Réunions) ──────────
   # « Présent » = un battement du canal de présence plus frais que le délai de

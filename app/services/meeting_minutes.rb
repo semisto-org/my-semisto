@@ -48,6 +48,7 @@ module MeetingMinutes
     Tu rédiges le COMPTE RENDU d'une réunion de l'association, à partir de la matière ci-dessous
     et d'elle seule. Règles :
     — n'invente RIEN : pas un chiffre, pas une décision, pas un nom qui ne soit dans la matière ;
+    — les « Décisions consignées en séance » vont TOUTES, telles quelles, dans la section des décisions ;
     — quand la matière est muette sur une section du gabarit, dis-le en une phrase plutôt que de broder ;
     — écris en français, au présent, dans un style sobre et factuel ; tutoie si tu t'adresses au lecteur ;
     — markdown léger seulement : « ## » pour les sections, « - » pour les puces, des paragraphes ;

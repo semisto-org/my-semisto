@@ -8,6 +8,7 @@ import { refusal, type Feedback } from "../Common";
 import { Centre } from "./Centre";
 import { Cloture } from "./Cloture";
 import { Decider, type DeciderHandle } from "./Decider";
+import { DecisionsDeCloture, ListeDecisions, NouvelleDecision, type DecisionHandle } from "./Decisions";
 import { OrdreDuJour } from "./OrdreDuJour";
 import { Tiroir } from "./Tiroir";
 import { finDeLaReunion, heure, numeros, termine } from "./calculs";
@@ -51,7 +52,9 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
   const [tiroir, setTiroir] = useState(false);
   const [cloture, setCloture] = useState(false);
   const [rebond, setRebond] = useState(0);
+  const [rebondDecision, setRebondDecision] = useState(0);
   const decider = useRef<DeciderHandle>(null);
+  const decision = useRef<DecisionHandle>(null);
   const finir = useFinishPoint(m.id);
   const passer = useMoveToPoint(m.id);
   const reordonner = useReorderPoints(m.id);
@@ -115,8 +118,8 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
   };
 
   // Raccourcis : T traité, N une tâche, D une décision. Jamais en écrivant.
-  const raccourcis = useRef({ terminerLePoint, organise, courant });
-  raccourcis.current = { terminerLePoint, organise, courant };
+  const raccourcis = useRef({ terminerLePoint, organise, courant, ecrit: m.can_write });
+  raccourcis.current = { terminerLePoint, organise, courant, ecrit: m.can_write };
   useEffect(() => {
     const surTouche = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
@@ -131,6 +134,10 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
         e.preventDefault();
         setOnglet("decider");
         requestAnimationFrame(() => decider.current?.focusTache());
+      } else if (k === "d" && raccourcis.current.ecrit) {
+        e.preventDefault();
+        setOnglet("decider");
+        requestAnimationFrame(() => decision.current?.focus());
       }
     };
     window.addEventListener("keydown", surTouche);
@@ -168,7 +175,21 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
       feedback={feedback}
     />
   );
-  const colonneDecider = <Decider ref={decider} m={m} me={me} feedback={feedback} onAjout={() => setRebond((n) => n + 1)} />;
+  const colonneDecider = (
+    <Decider
+      ref={decider}
+      m={m}
+      me={me}
+      feedback={feedback}
+      onAjout={() => setRebond((n) => n + 1)}
+      decisions={m.can_write ? <NouvelleDecision ref={decision} m={m} feedback={feedback} onAjout={() => setRebondDecision((n) => n + 1)} /> : undefined}
+    />
+  );
+  const nouvelleDecision = () => {
+    setOnglet("decider");
+    setTiroir(false);
+    requestAnimationFrame(() => decision.current?.focus());
+  };
 
   return createPortal(
     <div
@@ -262,13 +283,13 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
         </Panneau>
       </div>
 
-      <Tiroir m={m} feedback={feedback} ouvert={tiroir} onOuvrir={setTiroir} rebond={rebond} barreMobile={onglet !== "notes"} onNouvelle={() => {
+      <Tiroir m={m} feedback={feedback} ouvert={tiroir} onOuvrir={setTiroir} rebond={rebond + rebondDecision} barreMobile={onglet !== "notes"} nbDecisions={m.decisions?.length ?? 0} decisions={<ListeDecisions m={m} feedback={feedback} onNouvelle={nouvelleDecision} />} onNouvelle={() => {
         setOnglet("decider");
         setTiroir(false);
         requestAnimationFrame(() => decider.current?.focusTache());
       }} />
 
-      {cloture && <Cloture m={m} feedback={feedback} onFermer={() => setCloture(false)} />}
+      {cloture && <Cloture m={m} feedback={feedback} onFermer={() => setCloture(false)} decisions={{ n: m.decisions?.length ?? 0, liste: <DecisionsDeCloture m={m} /> }} />}
     </div>,
     document.body,
   );

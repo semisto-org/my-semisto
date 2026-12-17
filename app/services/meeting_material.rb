@@ -39,7 +39,7 @@ class MeetingMaterial
 
   # Le texte complet, prêt à partir en contexte.
   def to_s
-    [ fiche, ordre_du_jour, notes_de_points, notes, actions, commentaires, transcript_bloc ].compact.join("\n\n")
+    [ fiche, ordre_du_jour, notes_de_points, notes, decisions, actions, commentaires, transcript_bloc ].compact.join("\n\n")
   end
 
   # ISC-1068 (#1169) — « la matière du compte rendu suit l'ordre du jour ».
@@ -68,6 +68,7 @@ class MeetingMaterial
       end,
       "notes_by" => entry.meeting_notes.includes(:user).select(&:content?).map { |n| n.user.display_name },
       "actions" => entry.meeting_actions.count,
+      "decisions" => entry.meeting_decisions.count,
       "comments" => recording ? recording.comments.count : 0
     }
   end
@@ -164,6 +165,16 @@ class MeetingMaterial
 
     blocs = prises.map { |n| "## Notes de #{n.user.display_name}\n#{n.body.to_plain_text.strip}" }
     "# Prises de notes\n#{blocs.join("\n\n")}"
+  end
+
+  # Les décisions CONSIGNÉES en séance (Michael, 2026-12-17) : écrites par les
+  # participants eux-mêmes, elles vont telles quelles dans la section
+  # « Décisions » du compte rendu, sans reformulation.
+  def decisions
+    prises = entry.meeting_decisions.to_a
+    return nil if prises.empty?
+
+    "# Décisions consignées en séance (à reprendre telles quelles)\n#{prises.map { |d| "- #{d.to_line}" }.join("\n")}"
   end
 
   def actions

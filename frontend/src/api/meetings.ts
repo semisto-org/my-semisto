@@ -71,6 +71,8 @@ export type MeetingAction = {
   no_access: string | null;
 };
 
+export type MeetingDecision = { id: number; subject: string; outcome: string | null; created_by: string | null; created_at: string | null };
+
 export type Person = { id: number; name: string };
 
 export type TaskTargets = {
@@ -283,6 +285,8 @@ export type MeetingPage = {
   meeting_notes: MeetingNote[];
   my_note: { id: number; html: string; updated_label: string } | null;
   actions: MeetingAction[];
+  // Les décisions consignées en séance (de l'événement, pas d'un point).
+  decisions?: MeetingDecision[];
   task_targets: TaskTargets | null;
   minutes: {
     html: string;
@@ -549,6 +553,14 @@ export const useAddAction = (id: number) => useGesture(id, (f: ActionFields) => 
 export const useEditAction = (id: number) =>
   useGesture(id, ({ actionId, ...f }: ActionFields & { actionId: number }) => api(`${actions(id)}/${actionId}`, { method: "PATCH", body: f }));
 export const useRemoveAction = (id: number) => useGesture(id, (actionId: number) => api(`${actions(id)}/${actionId}`, { method: "DELETE" }));
+// Les décisions de la réunion (Michael, 2026-12-17).
+export type DecisionFields = { subject: string; outcome: string | null };
+const decisions = (id: number) => `/recordings/${id}/meeting_decisions`;
+export const useAddDecision = (id: number) => useGesture(id, (f: DecisionFields) => api(decisions(id), { method: "POST", body: f }));
+export const useEditDecision = (id: number) =>
+  useGesture(id, ({ decisionId, ...f }: DecisionFields & { decisionId: number }) => api(`${decisions(id)}/${decisionId}`, { method: "PATCH", body: f }));
+export const useRemoveDecision = (id: number) => useGesture(id, (decisionId: number) => api(`${decisions(id)}/${decisionId}`, { method: "DELETE" }));
+
 export const useSettleAction = (id: number) =>
   useGesture(id, ({ actionId, settled }: { actionId: number; settled: boolean }) =>
     api(`${actions(id)}/${actionId}/done_inline`, { method: settled ? "POST" : "DELETE" }),
