@@ -769,9 +769,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal false, lire["event"]["can_toggle_meeting_mode"], "not while the meeting runs"
   end
 
-  test "group timesheet: only the organizers of an ended meeting, prefilled like the v1 modal" do
+  test "group timesheet: the organizers of an ended meeting, prefilled like the v1 modal" do
     @project.update!(time_tracking_enabled: true)
-    assert_nil lire["group_timesheet"], "a participant who does not organize has no such gesture"
+    propre = lire["group_timesheet"]
+    assert_equal "self", propre["scope"], "a participant who does not organize logs their own line only"
+    assert_equal [ @membre.id ], propre["people"].map { |p| p["id"] }
+    assert_equal true, propre["people"].first["checked"]
 
     sign_in_as @orga
     post switch_hub_path(@hub)

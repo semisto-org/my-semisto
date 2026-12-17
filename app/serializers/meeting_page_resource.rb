@@ -216,16 +216,22 @@ class MeetingPageResource
     # (`GroupTimesheetsController#new` et `#pregarnir_depuis_les_lignes`), pour
     # que l'écran React n'invente aucune règle.
     def feuilles_du_groupe(recording, entry, viewer)
-      return nil unless entry.group_timesheets_available? && entry.organized_by?(viewer)
+      return nil unless entry.group_timesheets_available?
 
+      # :group (organisateurs, admins du hub) ou :self (un participant, sa
+      # ligne seule) : la même modale, bornée à la personne en :self.
+      portee = entry.group_timesheet_scope_for(viewer) or return nil
       projet = recording.bucket
       lignes = entry.group_timesheets_logged.to_a.uniq(&:user_id)
+      lignes = lignes.select { |l| l.user_id == viewer.id } if portee == :self
       par_personne = lignes.index_by(&:user_id)
       correction = lignes.any?
       heures = lignes.map(&:hours).uniq
       notes = lignes.map { |l| l.description.to_s }.uniq
       defauts = entry.group_timesheet_default_ids.to_set
+      personnes = portee == :self ? [ viewer ] : entry.group_timesheet_people
       {
+        scope: portee.to_s,
         project_name: projet.name,
         tracking_enabled: projet.time_tracking_enabled?,
         can_open_settings: projet.hub.memberships.exists?(user_id: viewer.id, role: "admin"),
@@ -234,13 +240,13 @@ class MeetingPageResource
         hours: (correction ? (heures.one? ? heures.first.to_f : nil) : entry.group_timesheet_hours),
         note: (correction && notes.one? ? notes.first : entry.group_timesheet_default_note),
         note_max: Timesheet::NOTE_MAX,
-        people: entry.group_timesheet_people.map do |u|
+        people: personnes.map do |u|
           ligne = par_personne[u.id]
           {
             id: u.id,
             name: u.display_name,
             logged: ligne.present?,
-            checked: (correction ? ligne.present? : defauts.include?(u.id)),
+            checked: portee == :self || (correction ? ligne.present? : defauts.include?(u.id)),
             kilometers: ligne ? ligne.kilometers.to_i : 0,
             billable: ligne ? ligne.billable? : true,
             beyond_package: ligne ? ligne.beyond_package? : false
