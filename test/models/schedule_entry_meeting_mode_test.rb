@@ -58,6 +58,22 @@ class ScheduleEntryMeetingModeTest < ActiveSupport::TestCase
     assert_nil @entry.reload.current_agenda_item_id
   end
 
+  test "« Pause terminée » confirme la pause : elle rejoint les terminés et n'est plus candidate" do
+    @entry.start_meeting!(@organisateur)
+    @entry.move_to_agenda_item!(@pause, @organisateur)
+
+    @entry.finish_current_agenda_item!(@organisateur)
+    assert @pause.reload.covered_at.present?, "la pause confirmée est terminée"
+    assert_equal @organisateur, @pause.covered_by
+    assert_equal @bilan, @entry.reload.current_agenda_item
+
+    # Revenir en arrière ne repasse pas par la pause confirmée.
+    @entry.move_to_agenda_item!(@meteo, @organisateur)
+    @entry.finish_current_agenda_item!(@organisateur)
+    assert_equal @bilan, @entry.reload.current_agenda_item
+    assert_raises(ArgumentError) { @meteo.reload.confirm_pause!(@organisateur) }
+  end
+
   test "terminer ce point avance au SUIVANT de l'ODJ (pause comprise), puis libère au bout" do
     @entry.start_meeting!(@organisateur)
     @entry.move_to_agenda_item!(@meteo, @organisateur)

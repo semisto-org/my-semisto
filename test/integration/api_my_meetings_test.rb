@@ -151,7 +151,8 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     action = lire["actions"].sole
     assert_equal "todo_open", action["state"]
     todo = @entry.meeting_actions.sole.todo_recording
-    assert_equal({ "location" => "Bureau · Suivis", "list_id" => todo.parent_id, "url" => "/app/projets/#{@bureau.id}/todos/#{todo.id}" }, action["todo"])
+    assert_equal({ "location" => "Bureau · Suivis", "list_id" => todo.parent_id, "url" => "/app/projets/#{@bureau.id}/todos/#{todo.id}",
+                  "in_meeting_list" => false }, action["todo"], "rangée hors de la liste de la réunion")
     assert_nil action["no_access"]
   end
 
