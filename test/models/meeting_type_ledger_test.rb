@@ -162,4 +162,21 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
     assert_equal [ "Décision de septembre.", "Décision de juin." ],
       ledger.decisions_register.flat_map(&:decisions)
   end
+
+  test "les décisions consignées en séance entrent au registre, avant celles du compte rendu, sans doublon" do
+    juin = editer!("Semisto Day — été", 30.days.ago)
+    juin.meeting_decisions.create!(subject: "Serre", outcome: "On garde la serre.", created_by: @orga)
+    cr!(juin, "<h2>Décisions</h2><ul><li>Serre : on garde la serre.</li><li>Un second devis sera demandé.</li></ul>")
+
+    assert_equal [ "Serre : On garde la serre.", "Un second devis sera demandé." ], ledger.editions.first.decisions
+    assert_equal 2, ledger.decisions_count
+  end
+
+  test "une décision consignée suffit, même sans compte rendu" do
+    juin = editer!("Semisto Day — été", 30.days.ago)
+    juin.meeting_decisions.create!(subject: "Budget plants validé", created_by: @orga)
+
+    assert_equal [ "Budget plants validé" ], ledger.editions.first.decisions
+    assert ledger.decisions?
+  end
 end

@@ -248,4 +248,14 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     refute matiere.point_notes?
     refute_includes matiere.to_s, "# Notes prises par point"
   end
+
+  test "les décisions consignées en séance entrent telles quelles dans la matière" do
+    @entry.meeting_decisions.create!(subject: "Serre", outcome: "On la garde comme abri de rempotage.", created_by: @orga)
+    derouler!
+
+    matiere = MeetingMaterial.new(@entry)
+    assert_includes matiere.to_s, "# Décisions consignées en séance"
+    assert_includes matiere.to_s, "- Serre : On la garde comme abri de rempotage."
+    assert_equal 1, matiere.sources["decisions"]
+  end
 end

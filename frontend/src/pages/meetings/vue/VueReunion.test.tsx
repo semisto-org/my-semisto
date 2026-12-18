@@ -215,3 +215,55 @@ describe("La vue réunion en cours", () => {
     expect(screen.queryByTestId("focus-done")).not.toBeInTheDocument();
   });
 });
+
+describe("Les décisions de la réunion", () => {
+  const AVEC_DECISION: MeetingPage = {
+    ...RUNNING,
+    decisions: [{ id: 5, subject: "Budget plants", outcome: "On garde 1 200 euros.", created_by: "Léa Martin", created_at: new Date().toISOString() }],
+  };
+
+  it("consigne une décision avec son sujet et ce qu'on a tranché", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Sujet de la décision"), { target: { value: "Date du chantier" } });
+    fireEvent.change(screen.getByLabelText("Ce qu'on a tranché"), { target: { value: "Le 14 mars." } });
+    fireEvent.click(screen.getByTestId("focus-decision-add"));
+    await waitFor(() => {
+      const envoi = calls.find((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_decisions"));
+      expect(JSON.parse(envoi?.body ?? "{}")).toMatchObject({ subject: "Date du chantier", outcome: "Le 14 mars." });
+    });
+  });
+
+  it("refuse une décision sans sujet en le disant", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("focus-decision-add"));
+    expect(await screen.findByText("Écris d'abord le sujet de la décision.")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("meeting_decisions"))).toBe(false);
+  });
+
+  it("le tiroir montre les décisions en cartes, modifiables et supprimables", async () => {
+    const { calls } = stub(AVEC_DECISION);
+    renderPage();
+    expect(await screen.findByTestId("focus-drawer-decisions")).toHaveTextContent("1 décision");
+    const tiroir = screen.getByTestId("focus-drawer");
+    fireEvent.click(within(tiroir).getAllByRole("button", { expanded: false })[0]!);
+    const carte = await within(tiroir).findByTestId("focus-decision-card");
+    expect(carte).toHaveTextContent("Décidé");
+    expect(carte).toHaveTextContent("On garde 1 200 euros.");
+
+    fireEvent.click(within(carte).getByRole("button", { name: /Modifier/ }));
+    fireEvent.change(within(carte).getByLabelText("Ce qu'on a tranché"), { target: { value: "On garde 1 500 euros." } });
+    fireEvent.click(within(carte).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => {
+      const envoi = calls.find((c) => c.method === "PATCH" && c.url.endsWith("/recordings/40/meeting_decisions/5"));
+      expect(JSON.parse(envoi?.body ?? "{}")).toMatchObject({ subject: "Budget plants", outcome: "On garde 1 500 euros." });
+    });
+
+    const carte2 = await within(tiroir).findByTestId("focus-decision-card");
+    await waitFor(() => expect(within(carte2).getByRole("button", { name: /Supprimer/ })).toBeInTheDocument());
+    fireEvent.click(within(carte2).getByRole("button", { name: /Supprimer/ }));
+    fireEvent.click(within(carte2).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/40/meeting_decisions/5"))).toBe(true));
+  });
+});
