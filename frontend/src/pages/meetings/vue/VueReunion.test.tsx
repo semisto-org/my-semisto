@@ -6,6 +6,17 @@ import { makeQueryClient, routes } from "../../../app/App";
 import type { MeetingPage } from "../../../api/meetings";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 
+// pdf.js ne tourne pas sous jsdom : le rendu et le compte des pages sont simulés.
+vi.mock("./pdf", () => ({
+  compterPages: vi.fn().mockResolvedValue(3),
+  dessinerPage: vi.fn().mockResolvedValue({ largeur: 160, hauteur: 90 }),
+  ouvrirPdf: vi.fn(),
+}));
+vi.mock("../../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn().mockResolvedValue("signe-1"),
+}));
+
 // La vue réunion en cours (Michael, 2026-12-17) : plein écran par défaut,
 // ordre du jour à gauche, le point au centre, « Une tâche à ajouter » à
 // droite, le tiroir en bas, et « Terminer » qui ouvre l'écran de clôture.
@@ -265,5 +276,74 @@ describe("Les décisions de la réunion", () => {
     fireEvent.click(within(carte2).getByRole("button", { name: /Supprimer/ }));
     fireEvent.click(within(carte2).getByRole("button", { name: "Supprimer" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/40/meeting_decisions/5"))).toBe(true));
+  });
+});
+
+describe("Les slides du point", () => {
+  const DECK = {
+    id: 9, kind: "pdf" as const, label: "ecosysteme.pdf", count: 12,
+    files: [{ name: "ecosysteme.pdf", url: "/rails/active_storage/blobs/x/ecosysteme.pdf" }],
+    uploaded_by: "Léa", current_index: 2, moved_by: "Tom", moved_by_id: 2, projector: null, projector_id: null, updated_at: null,
+  };
+  const AVEC_SLIDES: MeetingPage = { ...RUNNING, agenda: RUNNING.agenda.map((p) => (p.id === 1 ? { ...p, slides: DECK } : p)) };
+
+  it("le point montre ses slides, et « Afficher les slides » ouvre la vue 2/3 + 1/3", async () => {
+    stub(AVEC_SLIDES);
+    renderPage();
+    const carte = await screen.findByTestId("slides-card");
+    expect(carte).toHaveTextContent("Slides du point");
+    expect(carte).toHaveTextContent("ecosysteme.pdf · 12 slides · ajoutées par Léa");
+    fireEvent.click(within(carte).getByTestId("slides-open"));
+    const vue = await screen.findByTestId("slides-view");
+    expect(within(vue).getByTestId("slides-counter")).toHaveTextContent("3 / 12");
+    expect(within(vue).getByTestId("slides-mover")).toHaveTextContent("Tom a affiché la slide 3");
+    expect(within(vue).getByRole("tab", { name: /Tâches/ })).toHaveTextContent("1");
+    fireEvent.click(within(vue).getByTestId("slides-close"));
+    expect(screen.queryByTestId("slides-view")).toBeNull();
+  });
+
+  it("la flèche avance la slide de toute la réunion", async () => {
+    const { calls } = stub(AVEC_SLIDES);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("slides-open"));
+    await screen.findByTestId("slides-view");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await waitFor(() => {
+      const envoi = calls.find((c) => c.method === "PATCH" && c.url.endsWith("/recordings/40/agenda_items/1/slides/position"));
+      expect(JSON.parse(envoi?.body ?? "{}")).toEqual({ index: 3 });
+    });
+    expect(screen.getByTestId("slides-counter")).toHaveTextContent("4 / 12");
+  });
+
+  it("« Projeter » ouvre l'écran projeté et le dit à la réunion", async () => {
+    const ouvrir = vi.fn().mockReturnValue(null);
+    vi.stubGlobal("open", ouvrir);
+    const { calls } = stub(AVEC_SLIDES);
+    renderPage();
+    fireEvent.click(await screen.findByTestId("slides-open"));
+    fireEvent.click(await screen.findByTestId("slides-project"));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.url.endsWith("/recordings/40/agenda_items/1/slides/projection"))).toBe(true));
+    expect(ouvrir).toHaveBeenCalledWith("/app/meetings/40/projection?point=1", "semisto-projection", expect.any(String));
+  });
+
+  it("joint un PDF à un point qui n'a pas de slides", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    expect(await screen.findByTestId("slides-add")).toHaveTextContent("Joindre des slides");
+    const pdf = new File(["%PDF-1.4"], "plan.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByTestId("slides-input"), { target: { files: [pdf] } });
+    await waitFor(() => {
+      const envoi = calls.find((c) => c.method === "PUT" && c.url.endsWith("/recordings/40/agenda_items/1/slides"));
+      expect(JSON.parse(envoi?.body ?? "{}")).toEqual({ signed_ids: ["signe-1"], page_count: 3 });
+    });
+  });
+
+  it("refuse ce qui n'est ni un PDF ni des images", async () => {
+    const { calls } = stub(RUNNING);
+    renderPage();
+    await screen.findByTestId("slides-add");
+    fireEvent.change(screen.getByTestId("slides-input"), { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
+    expect(await screen.findByText("Les slides sont un PDF ou des images (PNG, JPEG, WebP).")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/slides"))).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { EditeurDocument, type EditeurHandle } from "../../messagerie/EditeurRic
 import { focus } from "../../academy/CadreAcademy";
 import { refusal, type Feedback } from "../Common";
 import { Chrono } from "./Chrono";
+import { CarteSlides } from "./Slides";
 import { debutsVivants, duree, heure } from "./calculs";
 
 // Le centre de la vue réunion : le point qu'on regarde (le point en cours, ou
@@ -29,6 +30,7 @@ export function Centre({
   onPasser,
   enCours,
   onTaches,
+  onAfficherSlides,
 }: {
   m: MeetingPage;
   point: AgendaPoint | null;
@@ -40,6 +42,7 @@ export function Centre({
   enCours: boolean;
   // Phone: the drawer's bar gives way to a « Tâches » button in this footer.
   onTaches: () => void;
+  onAfficherSlides: () => void;
 }) {
   const [onglet, setOnglet] = useState<"partage" | "moi">("partage");
   const [deplie, setDeplie] = useState(false);
@@ -130,6 +133,12 @@ export function Centre({
             <button type="button" onClick={() => setDeplie((d) => !d)} aria-expanded={deplie} className={`mt-1 text-sm text-prune underline underline-offset-[3px] ${focus}`}>
               {deplie ? "Replier" : "Lire la suite"}
             </button>
+          </div>
+        )}
+
+        {!pause && (point.slides || m.can_write) && (
+          <div className="mt-5 max-w-[760px]">
+            <CarteSlides m={m} point={point} feedback={feedback} onAfficher={onAfficherSlides} />
           </div>
         )}
 
@@ -262,7 +271,7 @@ function Statut({ etat, autres }: { etat: string; autres?: string }) {
   );
 }
 
-function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback }) {
+export function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback }) {
   const save = useSavePointNote(m.id);
   const editeur = useRef<EditeurHandle>(null);
   const initial = useRef(point.note_source ?? "");
@@ -303,7 +312,7 @@ function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: AgendaPoi
   );
 }
 
-function MesNotes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+export function MesNotes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const save = useSaveMyNote(m.id);
   const initial = useRef(m.my_note?.html ?? "");
   const { etat, erreur, cle, surChange } = useAutosave((html) => save.mutateAsync(html), initial.current);

@@ -338,6 +338,7 @@ module Api
         # done_inline + promote — la promotion crée un VRAI Todo de la spine).
         "MeetingAction"           => "relevé d'actions d'un événement — exposé imbriqué via son recording (meeting_actions)",
         "MeetingDecision"         => "décisions consignées en séance, exposées imbriquées via le recording de l'événement (meeting_decisions)",
+        "AgendaSlideDeck"         => "slides d'un point de l'ordre du jour, exposées imbriquées sous le point (agenda_items/{id}/slides)",
         "MeetingActionSuggestion" => "action oubliée suggérée par Nova — exposée imbriquée via son recording (meeting_action_suggestions)",
         # T7 (ISC-816/824) — le transcript d'une réunion : annexe de
         # l'événement, exposée imbriquée via son recording : /recordings/{id}/

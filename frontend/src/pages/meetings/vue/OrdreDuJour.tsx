@@ -1,3 +1,4 @@
+import { IconeEcran } from "./Slides";
 import { useId, useState, type DragEvent } from "react";
 import type { AgendaPoint, MeetingPage } from "../../../api/meetings";
 import { Modale } from "../../../ui/Modale";
@@ -240,6 +241,12 @@ export function OrdreDuJour({
                     <span className="flex items-center gap-1.5 text-xs text-texte-discret">
                       {meta}
                       {courant && <>{meta ? " · " : ""}en cours</>}
+                      {p.slides && (
+                        <span title="Slides jointes" className="inline-flex text-prune">
+                          <IconeEcran taille={14} />
+                          <span className="sr-only">, slides jointes</span>
+                        </span>
+                      )}
                     </span>
                   )}
                 </span>

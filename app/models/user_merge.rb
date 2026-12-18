@@ -131,6 +131,10 @@ class UserMerge
     "meeting_actions.created_by_id"         => {},
     # Qui a consigné une décision en séance : réécrit vers le survivant, la trace reste.
     "meeting_decisions.created_by_id"       => {},
+    # Les slides d'un point : qui les a jointes, qui a avancé, qui projette.
+    "agenda_slide_decks.uploaded_by_id"     => {},
+    "agenda_slide_decks.moved_by_id"        => {},
+    "agenda_slide_decks.projector_id"       => {},
     # T8 Réunions (ISC-831) — qui a accepté ou écarté une action oubliée
     # suggérée par Nova. Suit le survivant : la décision reste attribuée, comme
     # une relecture de proposition botanique. Aucun index unique, pas de dedupe.

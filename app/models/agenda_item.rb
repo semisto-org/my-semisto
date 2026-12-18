@@ -39,6 +39,8 @@ class AgendaItem < ApplicationRecord
   # `dependent: :destroy` s'y ajoute pour que le rich text ActionText parte avec
   # elle plutôt que de rester orphelin.
   has_one :note, class_name: "AgendaNote", dependent: :destroy
+  # Michael, 2026-12-17 : les slides du point, partagées pendant la réunion.
+  has_one :slide_deck, class_name: "AgendaSlideDeck", dependent: :destroy
 
   # ── LE DESCRIPTIF (#1254) — ce qu'on écrit À LA PRÉPARATION ────────────────
   # Michael, 2026-09-16 : « pouvoir ajouter un court descriptif de chaque point.
