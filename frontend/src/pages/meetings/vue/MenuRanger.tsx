@@ -4,29 +4,21 @@ import { useCreateCollectiveList, useFileTask, type MeetingAction, type MeetingP
 import { focus } from "../../academy/CadreAcademy";
 import { refusal, type Feedback } from "../Common";
 
-// The project targets read « Projet · Liste »: the list first, its project under it.
-const coupe = (label: string) => {
-  const i = label.lastIndexOf(" · ");
-  return i < 0 ? { liste: label, projet: "" } : { liste: label.slice(i + 3), projet: label.slice(0, i) };
-};
 const COLLECTIF = "Tâches du collectif";
-const compte = (n: number) => (n === 0 ? "vide" : n === 1 ? "1 tâche" : `${n} tâches`);
 const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function IconeRanger({ size = 15 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 7l2-3h14l2 3M9 12h6" />
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
     </svg>
   );
 }
 
-const titreSection = "m-0 px-2.5 pt-2 pb-1 text-[11px] font-black uppercase tracking-[0.08em] text-texte-discret";
-
 // The searchable « Ranger » popover of a task row (drawer and closing screen).
-// The collective's « Tâches » lists come first (Michael, 2026-12-17), then the
-// lists of the projects, and « + Nouvelle liste… » creates one in the
-// collective's section and files the task there at once. It moves the task
+// Only the lists of the collective's « Tâches » (Michael, 2026-12-18: never a
+// project), and « + Nouvelle liste… » creates one there and files the task at
+// once. It moves the task
 // born with the action, or, when none was born (a project without to-dos),
 // creates it there. Escape or a click outside closes it.
 export function MenuRanger({ m, a, feedback, onFin }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; onFin: () => void }) {
@@ -37,10 +29,8 @@ export function MenuRanger({ m, a, feedback, onFin }: { m: MeetingPage; a: Meeti
   const boite = useRef<HTMLDivElement>(null);
   const q = sansAccents(cherche.trim());
   const collectif = (m.task_targets?.collective_lists ?? []).filter((l) => sansAccents(l.title).includes(q));
-  const projets = (m.task_targets?.lists ?? []).filter((l) => sansAccents(l.label).includes(q));
   const todosetId = m.task_targets?.collective_todoset_id ?? null;
   const enCours = ranger.isPending || creer.isPending;
-  const offreCollectif = (m.task_targets?.collective_lists?.length ?? 0) > 0 || todosetId !== null;
 
   // The popover floats above the page (the drawer and the closing screen
   // scroll and would cut it): under its row, or above it when the window has
@@ -106,11 +96,11 @@ export function MenuRanger({ m, a, feedback, onFin }: { m: MeetingPage; a: Meeti
   };
 
   const ligne = `flex w-full items-center rounded-lg px-2.5 text-left hover:bg-survol-liste disabled:opacity-60 ${focus}`;
-  const rien = collectif.length === 0 && projets.length === 0;
+  const rien = collectif.length === 0;
 
   const menu = (
     <div ref={boite} role="dialog" aria-label={`Ranger « ${a.body} »`} style={place?.style} className={`fixed z-[70] w-80 max-w-[calc(100vw-1rem)] rounded-2xl border border-encre/10 bg-white p-2.5 text-left shadow-modal ${place ? "" : "invisible"}`} data-testid="focus-file-menu">
-      <p className="m-0 px-1 pt-0.5 pb-2 text-xs font-black uppercase tracking-[0.08em] text-texte-discret">{offreCollectif ? "Ranger dans les tâches du collectif" : "Ranger dans une liste"}</p>
+      <p className="m-0 px-1 pt-0.5 pb-2 text-xs font-black uppercase tracking-[0.08em] text-texte-discret">Ranger dans les tâches du collectif</p>
       <input
         autoFocus
         value={cherche}
@@ -124,28 +114,12 @@ export function MenuRanger({ m, a, feedback, onFin }: { m: MeetingPage; a: Meeti
           <ul className="m-0 list-none p-0" aria-label={COLLECTIF} data-testid="file-collective">
             {collectif.map((l) => (
               <li key={l.id}>
-                <button type="button" disabled={enCours} onClick={() => choisir(l.id, `${COLLECTIF} · ${l.title}`)} className={`${ligne} h-9 justify-between gap-3`}>
+                <button type="button" disabled={enCours} onClick={() => choisir(l.id, `${COLLECTIF} · ${l.title}`)} className={`${ligne} h-9`}>
                   <span className="min-w-0 truncate text-sm font-bold text-encre">{l.title}</span>
-                  <span className="shrink-0 text-xs text-texte-discret">{compte(l.open_count)}</span>
                 </button>
               </li>
             ))}
           </ul>
-        )}
-        {projets.length > 0 && (
-          <>
-            {offreCollectif && <p className={titreSection}>Dans un projet</p>}
-            <ul className="m-0 list-none p-0" aria-label="Dans un projet" data-testid="file-projects">
-              {projets.map((l) => (
-                <li key={l.id}>
-                  <button type="button" disabled={enCours} onClick={() => choisir(l.id, l.label)} className={`${ligne} flex-col items-start py-1.5`}>
-                    <span className="w-full truncate text-sm font-bold text-encre">{coupe(l.label).liste}</span>
-                    {coupe(l.label).projet && <span className="w-full truncate text-xs text-texte-discret">{coupe(l.label).projet}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
         )}
         {rien && <p className="m-0 px-2.5 py-2 text-sm text-texte-discret">Aucune liste ne correspond.</p>}
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgendaPoint } from "../../../api/meetings";
-import { debutsVivants, deplacer, duree, finPrevue, libelleTermines, numeros } from "./calculs";
+import { debutsVivants, deplacer, duree, finPrevue, numeros } from "./calculs";
 
 const T0 = new Date("2026-12-12T09:00:00Z").getTime();
 const min = (n: number) => n * 60_000;
@@ -22,10 +22,6 @@ describe("les calculs de la vue réunion", () => {
     expect(duree(90)).toBe("1 h 30");
   });
 
-  it("dit ce qui est terminé, au pluriel quand il le faut", () => {
-    expect(libelleTermines(1, 1)).toBe("Terminés · 1 point, 1 pause");
-    expect(libelleTermines(3, 0)).toBe("Terminés · 3 points");
-  });
 
   it("recalcule la fin prévue quand le point en cours déborde", () => {
     const agenda = [point(1, "point", 30, "current", T0), point(2, "point", 30, "pending")];

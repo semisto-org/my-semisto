@@ -8,7 +8,7 @@ import { AjoutRapide } from "../MeetingAgenda";
 import { MeetingLastTime } from "../MeetingLastTime";
 import { MeetingProposals } from "../MeetingProposals";
 import { useMaintenant } from "./Chrono";
-import { budget, debutsVivants, deplacer, duree, finPrevue, heure, libelleTermines, prenom, termine } from "./calculs";
+import { budget, deplacer, duree, finPrevue, heure, prenom, termine } from "./calculs";
 
 // La colonne de gauche : l'ordre du jour de la réunion EN COURS. Les points
 // traités et les pauses confirmées tombent dans une zone repliée en haut
@@ -47,8 +47,6 @@ export function OrdreDuJour({
 
   const faits = agenda.filter(termine);
   const restants = agenda.filter((p) => !termine(p));
-  const pointsFaits = faits.filter((p) => p.kind === "point").length;
-  const heures = debutsVivants(m.starts_at, agenda, now);
   const segments = budget(agenda);
   const prevision = finPrevue(m, now);
   const propositions = m.proposals?.items.filter((i) => !i.refused).length ?? 0;
@@ -120,7 +118,7 @@ export function OrdreDuJour({
             <span className="grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-vert-action text-xs font-black text-white" aria-hidden="true">
               ✓
             </span>
-            <span className="min-w-0 flex-1 truncate">{libelleTermines(pointsFaits, faits.length - pointsFaits)}</span>
+            <span className="min-w-0 flex-1 truncate">Terminés</span>
             <svg className={`flex-none text-texte-discret transition-transform ${replie ? "" : "rotate-180"}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -138,7 +136,6 @@ export function OrdreDuJour({
                     ✓
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[13px] text-texte-discret">{p.title || "Pause"}</span>
-                  {heures.get(p.id) && <span className="flex-none text-xs text-filet-champ">{heure(heures.get(p.id) as Date)}</span>}
                 </button>
               </li>
             ))}
@@ -161,7 +158,7 @@ export function OrdreDuJour({
           const deplacable = organise && !courant;
           const voit = vu === p.id;
           const avant = glisse != null && survol === p.id && glisse !== p.id ? (agenda.findIndex((x) => x.id === glisse) > agenda.findIndex((x) => x.id === p.id) ? "haut" : "bas") : null;
-          const meta = [heures.get(p.id) ? heure(heures.get(p.id) as Date) : null, p.duration_minutes ? duree(p.duration_minutes) : null, p.owner ? prenom(p.owner) : null]
+          const meta = [p.duration_minutes ? duree(p.duration_minutes) : null, p.owner ? prenom(p.owner) : null]
             .filter(Boolean)
             .join(" · ");
           return (

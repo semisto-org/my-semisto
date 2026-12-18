@@ -369,13 +369,13 @@ describe("Les slides du point", () => {
       return screen.getByTestId("focus-file-menu");
     };
 
-    it("offre d'abord les listes du collectif, puis celles des projets, et range dans celle choisie", async () => {
+    it("n'offre que les listes du collectif, et range dans celle choisie", async () => {
       const { calls } = stub(RANGER);
       renderPage();
       const menu = await ouvrir();
       expect(within(menu).getByText("Ranger dans les tâches du collectif")).toBeInTheDocument();
-      expect(within(within(menu).getByTestId("file-collective")).getByRole("button", { name: /Grange/ })).toHaveTextContent("4 tâches");
-      expect(within(menu).getByText("Dans un projet")).toBeInTheDocument();
+      expect(within(within(menu).getByTestId("file-collective")).getByRole("button", { name: "Grange" })).not.toHaveTextContent("tâches");
+      expect(within(menu).queryByText("Semis de printemps")).toBeNull();
       fireEvent.change(within(menu).getByLabelText("Chercher une liste"), { target: { value: "eco" } });
       expect(within(menu).queryByRole("button", { name: /Grange/ })).toBeNull();
       fireEvent.click(within(menu).getByRole("button", { name: /Éco-système/ }));

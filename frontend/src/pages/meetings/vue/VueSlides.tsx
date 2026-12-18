@@ -246,8 +246,8 @@ export function VueSlides({
 
       <section aria-label="Notes du point" className="flex min-h-0 flex-col border-l border-encre/8 bg-[#f6f2ea]">
         <div className="flex flex-none flex-col gap-2.5 px-[22px] pt-[18px] pb-3">
-          <div className="flex items-center justify-between gap-2.5">
-            <p className="m-0 text-xs font-black uppercase tracking-[0.1em] text-texte-discret">{courant ? "Point en cours" : "Slides du point"}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <p className="m-0 whitespace-nowrap text-xs font-black uppercase tracking-[0.1em] text-texte-discret">{courant ? "Point en cours" : "Slides du point"}</p>
             {courant && point.current_since && <Chrono since={point.current_since} planned={point.duration_minutes} organise={m.can_organize} onPlus5={onPlus5} onSuivant={onTraite} compact debut />}
           </div>
           <h2 className="m-0 text-[22px] font-black leading-tight text-encre" data-testid="slides-point-title">
@@ -269,11 +269,11 @@ export function VueSlides({
             ))}
           </div>
         </div>
-        <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6" data-testid="slides-side">
+        <div role="tabpanel" className={`min-h-0 flex-1 px-4 pb-4 ${onglet === "partage" || onglet === "moi" ? "flex flex-col" : "overflow-y-auto overscroll-contain"}`} data-testid="slides-side">
           {onglet === "partage" ? (
-            <NotesDuPoint key={point.id} m={m} point={point} feedback={feedback} />
+            <NotesDuPoint key={point.id} m={m} point={point} feedback={feedback} pleine />
           ) : onglet === "moi" ? (
-            <MesNotes m={m} feedback={feedback} />
+            <MesNotes m={m} feedback={feedback} pleine />
           ) : onglet === "taches" ? (
             <div className="-mx-4">{taches}</div>
           ) : (
