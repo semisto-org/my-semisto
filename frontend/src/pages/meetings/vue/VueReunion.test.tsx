@@ -347,6 +347,17 @@ describe("Les slides du point", () => {
     expect(await screen.findByText("Les slides sont un PDF ou des images (PNG, JPEG, WebP).")).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/slides"))).toBe(false);
   });
+  it("« Qui » montre les participants, les autres derrière un lien", async () => {
+    stub({ ...RUNNING, people: [...RUNNING.people, { id: 3, name: "Zoé Exemple" }], participant_ids: [1, 2] });
+    renderPage();
+    const qui = await screen.findByTestId("focus-task-people");
+    expect(within(qui).queryByText("Zoé")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Afficher 1 autre personne" }));
+    expect(within(qui).getByText("Zoé")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Masquer les autres personnes" }));
+    expect(within(qui).queryByText("Zoé")).toBeNull();
+  });
+
   describe("« Ranger » une tâche", () => {
     const RANGER: MeetingPage = {
       ...RUNNING,

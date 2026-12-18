@@ -83,6 +83,7 @@ class MeetingPageResource
         next: (voisine(entry.next_meeting(viewer)) if reunion),
         organizers: entry.organizers.map(&:display_name),
         participants: entry.participants.map(&:display_name),
+        participant_ids: entry.participants.map(&:id),
         attendees: entry.attended_users.map(&:display_name),
         agenda: reunion ? ordre_du_jour(entry, tient) : [],
         # « Planifier la prochaine » (v1 `next_editions#new`) : offert à qui écrit
