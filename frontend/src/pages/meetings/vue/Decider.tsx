@@ -46,6 +46,13 @@ function NouvelleTache({ m, me, feedback, onAjout, champ: champQuoi }: { m: Meet
   const [erreur, setErreur, cle] = useAlertText();
   const moi = me && m.people.some((p) => p.id === me.id) ? [me.id] : [];
   const choisis = qui ?? moi;
+  // Michael, 2026-12-18: only the participants by default (and me, and whoever
+  // is already chosen); a small link shows or hides everybody else.
+  const [tous, setTous] = useState(false);
+  const participants = new Set(m.participant_ids ?? []);
+  const proches = (id: number) => participants.has(id) || id === me?.id || choisis.includes(id);
+  const autres = participants.size > 0 ? m.people.filter((p) => !proches(p.id)).length : 0;
+  const visibles = m.people.filter((p) => tous || autres === 0 || proches(p.id));
   const projets = m.task_targets?.projects ?? [];
 
   const basculer = (id: number) => setQui(choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id]);
@@ -105,7 +112,7 @@ function NouvelleTache({ m, me, feedback, onAjout, champ: champQuoi }: { m: Meet
         <fieldset className="m-0 mt-4 border-0 p-0">
           <legend className={etiquette}>Qui</legend>
           <div className="flex flex-wrap gap-1.5" data-testid="focus-task-people">
-            {[...m.people].sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : 0)).map((p) => {
+            {[...visibles].sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : 0)).map((p) => {
               const on = choisis.includes(p.id);
               return (
                 <button
@@ -123,6 +130,17 @@ function NouvelleTache({ m, me, feedback, onAjout, champ: champQuoi }: { m: Meet
               );
             })}
           </div>
+          {autres > 0 && (
+            <button
+              type="button"
+              onClick={() => setTous(!tous)}
+              aria-expanded={tous}
+              className={`mt-2 border-0 bg-transparent p-0 text-[13px] font-bold text-prune underline decoration-prune/40 underline-offset-2 hover:decoration-prune ${focus}`}
+              data-testid="focus-task-people-toggle"
+            >
+              {tous ? "Masquer les autres personnes" : autres === 1 ? "Afficher 1 autre personne" : `Afficher les ${autres} autres personnes`}
+            </button>
+          )}
         </fieldset>
       )}
       {plus && projets.length > 0 && (

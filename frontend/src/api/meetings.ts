@@ -310,6 +310,8 @@ export type MeetingPage = {
   next: Neighbour | null;
   organizers: string[];
   participants: string[];
+  // Who takes part (ids): « Qui » of a new task shows them first, the others behind a link.
+  participant_ids?: number[];
   attendees: string[];
   agenda: AgendaPoint[];
   meeting_notes: MeetingNote[];
