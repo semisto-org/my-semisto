@@ -2471,6 +2471,12 @@ end
           # écrivait `/agenda_items/{id}/note` à plat, la spine ne monte pas de
           # ressource parallèle.
           resource :note, only: [ :show, :update ], controller: "agenda_notes"
+          # Michael, 2026-12-17 : les slides du point, partagées en direct.
+          resource :slides, only: [ :show, :update, :destroy ], controller: "agenda_slides" do
+            patch  :position
+            put    :projection, action: :project
+            delete :projection, action: :stop_projecting
+          end
         end
 # ISC-1584 — les PROPOSITIONS de points par la spine, même patron que
 # l'ODJ : lire, déposer, retirer, et les deux gestes d'organisateur.

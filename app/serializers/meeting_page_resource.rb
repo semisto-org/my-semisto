@@ -435,7 +435,7 @@ class MeetingPageResource
     end
 
     def ordre_du_jour(entry, tient)
-      entry.agenda_items.includes(:owner, :rich_text_description, note: :rich_text_body).map do |item|
+      entry.agenda_items.includes(:owner, :rich_text_description, note: :rich_text_body, slide_deck: [ :uploaded_by, :moved_by, :projector, { files_attachments: :blob } ]).map do |item|
         {
           id: item.id,
           kind: item.kind,
@@ -455,7 +455,9 @@ class MeetingPageResource
           can_note: tient && !item.pause?,
           note_source: (travail(item.note&.body) if tient && !item.pause?),
           # Michael, 2026-12-16 — un point non traité reporté à la prochaine réunion.
-          postponed_to: (postponed_to_label(item) if item.point? && !item.covered?)
+          postponed_to: (postponed_to_label(item) if item.point? && !item.covered?),
+          # Michael, 2026-12-17 : les slides du point, partagées pendant la réunion.
+          slides: (AgendaSlideDeckResource.new(item.slide_deck).to_h if item.slide_deck)
         }
       end
     end

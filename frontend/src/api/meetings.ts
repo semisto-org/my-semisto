@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { consommateur } from "../lib/cable";
 import type { CommentMenuData } from "../components/CommentCard";
 import type { SubscriptionData } from "../components/SubscriptionBlock";
@@ -55,6 +55,24 @@ export type AgendaPoint = {
   note_source?: string | null;
   // Un point non traité reporté à la prochaine réunion du type (comme proposition).
   postponed_to?: { date: string; url: string | null } | null;
+  // Michael, 2026-12-17 : les slides du point, partagées pendant la réunion.
+  slides?: SlideDeck | null;
+};
+
+export type SlideDeck = {
+  id: number;
+  kind: "pdf" | "images";
+  label: string;
+  count: number;
+  files: { name: string; url: string }[];
+  uploaded_by: string | null;
+  // La slide courante de TOUTE la réunion (de 0) : chacun avance, tout le monde suit.
+  current_index: number;
+  moved_by: string | null;
+  moved_by_id: number | null;
+  projector: string | null;
+  projector_id: number | null;
+  updated_at: string | null;
 };
 
 export type MeetingAction = {
@@ -398,7 +416,13 @@ export function useMeetingLive(id: number | undefined) {
     const abonnement = c.abonner(
       { channel: "MeetingChannel", recording_id: id },
       {
-        recu: relire,
+        // Une slide qui avance porte sa position : on la pose sans tout relire.
+        recu: (donnees) => {
+          const d = donnees as { type?: string; agenda_item_id?: number; index?: number; moved_by?: string | null; moved_by_id?: number | null } | null;
+          if (d?.type === "slide" && typeof d.agenda_item_id === "number" && typeof d.index === "number") {
+            poserSlide(client, id, d.agenda_item_id, d.index, d.moved_by ?? null, d.moved_by_id ?? null);
+          } else relire();
+        },
         connecte: () => {
           if (coupe) relire();
           coupe = false;
@@ -554,6 +578,36 @@ export const useEditAction = (id: number) =>
   useGesture(id, ({ actionId, ...f }: ActionFields & { actionId: number }) => api(`${actions(id)}/${actionId}`, { method: "PATCH", body: f }));
 export const useRemoveAction = (id: number) => useGesture(id, (actionId: number) => api(`${actions(id)}/${actionId}`, { method: "DELETE" }));
 // Les décisions de la réunion (Michael, 2026-12-17).
+// ── Les slides d'un point (Michael, 2026-12-17) ─────────────────────────────
+// La slide courante se pose tout de suite dans la page (et chez les autres par
+// le direct), le serveur la retient pour la réunion entière.
+export function poserSlide(client: QueryClient, meetingId: number, itemId: number, index: number, movedBy: string | null, movedById: number | null) {
+  client.setQueriesData<MeetingPage>({ queryKey: ["meetings", "page", String(meetingId)] }, (m) =>
+    m
+      ? {
+          ...m,
+          agenda: m.agenda.map((p) => (p.id === itemId && p.slides ? { ...p, slides: { ...p.slides, current_index: Math.max(0, Math.min(p.slides.count - 1, index)), moved_by: movedBy, moved_by_id: movedById } } : p)),
+        }
+      : m,
+  );
+}
+const slides = (id: number, itemId: number) => `/recordings/${id}/agenda_items/${itemId}/slides`;
+export const useAttachSlides = (id: number) =>
+  useGesture(id, ({ itemId, signedIds, pageCount }: { itemId: number; signedIds: string[]; pageCount: number }) =>
+    api<{ slides: SlideDeck }>(slides(id, itemId), { method: "PUT", body: { signed_ids: signedIds, page_count: pageCount } }),
+  );
+export const useRemoveSlides = (id: number) => useGesture(id, (itemId: number) => api(slides(id, itemId), { method: "DELETE" }));
+export function useMoveSlide(id: number, me: { name: string; id: number } | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, index }: { itemId: number; index: number }) => api(`${slides(id, itemId)}/position`, { method: "PATCH", body: { index } }),
+    onMutate: ({ itemId, index }) => poserSlide(client, id, itemId, index, me?.name ?? null, me?.id ?? null),
+    onError: () => client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] }),
+  });
+}
+export const useProjectSlides = (id: number) =>
+  useGesture(id, ({ itemId, on }: { itemId: number; on: boolean }) => api(`${slides(id, itemId)}/projection`, { method: on ? "PUT" : "DELETE", keepalive: !on }));
+
 export type DecisionFields = { subject: string; outcome: string | null };
 const decisions = (id: number) => `/recordings/${id}/meeting_decisions`;
 export const useAddDecision = (id: number) => useGesture(id, (f: DecisionFields) => api(decisions(id), { method: "POST", body: f }));

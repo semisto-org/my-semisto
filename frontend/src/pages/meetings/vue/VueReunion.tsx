@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMe } from "../../../api/me";
-import { useFinishPoint, useMoveToPoint, useReorderPoints, type AgendaPoint, type MeetingPage } from "../../../api/meetings";
+import { useEditPoint, useFinishPoint, useMoveSlide, useMoveToPoint, useReorderPoints, type AgendaPoint, type MeetingPage } from "../../../api/meetings";
 import { Visage } from "./Visage";
 import { focus } from "../../academy/CadreAcademy";
 import { refusal, type Feedback } from "../Common";
@@ -11,6 +11,8 @@ import { Decider, type DeciderHandle } from "./Decider";
 import { DecisionsDeCloture, ListeDecisions, NouvelleDecision, type DecisionHandle } from "./Decisions";
 import { OrdreDuJour } from "./OrdreDuJour";
 import { Tiroir } from "./Tiroir";
+import { VisionneuseMobile } from "./Slides";
+import { VueSlides, type OngletSlides } from "./VueSlides";
 import { finDeLaReunion, heure, numeros, termine } from "./calculs";
 
 // LA VUE RÉUNION (Michael, 2026-12-17, d'après le « mode réunion » de Claudy et
@@ -59,6 +61,12 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
   const passer = useMoveToPoint(m.id);
   const reordonner = useReorderPoints(m.id);
   const [ordre, setOrdre] = useState<number[] | null>(null);
+  // Les slides du point : la vue 2/3 + 1/3 (ordinateur) ou la visionneuse (téléphone).
+  const [slides, setSlides] = useState(false);
+  const [ongletSlides, setOngletSlides] = useState<OngletSlides>("partage");
+  const [visionneuse, setVisionneuse] = useState(false);
+  const bougerSlide = useMoveSlide(m.id, me ? { id: me.id, name: me.first_name?.trim() || me.name } : null);
+  const allonger = useEditPoint(m.id);
 
   // L'ordre affiché : celui qu'on vient de poser au glisser, le temps que le
   // serveur le confirme, sinon celui de la réunion.
@@ -78,6 +86,27 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
 
   // Le point vu suit le curseur : quand la réunion avance, on revient au point en cours.
   useEffect(() => setVu(null), [courant?.id]);
+  // Un point sans slides ferme la vue slides.
+  const deck = affiche?.slides ?? null;
+  useEffect(() => {
+    if (!deck) {
+      setSlides(false);
+      setVisionneuse(false);
+    }
+  }, [deck]);
+  const afficherSlides = () => {
+    if (window.matchMedia?.("(min-width: 1024px)").matches ?? true) {
+      setOngletSlides("partage");
+      setSlides(true);
+    } else setVisionneuse(true);
+  };
+  const plus5 = () => {
+    if (!courant || allonger.isPending) return;
+    allonger.mutate(
+      { pointId: courant.id, duration_minutes: (courant.duration_minutes ?? 0) + 5 },
+      { onSuccess: () => feedback.announce(`« ${courant.title} » : 5 minutes de plus.`), onError: (e) => feedback.announce(refusal(e)) },
+    );
+  };
 
   // Sous la vue, la page ne défile plus.
   useEffect(() => {
@@ -118,8 +147,8 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
   };
 
   // Raccourcis : T traité, N une tâche, D une décision. Jamais en écrivant.
-  const raccourcis = useRef({ terminerLePoint, organise, courant, ecrit: m.can_write });
-  raccourcis.current = { terminerLePoint, organise, courant, ecrit: m.can_write };
+  const raccourcis = useRef({ terminerLePoint, organise, courant, ecrit: m.can_write, slides });
+  raccourcis.current = { terminerLePoint, organise, courant, ecrit: m.can_write, slides };
   useEffect(() => {
     const surTouche = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
@@ -132,11 +161,13 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
         raccourcis.current.terminerLePoint();
       } else if (k === "n") {
         e.preventDefault();
-        setOnglet("decider");
+        if (raccourcis.current.slides) setOngletSlides("taches");
+        else setOnglet("decider");
         requestAnimationFrame(() => decider.current?.focusTache());
       } else if (k === "d" && raccourcis.current.ecrit) {
         e.preventDefault();
-        setOnglet("decider");
+        if (raccourcis.current.slides) setOngletSlides("decisions");
+        else setOnglet("decider");
         requestAnimationFrame(() => decision.current?.focus());
       }
     };
@@ -159,6 +190,7 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
       onPasser={passerA}
       enCours={finir.isPending || passer.isPending}
       onTaches={() => setTiroir(true)}
+      onAfficherSlides={afficherSlides}
     />
   );
   const ordreDuJour = (
@@ -271,6 +303,27 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
         ))}
       </div>
 
+      {slides && affiche && deck ? (
+        <VueSlides
+          m={m}
+          me={me}
+          point={affiche}
+          deck={deck}
+          feedback={feedback}
+          onglet={ongletSlides}
+          setOnglet={setOngletSlides}
+          onFermer={() => setSlides(false)}
+          onTraite={terminerLePoint}
+          onPlus5={plus5}
+          taches={<Decider ref={decider} m={m} me={me} feedback={feedback} onAjout={() => setRebond((n) => n + 1)} />}
+          decisions={
+            <div className="flex flex-col gap-8 px-4 pt-2 pb-10">
+              {m.can_write && <NouvelleDecision ref={decision} m={m} feedback={feedback} onAjout={() => setRebondDecision((n) => n + 1)} />}
+              <ListeDecisions m={m} feedback={feedback} onNouvelle={() => decision.current?.focus()} />
+            </div>
+          }
+        />
+      ) : (
       <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[300px_minmax(0,1fr)_340px] xl:grid-cols-[312px_minmax(0,1fr)_352px]">
         <Panneau visible={onglet === "points"} className="border-encre/9 lg:border-r" label="Ordre du jour">
           {ordreDuJour}
@@ -282,12 +335,25 @@ export function VueReunion({ m, feedback, onQuitter }: { m: MeetingPage; feedbac
           {colonneDecider}
         </Panneau>
       </div>
+      )}
 
       <Tiroir m={m} feedback={feedback} ouvert={tiroir} onOuvrir={setTiroir} rebond={rebond + rebondDecision} barreMobile={onglet !== "notes"} nbDecisions={m.decisions?.length ?? 0} decisions={<ListeDecisions m={m} feedback={feedback} onNouvelle={nouvelleDecision} />} onNouvelle={() => {
         setOnglet("decider");
         setTiroir(false);
         requestAnimationFrame(() => decider.current?.focusTache());
       }} />
+
+      {visionneuse && affiche && deck && (
+        <VisionneuseMobile
+          deck={deck}
+          titre={affiche.title}
+          onFermer={() => setVisionneuse(false)}
+          onAller={(n) => {
+            const cible = Math.max(0, Math.min(deck.count - 1, n));
+            if (cible !== deck.current_index) bougerSlide.mutate({ itemId: affiche.id, index: cible }, { onError: (e) => feedback.announce(refusal(e)) });
+          }}
+        />
+      )}
 
       {cloture && <Cloture m={m} feedback={feedback} onFermer={() => setCloture(false)} decisions={{ n: m.decisions?.length ?? 0, liste: <DecisionsDeCloture m={m} /> }} />}
     </div>,

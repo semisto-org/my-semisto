@@ -254,8 +254,11 @@ import { MessageDuCollectif } from "../pages/messages/MessageDuCollectif";
 import { ModifierMessageDuCollectif, NouveauMessageDuCollectif } from "../pages/messages/EcrireMessageDuCollectif";
 import { VisionneuseDocument, VisionneuseFichier, VisionneuseLien } from "../pages/bibliotheque/Visionneuse";
 import { CorbeilleBibliotheque } from "../pages/bibliotheque/Corbeille";
+import { ProjectionReunion } from "../pages/meetings/vue/Projection";
 
 export const routes = [
+  // L'écran projeté d'une réunion : sans coquille, rien que la slide.
+  { path: "/meetings/:id/projection", element: <ProjectionReunion />, errorElement: <Erreur /> },
   {
     path: "/",
     element: <Shell />,

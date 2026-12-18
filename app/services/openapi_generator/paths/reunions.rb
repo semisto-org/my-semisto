@@ -8,6 +8,8 @@ class OpenapiGenerator
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
       RECORDING_ID = { "name" => "recording_id", "in" => "path", "required" => true,
                        "schema" => { "type" => "integer" } }.freeze
+      AGENDA_ITEM_ID = { "name" => "agenda_item_id", "in" => "path", "required" => true,
+                         "schema" => { "type" => "integer" } }.freeze
       RECURRING_SCOPE = { "name" => "recurring_scope", "in" => "query", "required" => false,
                           "schema" => { "type" => "string", "enum" => %w[this following all], "default" => "this" } }.freeze
 
@@ -133,6 +135,28 @@ class OpenapiGenerator
                                      "422 invalid when the subject is missing. Decisions feed Nova's minutes and the " \
                                      "meeting type's decisions register. 201 with the decision.",
                         "parameters" => [ RECORDING_ID ] }
+          },
+          # ── Les slides d'un point (Michael, 2026-12-17) ────────────────────────
+          "/recordings/{recording_id}/agenda_items/{agenda_item_id}/slides" => {
+            "get" => { "summary" => "The slides attached to an agenda point (`slides`: kind pdf|images, label, count, files with " \
+                                    "inline URLs, current_index shared by the whole meeting, moved_by, projector), or null.",
+                       "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] },
+            "put" => { "summary" => "Attach or replace the slides of a point: `signed_ids` (from POST /direct_uploads; one PDF, " \
+                                    "or up to 80 PNG/JPEG/WebP/GIF images in order) and `page_count` (pages of the PDF). " \
+                                    "Anyone who can write to the event's project (403 read_only_project). 422 invalid on a " \
+                                    "break or a wrong file type.",
+                       "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] },
+            "delete" => { "summary" => "Remove the slides of a point. 204.", "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] }
+          },
+          "/recordings/{recording_id}/agenda_items/{agenda_item_id}/slides/position" => {
+            "patch" => { "summary" => "Move the SHARED current slide (`index`, from 0, clamped). Every open meeting page and the " \
+                                      "projected screen follow. Same access as attaching.",
+                         "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] }
+          },
+          "/recordings/{recording_id}/agenda_items/{agenda_item_id}/slides/projection" => {
+            "put" => { "summary" => "Say that I project these slides (shown as « X projette » to everyone).",
+                       "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] },
+            "delete" => { "summary" => "Stop projecting.", "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] }
           },
           "/recordings/{recording_id}/meeting_decisions/{id}" => {
             "patch" => { "summary" => "Edit a decision (`subject`, `outcome`). Same access as recording one.",
