@@ -125,6 +125,7 @@ function stub(meeting: MeetingPage) {
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       const chemin = url.replace(/^\/api\/v1/, "");
+      if (method === "POST" && /^\/todosets\/\d+\/todolists$/.test(chemin)) return ok({ recording: { id: 91 } }, 201);
       if (method !== "GET") return ok({}, 201);
       if (chemin === "/my/meetings/40") return ok({ meeting });
       return ok({ error: { code: "not_found" } }, 404);
@@ -345,5 +346,55 @@ describe("Les slides du point", () => {
     fireEvent.change(screen.getByTestId("slides-input"), { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
     expect(await screen.findByText("Les slides sont un PDF ou des images (PNG, JPEG, WebP).")).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/slides"))).toBe(false);
+  });
+  describe("« Ranger » une tâche", () => {
+    const RANGER: MeetingPage = {
+      ...RUNNING,
+      task_targets: {
+        projects: [],
+        list_projects: [],
+        lists: [{ id: 30, label: "Pépinière · Semis de printemps" }],
+        collective_lists: [
+          { id: 50, title: "Grange", open_count: 4 },
+          { id: 51, title: "Éco-système", open_count: 1 },
+        ],
+        collective_todoset_id: 60,
+      },
+    };
+
+    const ouvrir = async () => {
+      const tiroir = await screen.findByTestId("focus-drawer");
+      fireEvent.click(within(tiroir).getAllByRole("button", { expanded: false })[0]!);
+      fireEvent.click(within(tiroir).getByRole("button", { name: "Ranger « Commander les piquets »" }));
+      return screen.getByTestId("focus-file-menu");
+    };
+
+    it("offre d'abord les listes du collectif, puis celles des projets, et range dans celle choisie", async () => {
+      const { calls } = stub(RANGER);
+      renderPage();
+      const menu = await ouvrir();
+      expect(within(menu).getByText("Ranger dans les tâches du collectif")).toBeInTheDocument();
+      expect(within(within(menu).getByTestId("file-collective")).getByRole("button", { name: /Grange/ })).toHaveTextContent("4 tâches");
+      expect(within(menu).getByText("Dans un projet")).toBeInTheDocument();
+      fireEvent.change(within(menu).getByLabelText("Chercher une liste"), { target: { value: "eco" } });
+      expect(within(menu).queryByRole("button", { name: /Grange/ })).toBeNull();
+      fireEvent.click(within(menu).getByRole("button", { name: /Éco-système/ }));
+      await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))).toBe(true));
+      const appel = calls.find((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))!;
+      expect(JSON.parse(appel.body!)).toMatchObject({ todolist_recording_id: 51 });
+      expect(await screen.findByText("« Commander les piquets » est rangée dans Tâches du collectif · Éco-système.")).toBeInTheDocument();
+    });
+
+    it("« + Nouvelle liste… » crée la liste dans le collectif puis y range la tâche", async () => {
+      const { calls } = stub(RANGER);
+      renderPage();
+      const menu = await ouvrir();
+      fireEvent.click(within(menu).getByRole("button", { name: "+ Nouvelle liste…" }));
+      fireEvent.change(within(menu).getByLabelText("Nom de la nouvelle liste"), { target: { value: "Outils" } });
+      fireEvent.click(within(menu).getByRole("button", { name: "Créer et ranger" }));
+      await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))).toBe(true));
+      expect(calls.find((c) => c.url.endsWith("/todosets/60/todolists"))?.body).toContain("Outils");
+      expect(JSON.parse(calls.find((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))!.body!)).toMatchObject({ todolist_recording_id: 91 });
+    });
   });
 });

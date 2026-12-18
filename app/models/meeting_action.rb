@@ -172,8 +172,14 @@ class MeetingAction < ApplicationRecord
     raise NoTodo unless promoted?
 
     list = cible_recevable(by, project_id, todolist_recording_id)
-    todo_recording.move_to_list!(list, actor: by, borner_assignes: false)
-    todo_recording.record_event!(actor: by, action: "moved")
+    if list.bucket.is_a?(Library) && todo_recording.bucket.is_a?(Project)
+      # Michael, 2026-12-17 : « Ranger » dans les Tâches du collectif. Le même
+      # chemin que « Déplacer vers Tâches » d'une liste de projet.
+      todo_recording.move_to_hub_tasks!(list.bucket, actor: by, destination: list)
+    else
+      todo_recording.move_to_list!(list, actor: by, borner_assignes: false)
+      todo_recording.record_event!(actor: by, action: "moved")
+    end
     # La ligne rejoue chez tout le monde : sa pilule « Projet · Liste » a changé.
     touch
     todo_recording
@@ -303,7 +309,13 @@ class MeetingAction < ApplicationRecord
   def todo_location
     return nil unless todo_recording
 
-    [ todo_recording.bucket&.name, todo_recording.parent&.title ].compact.join(" · ").presence
+    [ todo_place, todo_recording.parent&.title ].compact.join(" · ").presence
+  end
+
+  # Le projet de la tâche, ou « Tâches du collectif » quand elle vit hors projet.
+  def todo_place
+    bucket = todo_recording&.bucket
+    bucket.is_a?(Library) ? I18n.t("meeting_actions.hub_tasks") : bucket&.name
   end
 
   # ── La REPRISE (ISC-817) ───────────────────────────────────────────────────
@@ -359,7 +371,7 @@ class MeetingAction < ApplicationRecord
   # refuserait.
   def self.promotion_groups(user, hub)
     projects = Project.accessible_to(user, hub).active.where(is_template: false)
-    Recording.active.where(recordable_type: "Todolist", bucket_id: projects.select(:id))
+    Recording.active.where(recordable_type: "Todolist", bucket_type: "Project", bucket_id: projects.select(:id))
              .without_loose_todolist.includes(:bucket)
              .group_by(&:bucket)
              .sort_by { |projet, _| projet.name.to_s.downcase }
@@ -374,6 +386,25 @@ class MeetingAction < ApplicationRecord
   # libellé/id — la forme d'avant le groupement, gardée pour qui n'a pas de
   # `<optgroup>` à remplir. Dérivée de `promotion_groups`, jamais recalculée :
   # deux listes qui ne se ressembleraient plus seraient un défaut à venir.
+  # Michael, 2026-12-17 : les listes des « Tâches du collectif » (la section
+  # hors projet, #415), offertes en tête de « Ranger » à qui en est membre
+  # actif. Chaque liste avec son nombre de tâches ouvertes.
+  def self.hub_todoset_for(user, hub)
+    library = hub&.library
+    library&.todoset_recording if library&.writable_by?(user)
+  end
+
+  def self.hub_task_lists(user, hub)
+    todoset = hub_todoset_for(user, hub)
+    return [] unless todoset
+
+    listes = todoset.children.active.where(recordable_type: "Todolist").without_loose_todolist.order(:position, :id).to_a
+    ouvertes = Recording.active.where(recordable_type: "Todo", parent_id: listes.map(&:id))
+                        .joins("INNER JOIN todos ON todos.id = recordings.recordable_id").where(todos: { completed: false })
+                        .group(:parent_id).count
+    listes.map { |l| [ l, ouvertes[l.id] || 0 ] }
+  end
+
   def self.promotion_targets(user, hub)
     promotion_groups(user, hub).flat_map do |projet, listes|
       listes.map { |l| [ "#{projet.name} · #{l.title}", l.id ] }
@@ -518,8 +549,12 @@ class MeetingAction < ApplicationRecord
   #     todoset (composée au premier jet), sinon refus `NoTodolist`.
   def resolve_list(accessible, project_id, todolist_recording_id, by)
     if todolist_recording_id.present?
-      list = Recording.active.where(recordable_type: "Todolist", bucket_id: accessible.select(:id))
+      list = Recording.active.where(recordable_type: "Todolist", bucket_type: "Project", bucket_id: accessible.select(:id))
                       .find_by(id: todolist_recording_id)
+      if list.nil? && project_id.blank?
+        hub = schedule_entry.recording&.bucket&.hub
+        list = self.class.hub_task_lists(by, hub).map(&:first).find { |l| l.id == todolist_recording_id.to_i }
+      end
       raise ProjectOffLimits if list.nil?
       raise ProjectOffLimits if project_id.present? && list.bucket_id != project_id.to_i
       list

@@ -481,7 +481,11 @@ class MeetingPageResource
       {
         projects: MeetingAction.target_projects(viewer, hub).map { |p| { id: p.id, name: p.name } },
         lists: MeetingAction.promotion_targets(viewer, hub).map { |label, id| { id: id, label: label } },
-        list_projects: MeetingAction.promotion_projects(viewer, hub).map { |p| { id: p.id, name: p.name } }
+        list_projects: MeetingAction.promotion_projects(viewer, hub).map { |p| { id: p.id, name: p.name } },
+        # Michael, 2026-12-17 : les listes des « Tâches du collectif », en tête de « Ranger ».
+        collective_lists: MeetingAction.hub_task_lists(viewer, hub).map { |l, n| { id: l.id, title: l.title, open_count: n } },
+        # Pour « + Nouvelle liste… » : le todoset de la section, à qui peut y écrire.
+        collective_todoset_id: MeetingAction.hub_todoset_for(viewer, hub)&.id
       }
     end
 
@@ -489,7 +493,7 @@ class MeetingPageResource
     # lecteur peut ouvrir son projet.
     def action(a, viewer)
       todo = a.todo_recording
-      ouvrable = todo && Project.openable_by(viewer, todo.bucket.hub).exists?(id: todo.bucket_id)
+      ouvrable = todo && todo.bucket.is_a?(Project) && Project.openable_by(viewer, todo.bucket.hub).exists?(id: todo.bucket_id)
       {
         id: a.id,
         body: a.body,
@@ -499,7 +503,7 @@ class MeetingPageResource
         state: a.state.to_s,
         carried: a.carried_from_id.present?,
         detail: (detail_tache(a, todo) if todo),
-        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : nil),
+        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : (todo.bucket.is_a?(Library) && todo.bucket.writable_by?(viewer) ? "/app/tasks/todos/#{todo.id}" : nil)),
                        # Still in the list born with the meeting (« à ranger ») or filed elsewhere.
                        in_meeting_list: liste_de_la_reunion?(todo, a) },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.

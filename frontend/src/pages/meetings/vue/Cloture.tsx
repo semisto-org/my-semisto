@@ -27,7 +27,7 @@ export function Cloture({ m, feedback, onFermer, decisions }: { m: MeetingPage; 
   const peutNova = Boolean(m.minutes_gestures?.can_request ?? m.can_organize) && !m.minutes_gestures?.by_hand;
   const [envoyer, setEnvoyer] = useState(peutNova);
   const [range, setRange] = useState<number | null>(null);
-  const listes = m.task_targets?.lists.length ?? 0;
+  const listes = (m.task_targets?.lists.length ?? 0) + (m.task_targets?.collective_lists?.length ?? 0) + (m.task_targets?.collective_todoset_id ? 1 : 0);
   const traites = m.agenda.filter((p) => p.kind === "point" && p.state === "covered").length;
   const total = m.agenda.filter((p) => p.kind === "point").length;
   const gens = new Set([...m.organizers, ...m.participants]).size;
@@ -134,7 +134,7 @@ export function Cloture({ m, feedback, onFermer, decisions }: { m: MeetingPage; 
                           <IconeRanger />
                         </button>
                       )}
-                      {range === a.id && <MenuRanger m={m} a={a} feedback={feedback} onFin={() => setRange(null)} className="top-10 right-0" />}
+                      {range === a.id && <MenuRanger m={m} a={a} feedback={feedback} onFin={() => setRange(null)} />}
                     </li>
                   ))}
                 </ul>
