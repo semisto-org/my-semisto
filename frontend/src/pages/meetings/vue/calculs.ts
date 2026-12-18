@@ -80,12 +80,6 @@ export function budget(agenda: AgendaPoint[]): Segment[] {
     }));
 }
 
-// « Terminés · 2 points, 1 pause ».
-export function libelleTermines(points: number, pauses: number): string {
-  const parts = [points ? `${points} ${points > 1 ? "points" : "point"}` : "", pauses ? `${pauses} ${pauses > 1 ? "pauses" : "pause"}` : ""].filter(Boolean);
-  return `Terminés · ${parts.join(", ")}`;
-}
-
 // Déplacer une ligne : de `de` à `vers` (index dans l'ordre complet), le reste suit.
 export function deplacer<T>(liste: T[], de: number, vers: number): T[] {
   const copie = liste.slice();

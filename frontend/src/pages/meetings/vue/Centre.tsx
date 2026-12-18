@@ -271,7 +271,7 @@ function Statut({ etat, autres }: { etat: string; autres?: string }) {
   );
 }
 
-export function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback }) {
+export function NotesDuPoint({ m, point, feedback, pleine = false }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback; pleine?: boolean }) {
   const save = useSavePointNote(m.id);
   const editeur = useRef<EditeurHandle>(null);
   const initial = useRef(point.note_source ?? "");
@@ -287,11 +287,8 @@ export function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: Ag
     );
   }
   return (
-    <div className="flex flex-col gap-2" data-testid="focus-point-notes">
-      <div className="flex justify-end px-1">
-        <Statut etat={etat} />
-      </div>
-      <div className="focus-editeur min-w-0">
+    <div className={`flex flex-col gap-2 ${pleine ? "min-h-0 flex-1" : ""}`} data-testid="focus-point-notes">
+      <div className={`focus-editeur min-w-0 ${pleine ? "flex min-h-0 flex-1 flex-col" : ""}`}>
         <EditeurDocument
           ref={editeur}
           id={`${id}-notes`}
@@ -303,6 +300,9 @@ export function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: Ag
           hauteur="min-h-[260px] lg:min-h-[320px]"
         />
       </div>
+      <div className="flex flex-none justify-end px-1">
+        <Statut etat={etat} />
+      </div>
       {erreur && (
         <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
@@ -312,18 +312,15 @@ export function NotesDuPoint({ m, point, feedback }: { m: MeetingPage; point: Ag
   );
 }
 
-export function MesNotes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+export function MesNotes({ m, feedback, pleine = false }: { m: MeetingPage; feedback: Feedback; pleine?: boolean }) {
   const save = useSaveMyNote(m.id);
   const initial = useRef(m.my_note?.html ?? "");
   const { etat, erreur, cle, surChange } = useAutosave((html) => save.mutateAsync(html), initial.current);
   const id = useId();
   void feedback;
   return (
-    <div className="flex flex-col gap-2" data-testid="focus-my-notes">
-      <div className="flex justify-end px-1">
-        <Statut etat={etat} />
-      </div>
-      <div className="focus-editeur min-w-0">
+    <div className={`flex flex-col gap-2 ${pleine ? "min-h-0 flex-1" : ""}`} data-testid="focus-my-notes">
+      <div className={`focus-editeur min-w-0 ${pleine ? "flex min-h-0 flex-1 flex-col" : ""}`}>
         <EditeurDocument
           id={`${id}-mes-notes`}
           label="Mes notes de la réunion"
@@ -333,6 +330,9 @@ export function MesNotes({ m, feedback }: { m: MeetingPage; feedback: Feedback }
           onChange={(html) => surChange(html)}
           hauteur="min-h-[260px] lg:min-h-[320px]"
         />
+      </div>
+      <div className="flex flex-none justify-end px-1">
+        <Statut etat={etat} />
       </div>
       {erreur && (
         <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">

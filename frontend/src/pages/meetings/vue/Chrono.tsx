@@ -55,7 +55,7 @@ export function Chrono({
   const affichage = depasse ? `+${chronoLabel(secondes - planned * 60)}` : chronoLabel(secondes);
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${debut ? "justify-start" : "justify-end"}`} data-testid="focus-chrono" data-tone={ton || undefined}>
+    <div className={`flex ${compact ? "flex-nowrap" : "flex-wrap"} items-center gap-2 ${debut ? "justify-start" : "justify-end"}`} data-testid="focus-chrono" data-tone={ton || undefined}>
       <div className={`flex items-center gap-3 rounded-2xl px-4 py-2 ${carte}`}>
         <span className={`font-black tabular-nums leading-none ${compact ? "text-2xl" : "text-[30px]"} ${chiffre}`} aria-hidden="true">
           {affichage}

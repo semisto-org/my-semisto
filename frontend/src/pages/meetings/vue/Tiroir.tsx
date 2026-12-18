@@ -169,8 +169,7 @@ function LigneTache({ m, a, feedback, nouvelle }: { m: MeetingPage; a: MeetingAc
   const supprimer = useRemoveAction(m.id);
   const [mode, setMode] = useState<"lire" | "modifier" | "supprimer" | "ranger">("lire");
   const [texte, setTexte] = useState(a.body);
-  const listes = [...(m.task_targets?.collective_lists ?? []), ...(m.task_targets?.lists ?? [])];
-  const rangeable = listes.length > 0 || (m.task_targets?.collective_todoset_id ?? null) !== null;
+  const rangeable = (m.task_targets?.collective_lists?.length ?? 0) > 0 || (m.task_targets?.collective_todoset_id ?? null) !== null;
   const coche = fait(a);
   const rangee = a.todo && a.todo.in_meeting_list === false ? a.todo.location : null;
 
