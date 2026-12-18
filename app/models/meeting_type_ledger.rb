@@ -65,6 +65,7 @@ class MeetingTypeLedger
       entries = type.editions_visible_to(viewer).includes(:recording).to_a
       par_entree = MeetingAction.where(schedule_entry_id: entries.map(&:id))
                                 .includes(todo_recording: :recordable).group_by(&:schedule_entry_id)
+      ActiveRecord::Associations::Preloader.new(records: entries, associations: :meeting_decisions).call
       entries.map do |entry|
         actions = par_entree[entry.id] || []
         Edition.new(entry: entry, recording: entry.recording,
@@ -96,7 +97,15 @@ class MeetingTypeLedger
   # par `NovaHtml`, les titres sont des `h2`/`h3` et les décisions des `li` —
   # mais un compte rendu écrit à la main a le droit d'être plus rustique, d'où
   # le repli sur les paragraphes.
+  # Les décisions CONSIGNÉES en séance d'abord (Michael, 2026-12-17), puis
+  # celles du compte rendu qui ne les répètent pas.
   def decisions_de(entry)
+    consignees = entry.meeting_decisions.map(&:to_line)
+    vues = consignees.map { |l| l.downcase.squish }
+    consignees + decisions_du_compte_rendu(entry).reject { |l| vues.include?(l.downcase.squish) }
+  end
+
+  def decisions_du_compte_rendu(entry)
     return [] unless entry.minutes?
 
     fragment = Nokogiri::HTML.fragment(entry.minutes.body.to_html)

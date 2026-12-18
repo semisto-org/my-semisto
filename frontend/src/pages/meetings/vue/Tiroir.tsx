@@ -79,7 +79,7 @@ export function Tiroir({
           </svg>
           <span className="truncate text-[15px] font-black text-encre">
             <span className="hidden sm:inline">Tâches et décisions de la réunion</span>
-            <span className="sm:hidden">Tâches et décisions</span>
+            <span className={nbDecisions > 0 ? "sr-only" : "sm:hidden"}>Tâches et décisions</span>
           </span>
           <Compteur pop={saute} testId="focus-drawer-tasks">
             {n} {n > 1 ? "tâches" : "tâche"}

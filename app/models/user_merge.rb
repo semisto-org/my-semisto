@@ -129,6 +129,8 @@ class UserMerge
     # comptes fusionnent. Aucun index unique sur ces colonnes : pas de dedupe.
     "meeting_actions.owner_id"              => {},
     "meeting_actions.created_by_id"         => {},
+    # Qui a consigné une décision en séance : réécrit vers le survivant, la trace reste.
+    "meeting_decisions.created_by_id"       => {},
     # T8 Réunions (ISC-831) — qui a accepté ou écarté une action oubliée
     # suggérée par Nova. Suit le survivant : la décision reste attribuée, comme
     # une relecture de proposition botanique. Aucun index unique, pas de dedupe.

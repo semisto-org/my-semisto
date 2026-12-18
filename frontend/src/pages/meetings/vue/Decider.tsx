@@ -26,7 +26,12 @@ export const Decider = forwardRef<DeciderHandle, { m: MeetingPage; me: Me | unde
   useImperativeHandle(ref, () => ({ focusTache: () => quoi.current?.focus() }), []);
   return (
     <div className="flex flex-col gap-8 px-4 pt-5 pb-28 sm:px-6 lg:px-6 lg:pt-6" data-testid="focus-decide">
-      {decisions}
+      {decisions && (
+        <>
+          {decisions}
+          <hr className="m-0 h-px border-0 bg-encre/10" />
+        </>
+      )}
       <NouvelleTache m={m} me={me} feedback={feedback} onAjout={onAjout} champ={quoi} />
     </div>
   );

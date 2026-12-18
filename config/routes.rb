@@ -2512,6 +2512,9 @@ end
         # de l'événement comme tout le reste du relevé — l'issue écrivait
         # `/meeting_actions/{id}/todo` à la racine, mais une ressource parallèle
         # hors du recording porteur aurait dû réécrire sa propre garde d'accès.
+        # Les décisions consignées en séance (Michael, 2026-12-17) : de
+        # l'événement, ouvertes à qui écrit au projet.
+        resources :meeting_decisions, only: [ :index, :create, :update, :destroy ]
         resources :meeting_actions, only: [ :index, :create, :update, :destroy ] do
           member do
             post :done_inline

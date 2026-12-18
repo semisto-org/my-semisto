@@ -97,6 +97,8 @@ class MeetingPageResource
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n, viewer) },
         my_note: (ma_note(entry, viewer) if tient),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
+        # Les décisions consignées en séance (Michael, 2026-12-17), de l'événement.
+        decisions: entry.meeting_decisions.includes(:created_by).map { |d| decision(d) },
         task_targets: (cibles(viewer, project.hub) if tient),
         # Le compte rendu se lit dès qu'il existe, réunion à venir, en cours ou
         # terminée, comme en v1 (`show` l.339/412 : `_details`, `skip_minutes:
@@ -501,6 +503,11 @@ class MeetingPageResource
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.
         no_access: (sans_acces(a, todo) if todo)
       }
+    end
+
+    def decision(d)
+      { id: d.id, subject: d.subject, outcome: d.outcome, created_by: d.created_by&.display_name,
+        created_at: d.created_at&.iso8601 }
     end
 
     def liste_de_la_reunion?(todo, a)
