@@ -5002,6 +5002,7 @@ fr:
   # elle). Libellés FR au tutoiement, d'après les mockups Pendant/Après/Modales
   # (retouches Michael comprises : « …tu as accès », « Pour quand ? » vide).
   meeting_actions:
+    hub_tasks: "Tâches du collectif"
     titre: "Tâches"
     compteur:
       one: "%{count} tâche"

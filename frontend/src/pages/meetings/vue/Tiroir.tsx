@@ -169,7 +169,8 @@ function LigneTache({ m, a, feedback, nouvelle }: { m: MeetingPage; a: MeetingAc
   const supprimer = useRemoveAction(m.id);
   const [mode, setMode] = useState<"lire" | "modifier" | "supprimer" | "ranger">("lire");
   const [texte, setTexte] = useState(a.body);
-  const listes = m.task_targets?.lists ?? [];
+  const listes = [...(m.task_targets?.collective_lists ?? []), ...(m.task_targets?.lists ?? [])];
+  const rangeable = listes.length > 0 || (m.task_targets?.collective_todoset_id ?? null) !== null;
   const coche = fait(a);
   const rangee = a.todo && a.todo.in_meeting_list === false ? a.todo.location : null;
 
@@ -251,11 +252,14 @@ function LigneTache({ m, a, feedback, nouvelle }: { m: MeetingPage; a: MeetingAc
           </svg>
         )}
       </button>
-      <span className={`min-w-0 flex-1 text-sm ${coche ? "text-texte-discret line-through decoration-encre/30" : "text-encre"}`}>{a.body}</span>
+      <span className={`min-w-0 flex-1 text-sm ${coche ? "text-texte-discret line-through decoration-encre/30" : "text-encre"}`}>
+        {a.body}
+        {rangee && <span className="mt-0.5 block text-xs font-bold text-ton-succes sm:hidden">Rangée dans {rangee}</span>}
+      </span>
       {rangee && <span className="hidden max-w-[40%] flex-none truncate rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes sm:inline" title={`Rangée dans ${rangee}`}>Rangée dans {rangee}</span>}
       {!a.no_access && (
         <span className="flex flex-none items-center gap-1 opacity-100 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100">
-          {listes.length > 0 && (
+          {rangeable && (
             <button type="button" onClick={() => setMode(mode === "ranger" ? "lire" : "ranger")} aria-expanded={mode === "ranger"} aria-label={`Ranger « ${a.body} »`} title="Ranger dans une liste" className={`${icone} bg-tuile-pousse text-ton-succes hover:bg-bourgeon`}>
               <IconeRanger />
             </button>

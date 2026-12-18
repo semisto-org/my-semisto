@@ -143,6 +143,71 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1057 — la tâche suit sa ligne à la corbeille ───────────────────────
 
+  # ── Michael, 2026-12-17 — « Ranger » dans les Tâches du collectif ──────────
+
+  def liste_du_collectif(titre = "Grange")
+    library = Library.ensure_for!(@hub, creator: @orga)
+    todoset = library.ensure_todoset!(@orga)
+    [ library, Todolist.add_to!(todoset, creator: @orga, title: titre) ]
+  end
+
+  test "PATCH …/todo range la tâche dans une liste des Tâches du collectif" do
+    library, liste = liste_du_collectif
+    action = MeetingAction.find(creer_par_api!["meeting_action"]["id"])
+
+    patch "#{base}/#{action.id}/todo", headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    assert_response :success
+    todo = action.todo_recording.reload
+    assert_equal library, todo.bucket
+    assert_equal liste.id, todo.parent_id
+    assert_equal "Tâches du collectif", JSON.parse(response.body)["meeting_action"]["todo_project"]
+  end
+
+  test "un membre qui a quitté le collectif ne range pas dans ses Tâches" do
+    _library, liste = liste_du_collectif
+    action = MeetingAction.find(creer_par_api!["meeting_action"]["id"])
+    @lecteur.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
+
+    patch "#{base}/#{action.id}/todo", headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    assert_response :unprocessable_content
+    assert_equal "project_off_limits", JSON.parse(response.body).dig("error", "code")
+    assert_equal "Project", action.todo_recording.reload.bucket_type
+  end
+
+  test "un id de liste du collectif ne passe jamais pour une liste de projet" do
+    _library, liste = liste_du_collectif
+    action = MeetingAction.find(creer_par_api!["meeting_action"]["id"])
+
+    patch "#{base}/#{action.id}/todo", headers: @auth_lecteur, params: { todolist_recording_id: liste.id, project_id: @project.id }
+    assert_response :unprocessable_content
+  end
+
+  test "une action sans tâche en fait une dans une liste du collectif" do
+    library, liste = liste_du_collectif
+    nu = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @orga, access: "all_access")
+    calendrier = nu.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    rec = Recording.compose!(bucket: nu, creator: @orga, parent: calendrier,
+                             recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
+    action = rec.recordable.meeting_actions.create!(body: "Réparer la brouette", created_by: @orga)
+
+    post "/api/v1/recordings/#{rec.id}/meeting_actions/#{action.id}/promote",
+         headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    assert_response :success
+    todo = action.reload.todo_recording
+    assert_equal library, todo.bucket
+    assert_equal liste.id, todo.parent_id
+  end
+
+  test "la page de la réunion offre les listes du collectif avec leurs tâches ouvertes" do
+    library, liste = liste_du_collectif
+    TodoComposer.add!(liste, creator: @orga, attrs: { title: "Trier les outils" })
+    get "/api/v1/my/meetings/#{@recording.id}", headers: @auth_lecteur
+    assert_response :success
+    cibles = JSON.parse(response.body).dig("meeting", "task_targets")
+    assert_equal [ { "id" => liste.id, "title" => "Grange", "open_count" => 1 } ], cibles["collective_lists"]
+    assert_equal library.todoset_recording_id, cibles["collective_todoset_id"]
+  end
+
   test "DELETE d'une action met sa tâche à la corbeille" do
     action = MeetingAction.find(creer_par_api!["meeting_action"]["id"])
     todo_recording = action.todo_recording

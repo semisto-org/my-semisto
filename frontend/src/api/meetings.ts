@@ -97,7 +97,19 @@ export type TaskTargets = {
   projects: Person[];
   lists: { id: number; label: string }[];
   list_projects: Person[];
+  // The lists of the collective's « Tâches » (outside any project), offered first by « Ranger ».
+  collective_lists?: { id: number; title: string; open_count: number }[];
+  // Where « + Nouvelle liste… » creates one; null for whoever cannot write there.
+  collective_todoset_id?: number | null;
 };
+
+// « + Nouvelle liste… » of « Ranger »: a list born in the collective's « Tâches ».
+export function useCreateCollectiveList() {
+  return useMutation({
+    mutationFn: ({ todosetId, title }: { todosetId: number; title: string }) =>
+      api<{ recording: { id: number } }>(`/todosets/${todosetId}/todolists`, { method: "POST", body: { title, description: "" } }).then((r) => r.recording.id),
+  });
+}
 
 export type LastTimeTally = {
   owner_id: number | null;

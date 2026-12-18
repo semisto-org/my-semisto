@@ -173,7 +173,7 @@ module Api
           done_inline_at: action.done_inline_at,
           todo_recording_id: action.todo_recording_id,
           # ISC-1059 — où vit la tâche, et si l'assigné peut seulement l'ouvrir.
-          todo_project: action.todo_recording&.bucket&.name,
+          todo_project: action.todo_place,
           todo_todolist: action.todo_recording&.parent&.title,
           assignee_has_project_access: action.assignee_has_project_access?,
           position: action.position,
