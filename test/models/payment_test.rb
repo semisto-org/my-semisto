@@ -52,7 +52,7 @@ class PaymentTest < ActiveSupport::TestCase
     end
     assert_equal "cs_new", session.id
     assert_equal "cs_new", payment.reload.stripe_checkout_session_id
-    assert_equal [ "bancontact" ], captured[:payment_method_types]
+    assert_equal [ "bancontact" ], captured[:allowed_payment_method_types]
     assert_equal 29000, captured.dig(:line_items, 0, :price_data, :unit_amount)
     assert_equal "sami@example.com", captured[:customer_email]
     assert_equal payment.id, captured.dig(:metadata, :payment_id)
@@ -75,7 +75,7 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal "cus_test_1", captured[:customer]
     assert_nil captured[:customer_email], "customer_email est incompatible avec customer"
     assert_nil captured[:customer_creation]
-    assert_equal [ "customer_balance" ], captured[:payment_method_types]
+    assert_equal [ "customer_balance" ], captured[:allowed_payment_method_types]
     assert_equal "bank_transfer", captured.dig(:payment_method_options, :customer_balance, :funding_type)
     # BE n'est pas supporté par Stripe pour l'IBAN virtuel de réception (DE/FR/IE/NL).
     assert_equal "FR", captured.dig(:payment_method_options, :customer_balance, :bank_transfer, :eu_bank_transfer, :country)

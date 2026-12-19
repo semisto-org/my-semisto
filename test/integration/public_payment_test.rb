@@ -146,7 +146,7 @@ class PublicPaymentTest < ActionDispatch::IntegrationTest
       end
     end
     assert_redirected_to "https://checkout.stripe.com/c/pay/cs_pay_1"
-    assert_equal [ "customer_balance" ], captured[:payment_method_types] # virement → SEPA
+    assert_equal [ "customer_balance" ], captured[:allowed_payment_method_types] # virement → SEPA
     assert_equal "cs_pay_1", @payment.reload.stripe_checkout_session_id
   end
 

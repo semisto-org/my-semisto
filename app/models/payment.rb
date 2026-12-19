@@ -165,6 +165,8 @@ class Payment < ApplicationRecord
     with_lock { payable? ? ouvrir_checkout!(method, success_url, cancel_url) : nil }
   rescue Stripe::StripeError => e
     Rails.logger.error("[Stripe] Checkout Session failed for payment ##{id}: #{e.class} — #{e.message}")
+    # Une session refusée ne se voyait que dans les journaux : désormais dans Sentry.
+    Rails.error.report(e, handled: true, context: { payment_id: id, method: method })
     nil
   end
 
@@ -173,7 +175,11 @@ class Payment < ApplicationRecord
 
     params = {
       mode: "payment",
-      payment_method_types: [ method == "transfer" ? "customer_balance" : method ],
+      # API Stripe « endive » (gem stripe 20+, 2026-12-16) : `payment_method_types`
+      # n'est plus accepté par Checkout et Stripe refusait TOUTES les sessions
+      # (« Le paiement en ligne n'a pas pu démarrer »). Son remplaçant est
+      # `allowed_payment_method_types`.
+      allowed_payment_method_types: [ method == "transfer" ? "customer_balance" : method ],
       line_items: [ {
         quantity: 1,
         price_data: {
