@@ -69,6 +69,23 @@ class CollabDoc < ApplicationRecord
   # dans ce seul cas que l'HTML ActionText préexistant doit être semé.
   def empty? = state.nil? && last_seq.zero?
 
+  # The HTML copy was written by another door (an API or MCP client, or the
+  # v2 meeting editor before it co-edited, 2026-12-15 to 12-19) well after the
+  # last co-edit: the document is stale, so it is emptied and seeded again from
+  # that HTML. A co-editor's own HTML saves land seconds after its updates,
+  # never STALE_AFTER later.
+  STALE_AFTER = 1.minute
+
+  def reset_if_stale!(html_updated_at)
+    return false if html_updated_at.nil? || empty? || html_updated_at <= updated_at + STALE_AFTER
+
+    with_lock do
+      updates.delete_all
+      update_columns(state: nil, state_seq: 0, last_seq: 0, seeded_at: nil, updated_at: Time.current)
+    end
+    true
+  end
+
   # Désigne CE demandeur comme semeur si le document est vide et qu'aucun
   # semeur récent n'a été désigné. Atomique : l'`update_all` conditionnel ne
   # touche qu'une ligne, et seul celui qui l'a touchée sème.

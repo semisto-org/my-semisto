@@ -89,3 +89,8 @@
   user-select: none;
 }
 .ProseMirror-yjs-selection { opacity: 0.35; }
+
+/* Fill the available height (meeting slides view): the writing area grows and scrolls. */
+.tn-collab--pleine { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.tn-collab--pleine .tn-collab-toolbar { flex: none; }
+.tn-collab--pleine .tn-collab-field { flex: 1 1 auto; min-height: 0; overflow-y: auto; }

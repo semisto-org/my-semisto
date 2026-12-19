@@ -98,6 +98,32 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
     assert_equal false, transmissions.last[:seed]
   end
 
+  test "une note réécrite par une autre porte bien après le dernier co-édit est semée à nouveau" do
+    doc = CollabDoc.for!(@budget)
+    doc.append!("ancien")
+    doc.update_columns(updated_at: 2.hours.ago)
+    AgendaNote.write!(agenda_item: @budget, user: @participant, html: "<div>Notes du Semisto Day</div>")
+
+    abonner @orga
+    init = transmissions.last
+    assert_equal true, init[:seed]
+    assert_includes init[:html], "Notes du Semisto Day"
+    assert_empty init[:updates]
+    assert_equal 0, doc.reload.last_seq
+    assert_equal 0, doc.updates.count
+  end
+
+  test "la copie HTML d'un co-édit récent ne remet pas le document à zéro" do
+    doc = CollabDoc.for!(@budget)
+    doc.append!("u1")
+    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Copie du co-édit</div>")
+
+    abonner @participant
+    init = transmissions.last
+    assert_equal false, init[:seed]
+    assert_equal 1, doc.reload.last_seq
+  end
+
   # ── ISC-1440 — numérotation, rediffusion, compaction ───────────────────────
 
   test "une mise à jour est journalisée avec son seq et rediffusée à tous, émetteur compris" do
