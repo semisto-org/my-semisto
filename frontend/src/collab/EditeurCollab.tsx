@@ -4,28 +4,38 @@ import { actif, monter, type Commande, type EditeurCollabHandle } from "./editor
 import type { CollabStatus } from "./cableProvider";
 import "../styles/collab-editor.css";
 
-const BOUTONS: { nom: Commande; label: string }[] = [
-  { nom: "gras", label: "G" },
-  { nom: "italique", label: "I" },
-  { nom: "titre", label: "H" },
-  { nom: "liste", label: "•" },
-  { nom: "numerotee", label: "1." },
+const BOUTONS: { nom: Commande; label: string; nomAccessible: string }[] = [
+  { nom: "gras", label: "G", nomAccessible: "Gras" },
+  { nom: "italique", label: "I", nomAccessible: "Italique" },
+  { nom: "titre", label: "H", nomAccessible: "Titre" },
+  { nom: "liste", label: "•", nomAccessible: "Liste à puces" },
+  { nom: "numerotee", label: "1.", nomAccessible: "Liste numérotée" },
 ];
 
 type Props = {
-  subjectType: "Document";
+  subjectType: "Document" | "AgendaItem";
   subjectId: number;
   recordingId: number;
   user: { id: number; name: string };
   writable: boolean;
   placeholder?: string;
   initialHtml?: string | null;
+  // Where the HTML copy is saved (debounced, and once more on leaving). Default:
+  // the Bibliothèque document of `recordingId`.
+  enregistrer?: (html: string, background: boolean) => Promise<unknown>;
+  // Accessible name of the writing area.
+  label?: string;
+  // Fill the available height (the meeting's slides view).
+  pleine?: boolean;
 };
 
-export function EditeurCollab({ subjectType, subjectId, recordingId, user, writable, placeholder, initialHtml }: Props) {
+export function EditeurCollab({ subjectType, subjectId, recordingId, user, writable, placeholder, initialHtml, enregistrer, label, pleine = false }: Props) {
+  const enregistrerRef = useRef(enregistrer);
+  enregistrerRef.current = enregistrer;
   const champRef = useRef<HTMLDivElement>(null);
   const editeurRef = useRef<EditeurCollabHandle | null>(null);
   const lastSent = useRef<string | null>(null);
+  const modifie = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [etat, setEtat] = useState<CollabStatus>("connecting");
   const [actifs, setActifs] = useState<Record<Commande, boolean>>({
@@ -44,15 +54,21 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
 
     const sauver = async ({ background = false } = {}) => {
       if (!handle || handle.provider.readonly) return;
+      // Only this participant's own edits are saved: the HTML copy must never
+      // be rewritten long after the last co-edit by someone who only watched.
+      if (!modifie.current) return;
       const value = handle.html();
       if (background && handle.vide()) return;
       if (value === lastSent.current) return;
       try {
-        await api(`/my/library/documents/${recordingId}`, {
-          method: "PATCH",
-          body: { body: value, ...(background ? { background: "1" } : {}) },
-        });
+        if (enregistrerRef.current) await enregistrerRef.current(value, background);
+        else
+          await api(`/my/library/documents/${recordingId}`, {
+            method: "PATCH",
+            body: { body: value, ...(background ? { background: "1" } : {}) },
+          });
         lastSent.current = value;
+        modifie.current = false;
       } catch {
         /* keep typing; next debounce retries */
       }
@@ -68,6 +84,7 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
       subjectId,
       user,
       onLocalChange: () => {
+        modifie.current = true;
         clearTimeout(timer.current);
         timer.current = setTimeout(() => void sauver(), 1500);
       },
@@ -111,7 +128,7 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
             : "";
 
   return (
-    <div className="tn-collab" data-readonly={lectureSeule ? "true" : undefined}>
+    <div className={`tn-collab${pleine ? " tn-collab--pleine" : ""}`} data-readonly={lectureSeule ? "true" : undefined}>
       {!lectureSeule && (
         <div className="tn-collab-toolbar" role="toolbar" aria-label="Mise en forme">
           {BOUTONS.map((b) => (
@@ -120,7 +137,8 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
               type="button"
               className={`tn-collab-btn${actifs[b.nom] ? " is-active" : ""}`}
               aria-pressed={actifs[b.nom]}
-              aria-label={b.nom}
+              aria-label={b.nomAccessible}
+              title={b.nomAccessible}
               onMouseDown={(e) => {
                 e.preventDefault();
                 editeurRef.current?.executer(b.nom);
@@ -135,12 +153,13 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
         ref={champRef}
         className="tn-collab-field prose max-w-none"
         data-placeholder={placeholder ?? "Écrire…"}
+        aria-label={label}
       >
         {initialHtml ? (
           <div className="tn-collab-static" dangerouslySetInnerHTML={{ __html: initialHtml }} />
         ) : null}
       </div>
-      <p className="m-0 mt-2 text-sm text-texte-discret" role="status">
+      <p className={`m-0 mt-2 text-sm text-texte-discret${pleine ? " flex-none text-right text-xs" : ""}`} role="status">
         {libelle}
       </p>
     </div>

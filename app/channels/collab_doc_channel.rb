@@ -35,6 +35,7 @@ class CollabDocChannel < ApplicationCable::Channel
     @subject = subject
     @writable = writable?(recording)
     @doc = CollabDoc.for!(subject)
+    @doc.reset_if_stale!(subject.note&.updated_at) if subject.is_a?(AgendaItem)
     stream_from stream_name
 
     boot = @doc.bootstrap

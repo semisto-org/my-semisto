@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useEditPoint, usePostponePoint, useSaveMyNote, useSavePointNote, type AgendaPoint, type MeetingPage } from "../../../api/meetings";
 import { useAlertText } from "../../../lib/announce";
 import { Visage } from "./Visage";
-import { EditeurDocument, type EditeurHandle } from "../../messagerie/EditeurRiche";
+import { useMe } from "../../../api/me";
+import { EditeurCollab } from "../../../collab/EditeurCollab";
+import { EditeurDocument } from "../../messagerie/EditeurRiche";
 import { focus } from "../../academy/CadreAcademy";
 import { refusal, type Feedback } from "../Common";
 import { Chrono } from "./Chrono";
@@ -271,15 +273,17 @@ function Statut({ etat, autres }: { etat: string; autres?: string }) {
   );
 }
 
+// The point's notes are ONE shared document (Michael, 2026-12-19: on the
+// Semisto Day, each participant only saw their own typing). Same co-editing
+// as the Bibliothèque documents: Yjs over CollabDocChannel (subject
+// AgendaItem), live cursors, and the HTML copy saved on the note for the
+// minutes, the agenda line and the API.
 export function NotesDuPoint({ m, point, feedback, pleine = false }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback; pleine?: boolean }) {
   const save = useSavePointNote(m.id);
-  const editeur = useRef<EditeurHandle>(null);
-  const initial = useRef(point.note_source ?? "");
+  const me = useMe().data;
   const peut = Boolean(point.can_note);
-  const { etat, erreur, cle, surChange } = useAutosave((html) => save.mutateAsync({ pointId: point.id, html, background: true }), initial.current);
-  const id = useId();
   void feedback;
-  if (!peut) {
+  if (!peut || !me) {
     return point.note_html ? (
       <div className="rich-text rounded-2xl bg-white px-6 py-5 text-[16px] leading-relaxed shadow-carte-douce" dangerouslySetInnerHTML={{ __html: point.note_html }} />
     ) : (
@@ -287,27 +291,20 @@ export function NotesDuPoint({ m, point, feedback, pleine = false }: { m: Meetin
     );
   }
   return (
-    <div className={`flex flex-col gap-2 ${pleine ? "min-h-0 flex-1" : ""}`} data-testid="focus-point-notes">
-      <div className={`focus-editeur min-w-0 ${pleine ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-        <EditeurDocument
-          ref={editeur}
-          id={`${id}-notes`}
-          label={`Notes du point « ${point.title || "Pause"} »`}
-          initial={initial.current}
-          invalid={!!erreur}
-          describedBy={erreur ? `${id}-erreur` : undefined}
-          onChange={(html) => surChange(html)}
-          hauteur="min-h-[260px] lg:min-h-[320px]"
-        />
-      </div>
-      <div className="flex flex-none justify-end px-1">
-        <Statut etat={etat} />
-      </div>
-      {erreur && (
-        <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {erreur}
-        </p>
-      )}
+    <div className={`focus-notes-collab flex flex-col ${pleine ? "min-h-0 flex-1" : ""}`} data-testid="focus-point-notes">
+      <EditeurCollab
+        key={point.id}
+        subjectType="AgendaItem"
+        subjectId={point.id}
+        recordingId={m.id}
+        user={{ id: me.id, name: me.name }}
+        writable={peut}
+        initialHtml={point.note_html ?? null}
+        placeholder=""
+        label={`Notes du point « ${point.title || "Pause"} »`}
+        pleine={pleine}
+        enregistrer={(html, background) => save.mutateAsync({ pointId: point.id, html, background })}
+      />
     </div>
   );
 }
