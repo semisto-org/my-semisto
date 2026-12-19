@@ -51,7 +51,7 @@ class PublicAdhesionTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to "https://checkout.stripe.com/c/pay/cs_adh_1"
     assert_equal 8000, captured[:line_items].first[:price_data][:unit_amount], "le montant vient du barème, jamais du formulaire"
-    assert_equal [ "bancontact" ], captured[:payment_method_types]
+    assert_equal [ "bancontact" ], captured[:allowed_payment_method_types]
     assert_equal 0, MemberEnrollment.joins(:member).where(members: { email: "jeanne@example.com" }).count,
       "aucune adhésion avant le paiement"
   end

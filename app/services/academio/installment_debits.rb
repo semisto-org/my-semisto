@@ -111,11 +111,13 @@ module Academio
       params = {
         amount: payment.amount_cents, currency: "eur",
         customer: plan.stripe_customer_id, payment_method: plan.stripe_payment_method_id,
-        payment_method_types: [ plan.stripe_payment_method_type.presence || "card" ],
+        # API Stripe « endive » (gem 20+) : `payment_method_types` n'existe plus,
+        # c'est `allowed_payment_method_types`.
+        allowed_payment_method_types: [ plan.stripe_payment_method_type.presence || "card" ],
         confirm: true, description: payment.description,
         metadata: { payment_id: payment.id, participant_id: payment.participant_id, payment_installment_id: installment.id }
       }
-      params[:off_session] = true if params[:payment_method_types] == [ "card" ]
+      params[:off_session] = true if params[:allowed_payment_method_types] == [ "card" ]
       intent = Stripe::PaymentIntent.create(params, { idempotency_key: "installment-#{installment.id}-debit-#{attempt}" })
       payment.update!(stripe_payment_intent_id: intent.id)
 

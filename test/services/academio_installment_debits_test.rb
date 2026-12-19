@@ -62,7 +62,7 @@ class AcademioInstallmentDebitsTest < ActiveSupport::TestCase
     with_stripe(Intent.new(id: "pi_s", status: "processing")) { Academio::InstallmentDebits.run(on: Date.new(2027, 1, 16)) }
 
     assert_nil @calls.sole.first[:off_session]
-    assert_equal %w[sepa_debit], @calls.sole.first[:payment_method_types]
+    assert_equal %w[sepa_debit], @calls.sole.first[:allowed_payment_method_types]
     assert_equal "processing", @second.reload.debit_status
     assert_not @second.paid?
 
