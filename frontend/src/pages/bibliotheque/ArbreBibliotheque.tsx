@@ -94,7 +94,7 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
 
   const racineActive = racine.id === courantId;
   return (
-    <nav aria-label="Dossiers de la Bibliothèque" className="w-full shrink-0 self-start rounded-2xl border border-encre/10 bg-white p-3 md:w-72">
+    <nav aria-label="Dossiers de la Bibliothèque" data-help="library-tree" className="w-full shrink-0 self-start rounded-2xl border border-encre/10 bg-white p-3 md:w-72">
       <Link
         to="/bibliotheque"
         data-drop-folder={racine.id}

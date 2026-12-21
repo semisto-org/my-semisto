@@ -20,7 +20,7 @@ export function AccesDuDossier({ dossier }: { dossier: DossierBibliotheque }) {
   const herite = dossier.inherited_restriction ?? null;
 
   return (
-    <section aria-label="Accès au dossier" className="mb-6 rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
+    <section aria-label="Accès au dossier" data-help="library-access" className="mb-6 rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 text-sm text-encre">
           <p className="m-0">

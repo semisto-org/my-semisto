@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useKeepInViewport } from "../../ui/useKeepInViewport";
 import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
@@ -640,6 +641,7 @@ export function GestesDeLOutil({
   const [ouvert, setOuvert] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   const liste = useRef<HTMLDivElement>(null);
+  useKeepInViewport(liste, ouvert);
   const idMenu = useId();
   useEffect(() => setAbonne(todoset.abonne ?? false), [todoset.abonne]);
 
@@ -776,6 +778,7 @@ function MenuActionsListe({
   const ecran = useEcran();
   const [ouvert, setOuvert] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  useKeepInViewport(menu, ouvert);
   const idMenu = useId();
   const premier = rang === 0;
   const dernier = rang === sur - 1;

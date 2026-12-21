@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useKeepInViewport } from "../../ui/useKeepInViewport";
 import { ApiError } from "../../api/client";
 import { useGesteDuRecording, useGestesDuRecording } from "../../api/gestesDuRecording";
 import { copierTexte } from "./GestesDeLElement";
@@ -19,6 +20,7 @@ export function GestesDeLOutil({ recordingId, hubId, annoncer }: { recordingId: 
   const marque = requete.data?.bookmarked;
   const declencheur = useRef<HTMLButtonElement>(null);
   const liste = useRef<HTMLDivElement>(null);
+  useKeepInViewport(liste, ouvert);
   const idMenu = useId();
 
   useEffect(() => {

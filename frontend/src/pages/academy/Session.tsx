@@ -203,7 +203,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
         </EnteteSession>
       )}
 
-      <section aria-labelledby="titre-inscrits" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`}>
+      <section aria-labelledby="titre-inscrits" data-help="session-registrants" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="titre-inscrits" className="m-0 text-xl font-extrabold text-encre">
@@ -244,7 +244,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       </section>
 
       {page.a_traiter.length > 0 && (
-        <section aria-labelledby="titre-a-traiter" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
+        <section aria-labelledby="titre-a-traiter" data-help="session-to-process" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
           <div>
             <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-alerte">
               À traiter <span className="font-semibold text-alerte">{page.a_traiter.length}</span>

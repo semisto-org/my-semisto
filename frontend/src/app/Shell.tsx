@@ -14,6 +14,8 @@ import { FeteInscriptions } from "./FeteInscriptions";
 import { SpotlightRecherche } from "./Spotlight";
 import { useMemoriserLesVisites } from "../lib/visites";
 import { useClavierOuvert } from "../lib/clavier";
+import { HelpEntry, HelpPanel, useHelpPanel, useHelpShortcut, type HelpPanelState } from "../help/HelpPanel";
+import { GuidedTour } from "../help/GuidedTour";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
@@ -166,14 +168,24 @@ function Cadre() {
   // Messagerie and « Pour toi » open as side panels without leaving the page.
   const barre = useBarreMessagerie(!portail);
   const pourToi = useBarrePourToi(!portail);
+  // The help of the screen in view (« ? »), and its guided tour.
+  const aide = useHelpPanel();
+  useHelpShortcut(aide, true);
   // One docked panel at a time on the right.
   useEffect(() => {
     if (pourToi.ouvert && barre.ouvert) barre.fermer(false);
+    if (pourToi.ouvert && aide.open) aide.close(false);
   }, [pourToi.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (barre.ouvert && pourToi.ouvert) pourToi.fermer(false);
+    if (barre.ouvert && aide.open) aide.close(false);
   }, [barre.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
-  const panneauCote = (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large);
+  useEffect(() => {
+    if (!aide.open) return;
+    if (barre.ouvert) barre.fermer(false);
+    if (pourToi.ouvert) pourToi.fermer(false);
+  }, [aide.open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const panneauCote = (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large) || (aide.open && aide.wide);
   const location = useLocation();
   const navigate = useNavigate();
   // `/recherche` is a deep link: the overlay opens on that address. From the
@@ -364,6 +376,7 @@ function Cadre() {
 
       <nav
         data-shell-fond=""
+        data-help="mobile-nav"
         aria-label="Navigation principale"
         className={`fixed inset-x-0 bottom-0 z-10 ${clavierOuvert ? "hidden" : "flex"} justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden`}
       >
@@ -389,6 +402,7 @@ function Cadre() {
           rechercheOuverte={rechercheOuverte}
           onRecherche={() => setDemande(true)}
           pourToi={pourToi}
+          aide={aide}
           onDeconnexion={deconnexion.partir}
           entrees={[...entrees.filter((e) => !estPrimaire(primaires)(e)), ...(portail ? [] : PERSONNELLES),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
@@ -404,10 +418,10 @@ function Cadre() {
           side panel (Messagerie or Pour toi), otherwise at the Messagerie bubble.
           A member session has no Messagerie: its bar runs to the right edge. */}
       {portail ? (
-        <MyBar portail onDeconnexion={deconnexion.partir} />
+        <MyBar portail onDeconnexion={deconnexion.partir} aide={aide} />
       ) : (
         <>
-          <MyBar docked={panneauCote} bouton={!barre.surLaMessagerie} pourToi={pourToi} />
+          <MyBar docked={panneauCote} bouton={!barre.surLaMessagerie} pourToi={pourToi} aide={aide} />
 
       {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
@@ -420,8 +434,9 @@ function Cadre() {
         ref={bulle}
         data-my-bar-neighbor=""
         data-shell-fond=""
-        inert={barre.ouvert || pourToi.ouvert || undefined}
-        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
+        data-help="messaging-bubble"
+        inert={barre.ouvert || pourToi.ouvert || aide.open || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert || aide.open ? "invisible" : ""}`}
       >
         <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} bulle />
       </div>
@@ -431,6 +446,8 @@ function Cadre() {
       <PanneauPourToi barre={pourToi} />
         </>
       )}
+      <HelpPanel help={aide} />
+      {aide.tour && <GuidedTour steps={aide.tour} onClose={aide.endTour} />}
       {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
   );
@@ -503,6 +520,7 @@ function MenuPlus({
   onRecherche,
   rechercheOuverte,
   pourToi,
+  aide,
   onDeconnexion,
 }: {
   entrees: Entry[];
@@ -511,6 +529,7 @@ function MenuPlus({
   onRecherche: () => void;
   rechercheOuverte: boolean;
   pourToi: ReturnType<typeof useBarrePourToi>;
+  aide: HelpPanelState;
 }) {
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -531,8 +550,8 @@ function MenuPlus({
   useEffect(() => setOuvert(false), [location.pathname]);
   // The spotlight or Pour toi panel covers the sheet: close it so dialogs do not stack.
   useEffect(() => {
-    if (rechercheOuverte || pourToi.ouvert) setOuvert(false);
-  }, [rechercheOuverte, pourToi.ouvert]);
+    if (rechercheOuverte || pourToi.ouvert || aide.open) setOuvert(false);
+  }, [rechercheOuverte, pourToi.ouvert, aide.open]);
   useEffect(() => {
     if (!ouvert) return;
     feuille.current?.querySelector<HTMLElement>("a, button")?.focus();
@@ -652,6 +671,10 @@ function MenuPlus({
                 )}
               </li>
             ))}
+            {/* The help of the screen in view, last, just above « Fermer ». */}
+            <li className="mt-1 border-t border-white/12 pt-1">
+              <HelpEntry help={aide} menu className={ligne} size={20} label="Aide sur cet écran" onOpen={() => setOuvert(false)} />
+            </li>
           </ul>
           <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
             Fermer
