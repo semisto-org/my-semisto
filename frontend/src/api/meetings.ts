@@ -289,6 +289,8 @@ export type MeetingPage = {
   can_record_past_meeting?: boolean;
   // « Cette réunion n'a pas eu lieu » : remettre à venir une réunion démarrée ou terminée par erreur (organisateurs).
   can_reset_meeting?: boolean;
+  // « Reprendre la réunion » : une réunion terminée trop tôt revient en cours (organisateurs et admins du hub).
+  can_resume_meeting?: boolean;
   held_defaults?: { started_at: string | null; ended_at: string | null } | null;
   next_edition?: {
     hub_id: number;
@@ -561,6 +563,7 @@ export const useDeleteMeeting = (id: number) => {
 export const useRecordHeld = (id: number) =>
   useGesture(id, (b: { meeting_started_at: string; meeting_ended_at: string }) => api(`/recordings/${id}/meeting_held`, { method: "POST", body: b }));
 export const useResetMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_reset`, { method: "POST" }));
+export const useResumeMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_resume`, { method: "POST" }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

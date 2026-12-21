@@ -208,4 +208,47 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
     assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
     assert_not_nil @entry.reload.meeting_started_at
   end
+  test "un·e admin du hub qui n'organise pas remet à venir une réunion terminée par erreur" do
+    admin = User.create!(email_address: "admin-reunion@exemple.org", password: "secret123!", first_name: "Admin", last_name: "Fictive")
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    @entry.start_meeting!(@organisateur)
+    @entry.end_meeting!(@organisateur)
+    assert_not @entry.organized_by?(admin)
+
+    post "/api/v1/recordings/#{@recording.id}/meeting_reset", headers: auth(admin)
+    assert_response :success
+    assert @entry.reload.meeting_upcoming?
+  end
+
+  test "l'écran offre « n'a pas eu lieu » à l'admin du hub, pas au simple participant" do
+    admin = User.create!(email_address: "admin-ecran@exemple.org", password: "secret123!", first_name: "Admin", last_name: "Fictive")
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    @entry.start_meeting!(@organisateur)
+    @entry.end_meeting!(@organisateur)
+
+    assert @entry.meeting_resettable_by?(admin)
+    assert_not @entry.meeting_resettable_by?(@participant)
+    assert @entry.meeting_resettable_by?(@organisateur)
+  end
+
+  test "reprendre une réunion terminée trop tôt : elle redevient en cours, le démarrage reste" do
+    @entry.start_meeting!(@organisateur)
+    debut = @entry.reload.meeting_started_at
+    @entry.end_meeting!(@organisateur)
+
+    post "/api/v1/recordings/#{@recording.id}/meeting_resume", headers: auth(@participant)
+    assert_response :forbidden
+
+    admin = User.create!(email_address: "admin-reprise@exemple.org", password: "secret123!", first_name: "Admin", last_name: "Fictive")
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    post "/api/v1/recordings/#{@recording.id}/meeting_resume", headers: auth(admin)
+    assert_response :success
+    @entry.reload
+    assert @entry.meeting_running?
+    assert_equal debut.to_i, @entry.meeting_started_at.to_i
+
+    post "/api/v1/recordings/#{@recording.id}/meeting_resume", headers: auth(admin)
+    assert_response :unprocessable_content
+    assert_equal "meeting_state", JSON.parse(response.body).dig("error", "code")
+  end
 end

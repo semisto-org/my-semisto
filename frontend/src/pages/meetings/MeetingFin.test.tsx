@@ -387,3 +387,37 @@ describe("Cette réunion n'a pas eu lieu", () => {
     expect(screen.queryByTestId("meeting-reset")).toBeNull();
   });
 });
+
+describe("Le callout « Réunion terminée »", () => {
+  it("dit à tout le monde que la réunion est terminée, sans geste pour qui n'en a pas le droit", async () => {
+    stub({ ...FINIE, ended_times: "Réunion terminée, de 09:57 à 09:58", can_reset_meeting: false, can_resume_meeting: false });
+    renderPage("/meetings/40");
+    const callout = await screen.findByTestId("meeting-ended");
+    expect(callout).toHaveTextContent("Réunion terminée, de 09:57 à 09:58");
+    expect(screen.queryByTestId("meeting-ended-resume")).toBeNull();
+    expect(screen.queryByTestId("meeting-ended-reset")).toBeNull();
+  });
+
+  it("« Reprendre la réunion » la remet en cours", async () => {
+    const { calls } = stub(
+      { ...FINIE, can_reset_meeting: true, can_resume_meeting: true },
+      { "/recordings/40/meeting_resume": { recording: { id: 40 } } },
+    );
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByTestId("meeting-ended-resume"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_resume"))).toBe(true));
+  });
+
+  it("« Elle n'a pas eu lieu » demande confirmation, puis la remet à venir", async () => {
+    const { calls } = stub(
+      { ...FINIE, can_reset_meeting: true, can_resume_meeting: true },
+      { "/recordings/40/meeting_reset": { recording: { id: 40 } } },
+    );
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByTestId("meeting-ended-reset"));
+    const confirmation = await screen.findByTestId("meeting-ended-reset-confirm");
+    expect(calls.some((c) => c.url.endsWith("/meeting_reset"))).toBe(false);
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Remettre à venir" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/40/meeting_reset"))).toBe(true));
+  });
+});

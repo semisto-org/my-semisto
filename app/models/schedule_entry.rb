@@ -547,11 +547,14 @@ class ScheduleEntry < ApplicationRecord
   # « Terminée », sans retour possible. Le geste remet les deux horodatages à
   # zéro : la réunion redevient « à venir ». Ce qu'on y a écrit (compte rendu,
   # notes, tâches, ordre du jour) reste tel quel ; seul l'état change. Même
-  # garde que les autres transitions : organisateurs, pas sur un événement annulé.
+  # garde que les autres transitions, élargie aux admins du hub (Michael,
+  # 2026-12-21 : une réunion terminée par erreur doit pouvoir être rattrapée par
+  # n'importe quel admin, même quand des organisateurs sont désignés). Jamais
+  # sur un événement annulé.
   def reset_meeting!(user)
     ensure_not_cancelled!
     ensure_meeting!
-    ensure_organizer!(user)
+    raise NotOrganizerError, "seuls les organisateurs et les admins du hub remettent la réunion à venir" unless meeting_resettable_by?(user)
     raise MeetingStateError, "la réunion n'a pas commencé" if meeting_started_at.blank?
 
     update!(meeting_started_at: nil, meeting_ended_at: nil,
@@ -561,6 +564,33 @@ class ScheduleEntry < ApplicationRecord
   end
 
   def can_reset_meeting? = meeting_mode? && meeting_started_at.present?
+
+  # « Reprendre la réunion » (Michael, 2026-12-21) : une réunion terminée trop
+  # tôt revient « en cours ». Le démarrage d'origine reste, seule la fin
+  # s'efface ; le point courant ne revient pas (on le reprend à la main). Même
+  # garde que « n'a pas eu lieu » : organisateurs et admins du hub.
+  def resume_meeting!(user)
+    ensure_not_cancelled!
+    ensure_meeting!
+    raise NotOrganizerError, "seuls les organisateurs et les admins du hub reprennent la réunion" unless meeting_resettable_by?(user)
+    raise MeetingStateError, "la réunion n'est pas terminée" if meeting_ended_at.blank?
+
+    update!(meeting_ended_at: nil)
+    broadcast_projection!
+    broadcast_meeting_live!
+  end
+
+  def can_resume_meeting? = meeting_mode? && meeting_started_at.present? && meeting_ended_at.present?
+
+  # Qui peut dire « cette réunion n'a pas eu lieu » : les organisateurs, et
+  # TOUS les admins du hub (pas seulement en repli, sans organisateur désigné).
+  def meeting_resettable_by?(user)
+    return false if user.blank? || user.ai?
+    return true if organized_by?(user)
+
+    hub = recording&.bucket&.hub
+    hub.present? && Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
+  end
 
   # Le geste est-il OFFERT ? — un événement PASSÉ que personne n'a jamais
   # démarré, et lui seul. Discret par construction : sur une réunion à venir la

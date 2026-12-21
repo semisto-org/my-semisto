@@ -386,7 +386,11 @@ class OpenapiGenerator
       "/recordings/{id}/meeting_reset" => {
         "post" => { "summary" => "Undo a meeting started or ended by mistake (ScheduleEntry only): clears both timestamps, " \
                                  "the meeting is upcoming again. Minutes, notes, tasks and agenda stay. " \
-                                 "ORGANIZERS only (403 organizers_only); 422 meeting_state when the meeting never started." }
+                                 "Organizers and hub admins only (403 organizers_only); 422 meeting_state when the meeting never started." }
+      },
+      "/recordings/{id}/meeting_resume" => {
+        "post" => { "summary" => "Resume a meeting ended too early (ScheduleEntry only): clears the end timestamp, the meeting is running again " \
+                                 "(start kept). Organizers and hub admins only (403 organizers_only); 422 meeting_state when it has not ended." }
       },
       # T9 (ISC-821/822) — the meeting's video link, created on Google Meet and
       # written into the event's `location` (no parallel field: the whole app
