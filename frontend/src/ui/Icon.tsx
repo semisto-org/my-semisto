@@ -8,6 +8,8 @@ const PATHS = {
   notes: "M6 4h9l3 3v13H6zM15 4v3h3M9 11h6M9 14.5h6M9 18h4",
   projets: "M4 7a1 1 0 0 1 1-1h4l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z",
   cloche: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
+  // « Aide » : un point d'interrogation dans un cercle (l'aide de l'écran, `help/`).
+  aide: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM9.6 9.4a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.1-2.5 3.7M12 16.9v.1",
   academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",
   contacts: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M16 6.5a2.5 2.5 0 0 1 0 5M17.5 14c1.7.6 2.7 2.5 3 5",
   // « Annuaire » : un carnet d'adresses à onglets (≠ « Contacts », deux silhouettes).

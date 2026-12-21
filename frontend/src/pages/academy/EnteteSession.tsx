@@ -119,7 +119,7 @@ export function EnteteSession({
       </header>
 
       {/* Sous md, les onglets défilent, avec un fondu au bord droit pour le dire ; à partir de md, ils passent à la ligne. */}
-      <nav aria-label="Pages de la session" className="relative -mt-2 border-b border-encre/10">
+      <nav aria-label="Pages de la session" data-help="session-tabs" className="relative -mt-2 border-b border-encre/10">
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-8 bg-gradient-to-l from-[var(--color-canevas)] to-transparent md:hidden" />
         <div className="flex items-end gap-x-5 overflow-x-auto pr-8 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-0">
           {entete.onglets.map((o) => {

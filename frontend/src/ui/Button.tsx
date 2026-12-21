@@ -134,7 +134,7 @@ export function IconButton({ label, compteur, className = "", children, type = "
 export function PageHeaderActions({ children }: { children: ReactNode }) {
   return (
     <ContexteEnTete.Provider value={true}>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <div data-help="page-actions" className="flex flex-wrap items-center gap-2">{children}</div>
     </ContexteEnTete.Provider>
   );
 }

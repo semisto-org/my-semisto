@@ -479,7 +479,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
             </p>
           )}
 
-          <div className="mb-6 flex flex-wrap items-center gap-3">
+          <div className="mb-6 flex flex-wrap items-center gap-3" data-help="library-search">
             <SearchInput
               label="Chercher un élément par son nom"
               placeholder={data.root ? "Chercher dans toute la Bibliothèque…" : "Chercher dans ce dossier et ses sous-dossiers…"}
@@ -509,7 +509,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
               {dossiers.length > 0 && (
                 <>
                   <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Dossiers</h2>
-                  <ul className="m-0 mb-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+                  <ul className="m-0 mb-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" data-help="library-folders">
                     {dossiers.map((d) => (
                       <li
                         key={d.id}
@@ -541,7 +541,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                       </label>
                     )}
                   </div>
-                  <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0">
+                  <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0" data-help="library-files">
                     {fichiers.map((f) => (
                       <li key={f.id} className="border-t border-encre/10 first:border-t-0">
                         <LigneFichier
@@ -797,6 +797,7 @@ function ZoneDeDepot({
     return <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">Ce dossier est vide.</p>;
   return (
     <div
+      data-help="library-drop-zone"
       className={`flex min-h-80 flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center ${survol ? "border-prune bg-tuile-lavande" : "border-encre/15 bg-fond-vide"}`}
     >
       <span className="text-prune">

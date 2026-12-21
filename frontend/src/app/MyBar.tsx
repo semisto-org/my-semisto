@@ -8,6 +8,7 @@ import { ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { EntreePourToi, type BarrePourToi } from "../pages/PanneauPourToi";
+import { HelpEntry, type HelpPanelState } from "../help/HelpPanel";
 import { AgendaPanel } from "./myBar/AgendaPanel";
 import { BookmarksPanel } from "./myBar/BookmarksPanel";
 import { playFold, playLanding, playUnfold } from "./myBar/foldMotion";
@@ -111,16 +112,18 @@ export function MyBar({
   pourToi,
   portail = false,
   onDeconnexion,
+  aide,
 }: {
   docked?: boolean;
   bouton?: boolean;
   pourToi?: BarrePourToi;
   portail?: boolean;
   onDeconnexion?: () => void;
+  aide?: HelpPanelState;
 }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={bouton} pourToi={portail ? undefined : pourToi} portail={portail} onDeconnexion={onDeconnexion} />;
+  return <DesktopBar docked={docked} bouton={bouton} pourToi={portail ? undefined : pourToi} portail={portail} onDeconnexion={onDeconnexion} aide={aide} />;
 }
 
 // The Semos wallet, drawn as one: a stitched leather pouch, its strap and
@@ -157,12 +160,14 @@ function DesktopBar({
   pourToi,
   portail,
   onDeconnexion,
+  aide,
 }: {
   docked: boolean;
   bouton: boolean;
   pourToi?: BarrePourToi;
   portail: boolean;
   onDeconnexion?: () => void;
+  aide?: HelpPanelState;
 }) {
   const me = useMe();
   const summary = useMyBar(!portail);
@@ -332,6 +337,14 @@ function DesktopBar({
               <Icon name="chevronDroite" size={16} />
             </span>
           </button>
+          {/* Folded, the bar still offers the help of the screen. */}
+          {aide && (
+            <HelpEntry
+              help={aide}
+              className={`relative mr-1 inline-flex h-9 w-9 flex-none items-center justify-center rounded-full ${aide.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"}`}
+              size={17}
+            />
+          )}
         </nav>
       </>
     );
@@ -395,6 +408,22 @@ function DesktopBar({
         <span aria-hidden="true" className="flex-1" />
         {next && <EventPill next={next} now={now} compact={docked} />}
         {wallet && <WalletLink cents={wallet.balance_cents} labelClass={label} />}
+        {aide && (
+          // « ? » : the help of the screen in view, docked like « Pour toi ».
+          <HelpEntry
+            help={{
+              ...aide,
+              openPanel: () => {
+                setOpen(null);
+                aide.openPanel();
+              },
+            }}
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center rounded-full px-2.5 ${fullTarget} ${
+              aide.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+            }`}
+            size={17}
+          />
+        )}
         {pourToi && (
           <EntreePourToi
             barre={{

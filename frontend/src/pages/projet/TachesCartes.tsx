@@ -218,7 +218,7 @@ function Cartes({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-secondaire text-texte-discret">
+            <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-secondaire text-texte-discret" data-help="tasks-summary">
               <span>
                 <b className="text-encre">{listes.filter((l) => !l.terminee).length}</b> liste{listes.filter((l) => !l.terminee).length > 1 ? "s" : ""}
               </span>
@@ -231,7 +231,7 @@ function Cartes({
                 </span>
               )}
             </p>
-            <div role="group" aria-label="Montrer" className="flex rounded-full bg-white p-[3px] ring-1 ring-inset ring-encre/10">
+            <div role="group" aria-label="Montrer" data-help="tasks-filters" className="flex rounded-full bg-white p-[3px] ring-1 ring-inset ring-encre/10">
               {(
                 [
                   ["toutes", "Toutes"],
@@ -270,7 +270,7 @@ function Cartes({
               </li>
             )}
             {!creation && !lectureSeule && filtre === "toutes" && (
-              <li className="list-none">
+              <li className="list-none" data-help="tasks-new-list">
                 <button
                   type="button"
                   onClick={() => setCreation(true)}
