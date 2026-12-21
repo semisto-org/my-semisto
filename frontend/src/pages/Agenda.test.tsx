@@ -510,9 +510,51 @@ describe("Agenda", () => {
       renderPage("/agenda?vue=annee&date=2027-01-01");
       await waitFor(() => expect(screen.getByTestId("agenda-annee")).toHaveAttribute("aria-busy", "false"));
       expect(vus).toEqual(attendu);
+      // The focus follows the scroll, for Tab to go on from the current month.
+      const titre = attendu.length > 0 ? within(screen.getByRole("region", { name: attendu[0] })).getByRole("heading", { level: 2 }) : screen.getByRole("heading", { level: 1 });
+      expect(titre).toHaveFocus();
     } finally {
       cadre.mockRestore();
       proto.scrollIntoView = avant;
+    }
+  });
+
+  it("année : les flèches gardent la page et le focus en place, « Cette année » mène au mois actuel", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-10-05T10:00:00Z") });
+    const vus: (string | null)[] = [];
+    const proto = window.HTMLElement.prototype;
+    const avant = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement) {
+      vus.push(this.getAttribute("aria-label"));
+    };
+    const cadre = vi.spyOn(proto, "getBoundingClientRect").mockReturnValue({ top: 900 } as DOMRect);
+    try {
+      stub();
+      vi.stubGlobal("fetch", (url: string) => {
+        const an = /debut=(\d{4})-01-01/.exec(url)?.[1] ?? "2027";
+        const agenda = { ...SEMAINE, date: "2027-10-05", debut: `${an}-01-01`, fin: `${an}-12-31`, show: "events", annee: true, evenements: [], conges: [] };
+        return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
+      });
+      const pret = (an: string) => waitFor(() => expect(within(screen.getByTestId("agenda-annee")).getByRole("region", { name: `Mai ${an}` })).toHaveTextContent("Rien de prévu."));
+      renderPage("/agenda?vue=annee&date=2028-01-01");
+      await screen.findByTestId("agenda-annee");
+      await pret("2028");
+      const reculer = screen.getByRole("button", { name: "Année précédente, 2027" });
+      reculer.focus();
+      fireEvent.click(reculer);
+      await pret("2027");
+      expect(vus).toEqual([]);
+      expect(screen.getByRole("button", { name: "Année précédente, 2026" })).toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: "Année précédente, 2026" }));
+      await pret("2026");
+      fireEvent.click(screen.getByRole("button", { name: "Cette année" }));
+      await pret("2027");
+      expect(vus).toEqual(["Octobre 2027"]);
+      expect(within(screen.getByRole("region", { name: "Octobre 2027" })).getByRole("heading", { level: 2 })).toHaveFocus();
+    } finally {
+      cadre.mockRestore();
+      proto.scrollIntoView = avant;
+      vi.useRealTimers();
     }
   });
 
