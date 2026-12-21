@@ -40,3 +40,6 @@ export const BREADCRUMB = ['main nav[aria-label="Fil d\'Ariane"]'];
 export function step(target: string | string[], title: string, text: string): TourStep {
   return { target, title, text };
 }
+export const PROJECT_TABS = ['main nav[aria-label="Outils du projet"]', 'main nav[aria-label="Onglets du projet"]'];
+export const COMMENTS = ['main section[aria-labelledby="t-commentaires"]', 'main section[aria-labelledby="t-comments"]'];
+export const ITEM_GESTURES = ["#gestes-de-l-element"];

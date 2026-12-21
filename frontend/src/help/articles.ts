@@ -5,11 +5,12 @@ import type { HelpArticle } from "./types";
 import { GENERAL_ARTICLE } from "./articles/general";
 import { FIRST_ARTICLES } from "./articles/first";
 import { EVERYDAY_ARTICLES } from "./articles/everyday";
+import { PROJECT_ARTICLES } from "./articles/projects";
 
 export type { HelpArticle, HelpSection, TourStep } from "./types";
 export { GENERAL_ARTICLE };
 
-export const ARTICLES: HelpArticle[] = [...FIRST_ARTICLES, ...EVERYDAY_ARTICLES];
+export const ARTICLES: HelpArticle[] = [...FIRST_ARTICLES, ...EVERYDAY_ARTICLES, ...PROJECT_ARTICLES];
 
 export function findArticle(pathname: string): HelpArticle {
   const path = pathname.replace(/\/+$/, "") || "/";

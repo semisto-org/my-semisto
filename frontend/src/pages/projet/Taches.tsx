@@ -1314,7 +1314,7 @@ function NouvelleListe({ donnees, vide }: { donnees: TodosetProjet; vide: boolea
 
   if (!ouvert) {
     return (
-      <div ref={declencheur}>
+      <div ref={declencheur} data-help="tasks-new-list">
         <button
           type="button"
           onClick={() => setOuvert(true)}

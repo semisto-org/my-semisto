@@ -84,7 +84,7 @@ describe("les articles d'aide", () => {
 
 // Every screen of the shell gets its own article. Screens not written yet are
 // listed here by path prefix, section by section, and the list only shrinks.
-const NOT_YET = [/^\/projets/, /^\/academy/, /^\/administratif/, /^\/finances/, /^\/member/, /^\/semos/, /^\/marketplace/, /^\/news/, /^\/contacts/, /^\/bibliotheque\/(corbeille|documents|fichiers|liens)/, /^\/playbook/, /^\/rapports/, /^\/everything/, /^\/activity/, /^\/my\//, /^\/people/, /^\/bookmarks/, /^\/brouillons/, /^\/account/, /^\/hub\//, /^\/network/, /^\/outils/, /^\/chats/, /^\/timesheets/, /^\/bienvenue/, /^\/conges-scolaires/];
+const NOT_YET = [/^\/projets\/\d+\/participants/, /^\/academy/, /^\/administratif/, /^\/finances/, /^\/member/, /^\/semos/, /^\/marketplace/, /^\/news/, /^\/contacts/, /^\/bibliotheque\/(corbeille|documents|fichiers|liens)/, /^\/playbook/, /^\/rapports/, /^\/everything/, /^\/activity/, /^\/my\//, /^\/people/, /^\/bookmarks/, /^\/brouillons/, /^\/account/, /^\/hub\//, /^\/network/, /^\/outils/, /^\/chats/, /^\/timesheets/, /^\/bienvenue/, /^\/conges-scolaires/];
 // Screens that keep the general article on purpose.
 const GENERAL_ON_PURPOSE = ["/design-system", "/1"];
 

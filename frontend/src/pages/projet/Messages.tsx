@@ -322,6 +322,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         </h1>
         {ecrire && (
           <Link
+            data-help="page-actions"
             to={`${base}/nouveau${tableaux[0]?.id === tableau.id ? "" : `?tableau=${tableau.id}`}`}
             className={`${bouton} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}
           >
