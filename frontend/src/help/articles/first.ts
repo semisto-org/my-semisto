@@ -89,7 +89,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session",
     title: "Une session Academy",
-    matches: [/^\/academy\/sessions\/\d+(\/.*)?$/],
+    matches: [/^\/academy\/sessions\/\d+(\/.*)?$/, /^\/projets\/\d+\/participants\/\d+$/],
     intro:
       "Une session, c'est une édition d'une activité : ses dates, ses inscrit·es, ses paiements et tout ce qu'il faut préparer. Les onglets découpent le travail, du premier message au bilan.",
     sections: [

@@ -51,12 +51,12 @@ describe("les articles d'aide", () => {
     expect(findArticle("/meetings/12").id).toBe("meeting");
     expect(findArticle("/events/12").id).toBe("meeting");
     expect(findArticle("/academy/sessions/7").id).toBe("academy-session");
-    expect(findArticle("/academy/sessions/7/taches").id).toBe("academy-session");
+    expect(findArticle("/academy/sessions/7/taches").id).toBe("academy-session-tasks");
     expect(findArticle("/tasks").id).toBe("collective-tasks");
     expect(findArticle("/tasks/todolists/3").id).toBe("collective-tasks");
     expect(findArticle("/bibliotheque").id).toBe("library");
     expect(findArticle("/bibliotheque/dossiers/9/").id).toBe("library");
-    expect(findArticle("/bibliotheque/corbeille").id).toBe("general");
+    expect(findArticle("/bibliotheque/corbeille").id).toBe("library-trash");
     expect(findArticle("/design-system")).toBe(GENERAL_ARTICLE);
   });
 
@@ -76,15 +76,13 @@ describe("les articles d'aide", () => {
     }
   });
 
-  it("dit toujours « forêt comestible », jamais « forêt » seul", () => {
+  it("dit « forêt comestible » ou « jardin-forêt », jamais « forêt » seul", () => {
     const texte = JSON.stringify([GENERAL_ARTICLE, ...ARTICLES].map((a) => [a.intro, a.sections, a.tour]));
-    expect(texte).not.toMatch(/forêts?(?! comestibles?)/i);
+    expect(texte).not.toMatch(/(?<!jardins?-)forêts?(?! comestibles?)/i);
   });
 });
 
-// Every screen of the shell gets its own article. Screens not written yet are
-// listed here by path prefix, section by section, and the list only shrinks.
-const NOT_YET = [/^\/projets\/\d+\/participants/, /^\/academy/, /^\/administratif/, /^\/finances/, /^\/member/, /^\/semos/, /^\/marketplace/, /^\/news/, /^\/contacts/, /^\/bibliotheque\/(corbeille|documents|fichiers|liens)/, /^\/playbook/, /^\/rapports/, /^\/everything/, /^\/activity/, /^\/my\//, /^\/people/, /^\/bookmarks/, /^\/brouillons/, /^\/account/, /^\/hub\//, /^\/network/, /^\/outils/, /^\/chats/, /^\/timesheets/, /^\/bienvenue/, /^\/conges-scolaires/];
+// Every screen of the shell gets its own article.
 // Screens that keep the general article on purpose.
 const GENERAL_ON_PURPOSE = ["/design-system", "/1"];
 
@@ -97,7 +95,7 @@ function shellPaths(): string[] {
 
 describe("chaque écran a son aide", () => {
   it("donne à chaque écran de la coquille un article à lui", () => {
-    const sans = shellPaths().filter((p) => !GENERAL_ON_PURPOSE.includes(p) && !NOT_YET.some((r) => r.test(p)) && findArticle(p).id === "general");
+    const sans = shellPaths().filter((p) => !GENERAL_ON_PURPOSE.includes(p) && findArticle(p).id === "general");
     expect(sans).toEqual([]);
   });
 });

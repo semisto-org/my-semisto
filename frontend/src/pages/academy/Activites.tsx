@@ -60,7 +60,7 @@ export function Activites() {
           Academy
         </h1>
         {accueil.data && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             <Lien url={accueil.data.actions.ajouter_activite} className={boutonCreer}>
               <span aria-hidden="true">+</span>Nouvelle activité
             </Lien>

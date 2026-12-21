@@ -107,7 +107,7 @@ export function EnTete({ titre, sousTitre, titreRef, actions }: { titre: string;
         <Lien url="/app/contacts" className={`${bouton} border border-encre/20 text-encre`}>
           Contacts
         </Lien>
-        {actions}
+        {actions && <div data-page-actions="">{actions}</div>}
       </div>
     </header>
   );

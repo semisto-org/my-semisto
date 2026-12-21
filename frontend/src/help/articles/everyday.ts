@@ -12,7 +12,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Ce que tu y trouves",
         points: [
-          "La semaine du collectif : les réunions, les formations et les événements des prochains jours.",
+          "La semaine du collectif : les réunions, les activités et les événements des prochains jours.",
           "« Ce qui t'attend » : tes tâches du jour, les mentions et les rappels qui te concernent.",
           "Les nouvelles du mois et les personnes à contacter dans le hub.",
         ],
@@ -29,7 +29,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       step(PAGE_TITLE, "Bonjour", "L'accueil s'ouvre sur toi. Il change selon le moment de la journée et ton rôle dans le hub."),
       step(['[data-testid="accueil-calendrier-semaine"]'], "La semaine chez Semisto", "Les événements des jours qui viennent. Clique sur l'un d'eux pour ouvrir sa page."),
       step(['main section[aria-label="Ce qui t\'attend"]'], "Ce qui t'attend", "Tes tâches, tes mentions et tes rappels, rassemblés pour ne rien laisser passer."),
-      step(['main section[aria-label="Maintenant"]'], "En ce moment", "Ce qui est en cours : une réunion qui a démarré, une formation du jour."),
+      step(['main section[aria-label="Maintenant"]'], "En ce moment", "Ce qui est en cours : une réunion qui a démarré, une activité du jour."),
       step(['[data-testid="accueil-hub-admins-1"]', '[data-testid^="accueil-hub-admins"]'], "À qui t'adresser", "Les admins du hub, à contacter pour un accès, un réglage ou une question."),
     ],
   },
@@ -71,7 +71,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     id: "agenda",
     title: "L'agenda",
     matches: [/^\/agenda$/],
-    intro: "L'agenda du collectif : réunions, formations, événements et, si tu le veux, les échéances de tes tâches.",
+    intro: "L'agenda du collectif : réunions, activités, événements et, si tu le veux, les échéances de tes tâches.",
     sections: [
       {
         title: "Naviguer",

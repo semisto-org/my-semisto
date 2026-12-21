@@ -43,3 +43,10 @@ export function step(target: string | string[], title: string, text: string): To
 export const PROJECT_TABS = ['main nav[aria-label="Outils du projet"]', 'main nav[aria-label="Onglets du projet"]'];
 export const COMMENTS = ['main section[aria-labelledby="t-commentaires"]', 'main section[aria-labelledby="t-comments"]'];
 export const ITEM_GESTURES = ["#gestes-de-l-element"];
+export const MAIN_FORM = ["main form"];
+export const SUBMIT = ['main form button[type="submit"]'];
+
+/** A titled group of points, shorter to write. */
+export function section(title: string, ...points: string[]): HelpSection {
+  return { title, points };
+}
