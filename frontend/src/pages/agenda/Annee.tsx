@@ -3,10 +3,11 @@ import type { Agenda as AgendaData, Conge, Evenement } from "../../api/agenda";
 import { ajouterJours, ajouterMois, jourDe } from "../../lib/dates";
 import { LienEvenement } from "./LienEvenement";
 
-// The « Année » view (Semisto Day 18/12/2026, Chris: « une vue d'ensemble de l'année, accessible à tous »).
-// One continuous list on a single sheet, January to December, the month in the margin. The API serves the whole civil year without the
-// occurrences of recurring meetings (`periode=annee`), so what remains are the year's highlights: Semisto Days,
-// fest, fairs, sessions. Several dates of the same event in one month (a session's séances) fold into one line.
+// The « Année » view (asked for at the Semisto Day of 18/12/2026: « une vue d'ensemble de l'année, accessible à tous »).
+// One continuous list on a single sheet, January to December, the month in the margin. The API serves the whole
+// civil year without the meetings that come back every month or more often (`periode=annee`), so what remains are
+// the year's highlights: Semisto Days, fest, fairs, sessions. Several dates of the same event in one month
+// (a session's séances) fold into one line.
 
 const NOMS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const NOMS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -39,7 +40,7 @@ export function libelleDates(jours: [string, string][], mois: string): string {
     .join(", ");
 }
 
-// The month's lines: the events starting in the month, grouped by title and project (a session's séances).
+// The month's lines: the events starting in the month, grouped by title, project and pole (a session's séances).
 // An event spilling over two months is listed once, where it starts; January also takes what began the year before.
 // The line opens its next date still to come (today included), or the first one once all are past.
 export function lignesDuMois(evenements: Evenement[], mois: string, aujourdhui: string): Ligne[] {
@@ -51,7 +52,7 @@ export function lignesDuMois(evenements: Evenement[], mois: string, aujourdhui: 
     const [du, au] = joursDe(e);
     const commenceAvant = du < debut && !mois.endsWith("-01");
     if (du > fin || au < debut || commenceAvant) continue;
-    const cle = `${e.project_id}|${e.title}|${e.cancelled ? "x" : ""}`;
+    const cle = `${e.project_id}|${e.pole}|${e.title}|${e.cancelled ? "x" : ""}`;
     const ligne = groupes.get(cle);
     if (ligne) {
       if (joursDe(ligne.e)[1] < aujourdhui && au >= aujourdhui) ligne.e = e;
@@ -107,7 +108,7 @@ export function Annee({
           const conges = congesDuMois(donnees?.conges ?? [], mois);
           const courant = aujourdhui.slice(0, 7) === mois;
           return (
-            <section key={mois} ref={courant ? moisCourant : undefined} aria-label={`${nom} ${annee}`} className="grid scroll-mt-6 gap-x-6 gap-y-1 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+            <section key={mois} ref={courant ? moisCourant : undefined} aria-label={`${nom} ${annee}`} className="grid scroll-mt-6 gap-x-6 gap-y-2.5 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
               <div className="flex flex-col items-start gap-1.5">
                 <h2 className="m-0 flex items-center gap-2 text-h2 font-black text-encre">
                   <button
@@ -121,7 +122,7 @@ export function Annee({
                   {courant && <span className="rounded-full bg-prune px-2 py-px text-pastille font-bold text-white">Ce mois-ci</span>}
                 </h2>
                 {conges.map((c) => (
-                  <p key={`${c.du}${c.au}`} className="m-0 rounded-md bg-bande-conge px-2 py-1 text-xs text-encre-douce">
+                  <p key={`${c.du}${c.au}${c.label ?? ""}`} className="m-0 rounded-md bg-bande-conge px-2 py-1 text-xs text-encre-douce">
                     {c.label ?? "Congé scolaire"} · <span className="whitespace-nowrap">{libelleDates([[c.du, c.au]], mois)}</span>
                   </p>
                 ))}
@@ -158,7 +159,7 @@ export function Annee({
                             </LienEvenement>
                           </span>
                           {l.e.cancelled && (
-                            <span aria-hidden="true" className="rounded-full bg-tuile-rose px-2 py-px text-xs font-bold text-alerte">
+                            <span aria-hidden="true" className="rounded-full bg-tuile-rose px-2 py-px text-xs font-bold text-ton-erreur">
                               Annulé
                             </span>
                           )}

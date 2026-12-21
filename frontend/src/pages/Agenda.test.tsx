@@ -524,6 +524,13 @@ describe("Agenda", () => {
     await waitFor(() => expect(within(mai).getAllByRole("link")).toHaveLength(13));
   });
 
+  it("année : deux événements de même titre mais de pôles différents gardent chacun leur ligne", async () => {
+    const reunion = (id: number, pole: string, jour: string) => ev(id, "Réunion d'équipe", { project_id: 8, pole, starts_at: `${jour}T08:00:00Z`, ends_at: null });
+    stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [reunion(51, "academy", "2027-03-02"), reunion(52, "design_lab", "2027-03-09")], conges: [] });
+    renderPage("/agenda?vue=annee&date=2027-01-01");
+    expect(await screen.findAllByRole("link", { name: "Réunion d'équipe" })).toHaveLength(2);
+  });
+
   it("année : un événement à cheval n'est listé qu'une fois, au mois où il commence (en janvier s'il vient de l'an passé)", async () => {
     const long = (id: number, titre: string, du: string, au: string) => ev(id, titre, { all_day: true, starts_at: `${du}T00:00:00Z`, ends_at: `${au}T00:00:00Z` });
     const evenements = [long(41, "Retraite", "2026-12-30", "2027-01-02"), long(42, "Résidence", "2027-02-27", "2027-03-03")];

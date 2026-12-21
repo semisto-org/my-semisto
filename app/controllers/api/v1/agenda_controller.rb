@@ -2,7 +2,7 @@ module Api
   module V1
     # v2 : l'Agenda de la couche perso, tous hubs fusionnés (`AgendaPersonnel`).
     # `debut` et `fin` (AAAA-MM-JJ) bornent la période, 62 jours au plus (366 avec `periode=annee`, la vue
-    # « Année » : événements seuls, sans les occurrences des réunions récurrentes) ;
+    # « Année » : événements seuls, sans les réunions qui reviennent chaque mois ou plus souvent) ;
     # `scope` = « tout » (tout le collectif) ou « moi » (je participe ou j'organise) ; `show` =
     # events, tasks ou events_tasks ; `person_id`, `q`, `project_ids[]`, `starred` : les filtres du calendrier v1.
     class AgendaController < BaseController
