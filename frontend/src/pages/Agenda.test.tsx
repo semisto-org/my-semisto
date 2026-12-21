@@ -464,8 +464,7 @@ describe("Agenda", () => {
     const mars = within(grille).getByRole("region", { name: "Mars 2027" });
     expect(within(mars).getAllByRole("link", { name: "Formation pro" })).toHaveLength(1);
     expect(within(mars).getByText("13, 20")).toBeInTheDocument();
-    expect(within(mars).getByText("2 événements")).toBeInTheDocument();
-    expect(within(within(grille).getByRole("region", { name: "Février 2027" })).getByText("Congé de détente · 15 au 26")).toBeInTheDocument();
+    expect(within(within(grille).getByRole("region", { name: "Février 2027" })).getByText("15 au 26").parentElement).toHaveTextContent("Congé de détente · 15 au 26");
     expect(within(within(grille).getByRole("region", { name: "Septembre 2027" })).getByText("11 au 19")).toBeInTheDocument();
     expect(within(within(grille).getByRole("region", { name: "Décembre 2027" })).getByText("30 déc. au 2 janv.")).toBeInTheDocument();
     expect(within(within(grille).getByRole("region", { name: "Avril 2027" })).getByText("Rien de prévu.")).toBeInTheDocument();
@@ -492,14 +491,23 @@ describe("Agenda", () => {
     expect(within(mars).getByText("13, 20, 27")).toBeInTheDocument();
   });
 
-  it("année : un mois chargé renvoie au mois au-delà de dix lignes", async () => {
+  it("année : un mois chargé liste tous ses événements", async () => {
     const beaucoup = Array.from({ length: 13 }, (_, i) => ev(100 + i, `Chantier ${i + 1}`, { project_id: 100 + i, starts_at: `2027-05-${String(i + 2).padStart(2, "0")}T08:00:00Z`, ends_at: null }));
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: beaucoup, conges: [] });
-    const router = renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?vue=annee&date=2027-01-01");
     const mai = await screen.findByRole("region", { name: "Mai 2027" });
-    await waitFor(() => expect(within(mai).getAllByRole("link")).toHaveLength(10));
-    fireEvent.click(within(mai).getByRole("button", { name: "3 autres, voir le mois de mai" }));
-    expect(router.state.location.search).toContain("date=2027-05-01");
+    await waitFor(() => expect(within(mai).getAllByRole("link")).toHaveLength(13));
+  });
+
+  it("année : un événement à cheval n'est listé qu'une fois, au mois où il commence (en janvier s'il vient de l'an passé)", async () => {
+    const long = (id: number, titre: string, du: string, au: string) => ev(id, titre, { all_day: true, starts_at: `${du}T00:00:00Z`, ends_at: `${au}T00:00:00Z` });
+    const evenements = [long(41, "Retraite", "2026-12-30", "2027-01-02"), long(42, "Résidence", "2027-02-27", "2027-03-03")];
+    stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements, conges: [] });
+    renderPage("/agenda?vue=annee&date=2027-01-01");
+    const residence = await screen.findAllByRole("link", { name: "Résidence" });
+    expect(residence).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Février 2027" })).toContainElement(residence[0]!);
+    expect(within(screen.getByRole("region", { name: "Janvier 2027" })).getByRole("link", { name: "Retraite" })).toBeInTheDocument();
   });
 
   it("année : pendant qu'une autre année charge, aucun mois ne dit « Rien de prévu » ; un échec se dit et se relance", async () => {
