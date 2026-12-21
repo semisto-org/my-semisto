@@ -724,6 +724,9 @@ module Api
       # démarrée ou terminée par erreur. Garde et légalité au MODÈLE.
       def meeting_reset = meeting_transition { |entry| entry.reset_meeting!(Current.user) }
 
+      # « Reprendre la réunion » : une réunion terminée trop tôt revient en cours.
+      def meeting_resume = meeting_transition { |entry| entry.resume_meeting!(Current.user) }
+
       # T9 (ISC-821/822) — le LIEN DE VISIO par la spine. Même régime que les
       # transitions : la garde organisateur vit au modèle, l'API la traduit
       # (403 organizers_only). Deux refus lui sont propres — un lien déjà là

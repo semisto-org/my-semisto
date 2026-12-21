@@ -17,6 +17,7 @@ import { ResumeEnTete } from "./RecapSummary";
 import { EventMinutes, MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingOrganisation } from "./MeetingOrganisation";
+import { MeetingEnded } from "./MeetingEnded";
 import { MeetingPointNotesColumn } from "./MeetingPointNotesColumn";
 import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
@@ -194,7 +195,9 @@ function Page({ m }: { m: MeetingPage }) {
     });
   };
 
-  const byline = (m.creator || m.recurrence_label || m.ended_times) && (
+  // An ended meeting says its times in the « Réunion terminée » callout, at the top.
+  const finDansLaLigne = m.ended_times && moment !== "ended";
+  const byline = (m.creator || m.recurrence_label || finDansLaLigne) && (
     <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-sm text-texte-discret" data-testid="meeting-byline">
       {m.creator && (
         <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
@@ -215,7 +218,7 @@ function Page({ m }: { m: MeetingPage }) {
           <span className="sr-only">Récurrence :</span> {m.recurrence_label}
         </span>
       )}
-      {m.ended_times && <span>{m.ended_times}</span>}
+      {finDansLaLigne && <span>{m.ended_times}</span>}
     </p>
   );
 
@@ -655,6 +658,7 @@ function Principal({ m, moment, feedback }: { m: MeetingPage; moment: Moment; fe
   if (moment === "ended")
     return (
       <>
+        <MeetingEnded m={m} feedback={feedback} />
         <MeetingHeld m={m} feedback={feedback} />
         <Carte testId="meeting-minutes-card">
           <MeetingMinutes m={m} feedback={feedback} />

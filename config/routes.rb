@@ -2422,6 +2422,9 @@ end
           # « Cette réunion n'a pas eu lieu » : remet une réunion démarrée ou
           # terminée par erreur à « à venir ». Organisateurs (garde au modèle).
           post   :meeting_reset
+          # « Reprendre la réunion » : une réunion terminée trop tôt revient en
+          # cours. Organisateurs et admins du hub (garde au modèle).
+          post   :meeting_resume
           # T9 (ISC-821/822) — obtenir un lien de visio Google Meet et le poser
           # dans le Lieu. ORGANISATEURS seulement (garde au modèle) ; jamais un
           # second lien sans `force=true`.
