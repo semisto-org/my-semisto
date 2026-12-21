@@ -491,6 +491,31 @@ describe("Agenda", () => {
     expect(within(mars).getByText("13, 20, 27")).toBeInTheDocument();
   });
 
+  it.each([
+    ["l'année en cours s'ouvre sur le mois actuel", "2027-10-05", 900, ["Octobre 2027"]],
+    ["un mois actuel déjà en haut de l'écran ne fait rien défiler", "2027-01-05", 200, []],
+    ["une autre année s'ouvre en haut", "2026-12-21", 900, []],
+  ])("année : %s", async (_cas, date, top, attendu) => {
+    const vus: (string | null)[] = [];
+    const proto = window.HTMLElement.prototype;
+    const avant = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement) {
+      vus.push(this.getAttribute("aria-label"));
+      // Focusing the title afterwards would scroll the page back to the top.
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    };
+    const cadre = vi.spyOn(proto, "getBoundingClientRect").mockReturnValue({ top } as DOMRect);
+    try {
+      stub({ ...SEMAINE, date, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [], conges: [] });
+      renderPage("/agenda?vue=annee&date=2027-01-01");
+      await waitFor(() => expect(screen.getByTestId("agenda-annee")).toHaveAttribute("aria-busy", "false"));
+      expect(vus).toEqual(attendu);
+    } finally {
+      cadre.mockRestore();
+      proto.scrollIntoView = avant;
+    }
+  });
+
   it("année : un mois chargé liste tous ses événements", async () => {
     const beaucoup = Array.from({ length: 13 }, (_, i) => ev(100 + i, `Chantier ${i + 1}`, { project_id: 100 + i, starts_at: `2027-05-${String(i + 2).padStart(2, "0")}T08:00:00Z`, ends_at: null }));
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: beaucoup, conges: [] });

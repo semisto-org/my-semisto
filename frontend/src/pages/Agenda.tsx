@@ -183,10 +183,21 @@ export function Agenda() {
   // While another period loads, the previous answer stays in `donnees`: under a new year's title it would read
   // « Rien de prévu » twelve times.
   const anneePrete = Boolean(donnees?.annee) && donnees?.debut.slice(0, 4) === ancre.slice(0, 4);
-  // The clicked month card is gone with the year: the title takes the focus (and the scroll), never BODY.
+  // The current year opens on its current month, once its lines are there (a skeleton's heights would miss the spot).
+  // Only when the year is shown, never on a refetch; a month already in the upper half of the screen stays put.
+  // Keep this AFTER useFocusALArrivee: focusing the title scrolls back to the top.
+  const moisCourant = useRef<HTMLElement>(null);
+  const anneeMontree = vue === "annee" && anneePrete ? ancre.slice(0, 4) : null;
+  useEffect(() => {
+    const el = moisCourant.current;
+    if (anneeMontree && el && el.getBoundingClientRect().top > window.innerHeight / 2) el.scrollIntoView?.({ block: "start" });
+  }, [anneeMontree]);
+  // The clicked month is gone with the year: the title takes the focus (and the scroll), never BODY.
   const ouvrirMois = (date: string) => {
     changer({ vue: "mois", date });
     h1.current?.focus();
+    // A title that already holds the focus does not scroll by itself.
+    h1.current?.scrollIntoView?.({ block: "center" });
   };
 
   const apresCreation = (jour: string) => {
@@ -303,7 +314,7 @@ export function Agenda() {
         )}
 
         {vue === "annee" && !agenda.isError ? (
-          <Annee annee={ancre.slice(0, 4)} donnees={anneePrete ? donnees! : null} evenements={anneePrete ? visibles : []} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onOuvrirMois={ouvrirMois} />
+          <Annee annee={ancre.slice(0, 4)} donnees={anneePrete ? donnees! : null} evenements={anneePrete ? visibles : []} aujourdhui={aujourdhui} nomDuHub={nomDuHub} moisCourant={moisCourant} onOuvrirMois={ouvrirMois} />
         ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…

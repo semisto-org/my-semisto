@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { Agenda as AgendaData, Conge, Evenement } from "../../api/agenda";
 import { ajouterJours, ajouterMois, jourDe } from "../../lib/dates";
 import { LienEvenement } from "./LienEvenement";
@@ -79,6 +80,7 @@ export function Annee({
   evenements,
   aujourdhui,
   nomDuHub,
+  moisCourant,
   onOuvrirMois,
 }: {
   annee: string;
@@ -87,6 +89,8 @@ export function Annee({
   evenements: Evenement[];
   aujourdhui: string;
   nomDuHub: (id: number) => string | null;
+  // Set on the current month's section, for the page to open the year there.
+  moisCourant: RefObject<HTMLElement | null>;
   onOuvrirMois: (premierJour: string) => void;
 }) {
   const poleDe = (e: Evenement) => donnees?.poles.find((p) => p.key === e.pole);
@@ -103,7 +107,7 @@ export function Annee({
           const conges = congesDuMois(donnees?.conges ?? [], mois);
           const courant = aujourdhui.slice(0, 7) === mois;
           return (
-            <section key={mois} aria-label={`${nom} ${annee}`} className="grid gap-x-6 gap-y-1 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+            <section key={mois} ref={courant ? moisCourant : undefined} aria-label={`${nom} ${annee}`} className="grid scroll-mt-6 gap-x-6 gap-y-1 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
               <div className="flex flex-col items-start gap-1.5">
                 <h2 className="m-0 flex items-center gap-2 text-h2 font-black text-encre">
                   <button
