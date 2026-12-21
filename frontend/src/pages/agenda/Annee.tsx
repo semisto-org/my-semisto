@@ -40,19 +40,24 @@ export function libelleDates(jours: [string, string][], mois: string): string {
 }
 
 // The month's lines: an event overlapping the month, grouped by title and project (a session's séances).
-export function lignesDuMois(evenements: Evenement[], mois: string): Ligne[] {
+// The line opens its next date still to come (today included), or the first one once all are past.
+export function lignesDuMois(evenements: Evenement[], mois: string, aujourdhui: string): Ligne[] {
   const debut = `${mois}-01`;
   const fin = ajouterJours(ajouterMois(debut, 1), -1);
   const groupes = new Map<string, Ligne>();
-  for (const e of evenements) {
+  const parDate = [...evenements].sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id - b.id);
+  for (const e of parDate) {
     const [du, au] = joursDe(e);
     if (du > fin || au < debut) continue;
     const cle = `${e.project_id}|${e.title}|${e.cancelled ? "x" : ""}`;
     const ligne = groupes.get(cle);
-    if (ligne) ligne.jours.push([du, au]);
-    else groupes.set(cle, { cle, e, jours: [[du, au]] });
+    if (ligne) {
+      if (joursDe(ligne.e)[1] < aujourdhui && au >= aujourdhui) ligne.e = e;
+      ligne.jours.push([du, au]);
+    } else groupes.set(cle, { cle, e, jours: [[du, au]] });
   }
-  return [...groupes.values()].sort((a, b) => a.e.starts_at.localeCompare(b.e.starts_at) || a.e.id - b.e.id);
+  // A Map keeps insertion order: the lines stay sorted by their first date.
+  return [...groupes.values()];
 }
 
 function congesDuMois(conges: Conge[], mois: string): Conge[] {
@@ -108,7 +113,7 @@ export function Annee({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={!donnees} data-testid="agenda-annee">
         {NOMS.map((nom, i) => {
           const mois = `${annee}-${String(i + 1).padStart(2, "0")}`;
-          const lignes = lignesDuMois(evenements, mois);
+          const lignes = lignesDuMois(evenements, mois, aujourdhui);
           const conges = congesDuMois(donnees?.conges ?? [], mois);
           const courant = aujourdhui.slice(0, 7) === mois;
           const total = lignes.length;

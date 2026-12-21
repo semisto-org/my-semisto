@@ -478,6 +478,20 @@ describe("Agenda", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
+  it.each([
+    ["avant la première séance", "2027-03-01", 31],
+    ["entre deux séances", "2027-03-15", 32],
+    ["le jour d'une séance", "2027-03-20", 32],
+    ["une fois toutes passées", "2027-04-01", 31],
+  ])("année : une ligne à plusieurs dates ouvre la prochaine séance, %s", async (_cas, date, id) => {
+    const seance = (n: number, jour: string) => ev(n, "Formation pro", { project_id: 8, starts_at: `${jour}T08:00:00Z`, ends_at: `${jour}T16:00:00Z` });
+    stub({ ...SEMAINE, date, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [seance(31, "2027-03-13"), seance(32, "2027-03-20"), seance(33, "2027-03-27")], conges: [] });
+    renderPage("/agenda?vue=annee&date=2027-01-01");
+    const mars = await screen.findByRole("region", { name: "Mars 2027" });
+    expect(await within(mars).findByRole("link", { name: "Formation pro" })).toHaveAttribute("href", `/ouvrir/recording/${id}`);
+    expect(within(mars).getByText("13, 20, 27")).toBeInTheDocument();
+  });
+
   it("année : un mois chargé renvoie au mois au-delà de dix lignes", async () => {
     const beaucoup = Array.from({ length: 13 }, (_, i) => ev(100 + i, `Chantier ${i + 1}`, { project_id: 100 + i, starts_at: `2027-05-${String(i + 2).padStart(2, "0")}T08:00:00Z`, ends_at: null }));
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: beaucoup, conges: [] });
