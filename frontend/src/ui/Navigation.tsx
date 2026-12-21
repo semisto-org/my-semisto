@@ -75,7 +75,7 @@ export function Tabs({ label, items }: { label: string; items: { libelle: string
     };
   }, [items.length]);
   return (
-    <nav aria-label={label} className="relative border-b border-encre/10">
+    <nav aria-label={label} className="relative border-b border-encre/10" data-help="section-tabs">
       <div ref={rangee} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {items.map((it) => (
           <NavLink
@@ -178,7 +178,7 @@ export function SectionTabs({
 
   const sous = size === "sm";
   return (
-    <nav aria-label={label} className={`relative min-w-0 ${sous ? "pt-2" : "border-b border-encre/10"} ${className}`.trim()} data-testid={testId}>
+    <nav aria-label={label} className={`relative min-w-0 ${sous ? "pt-2" : "border-b border-encre/10"} ${className}`.trim()} data-testid={testId} data-help={sous ? "section-subtabs" : "section-tabs"}>
       <div ref={rangee} className="-mx-1 flex gap-0.5 overflow-x-auto scroll-px-4 px-1 [scrollbar-width:none]">
         {items.map((it) => {
           const courant = Boolean(it.current);

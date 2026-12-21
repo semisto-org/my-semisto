@@ -1,0 +1,395 @@
+// Everyday screens: home, my tasks, agenda, events, meeting types, the
+// collective's messages, the chat, notifications and hubs.
+import { BREADCRUMB, PAGE_ACTIONS, PAGE_TITLE, step, type HelpArticle } from "../types";
+
+export const EVERYDAY_ARTICLES: HelpArticle[] = [
+  {
+    id: "home",
+    title: "L'accueil",
+    matches: [/^\/$/],
+    intro: "L'accueil te dit en un regard ce qui se passe chez Semisto cette semaine et ce qui t'attend, toi.",
+    sections: [
+      {
+        title: "Ce que tu y trouves",
+        points: [
+          "La semaine du collectif : les réunions, les formations et les événements des prochains jours.",
+          "« Ce qui t'attend » : tes tâches du jour, les mentions et les rappels qui te concernent.",
+          "Les nouvelles du mois et les personnes à contacter dans le hub.",
+        ],
+      },
+      {
+        title: "Aller plus loin",
+        points: [
+          "Un clic sur un événement ouvre sa page, avec son ordre du jour et son lien visio.",
+          "Les blocs changent selon ton rôle : une personne membre ne voit pas les mêmes que l'équipe.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "Bonjour", "L'accueil s'ouvre sur toi. Il change selon le moment de la journée et ton rôle dans le hub."),
+      step(['[data-testid="accueil-calendrier-semaine"]'], "La semaine chez Semisto", "Les événements des jours qui viennent. Clique sur l'un d'eux pour ouvrir sa page."),
+      step(['main section[aria-label="Ce qui t\'attend"]'], "Ce qui t'attend", "Tes tâches, tes mentions et tes rappels, rassemblés pour ne rien laisser passer."),
+      step(['main section[aria-label="Maintenant"]'], "En ce moment", "Ce qui est en cours : une réunion qui a démarré, une formation du jour."),
+      step(['[data-testid="accueil-hub-admins-1"]', '[data-testid^="accueil-hub-admins"]'], "À qui t'adresser", "Les admins du hub, à contacter pour un accès, un réglage ou une question."),
+    ],
+  },
+  {
+    id: "my-tasks",
+    title: "Mes tâches",
+    matches: [/^\/taches$/],
+    intro: "Toutes les tâches qui te sont assignées, tous projets confondus, avec tes rappels personnels.",
+    sections: [
+      {
+        title: "Organiser ta journée",
+        points: [
+          "Les tâches sont rangées par échéance : en retard, aujourd'hui, bientôt, puis sans date.",
+          "Coche une tâche pour la marquer faite. L'étoile la met dans « Ma journée ».",
+          "Le menu ⋯ d'une ligne la déplace, change son échéance ou l'ouvre dans son projet.",
+        ],
+      },
+      {
+        title: "Tes rappels",
+        points: [
+          "Les rappels sont des post-its à toi seul·e, sans projet : une idée, un coup de fil à passer.",
+          "« Nouvelle tâche » crée une vraie tâche, dans le projet et la liste de ton choix.",
+        ],
+      },
+      {
+        title: "Ne rien oublier",
+        points: ["Active le récapitulatif du lundi pour recevoir tes tâches de la semaine par e-mail."],
+      },
+    ],
+    tour: [
+      step(PAGE_ACTIONS, "Nouvelle tâche", "Crée une tâche dans le projet et la liste de ton choix, assignée à toi ou à quelqu'un d'autre."),
+      step(["#filtre-texte", 'main input[aria-label="Filtrer"]'], "Filtrer", "Tape quelques lettres pour ne garder que les tâches qui en parlent, ou choisis un projet."),
+      step(['[data-testid="post-its"]'], "Tes rappels", "Des post-its à toi seul·e. Clique sur l'un d'eux pour l'ouvrir, le compléter ou le transformer en tâche."),
+      step(['main section[aria-label="Ma journée"]'], "Tes tâches", "Rangées par échéance. Coche pour terminer, le menu ⋯ pour déplacer ou replanifier."),
+      step(['[data-testid="weekly-tasks-toggle"]'], "Le récapitulatif du lundi", "Reçois tes tâches de la semaine par e-mail, chaque lundi matin."),
+    ],
+  },
+  {
+    id: "agenda",
+    title: "L'agenda",
+    matches: [/^\/agenda$/],
+    intro: "L'agenda du collectif : réunions, formations, événements et, si tu le veux, les échéances de tes tâches.",
+    sections: [
+      {
+        title: "Naviguer",
+        points: [
+          "Passe de la semaine au mois ou à l'année, et avance ou recule d'une période avec les flèches.",
+          "« Afficher » choisit entre les événements, les tâches, ou les deux.",
+          "Un clic sur un événement l'ouvre dans un panneau, sans quitter l'agenda.",
+        ],
+      },
+      {
+        title: "Ajouter",
+        points: [
+          "« Nouvel événement » ouvre un formulaire court : titre, date, lieu, participant·es. Coche « réunion » pour lui donner un ordre du jour.",
+          "Clique sur un jour vide pour y créer un événement directement.",
+        ],
+      },
+      {
+        title: "Dans ton propre agenda",
+        points: ["Abonne ton agenda Google, Apple ou Outlook pour voir les événements de Semisto à côté des tiens."],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "La période affichée", "Le titre dit la semaine, le mois ou l'année que tu regardes."),
+      step(['main [aria-label="Vue"]'], "Semaine, mois ou année", "Change de vue selon ce que tu cherches : le détail des jours ou le paysage de la saison."),
+      step(['main [role="group"][aria-label="Période"]'], "Avancer, reculer", "Les flèches changent de période ; « Cette semaine » ou « Ce mois-ci » te ramène à aujourd'hui."),
+      step(['main [aria-label="Afficher"]'], "Événements et tâches", "Montre seulement les événements, seulement les tâches à échéance, ou les deux."),
+      step(['[data-testid="agenda-grille-semaine"]', '[data-testid="agenda-grille"]', '[data-help="agenda-days"]'], "La grille", "Clique sur un événement pour l'ouvrir, ou sur un jour vide pour en créer un."),
+      step(PAGE_ACTIONS, "Ajouter un événement", "« Nouvel événement » ouvre le formulaire. « Types de réunions » rassemble les réunions qui reviennent."),
+      step(['[data-testid="agenda-abonnement"]'], "Dans ton agenda", "Abonne ton agenda personnel pour y voir les événements de Semisto."),
+    ],
+  },
+  {
+    id: "meeting-types",
+    title: "Les types de réunions",
+    matches: [/^\/meetings$/, /^\/meetings\/types\/\d+$/],
+    intro: "Un type de réunion rassemble toutes les éditions d'une réunion qui revient : le cercle du lundi, la réunion d'équipe du mois.",
+    sections: [
+      {
+        title: "À quoi ça sert",
+        points: [
+          "Retrouver toutes les éditions passées et à venir d'une même réunion, avec leurs comptes rendus.",
+          "Suivre les tâches décidées d'une fois à l'autre et voir ce qui reste ouvert.",
+          "Préparer la prochaine édition en partant de la précédente.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "Les réunions qui reviennent", "Chaque type rassemble les éditions d'une même réunion."),
+      step(['main ul', "main ol"], "Les éditions", "Ouvre une édition pour lire son compte rendu ou préparer son ordre du jour."),
+      step(PAGE_ACTIONS, "Agir", "Crée une nouvelle édition ou modifie le type."),
+    ],
+  },
+  {
+    id: "meeting-voices",
+    title: "Les voix du transcript",
+    matches: [/^\/meetings\/\d+\/voices$/],
+    intro: "Le transcript d'une réunion reconnaît des voix. Ici, tu dis qui parlait, pour que le compte rendu cite les bonnes personnes.",
+    sections: [
+      {
+        title: "Attribuer une voix",
+        points: [
+          "Écoute un extrait, puis choisis la personne qui parle.",
+          "Pour quelqu'un qui n'a pas de compte, ajoute son nom : il sera repris dans le compte rendu.",
+        ],
+      },
+    ],
+    tour: [step(PAGE_TITLE, "Qui parle ?", "Chaque voix détectée attend un nom. Le compte rendu les reprendra.")],
+  },
+  {
+    id: "event-form",
+    title: "Créer ou modifier un événement",
+    matches: [/^\/events\/new$/, /^\/events\/\d+\/edit$/],
+    intro: "Un événement a un titre, une date, un lieu et des personnes. Coché « réunion », il reçoit un ordre du jour et un compte rendu.",
+    sections: [
+      {
+        title: "L'essentiel",
+        points: [
+          "Le pôle est facultatif : il colore l'événement dans l'agenda et le range avec son pôle.",
+          "« Sur plusieurs jours » couvre un stage ou un week-end. « Répéter » en fait une série.",
+          "Les organisateur·rices peuvent modifier l'événement ; les participant·es sont invité·es.",
+        ],
+      },
+      {
+        title: "Pour aller plus loin",
+        points: [
+          "« Inscriptions publiques » ouvre un formulaire pour les personnes extérieures au collectif.",
+          "La logistique (rendez-vous, à emporter) part dans l'invitation.",
+          "Supprimer un événement se fait tout en bas, avec confirmation.",
+        ],
+      },
+    ],
+    tour: [
+      step(['[data-testid="event-title"]'], "Le titre", "Court et parlant : il s'affiche tel quel dans l'agenda et dans les invitations."),
+      step(['[data-testid="event-start-date"]'], "Quand", "La date et l'heure de début, puis la fin. Coche « Toute la journée » si l'heure ne compte pas."),
+      step(['[data-testid="event-repeat-chip"]'], "Répéter", "Fais-en une série : chaque semaine, chaque mois, jusqu'à la date de ton choix."),
+      step(['[data-testid="event-meeting-mode"]'], "Une réunion ?", "Coche pour lui donner un ordre du jour, une vue réunion et un compte rendu."),
+      step(['[data-testid="event-organizers"]'], "Qui organise", "Ces personnes peuvent modifier l'événement et mener la réunion."),
+      step(['[data-testid="event-participants"]'], "Les invité·es", "Elles reçoivent l'invitation et le retrouvent dans leur agenda."),
+      step(['[data-testid="event-submit"]', 'main form button[type="submit"]'], "Enregistrer", "L'événement apparaît aussitôt dans l'agenda du collectif."),
+    ],
+  },
+  {
+    id: "event-registration-form",
+    title: "Le formulaire d'inscription d'un événement",
+    matches: [/^\/events\/\d+\/registration-form$/],
+    intro: "Pour un événement ouvert au public, tu composes ici le formulaire que les personnes remplissent pour s'inscrire.",
+    sections: [
+      {
+        title: "Composer",
+        points: [
+          "Le prénom, le nom et l'e-mail sont toujours demandés. Le téléphone, à toi de voir.",
+          "Ajoute tes propres questions : texte, choix, liste, case à cocher, nombre ou date.",
+          "La page de remerciement et l'e-mail de confirmation se personnalisent aussi.",
+        ],
+      },
+    ],
+    tour: [
+      step(['[data-testid="form-builder-title"]'], "Le titre", "Ce que voit la personne en ouvrant le formulaire."),
+      step(['[data-testid="form-builder-base-fields"]'], "Les champs de base", "Toujours demandés. Choisis si le téléphone l'est aussi."),
+      step(['[data-testid="form-builder-palette"]'], "Ajouter une question", "Choisis le type de champ, puis écris la question."),
+      step(['[data-testid="form-builder-thanks"]'], "Après l'envoi", "Le message de la page de remerciement."),
+      step(['[data-testid="form-builder-email"]'], "L'e-mail de confirmation", "Envoyé à chaque inscription, avec les infos pratiques."),
+      step(['[data-testid="form-builder-save"]'], "Enregistrer", "Le formulaire public est mis à jour tout de suite."),
+    ],
+  },
+  {
+    id: "event-registrations",
+    title: "Les inscriptions d'un événement",
+    matches: [/^\/events\/\d+\/registrations$/],
+    intro: "La liste des personnes inscrites par le formulaire public, et l'état de ce formulaire.",
+    sections: [
+      {
+        title: "Suivre les inscriptions",
+        points: [
+          "Ouvre ou ferme les inscriptions publiques, et copie le lien du formulaire à partager.",
+          "Le jour même, pointe les présences ; « Excusé·e » garde une trace des absences prévenues.",
+          "Exporte la liste en CSV pour un tableur.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "Les inscriptions", "Toutes les personnes inscrites à cet événement."),
+      step(['[data-testid="event-registrations-status"]'], "Le formulaire public", "Ouvre-le, ferme-le, ou copie son lien pour le partager."),
+      step(["main table", "main ul"], "La liste", "Chaque inscription, avec ses réponses. Pointe les présences le jour venu."),
+    ],
+  },
+  {
+    id: "collective-messages",
+    title: "Les messages du collectif",
+    matches: [/^\/messages$/],
+    intro: "Les messages adressés à tout le collectif : annonces, nouvelles, propositions, questions. Ils restent, à l'inverse de la Messagerie qui défile.",
+    sections: [
+      {
+        title: "Lire",
+        points: [
+          "Les messages « En cours » sont les vivants ; « Archivés » garde les anciens.",
+          "La recherche trouve un message par son titre ou son contenu.",
+        ],
+      },
+      {
+        title: "Écrire",
+        points: [
+          "« Nouveau message » : un titre, une catégorie (Annonce, Question, Proposition…) et le texte.",
+          "Les personnes abonnées sont notifiées ; chacun·e peut commenter en dessous.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_ACTIONS, "Nouveau message", "Écris au collectif : une annonce, une nouvelle, une question."),
+      step(['main input[aria-label="Chercher dans les messages"]'], "Chercher", "Retrouve un message par ses mots."),
+      step(["main ul", "main ol"], "Les messages", "Ouvre un message pour le lire et y répondre."),
+    ],
+  },
+  {
+    id: "collective-message-write",
+    title: "Écrire un message",
+    matches: [/^\/messages\/new$/, /^\/messages\/\d+\/edit$/, /^\/projets\/\d+\/messages\/nouveau$/, /^\/projets\/\d+\/messages\/\d+\/modifier$/],
+    intro: "Un message a un titre, une catégorie facultative et un texte mis en forme. Tu choisis qui le reçoit.",
+    sections: [
+      {
+        title: "Bien écrire",
+        points: [
+          "Un titre qui dit l'essentiel : c'est souvent tout ce qu'on lira dans la notification.",
+          "La catégorie aide à trier : Annonce, Pour info, Proposition, Question…",
+          "Glisse une image ou un fichier dans le texte ; mentionne quelqu'un avec @.",
+        ],
+      },
+      {
+        title: "Envoyer",
+        points: ["Choisis qui est notifié. Tu peux aussi garder le message en brouillon et le publier plus tard."],
+      },
+    ],
+    tour: [
+      step(BREADCRUMB, "Où il sera rangé", "Le fil d'Ariane dit où ce message sera publié."),
+      step(["main form"], "Le message", "Titre, catégorie, texte. Mentionne quelqu'un avec @ pour le prévenir."),
+      step(['main form button[type="submit"]'], "Publier", "Le message est publié et les personnes choisies sont notifiées."),
+    ],
+  },
+  {
+    id: "collective-message",
+    title: "Un message",
+    matches: [/^\/messages\/\d+$/, /^\/projets\/\d+\/messages\/\d+$/],
+    intro: "Un message et sa discussion. Les commentaires s'ajoutent en dessous et notifient les personnes qui suivent.",
+    sections: [
+      {
+        title: "Réagir",
+        points: [
+          "Commente en bas de page ; mentionne quelqu'un avec @ pour attirer son attention.",
+          "« Vu par » dit qui a déjà lu le message.",
+          "Le menu ⋯ permet de suivre ou ne plus suivre, d'archiver, de déplacer ou de copier le lien.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "Le message", "Son titre, sa catégorie et son auteur·rice."),
+      step(['main [aria-label="Gestes sur le message"]'], "Les gestes", "Modifier, archiver, déplacer, suivre ou ne plus suivre."),
+      step(['[data-testid="lecteurs"]'], "Vu par", "Les personnes qui l'ont déjà lu."),
+      step(['main [aria-label="À propos de ce message"]'], "À propos", "Qui suit le message et qui sera notifié d'un commentaire."),
+    ],
+  },
+  {
+    id: "message-categories",
+    title: "Les catégories de messages",
+    matches: [/^\/messages\/categories$/, /^\/projets\/\d+\/messages\/categories$/],
+    intro: "Les catégories aident à trier les messages. Chacune a un emoji et un nom.",
+    sections: [
+      {
+        title: "Modifier",
+        points: [
+          "Change l'emoji ou le nom d'une catégorie, ou retire-la.",
+          "Ajoute une catégorie en bas de la liste.",
+          "« Nouvelles du mois » est réservée aux admins : elle part par e-mail à tous les membres.",
+        ],
+      },
+    ],
+    tour: [
+      step(['[data-testid="category-list"]'], "Les catégories", "Change l'emoji ou le nom, puis enregistre la ligne."),
+      step(['main form[aria-label="Ajouter une catégorie"]'], "Ajouter", "Une nouvelle catégorie, proposée à chaque nouveau message."),
+    ],
+  },
+  {
+    id: "messaging",
+    title: "La Messagerie",
+    matches: [/^\/messagerie(\/.*)?$/],
+    intro: "Les conversations au fil de l'eau : les canaux des équipes et des projets, et les messages directs.",
+    sections: [
+      {
+        title: "Les conversations",
+        points: [
+          "Les canaux rassemblent une équipe ou un projet ; les messages directs, deux personnes ou plus.",
+          "Réponds dans un fil pour ne pas mélanger les sujets. « Fils » rassemble ceux que tu suis.",
+          "« Garder de côté » met un message de côté pour plus tard, et peut en faire une tâche.",
+        ],
+      },
+      {
+        title: "Écrire",
+        points: [
+          "Entrée envoie, Maj+Entrée va à la ligne. Ton brouillon est gardé si tu changes de conversation.",
+          "Mentionne quelqu'un avec @, ou tout le canal avec @canal.",
+        ],
+      },
+    ],
+    tour: [
+      step(['main nav[aria-label="Conversations"]'], "Tes conversations", "Les canaux et les messages directs. Un point signale du nouveau."),
+      step(['main nav[aria-label="Conversations"] input'], "Trouver", "Tape un nom pour ouvrir vite une conversation."),
+      step(['[data-testid="ecrit-colonne"]', "main form", "main h2"], "La conversation", "Les messages, et le champ pour écrire en bas."),
+    ],
+  },
+  {
+    id: "notifications-history",
+    title: "L'historique des notifications",
+    matches: [/^\/notifications\/historique$/],
+    intro: "Toutes les notifications que tu as reçues, y compris celles déjà lues dans « Pour toi ».",
+    sections: [
+      {
+        title: "Retrouver",
+        points: [
+          "« Nouveautés pour toi » liste ce que tu n'as pas encore lu ; « Précédentes », le reste.",
+          "Active les notifications sur cet appareil pour être prévenu·e même quand My Semisto est fermé.",
+          "Choisis ce qui te notifie dans Compte, « Notifications ».",
+        ],
+      },
+    ],
+    tour: [
+      step(['[data-testid="historique-nouveautes"]'], "Les nouveautés", "Ce que tu n'as pas encore lu."),
+      step(['[data-testid="historique-precedentes"]'], "Les précédentes", "Tout ce que tu as déjà vu, pour retrouver une info."),
+      step(['main nav[aria-label="Autres écrans de notifications"]'], "Les autres écrans", "Retourne à « Pour toi », ouvre la Messagerie ou active les notifications sur cet appareil."),
+    ],
+  },
+  {
+    id: "search",
+    title: "La recherche",
+    matches: [/^\/recherche$/],
+    intro: "La recherche trouve un projet, une personne, une tâche, un document ou un message, partout où tu as accès.",
+    sections: [
+      {
+        title: "Chercher",
+        points: [
+          "Ouvre-la depuis n'importe quel écran avec ⌘J (Ctrl+J), ou la loupe de la barre de gauche.",
+          "Les flèches parcourent les résultats, Entrée ouvre le premier.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "hubs",
+    title: "Mes hubs",
+    matches: [/^\/hubs$/],
+    intro: "Un hub est un collectif Semisto. Si tu fais partie de plusieurs, tu passes de l'un à l'autre ici.",
+    sections: [
+      {
+        title: "Changer de hub",
+        points: [
+          "Choisis un hub pour y travailler : les projets, l'agenda et les personnes sont propres à chacun.",
+          "Ton compte, lui, est le même partout.",
+        ],
+      },
+    ],
+    tour: [step(['[data-testid="hub-list"]'], "Tes hubs", "Le hub courant est signalé. Clique sur un autre pour y passer.")],
+  },
+];
