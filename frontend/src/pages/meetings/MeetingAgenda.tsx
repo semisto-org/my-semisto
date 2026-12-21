@@ -25,6 +25,7 @@ import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
 import { PointChrono } from "./MeetingClock";
 import { PointNote } from "./PointNote";
 import { EditeurDocument } from "../messagerie/EditeurRiche";
+import { maintenant } from "../../lib/horloge";
 
 // The agenda of a meeting (mock-up « Ordre du jour d'un événement », 2026-12-16).
 // Before: one line per point in fixed columns (cover, planned start, title,
@@ -136,11 +137,11 @@ function Crayon() {
 }
 
 function useMaintenant(actif: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => maintenant());
   useEffect(() => {
     if (!actif) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    setNow(maintenant());
+    const timer = window.setInterval(() => setNow(maintenant()), 30000);
     return () => window.clearInterval(timer);
   }, [actif]);
   return now;

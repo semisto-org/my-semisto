@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { chronoLabel, minutesLabel, toneOf } from "../MeetingClock";
+import { maintenant } from "../../../lib/horloge";
 
 // Le chrono du point en cours, en grand : minutes et secondes depuis qu'on y
 // est, contre le temps prévu, avec sa barre. Trois tons : normal, miel à cinq
@@ -9,9 +10,9 @@ import { chronoLabel, minutesLabel, toneOf } from "../MeetingClock";
 // la phrase entière, pas chaque seconde.
 
 export function useMaintenant(pas = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => maintenant());
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), pas);
+    const t = window.setInterval(() => setNow(maintenant()), pas);
     return () => window.clearInterval(t);
   }, [pas]);
   return now;

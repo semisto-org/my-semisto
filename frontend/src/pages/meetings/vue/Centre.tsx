@@ -10,6 +10,7 @@ import { refusal, type Feedback } from "../Common";
 import { Chrono } from "./Chrono";
 import { CarteSlides } from "./Slides";
 import { debutsVivants, duree, heure } from "./calculs";
+import { maintenant } from "../../../lib/horloge";
 
 // Le centre de la vue réunion : le point qu'on regarde (le point en cours, ou
 // celui qu'on a choisi à gauche), en grand. Son chrono, qui le porte, sa
@@ -65,7 +66,7 @@ export function Centre({
   const courant = point.state === "current";
   const fait = point.state === "covered";
   const pause = point.kind === "pause";
-  const debut = debutsVivants(m.starts_at, m.agenda, Date.now()).get(point.id);
+  const debut = debutsVivants(m.starts_at, m.agenda, maintenant()).get(point.id);
   const sur = pause
     ? `Pause${fait ? " · terminée" : courant ? " · en cours" : ""}`
     : `Point ${numero ?? "?"} sur ${totalPoints}${fait ? " · traité" : courant ? " · en cours" : " · à venir"}`;

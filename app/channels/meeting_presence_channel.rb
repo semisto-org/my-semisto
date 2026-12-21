@@ -26,7 +26,11 @@ class MeetingPresenceChannel < ApplicationCable::Channel
     # démarre le plus souvent APRÈS l'abonnement — un statut mémorisé à la
     # souscription ne marquerait jamais personne « présent réel » (mesuré).
     @entry.reload
-    @entry.broadcast_participants! if @entry.touch_presence!(current_user)
+    return unless @entry.touch_presence!(current_user)
+
+    @entry.broadcast_participants!
+    # v2 : la page React relit la réunion, ses visages s'allument chez tous.
+    @entry.broadcast_meeting_live!
   end
 
   def unsubscribed

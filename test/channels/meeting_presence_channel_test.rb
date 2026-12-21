@@ -43,10 +43,33 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
     assert_broadcasts(flux_meeting, 0) { perform :beat }
     assert_equal [], @entry.attended_users.pluck(:id), "avant la réunion, pas de présent réel"
 
-    # La réunion démarre : le battement suivant allume « présent réel » → rediffusion.
-    @entry.start_meeting!(@orga)
-    assert_broadcasts(flux_meeting, 1) { perform :beat }
+    # La réunion démarre alors qu'elle est en croisière depuis plus que la
+    # grâce : le battement suivant allume « présent réel » → rediffusion.
+    travel(ScheduleEntry::PRESENCE_GRACE + 5.seconds) do
+      @entry.start_meeting!(@orga)
+      assert_broadcasts(flux_meeting, 1) { perform :beat }
+    end
     assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id)
+  end
+
+  test "démarrer la réunion allume aussitôt ceux dont la page est ouverte" do
+    @entry.update!(meeting_mode: true)
+    stub_connection current_user: @lecteur
+    subscribe recording_id: @recording.id
+    assert_equal [], @entry.attended_users.pluck(:id)
+
+    @entry.start_meeting!(@orga)
+    assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id), "sans attendre le battement suivant"
+  end
+
+  test "v2 : l'arrivée pendant la réunion relit la page React chez tous, la croisière non" do
+    @entry.update!(meeting_mode: true)
+    @entry.start_meeting!(@orga)
+    stub_connection current_user: @lecteur
+
+    assert_broadcasts(@entry.meeting_live_stream, 1) { subscribe recording_id: @recording.id }
+    assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id)
+    assert_broadcasts(@entry.meeting_live_stream, 0) { perform :beat }
   end
 
   test "un recording invisible (projet fermé) est rejeté — et n'apprend rien" do

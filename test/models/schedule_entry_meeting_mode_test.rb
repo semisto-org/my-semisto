@@ -135,9 +135,10 @@ class ScheduleEntryMeetingModeTest < ActiveSupport::TestCase
     @entry.touch_presence!(@participant)
     assert_equal [], @entry.attended_users.pluck(:id), "présent avant la réunion ≠ présent réel"
 
+    # Sa page est ouverte quand la réunion démarre : présent réel dès le démarrage.
     @entry.start_meeting!(@organisateur)
-    assert @entry.touch_presence!(@participant), "premier battement en réunion = présent réel qui s'allume"
     assert_equal [ @participant.id ], @entry.attended_users.pluck(:id)
+    assert_not @entry.touch_presence!(@participant), "le battement suivant n'a plus rien à allumer"
 
     @entry.end_meeting!(@organisateur)
     travel (ScheduleEntry::PRESENCE_GRACE + 5.seconds) do
