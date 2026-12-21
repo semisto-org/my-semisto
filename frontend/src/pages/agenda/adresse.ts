@@ -3,7 +3,7 @@ import type { Affiche, FiltresAgenda } from "../../api/agenda";
 // L'état de l'Agenda vit dans l'adresse : on peut partager « le mois de décembre, la semaine de Louis, les
 // pôles Academy et Design ». Rien n'est lu sans être borné.
 
-export type Vue = "semaine" | "mois";
+export type Vue = "semaine" | "mois" | "annee";
 
 const MAX_PROJETS = 300;
 const AFFICHES: Affiche[] = ["events", "tasks", "events_tasks"];
@@ -30,7 +30,7 @@ export function lireAdresse(p: URLSearchParams): EtatAdresse {
     .filter((k) => /^[a-z0-9-]{1,40}$/.test(k));
   return {
     // La semaine est la vue par défaut (décision du 14/12, #381, comme la maquette v2) ; le mois se choisit (`vue=mois`).
-    vue: p.get("vue") === "mois" ? "mois" : "semaine",
+    vue: p.get("vue") === "mois" ? "mois" : p.get("vue") === "annee" ? "annee" : "semaine",
     date,
     filtres: {
       // Une personne choisie remplace « Ce qui me concerne » : un seul filtre, deux portes.

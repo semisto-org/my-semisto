@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SegmentedControl } from "../ui/Champs";
 import { useAgenda, useFiltresAgenda, type Affiche, type Agenda as AgendaData, type Evenement, type TacheDatee } from "../api/agenda";
@@ -24,7 +24,9 @@ import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
 import { GrilleSemaine } from "./agenda/GrilleSemaine";
 import { PanneauNouvelEvenement, type OuvertureComposer } from "./agenda/PanneauNouvelEvenement";
-import { FournisseurPanneau, PanneauEvenement, useClicPanneau } from "./agenda/PanneauEvenement";
+import { FournisseurPanneau, PanneauEvenement } from "./agenda/PanneauEvenement";
+import { LienEvenement } from "./agenda/LienEvenement";
+import { Annee } from "./agenda/Annee";
 import { messageSemaineVide, semaineVide } from "./agenda/vide";
 import { projetsConnus } from "./agenda/Filtres";
 import { Breadcrumb } from "../ui/Navigation";
@@ -59,8 +61,12 @@ export function Agenda() {
   // Le jour visé : celui de l'adresse, sinon aujourd'hui (à Bruxelles).
   const ancre = date ?? jourDe(new Date());
   const [debut, fin] =
-    vue === "semaine" ? [lundiDe(ancre), ajouterJours(lundiDe(ancre), 6)] : [lundiDe(premierDuMois(ancre)), ajouterJours(lundiDe(dernierDuMois(ancre)), 6)];
-  const agenda = useAgenda(debut, fin, filtres);
+    vue === "semaine"
+      ? [lundiDe(ancre), ajouterJours(lundiDe(ancre), 6)]
+      : vue === "annee"
+        ? [`${ancre.slice(0, 4)}-01-01`, `${ancre.slice(0, 4)}-12-31`]
+        : [lundiDe(premierDuMois(ancre)), ajouterJours(lundiDe(dernierDuMois(ancre)), 6)];
+  const agenda = useAgenda(debut, fin, filtres, vue === "annee");
   const choix = useFiltresAgenda();
   const [annonce, annoncer] = useAnnouncer();
   // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
@@ -92,11 +98,13 @@ export function Agenda() {
     setParams(suivant, { replace: true });
   };
   const decaler = (sens: number) =>
-    changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : ajouterMois(ancre, sens) });
+    changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : vue === "annee" ? `${Number(ancre.slice(0, 4)) + sens}-01-01` : ajouterMois(ancre, sens) });
 
   // « Ce mois-ci » / « Cette semaine » is greyed out while that period is already on screen.
   const aujourdhuiIci = jourDe(new Date());
-  const periodeCourante = vue === "semaine" ? lundiDe(ancre) === lundiDe(aujourdhuiIci) : ancre.slice(0, 7) === aujourdhuiIci.slice(0, 7);
+  const periodeCourante =
+    vue === "semaine" ? lundiDe(ancre) === lundiDe(aujourdhuiIci) : vue === "annee" ? ancre.slice(0, 4) === aujourdhuiIci.slice(0, 4) : ancre.slice(0, 7) === aujourdhuiIci.slice(0, 7);
+  const anneeVoisine = (sens: number) => String(Number(ancre.slice(0, 4)) + sens);
 
   const donnees = agenda.data;
   // #376: « Agenda » on a hub page opens the agenda on THAT hub (`?hub=`). The other hubs are switched off once, on
@@ -172,6 +180,26 @@ export function Agenda() {
 
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
 
+  // While another period loads, the previous answer stays in `donnees`: under a new year's title it would read
+  // « Rien de prévu » twelve times.
+  const anneePrete = Boolean(donnees?.annee) && donnees?.debut.slice(0, 4) === ancre.slice(0, 4);
+  // The current year opens on its current month, once its lines are there (a skeleton's heights would miss the spot).
+  // Only when the year is shown, never on a refetch; a month already in the upper half of the screen stays put.
+  // Keep this AFTER useFocusALArrivee: focusing the title scrolls back to the top.
+  const moisCourant = useRef<HTMLElement>(null);
+  const anneeMontree = vue === "annee" && anneePrete ? ancre.slice(0, 4) : null;
+  useEffect(() => {
+    const el = moisCourant.current;
+    if (anneeMontree && el && el.getBoundingClientRect().top > window.innerHeight / 2) el.scrollIntoView?.({ block: "start" });
+  }, [anneeMontree]);
+  // The clicked month is gone with the year: the title takes the focus (and the scroll), never BODY.
+  const ouvrirMois = (date: string) => {
+    changer({ vue: "mois", date });
+    h1.current?.focus();
+    // A title that already holds the focus does not scroll by itself.
+    h1.current?.scrollIntoView?.({ block: "center" });
+  };
+
   const apresCreation = (jour: string) => {
     fermerComposer();
     if (jour < debut || jour > fin) changer({ date: jour });
@@ -186,7 +214,7 @@ export function Agenda() {
         <header className="flex flex-wrap items-end justify-between gap-4">
           {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
           <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
-            {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
+            {vue === "semaine" ? plage(debut, fin) : vue === "annee" ? ancre.slice(0, 4) : moisAnnee(ancre)}
           </h1>
           <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
@@ -209,6 +237,7 @@ export function Agenda() {
               options={[
                 ["semaine", "Semaine"],
                 ["mois", "Mois"],
+                ["annee", "Année"],
               ]}
               valeur={vue}
               surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
@@ -218,6 +247,11 @@ export function Agenda() {
                 <button type="button" onClick={() => decaler(-1)} aria-label="Semaine précédente" className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
                   <span aria-hidden="true">‹</span>
                 </button>
+              ) : vue === "annee" ? (
+                <button type="button" onClick={() => decaler(-1)} aria-label={`Année précédente, ${anneeVoisine(-1)}`} className={`${boutonBlanc} gap-1.5`}>
+                  <span aria-hidden="true">‹</span>
+                  {anneeVoisine(-1)}
+                </button>
               ) : (
                 <button type="button" onClick={() => decaler(-1)} aria-label={`Mois précédent, ${moisVoisin(ancre, -1, true)}`} className={`${boutonBlanc} gap-1.5`}>
                   <span aria-hidden="true">‹</span>
@@ -225,10 +259,15 @@ export function Agenda() {
                 </button>
               )}
               <button type="button" onClick={() => changer({ date: null })} disabled={periodeCourante} className={`${boutonBlanc} disabled:cursor-default disabled:text-texte-discret disabled:hover:bg-surface`}>
-                {vue === "semaine" ? "Cette semaine" : "Ce mois-ci"}
+                {vue === "semaine" ? "Cette semaine" : vue === "annee" ? "Cette année" : "Ce mois-ci"}
               </button>
               {vue === "semaine" ? (
                 <button type="button" onClick={() => decaler(1)} aria-label="Semaine suivante" className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                  <span aria-hidden="true">›</span>
+                </button>
+              ) : vue === "annee" ? (
+                <button type="button" onClick={() => decaler(1)} aria-label={`Année suivante, ${anneeVoisine(1)}`} className={`${boutonBlanc} gap-1.5`}>
+                  {anneeVoisine(1)}
                   <span aria-hidden="true">›</span>
                 </button>
               ) : (
@@ -237,22 +276,25 @@ export function Agenda() {
                   <span aria-hidden="true">›</span>
                 </button>
               )}
-              <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
+              {vue !== "annee" && <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />}
             </div>
           </div>
-          <div className="ml-auto">
-            <Bascule<Affiche>
-              nom="Afficher"
-              options={[
-                ["events", "Événements"],
-                ["tasks", "Tâches"],
-                ["events_tasks", "Événements et tâches"],
-              ]}
-              // Default matches the API (AgendaPersonnel) when the URL omits `show`.
-              valeur={donnees?.show ?? filtres.show ?? "events_tasks"}
-              surChoix={(v) => changer({ show: v })}
-            />
-          </div>
+          {/* The year view always reads events only (the API imposes it). */}
+          {vue !== "annee" && (
+            <div className="ml-auto">
+              <Bascule<Affiche>
+                nom="Afficher"
+                options={[
+                  ["events", "Événements"],
+                  ["tasks", "Tâches"],
+                  ["events_tasks", "Événements et tâches"],
+                ]}
+                // Default matches the API (AgendaPersonnel) when the URL omits `show`.
+                valeur={donnees?.show ?? filtres.show ?? "events_tasks"}
+                surChoix={(v) => changer({ show: v })}
+              />
+            </div>
+          )}
         </div>
 
         <p role="status" className="sr-only">
@@ -271,7 +313,9 @@ export function Agenda() {
           </p>
         )}
 
-        {agenda.isPending ? (
+        {vue === "annee" && !agenda.isError ? (
+          <Annee annee={ancre.slice(0, 4)} donnees={anneePrete ? donnees! : null} evenements={anneePrete ? visibles : []} aujourdhui={aujourdhui} nomDuHub={nomDuHub} moisCourant={moisCourant} onOuvrirMois={ouvrirMois} />
+        ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…
           </p>
@@ -441,26 +485,6 @@ function horaire(e: Evenement, jour: string): string {
   if (jour > du) return e.ends_at ? `Jusqu'à ${heure(e.ends_at)}` : "Suite";
   if (au > du) return heure(e.starts_at);
   return e.ends_at ? `${heure(e.starts_at)} à ${heure(e.ends_at)}` : heure(e.starts_at);
-}
-
-function LienEvenement({ e, children, className }: { e: Evenement; children: ReactNode; className?: string }) {
-  const clic = useClicPanneau();
-  if (e.openable) {
-    return (
-      <a href={ouvrirRecording(e.id)} className={className} onClick={clic(e)}>
-        {children}
-      </a>
-    );
-  }
-  if (e.website_url) {
-    return (
-      <a href={e.website_url} className={className} target="_blank" rel="noreferrer noopener">
-        {children}
-        <span className="sr-only"> (page de l'activité, nouvel onglet)</span>
-      </a>
-    );
-  }
-  return <span className={className}>{children}</span>;
 }
 
 // Une tâche datée garde son registre propre (feuille et coche) : ce n'est pas un rendez-vous.

@@ -169,6 +169,10 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_not_includes corps["evenements"].map { _1["title"] }, "Pas pour moi"
     assert_not_includes corps["conges"].map { _1["label"] }, "Vacances d'ailleurs"
     assert_not_includes corps["hubs"].map { _1["id"] }, ailleurs.id
+
+    annee = lire(fin: (@lundi + 365).iso8601, periode: "annee", scope: "moi")
+    assert_empty annee["evenements"], "la vue Année suit la même règle"
+    assert_equal 0, annee["total"]
   end
 
   test "congés scolaires en plages, et anniversaires des membres" do
@@ -191,6 +195,37 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     get "/api/v1/agenda", params: { debut: "pas-une-date" }
     assert_response :unprocessable_entity
+  end
+
+  test "la vue Année : une année d'un coup, événements seuls, sans les occurrences d'une série ni retenir le choix" do
+    @moi.remember_view_preference!("general", "tasks")
+    evenement("Semisto Fest", jour: @lundi + 200)
+    evenement("Les midis", jour: @lundi + 2, recurrence_role: "instance")
+    evenement("Trop loin", jour: @lundi + 400)
+
+    corps = lire(fin: (@lundi + 400).iso8601, periode: "annee", show: "events_tasks")
+    assert_equal (@lundi + 365).iso8601, corps["fin"]
+    assert corps["annee"]
+    assert_equal "events", corps["show"]
+    assert_equal [ "Semisto Fest" ], corps["evenements"].map { _1["title"] }
+    assert_empty corps["taches"]
+    assert_equal "tasks", @moi.reload.view_preference("general"), "l'année n'écrase pas le choix Événements / Tâches"
+  end
+
+  test "la vue Année garde les séries annuelles et trimestrielles, écarte les fréquentes, et total suit la même règle" do
+    { "Semisto Fest" => [ "yearly", {} ], "Semisto Day" => [ "monthly_custom", { "interval" => 3 } ],
+      "Point mensuel" => [ "monthly_custom", { "interval" => 1 } ], "Cercle" => [ "monthly", {} ],
+      "Les midis" => [ "weekly", {} ] }.each do |titre, (regle, config)|
+      serie = evenement(titre, recurrence: regle, recurrence_config: config, recurrence_role: "series").recordable
+      evenement(titre, jour: @lundi + 30, recurrence_role: "instance", series_id: serie.id)
+    end
+    evenement("Salon")
+
+    annee = { fin: (@lundi + 365).iso8601, periode: "annee" }
+    assert_equal [ "Salon", "Semisto Day", "Semisto Fest" ], lire(annee)["evenements"].map { _1["title"] }.sort
+    filtre = lire(annee.merge(q: "Salon"))
+    assert_equal [ "Salon" ], filtre["evenements"].map { _1["title"] }
+    assert_equal 3, filtre["total"], "les réunions que l'année ne montre jamais ne comptent pas comme masquées"
   end
 
   test "sans session : 401" do

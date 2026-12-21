@@ -63,6 +63,8 @@ export type Agenda = {
   scope: "tout" | "moi";
   show: Affiche;
   date: string;
+  // True for a `periode=annee` read (the year view). Absent on older payloads.
+  annee?: boolean;
   personne_id: number | null;
   q: string | null;
   favoris: boolean;
@@ -122,10 +124,12 @@ export function agendaApresDeplacement(agenda: Agenda, h: HorairesEvenement): Ag
 export type ProjetFiltre = { id: number; name: string; hub_id: number; pole: string; archived: boolean; favori: boolean };
 export type FiltresChoix = { personnes: { id: number; name: string }[]; projets: ProjetFiltre[] };
 
-export function useAgenda(debut: string, fin: string, f: FiltresAgenda) {
+export function useAgenda(debut: string, fin: string, f: FiltresAgenda, annee = false) {
   // L'ordre des trois premiers paramètres ne bouge pas ; les filtres s'ajoutent à la suite.
   const requete = new URLSearchParams({ debut, fin, scope: f.scope });
-  if (f.show) requete.set("show", f.show);
+  // The year view: the whole civil year, events only, without recurring occurrences (the API imposes `show`).
+  if (annee) requete.set("periode", "annee");
+  else if (f.show) requete.set("show", f.show);
   if (f.personne) requete.set("person_id", f.personne);
   if (f.q) requete.set("q", f.q);
   for (const id of f.projets) requete.append("project_ids[]", String(id));
