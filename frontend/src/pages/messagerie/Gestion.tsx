@@ -300,7 +300,7 @@ export function ChoixDePersonnes({
           {enRoute ? "Recherche…" : !motif ? "Personne à qui écrire pour l'instant." : `Personne ne correspond à « ${filtre.trim()} ».`}
         </p>
       ) : (
-        <ul id={idListe} aria-label="Personnes" aria-busy={enRoute || undefined} className="m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-encre/10 p-1">
+        <ul id={idListe} aria-label="Personnes" aria-busy={enRoute || undefined} className="relative m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-encre/10 p-1">
           {visibles.map((p) => (
             <li key={p.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-encre hover:bg-survol-liste has-[:checked]:bg-tuile-lavande has-[:checked]:font-bold">

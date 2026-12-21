@@ -92,7 +92,7 @@ export function MembresDuCanal({ hubId, id }: { hubId: number | null; id: number
               />
             </label>
           )}
-          <ul className="m-0 max-h-72 list-none overflow-y-auto p-0">
+          <ul className="relative m-0 max-h-72 list-none overflow-y-auto p-0">
             {visibles.map((m) => (
               <li key={m.id} className="flex min-h-9 items-center gap-2.5 rounded-ligne px-2 text-courant text-encre">
                 <Avatar name={m.name} size={24} present={m.en_ligne} />

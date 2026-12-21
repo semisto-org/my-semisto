@@ -111,7 +111,11 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
     // The whole screen is the content area: the conversation card runs down to
     // the bottom edge (like the mock-up), only the list keeps the My Bar reserve
     // so the floating My Bar sits under it; messages scroll inside the card.
-    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:-mb-[calc(var(--spacing-reserve-bas)-1.25rem)] md:h-[calc(100dvh-var(--spacing-page-haut)-1.25rem)] md:flex-row md:gap-5">
+    // `relative` holds every `sr-only` label (« (en ligne) », unread counts) of the
+    // scrolling lists: without a positioned ancestor, such a label sat at its
+    // place far down the list and made the whole document scrollable, and the
+    // page jumped up when a thread opened.
+    <div data-page-messagerie="" className="relative flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:-mb-[calc(var(--spacing-reserve-bas)-1.25rem)] md:h-[calc(100dvh-var(--spacing-page-haut)-1.25rem)] md:flex-row md:gap-5">
       <p role="status" className="sr-only">
         {annonce}
       </p>
@@ -165,7 +169,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
         {vue ? (
           // Fils and Gardés de côté scroll inside the pane: the screen has a
           // fixed height, so a long list was cut off (on a phone above all).
-          <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-vue-defilante="">
+          <div className="relative min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-vue-defilante="">
             {vue === "fils" ? <VueFils hubId={hubId} /> : <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />}
           </div>
         ) : ouverte ? (
@@ -308,7 +312,7 @@ export function Colonne({
         {rien ? `Aucune conversation ne correspond à « ${recherche.trim()} ».` : ""}
       </p>
 
-      <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
+      <div data-liste-conversations="" className="relative -mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
         <ul className="m-0 list-none p-0">
           {s.fils_non_lus !== null && (
             <li>
