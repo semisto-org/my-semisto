@@ -1,7 +1,8 @@
 module Api
   module V1
     # v2 : l'Agenda de la couche perso, tous hubs fusionnés (`AgendaPersonnel`).
-    # `debut` et `fin` (AAAA-MM-JJ) bornent la période, 62 jours au plus ;
+    # `debut` et `fin` (AAAA-MM-JJ) bornent la période, 62 jours au plus (366 avec `periode=annee`, la vue
+    # « Année » : événements seuls, sans les occurrences des réunions récurrentes) ;
     # `scope` = « tout » (tout le collectif) ou « moi » (je participe ou j'organise) ; `show` =
     # events, tasks ou events_tasks ; `person_id`, `q`, `project_ids[]`, `starred` : les filtres du calendrier v1.
     class AgendaController < BaseController
@@ -12,13 +13,14 @@ module Api
         fin = date(params[:fin]) || (debut + 6)
         return render_error("invalid_range", :unprocessable_entity) if fin < debut
 
+        annee = params[:periode].to_s == "annee"
         agenda = AgendaPersonnel.new(Current.user, debut: debut, fin: fin, scope: params[:scope].to_s, show: params[:show].to_s,
                                      person_id: params[:person_id].to_s, q: params[:q].to_s,
                                      project_ids: params.permit(project_ids: [])[:project_ids].to_a.first(300), starred: params[:starred].present?,
                                      avec_abonnements: screen_session?,
-                                     visio_notes: @current_api_token.scope?(:projecto, Current.hub))
-        # Comme l'écran v1 : le choix Événements / Tâches se retient, par personne.
-        Current.user.remember_view_preference!("general", agenda.show) if AgendaPersonnel::SHOWS.include?(params[:show].to_s)
+                                     visio_notes: @current_api_token.scope?(:projecto, Current.hub), annee: annee)
+        # Comme l'écran v1 : le choix Événements / Tâches se retient, par personne (jamais depuis l'année, qui l'impose).
+        Current.user.remember_view_preference!("general", agenda.show) if !annee && AgendaPersonnel::SHOWS.include?(params[:show].to_s)
         render json: { agenda: agenda.as_json }
       end
 

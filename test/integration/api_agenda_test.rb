@@ -193,6 +193,21 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "la vue Année : une année d'un coup, événements seuls, sans les occurrences d'une série ni retenir le choix" do
+    @moi.remember_view_preference!("general", "tasks")
+    evenement("Semisto Fest", jour: @lundi + 200)
+    evenement("Les midis", jour: @lundi + 2, recurrence_role: "instance")
+    evenement("Trop loin", jour: @lundi + 400)
+
+    corps = lire(fin: (@lundi + 400).iso8601, periode: "annee", show: "events_tasks")
+    assert_equal (@lundi + 365).iso8601, corps["fin"]
+    assert corps["annee"]
+    assert_equal "events", corps["show"]
+    assert_equal [ "Semisto Fest" ], corps["evenements"].map { _1["title"] }
+    assert_empty corps["taches"]
+    assert_equal "tasks", @moi.reload.view_preference("general"), "l'année n'écrase pas le choix Événements / Tâches"
+  end
+
   test "sans session : 401" do
     delete session_path
     get "/api/v1/agenda"

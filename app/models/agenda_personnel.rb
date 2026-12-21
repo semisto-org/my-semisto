@@ -33,22 +33,27 @@ class AgendaPersonnel
   SHOWS = %w[events tasks events_tasks].freeze
   TRANSVERSAL = "transversal"
   MAX_JOURS = 62 # un mois affiché déborde sur deux semaines ; jamais une année d'un coup
+  # La vue « Année » (Semisto Day 18/12/2026, demande de Chris) : une année civile d'un coup, mais sans les
+  # tâches ni les occurrences des réunions récurrentes. C'est la vue d'ensemble des temps forts, pas le détail.
+  MAX_JOURS_ANNEE = 365
   A_VENIR_PROCHES = 40 # plafond de sûreté : quinze jours d'événements, jamais tout le hub
   A_VENIR_PLUS_TARD = 4
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false)
     @user = user
+    @annee = annee ? true : false
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
     @avec_abonnements = avec_abonnements
     # The notes of an event (where a video link may live) are read on the meeting
     # page, which requires projecto: without it, only the location gives a link.
     @visio_notes = visio_notes
     @debut = debut
-    @fin = [ fin, debut + MAX_JOURS ].min
+    @fin = [ fin, debut + (@annee ? MAX_JOURS_ANNEE : MAX_JOURS) ].min
     # Default without a remembered preference: events and dated tasks together (Agenda bascule).
-    @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks")
+    # The year view always reads events only.
+    @show = @annee ? "events" : (SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks"))
     # Une personne choisie remplace « moi » : un seul filtre, deux portes (v1 #821).
     @person_id = person_id.presence && personnes.map(&:id).include?(person_id.to_i) ? person_id.to_i : nil
     @scope = @person_id ? "tout" : (SCOPES.include?(scope) ? scope : "tout")
@@ -74,7 +79,7 @@ class AgendaPersonnel
     taches
     a_venir
     {
-      debut: debut.iso8601, fin: fin.iso8601, scope: scope, show: show, date: Date.current.iso8601,
+      debut: debut.iso8601, fin: fin.iso8601, scope: scope, show: show, date: Date.current.iso8601, annee: @annee,
       personne_id: @person_id, q: @q.presence, favoris: @starred,
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       poles: poles, evenements: evenements, taches: taches, conges: conges, anniversaires: anniversaires,
@@ -245,7 +250,10 @@ class AgendaPersonnel
 
   def evenements_du(hub)
     coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-    base_evenements(hub, selection(hub)).map { |r| evenement(r, hub, coordination) }
+    rel = base_evenements(hub, selection(hub))
+    # L'année ne liste pas les occurrences d'une réunion récurrente (une par semaine noierait les temps forts).
+    rel = rel.where("se.recurrence_role = 'standalone'") if @annee
+    rel.map { |r| evenement(r, hub, coordination) }
   end
 
   # Une tâche est un engagement interne en cours : les projets ACTIFS où j'ai un

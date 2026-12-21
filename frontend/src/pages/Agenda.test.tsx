@@ -436,6 +436,56 @@ describe("Agenda", () => {
     expect(screen.getByRole("region", { name: "jeudi 3 décembre" })).toBeInTheDocument();
   });
 
+  it("année : douze mois, l'année entière en une requête, les séances d'un même événement sur une ligne", async () => {
+    const seance = (id: number, jour: string) => ev(id, "Formation pro", { project_id: 8, pole: "academy", starts_at: `${jour}T08:00:00Z`, ends_at: `${jour}T16:00:00Z` });
+    const ANNEE: Agenda = {
+      ...SEMAINE,
+      debut: "2027-01-01",
+      fin: "2027-12-31",
+      show: "events",
+      annee: true,
+      evenements: [
+        ev(20, "Semisto Day", { starts_at: "2027-03-15T08:30:00Z", ends_at: "2027-03-15T15:30:00Z" }),
+        seance(21, "2027-02-13"),
+        seance(22, "2027-03-13"),
+        seance(23, "2027-03-20"),
+        ev(24, "Festival des jardins-forêts", { all_day: true, starts_at: "2027-09-11T00:00:00Z", ends_at: "2027-09-19T00:00:00Z" }),
+        ev(25, "Fin d'année", { all_day: true, starts_at: "2027-12-30T00:00:00Z", ends_at: "2028-01-02T00:00:00Z" }),
+      ],
+      conges: [{ hub_id: 1, du: "2027-02-15", au: "2027-02-26", label: "Congé de détente" }],
+    };
+    const urls = stub(ANNEE);
+    const router = renderPage("/agenda?vue=annee&date=2027-06-01");
+    const grille = await screen.findByTestId("agenda-annee");
+    expect(screen.getByRole("heading", { level: 1, name: "2027" })).toBeInTheDocument();
+    expect(urls.some((u) => u.endsWith("/agenda?debut=2027-01-01&fin=2027-12-31&scope=tout&periode=annee"))).toBe(true);
+    expect(within(grille).getAllByRole("region")).toHaveLength(12);
+    const mars = within(grille).getByRole("region", { name: "Mars 2027" });
+    expect(within(mars).getAllByRole("link", { name: "Formation pro" })).toHaveLength(1);
+    expect(within(mars).getByText("13, 20")).toBeInTheDocument();
+    expect(within(mars).getByText("2 événements")).toBeInTheDocument();
+    expect(within(within(grille).getByRole("region", { name: "Février 2027" })).getByText("Congé de détente · 15 au 26")).toBeInTheDocument();
+    expect(within(within(grille).getByRole("region", { name: "Septembre 2027" })).getByText("11 au 19")).toBeInTheDocument();
+    expect(within(within(grille).getByRole("region", { name: "Décembre 2027" })).getByText("30 déc. au 2 janv.")).toBeInTheDocument();
+    expect(within(within(grille).getByRole("region", { name: "Avril 2027" })).getByText("Rien de prévu.")).toBeInTheDocument();
+    // The year view has no « Afficher » switch: it reads events only.
+    expect(screen.queryByRole("button", { name: "Événements et tâches" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Année suivante, 2028" })).toHaveTextContent("2028");
+    fireEvent.click(within(mars).getByRole("button", { name: /^Mars/ }));
+    expect(router.state.location.search).toContain("vue=mois");
+    expect(router.state.location.search).toContain("date=2027-03-01");
+  });
+
+  it("année : un mois chargé renvoie au mois au-delà de dix lignes", async () => {
+    const beaucoup = Array.from({ length: 13 }, (_, i) => ev(100 + i, `Chantier ${i + 1}`, { project_id: 100 + i, starts_at: `2027-05-${String(i + 2).padStart(2, "0")}T08:00:00Z`, ends_at: null }));
+    stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: beaucoup, conges: [] });
+    const router = renderPage("/agenda?vue=annee&date=2027-01-01");
+    const mai = await screen.findByRole("region", { name: "Mai 2027" });
+    expect(within(mai).getAllByRole("link")).toHaveLength(10);
+    fireEvent.click(within(mai).getByRole("button", { name: "3 autres, voir le mois de mai" }));
+    expect(router.state.location.search).toContain("date=2027-05-01");
+  });
+
   it("un filtre de projets arrivé par l'adresse se dit dans le bandeau, et projets=0 ne compte pas", async () => {
     stub({ ...SEMAINE, evenements: [], total: 5 });
     renderPage("/agenda?vue=semaine&date=2026-12-02&projets=0");
