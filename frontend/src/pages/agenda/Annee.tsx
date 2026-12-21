@@ -110,7 +110,7 @@ export function Annee({
           return (
             <section key={mois} ref={courant ? moisCourant : undefined} aria-label={`${nom} ${annee}`} className="grid scroll-mt-6 gap-x-6 gap-y-2.5 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
               <div className="flex flex-col items-start gap-1.5">
-                <h2 className="m-0 flex items-center gap-2 text-h2 font-black text-encre">
+                <h2 tabIndex={courant ? -1 : undefined} className="m-0 flex items-center gap-2 text-h2 font-black text-encre focus:outline-none">
                   <button
                     type="button"
                     onClick={() => onOuvrirMois(`${mois}-01`)}

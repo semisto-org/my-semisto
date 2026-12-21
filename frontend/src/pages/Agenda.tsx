@@ -97,8 +97,13 @@ export function Agenda() {
     }
     setParams(suivant, { replace: true });
   };
-  const decaler = (sens: number) =>
+  // Stepping from year to year leaves the page where it is: the « next year » button must stay under the pointer
+  // (and keep the focus) for the following step. Entering the view, or « Cette année », opens on the current month.
+  const surLeMois = useRef(true);
+  const decaler = (sens: number) => {
+    surLeMois.current = false;
     changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : vue === "annee" ? `${Number(ancre.slice(0, 4)) + sens}-01-01` : ajouterMois(ancre, sens) });
+  };
 
   // « Ce mois-ci » / « Cette semaine » is greyed out while that period is already on screen.
   const aujourdhuiIci = jourDe(new Date());
@@ -185,12 +190,23 @@ export function Agenda() {
   const anneePrete = Boolean(donnees?.annee) && donnees?.debut.slice(0, 4) === ancre.slice(0, 4);
   // The current year opens on its current month, once its lines are there (a skeleton's heights would miss the spot).
   // Only when the year is shown, never on a refetch; a month already in the upper half of the screen stays put.
+  // The focus follows, so that Tab goes on from there instead of jumping back to the top; it is left alone when the
+  // person has moved it out of the page's title and toolbar (a panel, a field), and the page then stays put too.
   // Keep this AFTER useFocusALArrivee: focusing the title scrolls back to the top.
+  const barre = useRef<HTMLDivElement>(null);
   const moisCourant = useRef<HTMLElement>(null);
   const anneeMontree = vue === "annee" && anneePrete ? ancre.slice(0, 4) : null;
   useEffect(() => {
     const el = moisCourant.current;
-    if (anneeMontree && el && el.getBoundingClientRect().top > window.innerHeight / 2) el.scrollIntoView?.({ block: "start" });
+    if (!anneeMontree) return;
+    const ouvrir = surLeMois.current;
+    surLeMois.current = true;
+    if (!ouvrir || !el || el.getBoundingClientRect().top <= window.innerHeight / 2) return;
+    const actif = document.activeElement;
+    const libre = !actif || actif === document.body || actif.id === "contenu" || actif === h1.current || barre.current?.contains(actif);
+    if (!libre) return;
+    el.scrollIntoView?.({ block: "start" });
+    el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   }, [anneeMontree]);
   // The clicked month is gone with the year: the title takes the focus (and the scroll), never BODY.
   const ouvrirMois = (date: string) => {
@@ -230,7 +246,7 @@ export function Agenda() {
           </div>
         </header>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div ref={barre} className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Bascule
               nom="Vue"
@@ -240,7 +256,10 @@ export function Agenda() {
                 ["annee", "Année"],
               ]}
               valeur={vue}
-              surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
+              surChoix={(v) => {
+                surLeMois.current = true;
+                changer({ vue: v === "semaine" ? null : v });
+              }}
             />
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
               {vue === "semaine" ? (
@@ -258,7 +277,15 @@ export function Agenda() {
                   {moisVoisin(ancre, -1)}
                 </button>
               )}
-              <button type="button" onClick={() => changer({ date: null })} disabled={periodeCourante} className={`${boutonBlanc} disabled:cursor-default disabled:text-texte-discret disabled:hover:bg-surface`}>
+              <button
+                type="button"
+                onClick={() => {
+                  surLeMois.current = true;
+                  changer({ date: null });
+                }}
+                disabled={periodeCourante}
+                className={`${boutonBlanc} disabled:cursor-default disabled:text-texte-discret disabled:hover:bg-surface`}
+              >
                 {vue === "semaine" ? "Cette semaine" : vue === "annee" ? "Cette année" : "Ce mois-ci"}
               </button>
               {vue === "semaine" ? (
