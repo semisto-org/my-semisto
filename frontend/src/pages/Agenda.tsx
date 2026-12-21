@@ -180,6 +180,15 @@ export function Agenda() {
 
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
 
+  // While another period loads, the previous answer stays in `donnees`: under a new year's title it would read
+  // « Rien de prévu » twelve times.
+  const anneePrete = Boolean(donnees?.annee) && donnees?.debut.slice(0, 4) === ancre.slice(0, 4);
+  // The clicked month card is gone with the year: the title takes the focus (and the scroll), never BODY.
+  const ouvrirMois = (date: string) => {
+    changer({ vue: "mois", date });
+    h1.current?.focus();
+  };
+
   const apresCreation = (jour: string) => {
     fermerComposer();
     if (jour < debut || jour > fin) changer({ date: jour });
@@ -261,19 +270,19 @@ export function Agenda() {
           </div>
           {/* The year view always reads events only (the API imposes it). */}
           {vue !== "annee" && (
-          <div className="ml-auto">
-            <Bascule<Affiche>
-              nom="Afficher"
-              options={[
-                ["events", "Événements"],
-                ["tasks", "Tâches"],
-                ["events_tasks", "Événements et tâches"],
-              ]}
-              // Default matches the API (AgendaPersonnel) when the URL omits `show`.
-              valeur={donnees?.show ?? filtres.show ?? "events_tasks"}
-              surChoix={(v) => changer({ show: v })}
-            />
-          </div>
+            <div className="ml-auto">
+              <Bascule<Affiche>
+                nom="Afficher"
+                options={[
+                  ["events", "Événements"],
+                  ["tasks", "Tâches"],
+                  ["events_tasks", "Événements et tâches"],
+                ]}
+                // Default matches the API (AgendaPersonnel) when the URL omits `show`.
+                valeur={donnees?.show ?? filtres.show ?? "events_tasks"}
+                surChoix={(v) => changer({ show: v })}
+              />
+            </div>
           )}
         </div>
 
@@ -293,7 +302,9 @@ export function Agenda() {
           </p>
         )}
 
-        {agenda.isPending || (vue === "annee" && !donnees?.annee) ? (
+        {vue === "annee" && !agenda.isError ? (
+          <Annee annee={ancre.slice(0, 4)} donnees={anneePrete ? donnees! : null} evenements={anneePrete ? visibles : []} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onOuvrirMois={ouvrirMois} />
+        ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…
           </p>
@@ -308,8 +319,6 @@ export function Agenda() {
           <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={(jour, origine) => ouvrirComposer(jour, origine)} />
         ) : vue === "semaine" ? (
           <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={ouvrirComposer} />
-        ) : vue === "annee" ? (
-          <Annee annee={ancre.slice(0, 4)} donnees={donnees!} evenements={visibles} aujourdhui={aujourdhui} onOuvrirMois={(date) => changer({ vue: "mois", date })} />
         ) : (
           <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} onAjouter={ouvrirComposer} />
         )}
