@@ -353,16 +353,16 @@ function Contenu({
                   action={<PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
                 />
                 {personnes && (
-                  <td className="px-3 py-2 align-top text-sm text-encre-douce" data-testid="contact-organisations">
+                  <td className="px-3 py-2 align-middle text-sm text-encre-douce" data-testid="contact-organisations">
                     {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
                   </td>
                 )}
-                <td className="px-3 py-2 align-top" data-testid="contact-etiquettes">
+                <td className="px-3 py-2 align-middle" data-testid="contact-etiquettes">
                   <Etiquettes noms={c.etiquettes} />
                 </td>
                 {personnes && (
                   <>
-                    <td className="px-3 py-2 align-top" data-testid="contact-acces">
+                    <td className="px-3 py-2 align-middle" data-testid="contact-acces">
                       <Acces
                         c={c}
                         enCours={promouvoir.isPending ? promouvoir.variables : null}
@@ -375,7 +375,7 @@ function Contenu({
                         onPromouvoir={() => lancerPromotion(c)}
                       />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-top text-xs" data-testid="contact-connexion">
+                    <td className="whitespace-nowrap px-3 py-2 align-middle text-xs" data-testid="contact-connexion">
                       {c.derniere_visite ? (
                         <time dateTime={c.derniere_visite} className="text-encre-douce">
                           {depuis(c.derniere_visite)}
@@ -388,10 +388,10 @@ function Contenu({
                     </td>
                   </>
                 )}
-                <td className="whitespace-nowrap px-3 py-2 text-right align-top text-xs text-texte-discret" data-testid="contact-maj">
+                <td className="whitespace-nowrap px-3 py-2 text-right align-middle text-xs text-texte-discret" data-testid="contact-maj">
                   <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
                 </td>
-                <td className="px-1 py-1 text-right align-top">
+                <td className="px-1 py-1 text-right align-middle">
                   <PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="max-sm:hidden" testId="contact-apercu" />
                 </td>
               </tr>

@@ -36,6 +36,18 @@ export function visibleTarget(target: string | string[], laidOut = false): HTMLE
 
 type Box = { top: number; left: number; width: number; height: number };
 const PAD = 6;
+
+/** A target taller than the screen is lit only where it shows: never past the
+ *  edges, nor behind My Bar (unless My Bar itself is the target). */
+function clip(rect: DOMRect, target: Element): Box {
+  const bar = document.querySelector('[data-testid="my-bar"]');
+  const barBox = bar && !bar.contains(target) && !target.contains(bar) ? bar.getBoundingClientRect() : null;
+  const covered = barBox && barBox.height > 0 && rect.bottom > barBox.top && rect.top < barBox.top && rect.left < barBox.right && rect.right > barBox.left;
+  const floor = (covered ? barBox.top : window.innerHeight) - PAD * 2;
+  const top = rect.height > window.innerHeight / 2 ? Math.max(rect.top, PAD * 2) : rect.top;
+  const bottom = rect.height > window.innerHeight / 2 || covered ? Math.min(rect.bottom, floor) : rect.bottom;
+  return bottom > top ? { top, left: rect.left, width: rect.width, height: bottom - top } : { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+}
 const GAP = 14;
 const MARGIN = 16;
 const PHONE = "(max-width: 639px)";
@@ -93,14 +105,15 @@ export function GuidedTour({ steps: wanted, onClose }: { steps: TourStep[]; onCl
         el.scrollIntoView?.({ block: "start", inline: "nearest" });
         window.scrollBy?.(0, -72);
       } else {
-        el.scrollIntoView?.({ block: "center", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+        const tall = el.getBoundingClientRect().height > window.innerHeight * 0.7;
+        el.scrollIntoView?.({ block: tall ? "start" : "center", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
       }
     }
     let frame = 0;
     let previous: Box | null = null;
     const follow = () => {
       const now = target.current?.isConnected ? target.current.getBoundingClientRect() : null;
-      const next = now ? { top: now.top, left: now.left, width: now.width, height: now.height } : null;
+      const next = now && target.current ? clip(now, target.current) : null;
       if (!sameBox(previous, next)) {
         previous = next;
         setBox(next);

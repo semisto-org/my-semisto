@@ -5,7 +5,7 @@ const admin = (rest: string) => new RegExp(String.raw`^\/administratif${rest}$`)
 const finances = (rest: string) => new RegExp(String.raw`^\/finances${rest}$`);
 
 const SCOPE = step(['[data-testid="exercice"]', '[data-testid="structure"]'], "Structure et exercice", "Tout l'écran suit ce choix. Un chiffre t'étonne ? Vérifie d'abord ici.");
-const SIDE_NAV = step(['nav[aria-label="Sections d\'Administratif"]'], "Les sections", "L'argent, les pièces, le comptoir, l'association et les rapports.");
+const SIDE_NAV = step(['nav[aria-label="Sections d\'Administratif"]', 'aside[aria-label="Administratif"] > button[aria-controls]'], "Les sections", "L'argent, les pièces, le comptoir, l'association et les rapports.");
 const STATUSES = ['main nav[aria-label^="Statut des"]'];
 const FILTERS = ['main form[aria-label^="Filtrer"]'];
 const TABLE = ['[data-testid="tableau"]', '[data-testid="liste-vide"]', "main table"];
