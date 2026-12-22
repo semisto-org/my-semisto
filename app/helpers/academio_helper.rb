@@ -210,7 +210,7 @@ module AcademioHelper
     keys = FORM_DATA_ORDER & data.keys
     keys += (data.keys - FORM_DATA_ORDER)
     keys.filter_map do |key|
-      value = form_answer_value(key, data[key])
+      value = form_answer_value(key, data[key], participant)
       next if value.blank?
 
       [ t("academio.form_data.#{key}", default: key.humanize), value ]
@@ -220,7 +220,13 @@ module AcademioHelper
   # Une réponse rendue lisible : les cases cochées arrivent en « 1 »/« 0 », les
   # choix multiples en tableau. Le reste est rendu tel qu'il a été soumis — c'est
   # une trace, pas une reformulation.
-  def form_answer_value(key, raw)
+  def form_answer_value(key, raw, participant = nil)
+    # 2026-12-22 : les choix du formulaire arrivent en codes (`transfer`, `full`,
+    # `seeking`, `cat-51`) ; on les rend dans les mots du formulaire.
+    if raw.is_a?(String) && (choice = form_choice_label(key.to_s, raw.strip, participant))
+      return choice
+    end
+
     case raw
     when true, false then raw ? t("academio.form_answers.yes") : t("academio.form_answers.no")
     when Array then raw.compact_blank.join(", ")
@@ -232,6 +238,26 @@ module AcademioHelper
       return t("academio.form_answers.no") if value == "0" && key.to_s.end_with?("consent", "opt_in", "terms")
 
       value
+    end
+  end
+
+  # Le tarif (`cat-<id>` / `pack-<id>`) ne se nomme que s'il est bien celui de
+  # l'inscription : un id tapé à la main ne lit jamais le tarif d'une autre session.
+  def form_choice_label(key, value, participant = nil)
+    return nil if value.blank?
+
+    case key
+    when "payment_method" then t("academio.payment_choice.methods.#{value}", default: value)
+    when "payment_type" then t("academio.payment_choice.types.#{value}", default: value)
+    when "carpooling" then t("academio.carpooling.#{value}", default: value)
+    when "pricing"
+      kind, id = value.split("-", 2)
+      record = case kind
+      when "cat" then participant&.participant_category
+      when "pack" then participant&.registration_packs&.map(&:training_pack)&.compact&.find { |p| p.id.to_s == id }
+      end
+      record = nil unless record&.id.to_s == id
+      record && (record.try(:label).presence || record.try(:name).presence)
     end
   end
 

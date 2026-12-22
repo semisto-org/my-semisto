@@ -49,6 +49,8 @@ export type Inscription = {
     // Le lien de paiement encore ouvert hors échéancier : à annuler quand
     // l'argent arrive autrement, sinon la personne peut payer deux fois.
     lien_ouvert: { id: number; montant_cents: number } | null;
+    // Le moyen choisi au formulaire public, tant que l'argent manque (« Virement bancaire »).
+    moyen?: string | null;
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };

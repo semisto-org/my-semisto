@@ -38,6 +38,41 @@ class AcademyMailerTest < ActionMailer::TestCase
     assert_no_match(/GIRARDIN/, corps, "les capitales sont un rendu d'écran, pas un contenu d'e-mail")
   end
 
+  # 2026-12-22 : « On te recontacte pour le paiement » était faux pour un virement
+  # Stripe. La phrase suit le moyen choisi et donne le lien de paiement.
+  test "virement choisi : l'e-mail dit où trouver l'IBAN et donne le lien de paiement" do
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    @participant.update!(form_data: { "payment_method" => "transfer", "payment_type" => "full" })
+    payment = @participant.payments.create!(amount_cents: 9000, kind: "full", status: "pending")
+    corps = AcademyMailer.registration_confirmation(@participant).text_part.decoded
+    assert_match "par virement bancaire", corps
+    assert_match "IBAN", corps
+    assert_match "/pay/#{payment.pay_token}", corps
+    assert_no_match(/On te recontacte/, corps)
+  ensure
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
+
+  test "carte choisie : le lien sert si le paiement n'a pas abouti" do
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    @participant.update!(form_data: { "payment_method" => "card" })
+    @participant.payments.create!(amount_cents: 9000, kind: "full", status: "pending")
+    html = AcademyMailer.registration_confirmation(@participant).html_part.decoded
+    assert_match "n&#39;a pas abouti", html
+    assert_match "Ouvrir ma page de paiement", html
+  ensure
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
+
+  test "sans Stripe, on garde « on te recontacte »" do
+    @participant.payments.create!(amount_cents: 9000, kind: "full", status: "pending")
+    assert_match "On te recontacte", AcademyMailer.registration_confirmation(@participant).text_part.decoded
+  end
+
   test "sans e-mail de contact, aucun message n'est produit" do
     @contact.update!(email: "")
     mail = AcademyMailer.registration_confirmation(@participant)

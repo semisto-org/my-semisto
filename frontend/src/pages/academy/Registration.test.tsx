@@ -291,4 +291,32 @@ describe("Academy, la fiche d'une inscription", () => {
     renderPage("/academy/sessions/4/registrations/999");
     expect(await screen.findByText("Cette inscription est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
+
+  // 2026-12-22 : « virement ou bug ? » se lit sur la fiche.
+  it("says the person chose a bank transfer, and that Stripe gave the IBAN", async () => {
+    stub({}, {
+      ...FICHE,
+      payment_choice: { method: "transfer", method_label: "Virement bancaire", type: "full", type_label: "Totalité" },
+      pending_payment: {
+        id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: true,
+        stripe: { status: "awaiting_transfer", method: "transfer", method_label: "Virement bancaire",
+          instructions: { iban: "BE00000000000000", bic: null, account_holder: null, reference: "REF-EXEMPLE", amount_cents: 15000, hosted_url: null } },
+      },
+    });
+    renderPage();
+    expect(await screen.findByTestId("choix-paiement-libelle")).toHaveTextContent("Virement bancaire · Totalité");
+    expect(screen.getByTestId("etat-stripe")).toHaveTextContent("Virement validé chez Stripe");
+    expect(screen.getByTestId("etat-stripe-reference")).toHaveTextContent("REF-EXEMPLE");
+  });
+
+  it("says when the person never reached the Stripe page, so got no IBAN", async () => {
+    stub({}, {
+      ...FICHE,
+      payment_choice: { method: "transfer", method_label: "Virement bancaire", type: "full", type_label: "Totalité" },
+      pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: true,
+        stripe: { status: "none", method: null, method_label: null, instructions: null } },
+    });
+    renderPage();
+    expect(await screen.findByTestId("etat-stripe")).toHaveTextContent("donc pas d'IBAN reçu");
+  });
 });

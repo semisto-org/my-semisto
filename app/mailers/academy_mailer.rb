@@ -4,6 +4,16 @@
 # arrivent avec le job récurrent (B2), via le même mailer.
 class AcademyMailer < ApplicationMailer
   helper AdministratioHelper # eur_cents pour formater les montants
+  # 2026-12-22 : la phrase du reste à régler, selon le moyen choisi au formulaire.
+  helper do
+    def pending_payment_key(method)
+      case method
+      when "transfer" then "mailers.academy.confirmation.pending_transfer"
+      when "card", "bancontact" then "mailers.academy.confirmation.pending_online"
+      else "mailers.academy.confirmation.pending_link"
+      end
+    end
+  end
 
   # La boîte de la coordination Academy : en copie des e-mails d'échéancier, et
   # adresse de réponse — « réponds à cet e-mail » doit arriver à quelqu'un.
@@ -24,6 +34,13 @@ class AcademyMailer < ApplicationMailer
     @sessions = upcoming_sessions(@activity)
     @amount_due_cents = @participant.expected_cents
     @pending_cents = @participant.payments.where(status: "pending").sum(:amount_cents)
+    # 2026-12-22 : « On te recontacte pour le paiement » était faux dès que la
+    # personne avait choisi un moyen en ligne (virement Stripe compris). La phrase
+    # suit le moyen choisi et donne le lien de paiement, qui rouvre la page Stripe
+    # ou redonne l'IBAN et la communication d'un virement déjà validé.
+    @payment_method = participant.form_data.to_h["payment_method"].to_s.presence
+    @pending_payment = @participant.payments.where(status: "pending").order(:created_at, :id).last
+    @pay_url = Payment.page_url(@pending_payment.pay_token) if @pending_payment&.pay_token.present? && Stripe.configured?
     @my_semisto_url = one_click_url(participant, @activity)
     # Semisto Experience — l'adresse relais pour écrire au formateur.
     @experience_relay = ExperienceRelay.for_participant(participant)

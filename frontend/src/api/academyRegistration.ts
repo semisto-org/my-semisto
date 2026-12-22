@@ -43,6 +43,14 @@ export type RegistrationContact = {
   can_merge: boolean;
 };
 
+export type StripeStatus = "none" | "open" | "expired" | "awaiting_transfer" | "complete" | "unknown";
+export type PendingStripe = {
+  status: StripeStatus;
+  method: string | null;
+  method_label: string | null;
+  instructions: { iban: string | null; bic: string | null; account_holder: string | null; reference: string | null; amount_cents: number | null; hosted_url: string | null } | null;
+};
+
 export type Registration = {
   id: number;
   session: { id: number; name: string; url: string };
@@ -58,7 +66,16 @@ export type Registration = {
   };
   money: { expected_cents: number; paid_cents: number };
   payments: RegistrationPayment[];
-  pending_payment: { id: number; amount_cents: number; url: string; cancellable: boolean } | null;
+  // Ce que la personne a choisi au formulaire public ; null pour une inscription saisie à la main.
+  payment_choice?: { method: string | null; method_label: string | null; type: string | null; type_label: string | null } | null;
+  pending_payment: {
+    id: number;
+    amount_cents: number;
+    url: string;
+    cancellable: boolean;
+    // Où en est ce paiement chez Stripe (lu à l'ouverture de la fiche).
+    stripe?: PendingStripe;
+  } | null;
   emails: {
     journal_url: string | null;
     can_resend: boolean;

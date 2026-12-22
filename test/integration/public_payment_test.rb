@@ -176,4 +176,56 @@ class PublicPaymentTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  # 2026-12-22 : un virement déjà validé chez Stripe : la page redonne l'IBAN et
+  # la communication reçus, jamais un second virement.
+  def transfer_session(status: "complete")
+    Stripe::StripeObject.construct_from(
+      id: "cs_virement", status: status, payment_status: "unpaid", payment_method_types: [ "customer_balance" ],
+      payment_intent: {
+        id: "pi_virement",
+        next_action: { type: "display_bank_transfer_instructions", display_bank_transfer_instructions: {
+          amount_remaining: 12000, reference: "REF-EXEMPLE", hosted_instructions_url: "https://payments.stripe.com/instructions/exemple",
+          financial_addresses: [ { type: "iban", iban: { iban: "BE00000000000000", bic: "EXEMPLEXXX", account_holder_name: "Semisto ASBL", country: "FR" } } ]
+        } }
+      }
+    )
+  end
+
+  test "virement validé chez Stripe, fonds attendus : l'IBAN et la communication, pas le choix du moyen" do
+    @payment.update!(stripe_checkout_session_id: "cs_virement")
+    with_stripe_configured do
+      stub_singleton(Stripe::Checkout::Session, :retrieve, ->(*_args, **_opts) { transfer_session }) do
+        get public_payment_path(@payment.pay_token)
+      end
+    end
+    assert_response :success
+    assert_select "[data-testid=payment-transfer-pending]"
+    assert_select "[data-testid=transfer-iban]", "BE00 0000 0000 0000"
+    assert_select "[data-testid=transfer-reference]", "REF-EXEMPLE"
+    assert_select "[data-testid=transfer-hosted][href=?]", "https://payments.stripe.com/instructions/exemple"
+    assert_select "[data-testid=payment-form]", false
+  end
+
+  test "page Stripe jamais validée (expirée) : le choix du moyen revient" do
+    @payment.update!(stripe_checkout_session_id: "cs_virement")
+    with_stripe_configured do
+      stub_singleton(Stripe::Checkout::Session, :retrieve, ->(*_args, **_opts) { transfer_session(status: "expired") }) do
+        get public_payment_path(@payment.pay_token)
+      end
+    end
+    assert_select "[data-testid=payment-transfer-pending]", false
+    assert_select "[data-testid=payment-form]"
+  end
+
+  test "Stripe injoignable : la page reste payable, sans planter" do
+    @payment.update!(stripe_checkout_session_id: "cs_virement")
+    with_stripe_configured do
+      stub_singleton(Stripe::Checkout::Session, :retrieve, ->(*_args, **_opts) { raise Stripe::APIConnectionError, "down" }) do
+        get public_payment_path(@payment.pay_token)
+      end
+    end
+    assert_response :success
+    assert_select "[data-testid=payment-form]"
+  end
 end
