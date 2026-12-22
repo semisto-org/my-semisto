@@ -35,13 +35,18 @@ class PublicExperienceCallsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=slot-open]", 1 do
       assert_select "[data-testid=slot-theme]", text: "Thème suggéré : Semis et boutures"
     end
-    assert_select "[data-testid=slot-deadline_passed]", 1
+    assert_select "[data-testid=slot-open] [data-testid=slot-ideas] li", text: "Semis et boutures", count: 0 # le thème posé ne se répète pas
+    assert_select "[data-testid=slot-open] [data-testid=slot-ideas] li", text: "Greffe en couronne"
+    assert_select "[data-testid=slot-deadline_passed]", 1 do
+      assert_select "[data-testid=slot-theme]", 0
+      assert_select "[data-testid=slot-ideas] li", text: "Taille des fruitiers"
+    end
     assert_no_match "Retiré", response.body
     assert_select "[data-testid=experience-call-form]"
   end
 
-  test "une date attribuée montre le titre retenu, sans nom de formateur·rice" do
-    trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Julien", last_name: "Fictif", email: "julien@exemple.org"))
+  test "une date attribuée montre le titre retenu et qui l'anime, jamais son e-mail" do
+    trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Julien", last_name: "FICTIF", email: "julien@exemple.org"))
     project = @hub.projects.create!(name: "Greffer ses fruitiers", kind: "academy", creator: users(:one))
     agreement = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
     proposal = @hub.experience_proposals.new(experience_slot: @open, experience_trainer: trainer, title: "Greffer ses fruitiers", summary: "Une journée",
@@ -53,7 +58,9 @@ class PublicExperienceCallsTest < ActionDispatch::IntegrationTest
 
     get public_experience_call_path(@hub.slug)
     assert_select "[data-testid=slot-assigned] [data-testid=slot-programme]", text: "Au programme : Greffer ses fruitiers"
-    assert_no_match "Julien", response.body
+    assert_select "[data-testid=slot-assigned] [data-testid=slot-trainer]", text: "Animée par Julien Fictif"
+    assert_select "[data-testid=slot-assigned] [data-testid=slot-ideas]", 0
+    assert_no_match "julien@exemple.org", response.body
   end
 
   test "demander son lien : contact et formateur·rice créés, lien envoyé par e-mail, jamais affiché" do
