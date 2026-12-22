@@ -22,7 +22,7 @@ export type Formateur = {
   lien: string;
 };
 
-export type PageFormateurs = Volets & { formateurs: Formateur[]; candidats: { id: number; nom: string }[] };
+export type PageFormateurs = Volets & { formateurs: Formateur[]; candidats: { id: number; nom: string }[]; lien_public: string };
 
 export type PageConvention = Volets & {
   en_vigueur: { version: number; depuis: string; corps_html: string } | null;

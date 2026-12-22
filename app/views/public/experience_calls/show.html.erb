@@ -1,0 +1,103 @@
+<%# Semisto Experience : L'APPEL À FORMATEUR·RICES (2026-12-22) : le calendrier
+    des dates à venir et la demande du lien personnel, envoyé par e-mail. %>
+<% content_for :title, t("public.experience_call.page_title") %>
+<% first = @slots.first %>
+<% hour = ->(t) { h, m = t.split(":"); "#{h.to_i} h #{m}" } %>
+
+<div data-testid="experience-call">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 rounded-full bg-feuille-600"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("public.experience_call.eyebrow") %></span>
+  </div>
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600 sm:text-4xl"><%= t("public.experience_call.title") %></h1>
+  <p class="mt-3 text-loam-600"><%= t("public.experience_call.intro") %></p>
+  <p class="mt-5"><a href="#lien" class="btn btn-primary" data-testid="experience-call-jump"><%= t("public.experience_call.form_title") %></a></p>
+
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-loam-50/40 p-5" data-testid="experience-call-facts">
+    <h2 class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= t("public.experience_call.facts_title") %></h2>
+    <ul class="mt-3 space-y-2">
+      <% facts = [] %>
+      <% facts << t("public.experience_call.fact_day", start: hour.(first.start_time), end: hour.(first.end_time)) if first %>
+      <% facts << t("public.experience_call.fact_price", price: number_to_currency(ExperienceProposal::FIXED_PRICE_CENTS / 100.0, unit: "€", format: "%n %u", precision: 0)) %>
+      <% facts << t("public.experience_call.fact_share", percent: @rule.trainer_percent) if @rule %>
+      <% facts << t("public.experience_call.fact_choice") %>
+      <% facts.each do |fact| %>
+        <li class="flex items-start gap-2 text-sm text-loam-700">
+          <svg class="h-4 w-4 shrink-0 translate-y-0.5 text-feuille-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span><%= fact %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="mt-10" data-testid="experience-call-calendar" aria-labelledby="calendar-title">
+    <h2 id="calendar-title" class="text-xl font-semibold text-loam-800"><%= t("public.experience_call.calendar_title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("public.experience_call.calendar_hint") %></p>
+    <% if @slots.empty? %>
+      <p class="mt-4 rounded-2xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500" data-testid="no-slots"><%= t("public.experience_call.no_slots") %></p>
+    <% else %>
+      <ul class="mt-4 space-y-3">
+        <% @slots.each do |slot| %>
+          <% state = slot.state %>
+          <% selected = slot.experience_proposals.find(&:selected?) if state == :assigned %>
+          <li class="flex gap-4 rounded-2xl border p-4 <%= state == :open ? "border-feuille-200 bg-white" : "border-loam-200/70 bg-loam-50/40" %>" data-testid="slot-<%= state %>">
+            <div class="flex w-14 shrink-0 self-start flex-col items-center rounded-xl <%= state == :open ? "bg-feuille-50 text-feuille-800" : "bg-loam-100 text-loam-500" %> py-2">
+              <span class="text-xs font-semibold uppercase tracking-wide"><%= l(slot.date, format: "%b").delete(".") %></span>
+              <span class="text-2xl font-semibold leading-none"><%= slot.date.day %></span>
+            </div>
+            <div class="min-w-0 grow">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p class="font-medium text-loam-800"><%= l(slot.date, format: "%A %-d %B %Y").capitalize %></p>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <%= { open: "bg-feuille-100 text-feuille-800", deadline_passed: "bg-amber-50 text-amber-800", assigned: "bg-loam-100 text-loam-600" }.fetch(state, "bg-loam-100 text-loam-600") %>" data-testid="slot-state"><%= t("public.experience_call.states.#{state}") %></span>
+              </div>
+              <p class="mt-0.5 text-sm text-loam-500">
+                <%= t("public.experience_call.hours", start: hour.(slot.start_time), end: hour.(slot.end_time)) %><% if slot.training_location %> · <%= slot.training_location.name %><% end %>
+              </p>
+              <% if selected %>
+                <p class="mt-1 text-sm font-medium text-loam-700" data-testid="slot-programme"><%= t("public.experience_call.programme", title: selected.title) %></p>
+              <% else %>
+                <p class="mt-1 text-sm text-loam-700" data-testid="slot-theme"><%= slot.theme.present? ? t("public.experience_call.theme", theme: slot.theme) : t("public.experience_call.free_theme") %></p>
+              <% end %>
+              <% if state == :open %>
+                <p class="mt-1 text-xs text-loam-500"><%= t("public.experience_call.deadline", date: l(slot.proposals_deadline, format: "%-d %B %Y")) %></p>
+              <% elsif state == :deadline_passed %>
+                <p class="mt-1 text-xs text-loam-500"><%= t("public.experience_call.deadline_passed_hint") %></p>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <section id="lien" class="mt-10 rounded-2xl border border-brand-100 bg-brand-50/40 p-5 sm:p-6" data-testid="experience-call-form-section" aria-labelledby="form-title">
+    <h2 id="form-title" class="text-xl font-semibold text-loam-800"><%= t("public.experience_call.form_title") %></h2>
+    <p class="mt-1 text-sm text-loam-600"><%= t("public.experience_call.form_hint") %></p>
+
+    <% flash.each do |type, message| %>
+      <div class="mt-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" role="alert" data-testid="flash"><%= message %></div>
+    <% end %>
+
+    <%= form_with model: @request, scope: :experience_call_request, url: public_experience_call_path(@hub.slug, anchor: "lien"), method: :post,
+          data: { turbo: false }, html: { "data-testid": "experience-call-form", class: "mt-4" } do |f| %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("public.experience_call.first_name") %></span>
+          <%= f.text_field :first_name, required: true, autocomplete: "given-name", maxlength: 100, class: "input", data: { testid: "field-first-name" } %>
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("public.experience_call.last_name") %></span>
+          <%= f.text_field :last_name, autocomplete: "family-name", maxlength: 100, class: "input", data: { testid: "field-last-name" } %>
+        </label>
+        <label class="block sm:col-span-2">
+          <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("public.experience_call.email") %></span>
+          <%= f.email_field :email, required: true, autocomplete: "email", maxlength: 200, class: "input", data: { testid: "field-email" } %>
+        </label>
+      </div>
+      <div class="absolute -left-[9999px]" aria-hidden="true">
+        <label><%= t("public.experience_call.honeypot") %> <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button type="submit" class="btn btn-primary mt-5 w-full sm:w-auto" data-testid="experience-call-submit"><%= t("public.experience_call.submit") %></button>
+    <% end %>
+  </section>
+</div>

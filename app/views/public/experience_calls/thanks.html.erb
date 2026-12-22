@@ -1,0 +1,14 @@
+<% content_for :title, t("public.experience_call.page_title") %>
+
+<div data-testid="experience-call-thanks">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 rounded-full bg-feuille-600"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("public.experience_call.eyebrow") %></span>
+  </div>
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.experience_call.thanks_title") %></h1>
+  <p class="mt-3 text-loam-700">
+    <%= @email.present? ? t("public.experience_call.thanks_body", email: @email) : t("public.experience_call.thanks_body_generic") %>
+  </p>
+  <p class="mt-3 text-sm text-loam-500"><%= t("public.experience_call.thanks_spam", email: ExperienceMailer::ACADEMY_INBOX) %></p>
+  <p class="mt-8"><%= link_to t("public.experience_call.back"), public_experience_call_path(@hub.slug), class: "font-medium text-brand-600 hover:underline" %></p>
+</div>

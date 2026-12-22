@@ -25,7 +25,7 @@ module AcademyExperienceReglagesResource
 
   # `liens` : l'URL publique de chaque formateur·rice (id => url), calculée par
   # le contrôleur qui connaît l'hôte de la requête.
-  Formateurs = Struct.new(:formateurs, :candidats, :liens)
+  Formateurs = Struct.new(:formateurs, :candidats, :liens, :lien_public)
   Convention = Struct.new(:en_vigueur, :versions)
   Repartition = Struct.new(:en_vigueur, :regles, :projets)
 
@@ -50,6 +50,8 @@ module AcademyExperienceReglagesResource
     end
 
     attribute(:candidats) { |p| p.candidats.map { |c| { id: c.id, nom: c.display_name } } }
+    # La page publique à diffuser (2026-12-22) : on y demande son lien personnel.
+    attribute(:lien_public) { |p| p.lien_public }
   end
 
   class ConventionResource

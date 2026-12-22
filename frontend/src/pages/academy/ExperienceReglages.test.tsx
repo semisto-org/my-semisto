@@ -84,6 +84,7 @@ function etatDeBase(x: Partial<Etat> = {}): Etat {
         }),
       ],
       candidats: [{ id: 40, nom: "Basile EXEMPLE" }, { id: 41, nom: "Chloé EXEMPLE" }],
+      lien_public: "https://exemple.org/semisto-experience/hub",
     },
     convention: {
       ...VOLETS,
@@ -237,8 +238,16 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     await waitFor(() => expect(champ).toHaveFocus());
   });
 
+  it("montre le lien public à diffuser", async () => {
+    stub(etatDeBase());
+    renderPage("/academy/experience/formateurs");
+    const bloc = await screen.findByRole("region", { name: "Lien à diffuser" });
+    expect(within(bloc).getByLabelText("Lien de la page publique")).toHaveValue("https://exemple.org/semisto-experience/hub");
+    expect(within(bloc).getByRole("link", { name: "Voir la page" })).toHaveAttribute("href", "https://exemple.org/semisto-experience/hub");
+  });
+
   it("sans formateur·rice : l'état vide ouvre le panneau", async () => {
-    stub(etatDeBase({ formateurs: { ...VOLETS, formateurs: [], candidats: [] } }));
+    stub(etatDeBase({ formateurs: { ...VOLETS, formateurs: [], candidats: [], lien_public: "https://exemple.org/semisto-experience/hub" } }));
     renderPage("/academy/experience/formateurs");
     const vide = await screen.findByRole("region", { name: "Aucun·e formateur·rice invité·e" });
     fireEvent.click(within(vide).getByRole("button", { name: "Inviter un·e formateur·rice" }));
