@@ -160,13 +160,21 @@ function MySemisto({ a, annoncer }: Props) {
 
   // L'onglet s'ouvre DANS le geste (sinon le navigateur le bloque), puis
   // reçoit l'adresse du jeton ; un refus le referme.
+  // Pour une personne active du hub (superadmin seulement), c'est la prise
+  // d'identité d'équipe : le serveur bascule la session de CE navigateur, l'app
+  // se recharge ici même, sous le bandeau « Quitter ».
+  const equipe = a.prise_identite.mode === "team";
   const ouvrirEnSonNom = () => {
     if (prise.isPending) return;
     setErreur(null);
-    const onglet = window.open("about:blank", "_blank");
+    const onglet = equipe ? null : window.open("about:blank", "_blank");
     if (onglet) onglet.opener = null;
     prise.mutate(undefined, {
       onSuccess: (r) => {
+        if (r.mode === "team") {
+          window.location.assign(r.redirect);
+          return;
+        }
         if (onglet) onglet.location.href = r.url;
         else window.open(r.url, "_blank", "noopener");
         annoncer(`My Semisto s'ouvre au nom de ${a.contact.prenom} dans un nouvel onglet, pour ${Math.round(r.expire_dans / 60)} minutes.`);
@@ -223,14 +231,22 @@ function MySemisto({ a, annoncer }: Props) {
               type="button"
               onClick={ouvrirEnSonNom}
               aria-disabled={prise.isPending || undefined}
-              aria-label={`Ouvrir My Semisto au nom de ${a.contact.prenom}, dans un nouvel onglet`}
+              aria-label={
+                equipe ? `Ouvrir My Semisto au nom de ${a.contact.prenom}` : `Ouvrir My Semisto au nom de ${a.contact.prenom}, dans un nouvel onglet`
+              }
               className={secondaire}
               data-testid="prise-identite"
             >
               {prise.isPending ? "Ouverture…" : `Ouvrir My Semisto au nom de ${a.contact.prenom}`}
             </button>
           </div>
-          <p className="m-0 text-sm text-texte-discret">Un lien valable 5 minutes, noté dans l'activité de la fiche.</p>
+          <p className="m-0 text-sm text-texte-discret" data-testid="prise-identite-aide">
+            {equipe
+              ? `Tu vois tout ce que ${a.contact.prenom} voit, et tu agis à sa place. Noté dans l'activité de la fiche ; « Quitter » y met fin.`
+              : a.prise_identite.partielle
+                ? `Son espace membre seulement : l'application de l'équipe ne s'ouvre en son nom que pour un superadmin. Un lien valable 5 minutes, noté dans l'activité de la fiche.`
+                : "Un lien valable 5 minutes, noté dans l'activité de la fiche."}
+          </p>
         </div>
       )}
       {alerte}

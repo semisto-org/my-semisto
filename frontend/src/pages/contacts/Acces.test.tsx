@@ -77,7 +77,7 @@ const ACTIVE: ContactAcces = {
   ],
   projets_ajoutables: [{ id: 72, nom: "Haie Exemple" }],
   activer: { possible: true, nouveau_compte: false },
-  prise_identite: { possible: true },
+  prise_identite: { possible: true, mode: "member", partielle: false },
   voit: { espace_membre: true, application: true, admin: false, projets: 2, projets_lisibles: 5, lentilles: ["Academy"] },
 };
 
@@ -89,7 +89,7 @@ const INACTIVE: ContactAcces = {
   projets: [],
   projets_ajoutables: [],
   activer: { possible: true, nouveau_compte: true },
-  prise_identite: { possible: false },
+  prise_identite: { possible: false, mode: "member", partielle: false },
   voit: { espace_membre: false, application: false, admin: false, projets: 0, projets_lisibles: 0, lentilles: [] },
 };
 
@@ -109,7 +109,12 @@ function stub({ acces = ACTIVE, prise = 201, apres = acces }: { acces?: ContactA
       if (sommaire) return sommaire;
       if (url.endsWith("/acces/prise-identite"))
         return prise === 201
-          ? ok({ url: "https://membres.exemple.org/verify?token=abc", expire_dans: 300 }, 201)
+          ? ok(
+              etat.prise_identite.mode === "team"
+                ? { mode: "team", redirect: "/app", message: "Tu es maintenant connecté·e en tant que Bruno." }
+                : { mode: "member", url: "https://membres.exemple.org/verify?token=abc", expire_dans: 300 },
+              201,
+            )
           : ok({ error: { code: "impersonation_unavailable" } }, prise);
       if (method !== "GET") etat = apres;
       if (url.endsWith("/acces/hub")) return ok({ contact_acces: apres, invite: true }, 201);
@@ -316,5 +321,24 @@ describe("Contacts, l'onglet Accès", () => {
     fireEvent.click(await screen.findByTestId("prise-identite"));
     await waitFor(() => expect(onglet.close).toHaveBeenCalled());
     expect(await screen.findByRole("alert")).toHaveTextContent("Il faut une adresse e-mail et une fiche membre reliée");
+  });
+
+  it("une personne active, pour un superadmin : la prise d'identité d'équipe recharge l'app ici, sans onglet", async () => {
+    const open = vi.spyOn(window, "open");
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const appels = stub({ acces: { ...ACTIVE, prise_identite: { possible: true, mode: "team", partielle: false } } });
+    renderPage();
+    expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("tu agis à sa place");
+    fireEvent.click(screen.getByTestId("prise-identite"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/app"));
+    expect(open).not.toHaveBeenCalled();
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/acces/prise-identite"))).toBe(true);
+  });
+
+  it("une personne active, pour un admin non superadmin : l'écran dit que seul son espace membre s'ouvre", async () => {
+    stub({ acces: { ...ACTIVE, prise_identite: { possible: true, mode: "member", partielle: true } } });
+    renderPage();
+    expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("Son espace membre seulement");
   });
 });

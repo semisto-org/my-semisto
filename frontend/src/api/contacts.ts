@@ -199,7 +199,9 @@ export type ContactAcces = {
   projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; dernier_humain: boolean; groupes: string[] }[];
   projets_ajoutables: { id: number; nom: string }[];
   activer: { possible: boolean; nouveau_compte: boolean };
-  prise_identite: { possible: boolean };
+  // `team` : la prise d'identité d'équipe (cet onglet) ; `member` : son espace
+  // membre (nouvel onglet). `partielle` : active ici, mais seul son espace membre s'ouvre.
+  prise_identite: { possible: boolean; mode: "team" | "member"; partielle: boolean };
   voit: { espace_membre: boolean; application: boolean; admin: boolean; projets: number; projets_lisibles: number; lentilles: string[] };
 };
 
@@ -239,9 +241,14 @@ export const useAjouterAuProjet = (id: number) =>
 export const useRetirerDuProjet = (id: number) =>
   useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) => api(`/my/contacts/${id}/acces/projets/${projectId}`, { method: "DELETE" }));
 
-// « Ouvrir My Semisto au nom de » : l'adresse d'un jeton de 5 minutes.
+// « Ouvrir My Semisto au nom de » : l'adresse d'un jeton de 5 minutes (espace
+// membre), ou la prise d'identité d'équipe déjà ouverte, à recharger (`redirect`).
+export type PriseIdentite =
+  | { mode: "member"; url: string; expire_dans: number }
+  | { mode: "team"; redirect: string; message: string };
+
 export function usePriseIdentite(id: number) {
   return useMutation({
-    mutationFn: () => api<{ url: string; expire_dans: number }>(`/my/contacts/${id}/acces/prise-identite`, { method: "POST" }),
+    mutationFn: () => api<PriseIdentite>(`/my/contacts/${id}/acces/prise-identite`, { method: "POST" }),
   });
 }

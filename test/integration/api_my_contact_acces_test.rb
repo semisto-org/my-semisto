@@ -192,4 +192,51 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     post url(sans, "/prise-identite"), headers: MEME_ORIGINE
     assert_response :unprocessable_content
   end
+
+  # 2026-12-22 (Cathy Brizion) : une seule app qui s'adapte au rôle. Pour une
+  # personne ACTIVE du hub, ouvrir « en son nom » son espace membre montrait un
+  # menu amputé : un superadmin y entre donc par la prise d'identité d'équipe.
+  test "une personne active du hub, pour un superadmin : la prise d'identité d'équipe, journalisée" do
+    @admin.update!(superadmin: true)
+    @bruno.update!(member: members(:two_member))
+    assert_equal({ "possible" => true, "mode" => "team", "partielle" => false }, acces["prise_identite"])
+
+    assert_difference -> { ImpersonationSession.count } => 1, -> { Event.where(action: "my_semisto.impersonated").count } => 1 do
+      post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    end
+    assert_response :created
+    assert_equal "team", corps["mode"]
+    assert_equal "/app", corps["redirect"]
+    imp = ImpersonationSession.last
+    assert_equal [ @admin, @deux, @hub ], [ imp.superadmin, imp.target_user, imp.hub ]
+
+    # La session de CE navigateur est désormais celle de Bruno : /me le dit.
+    get "/api/v1/me"
+    assert_equal @deux.id, corps.dig("me", "id")
+    assert corps.dig("me", "active_member")
+  end
+
+  test "une personne active du hub, pour un admin non superadmin : son espace membre, signalé comme partiel" do
+    @bruno.update!(member: members(:two_member))
+    assert_equal({ "possible" => true, "mode" => "member", "partielle" => true }, acces["prise_identite"])
+    assert_no_difference -> { ImpersonationSession.count } do
+      post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    end
+    assert_response :created
+    assert_equal "member", corps["mode"]
+    assert corps["url"].present?
+  end
+
+  test "la prise d'identité d'équipe : jamais soi-même, jamais d'empilement" do
+    @admin.update!(superadmin: true)
+    moi = @hub.contacts.create!(kind: "person", first_name: "Moi", last_name: "Admin", email: @admin.email_address)
+    assert_equal "member", acces(moi)["prise_identite"]["mode"], "pas soi-même (ImpersonationSession.refus)"
+
+    post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    assert_response :created
+    # Bruno n'est pas admin : la porte de l'onglet se ferme d'elle-même pendant la prise.
+    post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    assert_response :forbidden
+    assert_equal 1, ImpersonationSession.count
+  end
 end
