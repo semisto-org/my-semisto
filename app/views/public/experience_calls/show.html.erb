@@ -2,7 +2,7 @@
     des dates à venir et la demande du lien personnel, envoyé par e-mail. %>
 <% content_for :title, t("public.experience_call.page_title") %>
 <% first = @slots.first %>
-<% hour = ->(t) { h, m = t.split(":"); "#{h.to_i} h #{m}" } %>
+<% hour = ->(t) { h, m = t.split(":"); "#{h.to_i}h#{m}" } %>
 
 <div data-testid="experience-call">
   <div class="mb-2 flex items-center gap-2">
@@ -50,9 +50,6 @@
                 <p class="font-medium text-loam-800"><%= l(slot.date, format: "%A %-d %B %Y").capitalize %></p>
                 <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <%= { open: "bg-feuille-100 text-feuille-800", deadline_passed: "bg-amber-50 text-amber-800", assigned: "bg-loam-100 text-loam-600" }.fetch(state, "bg-loam-100 text-loam-600") %>" data-testid="slot-state"><%= t("public.experience_call.states.#{state}") %></span>
               </div>
-              <p class="mt-0.5 text-sm text-loam-500">
-                <%= t("public.experience_call.hours", start: hour.(slot.start_time), end: hour.(slot.end_time)) %><% if slot.training_location %> · <%= slot.training_location.name %><% end %>
-              </p>
               <% if selected %>
                 <p class="mt-1 text-sm font-medium text-loam-700" data-testid="slot-programme"><%= t("public.experience_call.programme", title: selected.title) %></p>
                 <p class="mt-0.5 text-sm text-loam-500" data-testid="slot-trainer"><%= t("public.experience_call.by", name: experience_call_trainer_name(selected.experience_trainer)) %></p>

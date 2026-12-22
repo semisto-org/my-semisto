@@ -160,7 +160,6 @@ fr:
       calendar_title: "Le calendrier"
       calendar_hint: "Les dates à venir, celles qui attendent une proposition et celles qui sont déjà prises. Les thèmes et les idées de saison sont des pistes, pas des obligations : tu peux proposer autre chose."
       no_slots: "Aucune date n'est prévue pour le moment. Laisse ton adresse : ton lien te montrera les prochaines dates dès leur ouverture."
-      hours: "%{start} à %{end}"
       theme: "Thème suggéré : %{theme}"
       programme: "Au programme : %{title}"
       by: "Animée par %{name}"
