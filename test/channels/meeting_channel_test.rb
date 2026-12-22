@@ -70,4 +70,18 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
   ensure
     Current.reset
   end
+
+  # Michael, 2026-12-21 : « le direct des réunions en cours fonctionne-t-il
+  # parfaitement ? » Deux trous : une proposition de point (ou son soutien) ne
+  # prévenait que la page v1, et l'arrivée d'une personne non plus.
+  test "une proposition de point déposée pendant la réunion diffuse un signal" do
+    Current.user = @orga
+    flux = @entry.meeting_live_stream
+
+    assert_broadcast_on(flux, type: "changed") do
+      @entry.agenda_proposals.create!(title: "Le budget du printemps", author: @lecteur)
+    end
+  ensure
+    Current.reset
+  end
 end

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Key
 import { Link } from "react-router";
 import type { Evenement } from "../../api/agenda";
 import { useMe } from "../../api/me";
-import { useDeleteMeeting, useMeeting, type AgendaPoint, type MeetingPage } from "../../api/meetings";
+import { useDeleteMeeting, useMeeting, useMeetingLive, type AgendaPoint, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { ResumePanneau } from "../meetings/RecapSummary";
 import { dateLongue, heure, jourDe } from "../../lib/dates";
@@ -103,6 +103,8 @@ export function PanneauEvenement({
 }) {
   const titreId = useId();
   const page = useMeeting(String(e.id), e.hub_id);
+  // Le panneau suit la réunion en direct (démarrée, point suivant, terminée).
+  useMeetingLive(page.data?.id);
   const me = useMe();
   const m = page.data;
   const hub = nomDuHub(e.hub_id);

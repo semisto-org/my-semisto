@@ -4,6 +4,8 @@
 // aucun jeton n'est stocké dans le navigateur. Le serveur exige la même
 // origine pour toute écriture, ce que fetch garantit en envoyant `Origin`.
 
+import { noterHeureServeur } from "../lib/horloge";
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -58,6 +60,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   if (options.hubId) headers["X-Hub-Id"] = String(options.hubId);
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
+  const envoi = Date.now();
   const response = await fetch(`/api/v1${path}`, {
     method: options.method ?? "GET",
     headers,
@@ -66,6 +69,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     signal: options.signal,
     keepalive: options.keepalive,
   });
+
+  noterHeureServeur(response.headers?.get?.("Date"), envoi, Date.now());
 
   if (response.status === 204) return undefined as T;
   const text = await response.text();

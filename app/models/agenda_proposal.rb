@@ -244,6 +244,8 @@ class AgendaProposal < ApplicationRecord
       partial: "schedule_entries/agenda_proposals/stream",
       locals: { entry: schedule_entry }
     )
+    # v2 : la page React relit la réunion (propositions, soutiens, refus).
+    schedule_entry.broadcast_meeting_live!
   end
 
   private

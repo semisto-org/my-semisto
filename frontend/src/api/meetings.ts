@@ -418,17 +418,32 @@ export function useMeeting(id: string | undefined, hubId?: number) {
 }
 
 // Le direct de la page (`MeetingChannel`) : quand l'organisateur démarre la
-// réunion, passe à un point, le termine, termine la réunion, ou qu'une tâche
-// bouge, le serveur envoie un signal et la page relit la réunion, chez tous
-// ceux qui l'ont ouverte. Après une coupure, on relit aussi : un signal a pu
-// se perdre pendant ce temps.
+// réunion, passe à un point, le termine, termine la réunion, qu'une tâche, une
+// décision ou une proposition bouge, ou qu'une personne arrive, le serveur
+// envoie un signal et la page relit la réunion, chez tous ceux qui l'ont
+// ouverte. Après une coupure, on relit aussi : un signal a pu se perdre
+// pendant ce temps. Et tant que la websocket est tombée (réseau de la salle,
+// proxy), la page relit d'elle-même toutes les 15 s plutôt que de se figer.
+export const RELEVE_SANS_DIRECT_MS = 15_000;
 export function useMeetingLive(id: number | undefined) {
   const client = useQueryClient();
   useEffect(() => {
-    const c = consommateur();
-    if (!c || !id) return;
-    let coupe = false;
+    if (!id) return;
     const relire = () => void client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] });
+    let releve: ReturnType<typeof setInterval> | undefined;
+    const releverSansDirect = () => {
+      if (releve === undefined) releve = setInterval(relire, RELEVE_SANS_DIRECT_MS);
+    };
+    const arreterReleve = () => {
+      clearInterval(releve);
+      releve = undefined;
+    };
+    const c = consommateur();
+    if (!c) {
+      releverSansDirect();
+      return arreterReleve;
+    }
+    let coupe = false;
     const abonnement = c.abonner(
       { channel: "MeetingChannel", recording_id: id },
       {
@@ -440,16 +455,50 @@ export function useMeetingLive(id: number | undefined) {
           } else relire();
         },
         connecte: () => {
+          arreterReleve();
           if (coupe) relire();
           coupe = false;
         },
         deconnecte: () => {
           coupe = true;
+          releverSansDirect();
         },
       },
     );
-    return () => abonnement.fermer();
+    return () => {
+      arreterReleve();
+      abonnement.fermer();
+    };
   }, [client, id]);
+}
+
+// La présence (`MeetingPresenceChannel`, v1 `meeting_presence_controller`) :
+// tant que la page d'une réunion est ouverte, elle bat toutes les 15 s. C'est
+// ce battement qui fait d'une personne un « présent réel » quand la réunion
+// tourne : ses visages s'allument chez tous, le compte rendu la nomme, les
+// heures la proposent. Le serveur compte aussi l'abonnement comme un battement.
+export const BATTEMENT_MS = 15_000;
+export function useMeetingPresenceBeat(id: number | undefined, actif: boolean) {
+  useEffect(() => {
+    const c = consommateur();
+    if (!c || !id || !actif) return;
+    let battement: ReturnType<typeof setInterval> | undefined;
+    const abonnement = c.abonner(
+      { channel: "MeetingPresenceChannel", recording_id: id },
+      {
+        recu: () => {},
+        connecte: () => {
+          clearInterval(battement);
+          battement = setInterval(() => abonnement.dire?.("beat"), BATTEMENT_MS);
+        },
+        deconnecte: () => clearInterval(battement),
+      },
+    );
+    return () => {
+      clearInterval(battement);
+      abonnement.fermer();
+    };
+  }, [id, actif]);
 }
 
 // « N en ligne » (v1 `meet_presences#count`) : null quand on ne sait pas.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { maintenant } from "../../lib/horloge";
 
 // The clocks of a running meeting, after the v1 `meeting-clock` controller: the
 // time since the meeting started (« En réunion depuis 42 min ») and, on the
@@ -7,7 +8,7 @@ import { useEffect, useState } from "react";
 // second threshold comes BEFORE the limit: orange five minutes before the end,
 // red once past it. A clock is not a live region: it never reads itself out.
 
-export function minutesSince(iso: string, now: number = Date.now()): number {
+export function minutesSince(iso: string, now: number = maintenant()): number {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 }
 
@@ -30,10 +31,10 @@ export function toneOf(elapsed: number, planned: number | null | undefined): Ton
 }
 
 function useElapsed(since: string): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => maintenant());
   useEffect(() => {
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    setNow(maintenant());
+    const timer = window.setInterval(() => setNow(maintenant()), 30000);
     return () => window.clearInterval(timer);
   }, [since]);
   return minutesSince(since, now);
@@ -76,10 +77,10 @@ const TON_CHRONO: Record<Tone, { texte: string; barre: string }> = {
 };
 
 export function PointChrono({ since, planned }: { since: string; planned: number | null | undefined }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => maintenant());
   useEffect(() => {
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    setNow(maintenant());
+    const timer = window.setInterval(() => setNow(maintenant()), 1000);
     return () => window.clearInterval(timer);
   }, [since]);
   const seconds = Math.max(0, (now - new Date(since).getTime()) / 1000);

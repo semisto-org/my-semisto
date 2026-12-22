@@ -481,7 +481,12 @@ class ScheduleEntry < ApplicationRecord
     ensure_organizer!(user)
     raise MeetingStateError, "la réunion est déjà démarrée" if meeting_started_at.present?
 
-    update!(meeting_started_at: Time.current)
+    now = Time.current
+    update!(meeting_started_at: now)
+    # Ceux dont la page est déjà ouverte sont là dès le démarrage, sans attendre
+    # leur prochain battement (jusqu'à 15 s plus tard) : leurs visages
+    # s'allument avec le bandeau « en cours ».
+    meeting_presences.fresh.where(attended_at: nil).update_all(attended_at: now)
     broadcast_projection!
     broadcast_meeting_live!
   end
