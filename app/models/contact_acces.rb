@@ -39,7 +39,20 @@ class ContactAcces
 
   # La v1 n'ouvre My Semisto au nom de quelqu'un que s'il a un e-mail ET un
   # membre RELIÉ (`contact.member`, pas celui retrouvé par e-mail).
-  def prise_identite_possible? = contact.email.present? && contact.member.present?
+  def prise_identite_portail_possible? = contact.email.present? && contact.member.present?
+
+  # 2026-12-22 (Cathy Brizion) : une seule app, qui s'adapte au rôle. Ouvrir en
+  # son nom l'ESPACE MEMBRE d'une personne active du hub montrait un menu amputé
+  # (ni Agenda ni Projets), ce qui faisait croire qu'elle n'y avait pas accès. Pour
+  # une personne active d'ici, c'est donc la prise d'identité d'ÉQUIPE qui s'ouvre :
+  # la même que « Prendre l'identité » du réseau, réservée aux superadmins, avec
+  # ses refus écrits une fois (`ImpersonationSession.refus`) et son journal.
+  def prise_identite_equipe_possible?
+    adhesion.present? && lecteur.superadmin? &&
+      ImpersonationSession.refus(superadmin: lecteur, target: compte, hub: hub).nil?
+  end
+
+  def prise_identite_possible? = prise_identite_equipe_possible? || prise_identite_portail_possible?
 
   def as_json(*)
     {
@@ -51,12 +64,22 @@ class ContactAcces
       projets: adhesion ? projets : [],
       projets_ajoutables: adhesion ? projets_ajoutables : [],
       activer: { possible: adresse_d_invitation.present?, nouveau_compte: compte.nil? },
-      prise_identite: { possible: prise_identite_possible? },
+      prise_identite: prise_identite,
       voit: voit
     }
   end
 
   private
+
+  # `mode` : `team` ouvre l'app de l'équipe à sa place (cet onglet), `member` son
+  # espace membre (nouvel onglet). `partielle` : la personne est active ici mais
+  # le lecteur n'a que l'espace membre à ouvrir (il n'est pas superadmin) : l'écran
+  # le dit, pour que personne ne prenne ce menu réduit pour le sien.
+  def prise_identite
+    equipe = prise_identite_equipe_possible?
+    { possible: prise_identite_possible?, mode: equipe ? "team" : "member",
+      partielle: !equipe && adhesion.present? && prise_identite_portail_possible? }
+  end
 
   # `contacts/_portal_toggle` : membre de l'ASBL, à promouvoir, ou sans e-mail.
   def my_semisto

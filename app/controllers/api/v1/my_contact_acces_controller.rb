@@ -20,6 +20,8 @@ module Api
     # (`/hub_settings/people/:id`, garde du dernier admin dans `Membership`), le
     # lien de connexion (`/my/hub/reglages/personnes/:id/lien-connexion`).
     class MyContactAccesController < BaseController
+      include ImpersonationGestures
+
       before_action { require_scope!(:contacto) }
       before_action :require_api_admin!
       before_action :set_contact
@@ -76,19 +78,38 @@ module Api
       # l'adresse rendue dans un nouvel onglet. C'est une porte
       # d'authentification : refusée à un jeton Bearer (403 `screen_only`),
       # comme le lien de connexion.
+      #
+      # Une personne ACTIVE du hub, ouverte par un superadmin : la prise d'identité
+      # d'équipe (`ImpersonationGestures#start_impersonation!`, la même que
+      # `Network::ImpersonationsController#create`). Elle bascule les cookies de CE
+      # navigateur : l'écran recharge l'app sur `redirect`, au lieu d'un onglet.
       def prise_identite
         return render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
-        return render_error("impersonation_unavailable", :unprocessable_content) unless acces.prise_identite_possible?
+        return prise_identite_equipe if acces.prise_identite_equipe_possible?
+        return render_error("impersonation_unavailable", :unprocessable_content) unless acces.prise_identite_portail_possible?
 
         member = @contact.member
-        recording = @contact.recording || @contact.send(:ensure_recording) || @contact.reload.recording
-        recording&.record_event!(actor: Current.user, action: "my_semisto.impersonated",
-                                 details: { member_id: member.id, contact_id: @contact.id })
+        noter_prise_identite(member_id: member.id, contact_id: @contact.id)
         token = MySemisto::Token.generate_impersonation_token(member)
-        render json: { url: MySemisto::Routing.verify_url(token: token), expire_dans: MySemisto::Token::IMPERSONATION_TTL.to_i }, status: :created
+        render json: { mode: "member", url: MySemisto::Routing.verify_url(token: token), expire_dans: MySemisto::Token::IMPERSONATION_TTL.to_i }, status: :created
       end
 
       private
+
+      def prise_identite_equipe
+        imp = start_impersonation!(acces.compte, current_hub)
+        noter_prise_identite(user_id: acces.compte.id, contact_id: @contact.id, via: "team")
+        message = I18n.t("network.impersonation.started", name: imp.target_user.display_name)
+        request.flash[:notice] = message
+        render json: { mode: "team", redirect: "/app", message: message }, status: :created
+      rescue ImpersonationGestures::ImpersonationEmpilee
+        render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
+      end
+
+      def noter_prise_identite(**details)
+        recording = @contact.recording || @contact.send(:ensure_recording) || @contact.reload.recording
+        recording&.record_event!(actor: Current.user, action: "my_semisto.impersonated", details: details)
+      end
 
       def set_contact
         return if performed?

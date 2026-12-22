@@ -2568,7 +2568,7 @@ class OpenapiGenerator
                      "/my/hub/reglages/personnes/{membership_id}/projects_access), seul_admin, moi, lentilles (governed by this hub)}, " \
                      "lentilles [{cle, libelle}] (the ones a hub admin manages: /my/hub/reglages/personnes/{membership_id}/lentilles), projets [{id, nom, url, " \
                      "archive, role (admin|member: /my/hub/reglages/projets/{id}/members/{user_id}/role), dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
-                     "prise_identite {possible}, voit {espace_membre, application, admin, projets, projets_lisibles, lentilles}}. Role and leaving the hub: " \
+                     "prise_identite {possible, mode (team|member), partielle}, voit {espace_membre, application, admin, projets, projets_lisibles, lentilles}}. Role and leaving the hub: " \
                      "/hub_settings/people/{membership_id}; login link: /my/hub/reglages/personnes/{membership_id}/lien-connexion.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -2590,9 +2590,11 @@ class OpenapiGenerator
                           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/contacts/{id}/acces/prise-identite" => { "post" => {
-        "summary" => "Open the member space as this person (v1 impersonate): a 5-minute impersonation token for the LINKED member and an Event " \
-                     "my_semisto.impersonated on the contact. An authentication door: only from the screen's session, 403 screen_only for a Bearer " \
-                     "token; 422 impersonation_unavailable without an e-mail or a linked member. 201 {url, expire_dans}. Hub ADMINS only, requires contacto.",
+        "summary" => "Open My Semisto as this person. A person ACTIVE in the hub, for a superadmin: the team impersonation (same as POST " \
+                     "/network/impersonations, switches this browser's session) → 201 {mode: team, redirect, message}, 409 already_impersonating. " \
+                     "Otherwise the member space (v1 impersonate): a 5-minute impersonation token for the LINKED member → 201 {mode: member, url, " \
+                     "expire_dans}. Both write an Event my_semisto.impersonated on the contact. An authentication door: only from the screen's session, " \
+                     "403 screen_only for a Bearer token; 422 impersonation_unavailable without an e-mail or a linked member. Hub ADMINS only, requires contacto.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/contacts/tva" => { "get" => {
