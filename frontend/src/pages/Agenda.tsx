@@ -438,7 +438,7 @@ function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub, onA
   const parTache = tachesParJour(taches, jours);
   const vide = semaineVide(donnees, evenements, taches);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-help="agenda-days">
       {vide && <p className={`${carte} m-0 bg-surface px-6 py-5 text-texte-discret`}>{messageSemaineVide(donnees)}</p>}
       {jours.map((j) => (
         <Jour key={j} jour={j} evenements={map.get(j)!} taches={parTache.get(j)!} donnees={donnees} aujourdhui={aujourdhui} nomDuHub={nomDuHub} masquerVide={vide} onAjouter={onAjouter} />

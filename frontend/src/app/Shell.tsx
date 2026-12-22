@@ -531,6 +531,8 @@ function MenuPlus({
   pourToi: ReturnType<typeof useBarrePourToi>;
   aide: HelpPanelState;
 }) {
+  const arreterLeFocus = useRef<(() => void) | null>(null);
+  useEffect(() => () => arreterLeFocus.current?.(), []);
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
   const feuille = useRef<HTMLDivElement>(null);
@@ -656,7 +658,8 @@ function MenuPlus({
                     to={entry.to}
                     end
                     onClick={() => {
-                      donnerLeFocusALaPage();
+                      arreterLeFocus.current?.();
+                      arreterLeFocus.current = donnerLeFocusALaPage();
                       setOuvert(false);
                     }}
                     className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
@@ -688,7 +691,9 @@ function MenuPlus({
 // Après une navigation depuis la feuille « Plus » : `main` tout de suite, puis
 // le titre de la page dès qu'il s'affiche (une page qui charge le pose plus
 // tard). Une page qui prend elle-même le focus garde la main.
-function donnerLeFocusALaPage() {
+// Rend de quoi l'arrêter : la veille ne survit pas à la navigation qui l'a lancée.
+function donnerLeFocusALaPage(): () => void {
+  let minuterie = 0;
   const lien = document.activeElement;
   const fin = Date.now() + 3000;
   let cible: HTMLElement | null = null;
@@ -707,9 +712,10 @@ function donnerLeFocusALaPage() {
         cible = h1;
       } else main?.focus({ preventScroll: true });
     }
-    if (Date.now() < fin) window.setTimeout(veiller, 100);
+    if (Date.now() < fin) minuterie = window.setTimeout(veiller, 100);
   };
-  window.setTimeout(veiller, 0);
+  minuterie = window.setTimeout(veiller, 0);
+  return () => window.clearTimeout(minuterie);
 }
 
 // Le message qu'un geste laisse à la page où il mène (`navigate(url, { state:

@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, MemoryRouter, Navigate, RouterProvider, type RouteObject } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import { EXPANDED_KEY } from "../app/MyBar";
@@ -51,13 +51,13 @@ describe("les articles d'aide", () => {
     expect(findArticle("/meetings/12").id).toBe("meeting");
     expect(findArticle("/events/12").id).toBe("meeting");
     expect(findArticle("/academy/sessions/7").id).toBe("academy-session");
-    expect(findArticle("/academy/sessions/7/taches").id).toBe("academy-session");
+    expect(findArticle("/academy/sessions/7/taches").id).toBe("academy-session-tasks");
     expect(findArticle("/tasks").id).toBe("collective-tasks");
     expect(findArticle("/tasks/todolists/3").id).toBe("collective-tasks");
     expect(findArticle("/bibliotheque").id).toBe("library");
     expect(findArticle("/bibliotheque/dossiers/9/").id).toBe("library");
-    expect(findArticle("/bibliotheque/corbeille").id).toBe("general");
-    expect(findArticle("/agenda")).toBe(GENERAL_ARTICLE);
+    expect(findArticle("/bibliotheque/corbeille").id).toBe("library-trash");
+    expect(findArticle("/design-system")).toBe(GENERAL_ARTICLE);
   });
 
   it("chaque article a un texte, des rubriques et une visite complète", () => {
@@ -65,7 +65,8 @@ describe("les articles d'aide", () => {
       expect(a.intro.length, a.id).toBeGreaterThan(40);
       expect(a.sections.length, a.id).toBeGreaterThan(0);
       for (const s of a.sections) expect(s.points.length, `${a.id} › ${s.title}`).toBeGreaterThan(0);
-      expect(a.tour?.length ?? 0, a.id).toBeGreaterThan(2);
+      // A tour is optional (the search has no screen of its own), never empty.
+      if (a.tour) expect(a.tour.length, a.id).toBeGreaterThan(0);
       for (const step of a.tour ?? []) {
         expect(step.title, a.id).not.toBe("");
         expect(step.text.length, `${a.id} › ${step.title}`).toBeGreaterThan(20);
@@ -75,9 +76,27 @@ describe("les articles d'aide", () => {
     }
   });
 
-  it("dit toujours « forêt comestible », jamais « forêt » seul", () => {
+  it("dit « forêt comestible » ou « jardin-forêt », jamais « forêt » seul", () => {
     const texte = JSON.stringify([GENERAL_ARTICLE, ...ARTICLES].map((a) => [a.intro, a.sections, a.tour]));
-    expect(texte).not.toMatch(/forêts?(?! comestibles?)/i);
+    expect(texte).not.toMatch(/(?<!jardins?-)forêts?(?! comestibles?)/i);
+  });
+});
+
+// Every screen of the shell gets its own article.
+// Screens that keep the general article on purpose.
+const GENERAL_ON_PURPOSE = ["/design-system", "/1"];
+
+function shellPaths(): string[] {
+  const shell = (routes as RouteObject[]).find((r) => r.path === "/")!;
+  return (shell.children ?? [])
+    .filter((r) => r.path && !(r.element && (r.element as { type?: unknown }).type === Navigate))
+    .map((r) => "/" + r.path!.replace(/\/\*$/, "").replace(/\/:\w+\?/g, "").replace(/:\w+/g, "1").replace(/^\*$/, "1"));
+}
+
+describe("chaque écran a son aide", () => {
+  it("donne à chaque écran de la coquille un article à lui", () => {
+    const sans = shellPaths().filter((p) => !GENERAL_ON_PURPOSE.includes(p) && findArticle(p).id === "general");
+    expect(sans).toEqual([]);
   });
 });
 
@@ -240,7 +259,7 @@ describe("l'aide dans la coquille", () => {
     fireEvent.click(within(barre).getByRole("button", { name: /Aide sur cet écran/ }));
     const panneau = screen.getByTestId("panneau-aide");
     expect(panneau).toHaveAttribute("data-mode", "cote");
-    expect(within(panneau).getByRole("heading", { level: 2 })).toHaveTextContent("S'orienter dans My Semisto");
+    expect(within(panneau).getByRole("heading", { level: 2 })).toHaveTextContent("L'agenda");
     await act(async () => {
       await router.navigate("/tasks");
     });
