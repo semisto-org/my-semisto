@@ -63,7 +63,7 @@ gem "hexapdf"
 # est vulnérable ; les aperçus de liens (LinkPreview::Fetcher) résolvent par elle
 # des noms que n'importe quel membre peut choisir. 0.3.2 = le correctif de la
 # série 3.3 ; à retirer quand l'image Ruby embarque au moins cette version.
-gem "resolv", "~> 0.8.1"
+gem "resolv", "~> 0.8.3"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -93,7 +93,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "stripe", "~> 21.1"
+gem "stripe", "~> 22.0"
 
 # Lexxy — l'éditeur riche que 37signals a écrit pour Rails et qui succède à Trix
 # (github.com/basecamp/lexxy). Relevé du DOM de LEUR chat le 2026-08-03 : leurs
