@@ -211,6 +211,15 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
+  # 2026-12-22 : « Rien reçu » disait-il un virement attendu ou un bug ? La ligne dit le moyen choisi.
+  test "la ligne d'une inscription sans paiement dit le moyen choisi au formulaire, plus rien une fois soldée" do
+    attendu = inscrire!("Laure", "registered", form_data: { "payment_method" => "transfer" })
+    solde = inscrire!("Marc", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
+    lignes = lire["inscriptions"].index_by { |l| l["id"] }
+    assert_equal "Virement bancaire", lignes[attendu.id].dig("paiement", "moyen")
+    assert_nil lignes[solde.id].dig("paiement", "moyen")
+  end
+
   test "le formulaire de la page : tarifs, statuts et genres de paiement, libellés v1" do
     f = lire["formulaire"]
     assert_equal [ { "id" => @base.id, "libelle" => "Participation" } ], f["tarifs"]

@@ -11,6 +11,7 @@ import {
   useUpdateContact,
   useUpdateRegistration,
   type Registration as Fiche,
+  type PendingStripe,
   type RegistrationPayment,
 } from "../../api/academyRegistration";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -423,6 +424,7 @@ function Paiements({ fiche, ecrit, annoncer }: Section) {
       <p className="m-0 text-[15px] text-encre-douce">
         Payé {euros(fiche.money.paid_cents)} sur {euros(fiche.money.expected_cents)}
       </p>
+      <ChoixPaiement fiche={fiche} />
       {fiche.payments.length === 0 ? (
         <p className="m-0 text-texte-discret">Aucun paiement.</p>
       ) : (
@@ -477,6 +479,83 @@ function Paiements({ fiche, ecrit, annoncer }: Section) {
       )}
       {refus.message}
     </Carte>
+  );
+}
+
+// ── Le moyen choisi au formulaire, et où il en est chez Stripe (2026-12-22) ──
+// « Virement ou bug ? » ne se lisait nulle part : la fiche le dit en clair.
+export function etatStripe(methode: string | null, stripe: PendingStripe | undefined): { ton: "attente" | "action" | "neutre"; texte: string } | null {
+  if (!stripe) return null;
+  const virement = (stripe.method ?? methode) === "transfer";
+  switch (stripe.status) {
+    case "awaiting_transfer":
+      return { ton: "attente", texte: "Virement validé chez Stripe : la personne a reçu l'IBAN et la communication. Le paiement passera à « Payé » tout seul dès que les fonds arrivent (1 à 3 jours ouvrables en général)." };
+    case "none":
+      return {
+        ton: "action",
+        texte: virement
+          ? "Virement choisi, mais la personne n'est jamais arrivée sur la page Stripe, donc pas d'IBAN reçu. Envoie-lui le lien de paiement ci-dessous."
+          : "Le paiement en ligne n'a pas démarré. Envoie-lui le lien de paiement ci-dessous.",
+      };
+    case "open":
+      return { ton: "neutre", texte: "La page de paiement Stripe est ouverte mais pas encore validée par la personne." };
+    case "expired":
+      return {
+        ton: "action",
+        texte: virement
+          ? "La personne a ouvert la page Stripe sans la valider, donc pas d'IBAN reçu. Envoie-lui le lien de paiement ci-dessous."
+          : "La page de paiement Stripe a été fermée sans payer. Envoie-lui le lien de paiement ci-dessous.",
+      };
+    case "complete":
+      return { ton: "attente", texte: "Paiement validé chez Stripe, en cours de confirmation." };
+    default:
+      return { ton: "neutre", texte: "Stripe ne répond pas : impossible de dire pour l'instant où en est ce paiement." };
+  }
+}
+
+const TONS = {
+  attente: "bg-tuile-ble/60 text-encre",
+  action: "bg-tuile-rose/70 text-encre",
+  neutre: "bg-tuile-lavande/70 text-encre",
+} as const;
+
+function ChoixPaiement({ fiche }: { fiche: Fiche }) {
+  const choix = fiche.payment_choice;
+  const attente = fiche.pending_payment;
+  const etat = attente ? etatStripe(choix?.method ?? null, attente.stripe) : null;
+  const consignes = attente?.stripe?.status === "awaiting_transfer" ? attente.stripe.instructions : null;
+  const libelle = [choix?.method_label, choix?.type_label].filter(Boolean).join(" · ");
+  if (!libelle && !etat) return null;
+  return (
+    <div className="flex flex-col gap-2" data-testid="choix-paiement">
+      {libelle && (
+        <p className="m-0 text-[15px] text-encre">
+          <span className="text-texte-discret">Choisi au formulaire : </span>
+          <span className="font-bold" data-testid="choix-paiement-libelle">{libelle}</span>
+        </p>
+      )}
+      {etat && (
+        <div className={`flex flex-col gap-2 rounded-xl px-4 py-3 text-[15px] ${TONS[etat.ton]}`} data-testid="etat-stripe" data-etat={attente?.stripe?.status}>
+          <p className="m-0">{etat.texte}</p>
+          {consignes && (consignes.iban || consignes.reference) && (
+            <dl className="m-0 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              {consignes.iban && (
+                <>
+                  <dt className="text-texte-discret">IBAN</dt>
+                  <dd className="m-0 break-all font-semibold tabular-nums tracking-wide">{consignes.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ")}</dd>
+                </>
+              )}
+              {consignes.reference && (
+                <>
+                  <dt className="text-texte-discret">Communication</dt>
+                  <dd className="m-0 break-all font-semibold tabular-nums tracking-wide" data-testid="etat-stripe-reference">{consignes.reference}</dd>
+                </>
+              )}
+            </dl>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

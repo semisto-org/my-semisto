@@ -31,8 +31,20 @@
     <% if @amount_due_cents.to_i.positive? %>
       <div style="margin-top: 14px; font-size: 14px; color: #332d25;">
         <%= t("mailers.academy.confirmation.due", amount: eur_cents(@amount_due_cents)) %>
-        <% if @pending_cents.to_i.positive? %><br><%= t("mailers.academy.confirmation.pending", amount: eur_cents(@pending_cents)) %><% end %>
+        <% if @pending_cents.to_i.positive? && !@pay_url %><br><%= t("mailers.academy.confirmation.pending", amount: eur_cents(@pending_cents)) %><% end %>
       </div>
+    <% end %>
+    <% if @pending_cents.to_i.positive? && @pay_url %>
+      <%# 2026-12-22 : la phrase suit le moyen choisi, avec le lien de paiement. %>
+      <p style="margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #332d25;">
+        <%= t(pending_payment_key(@payment_method), amount: eur_cents(@pending_cents)) %>
+      </p>
+      <p style="margin: 10px 0 0;">
+        <a href="<%= @pay_url %>" style="display: inline-block; background: #5b5781; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 10px;"><%= t("mailers.academy.confirmation.pending_cta") %></a>
+      </p>
+      <% if @payment_method == "transfer" %>
+        <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #6e6355;"><%= t("mailers.academy.confirmation.transfer_note") %></p>
+      <% end %>
     <% end %>
   </div>
 

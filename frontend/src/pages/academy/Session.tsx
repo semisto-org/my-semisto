@@ -500,6 +500,11 @@ function Ligne({ l }: { l: Inscription }) {
               {p.attente_jours !== null && <span className="ml-1 font-normal">{" "}{attente(p.attente_jours)}</span>}
             </span>
           )}
+          {p.moyen && (
+            <span className="text-xs text-texte-discret" data-testid="moyen-choisi">
+              Moyen choisi : {p.moyen}
+            </span>
+          )}
           {p.trop_percu_cents > 0 && (
             <span className="text-xs font-semibold text-ton-erreur" data-testid="trop-percu">
               Trop-perçu de {euros(p.trop_percu_cents)} à rembourser

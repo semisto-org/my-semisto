@@ -60,6 +60,50 @@ class ApiAcademyRegistrationTest < ActionDispatch::IntegrationTest
     assert_includes r.dig("answers", "fields").map { |f| f["value"] }, "Végétarien"
   end
 
+  # 2026-12-22 : « virement ou bug ? » ne se lisait pas. La fiche dit le moyen
+  # choisi, où il en est chez Stripe, et les réponses du formulaire en français.
+  test "the form says which payment the person chose, in French, and where it stands at Stripe" do
+    @participant.update!(form_data: { "pricing" => "cat-#{@category.recordable_id}", "carpooling" => "seeking",
+                                      "payment_type" => "full", "payment_method" => "transfer" })
+    @participant.payments.create!(amount_cents: 30_000, kind: "full", status: "pending")
+
+    get show_path
+    r = body["registration"]
+    assert_equal({ "method" => "transfer", "method_label" => "Virement bancaire", "type" => "full", "type_label" => "Totalité" }, r["payment_choice"])
+    assert_equal "none", r.dig("pending_payment", "stripe", "status"), "no Stripe page was ever opened"
+    values = r.dig("answers", "fields").to_h { |f| [ f["label"], f["value"] ] }
+    assert_equal "Virement bancaire", values["Moyen de paiement"]
+    assert_equal "Totalité", values["Type de paiement"]
+    assert_equal "Cherche une place", values["Covoiturage"]
+    assert_equal "Participation", values["Tarif choisi"]
+  end
+
+  test "a tariff id that is not the registration's own stays raw" do
+    @participant.update!(form_data: { "pricing" => "cat-999999" })
+    get show_path
+    assert_includes body.dig("registration", "answers", "fields").map { |f| f["value"] }, "cat-999999"
+  end
+
+  test "a transfer validated at Stripe shows the IBAN and the reference the person received" do
+    pending = @participant.payments.create!(amount_cents: 30_000, kind: "full", status: "pending", stripe_checkout_session_id: "cs_virement")
+    session = Stripe::StripeObject.construct_from(
+      id: "cs_virement", status: "complete", payment_status: "unpaid", payment_method_types: [ "customer_balance" ],
+      payment_intent: { id: "pi_v", next_action: { display_bank_transfer_instructions: {
+        amount_remaining: 30_000, reference: "REF-EXEMPLE", hosted_instructions_url: "https://payments.stripe.com/instructions/exemple",
+        financial_addresses: [ { iban: { iban: "BE00000000000000", bic: "EXEMPLEXXX", account_holder_name: "Semisto ASBL" } } ] } } }
+    )
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    stub_singleton(Stripe::Checkout::Session, :retrieve, ->(*_args, **_opts) { session }) { get show_path }
+    stripe = body.dig("registration", "pending_payment", "stripe")
+    assert_equal pending.id, body.dig("registration", "pending_payment", "id")
+    assert_equal [ "awaiting_transfer", "transfer", "Virement bancaire" ], stripe.values_at("status", "method", "method_label")
+    assert_equal [ "BE00000000000000", "REF-EXEMPLE", 30_000 ], stripe["instructions"].values_at("iban", "reference", "amount_cents")
+  ensure
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
+
   test "the session's row now opens the v2 form" do
     get "/api/v1/my/academy/sessions/#{@list.id}"
     row = body.dig("academy_session", "inscriptions").find { |l| l["id"] == @rec.id }

@@ -226,6 +226,9 @@ class AcademySessionResource
         paye_cents: pa.paid_cents,
         du_cents: pa.expected_cents,
         lien_ouvert: lien_ouvert(pa),
+        # 2026-12-22 : le moyen choisi au formulaire, tant que l'argent manque
+        # (« Rien reçu · virement choisi » se lit sans ouvrir la fiche).
+        moyen: etat.in?(%i[unpaid partial]) ? moyen_choisi(pa) : nil,
         trop_percu_cents: trop_percu_cents(pa, etat)
       },
       echeancier: echeancier(pa.payment_plan)
@@ -256,6 +259,11 @@ class AcademySessionResource
     return 0 unless etat == :settled
 
     [ pa.paid_cents - pa.expected_cents, 0 ].max
+  end
+
+  def self.moyen_choisi(pa)
+    m = pa.form_data.to_h["payment_method"].to_s.presence
+    m && I18n.t("academio.payment_choice.methods.#{m}", default: m)
   end
 
   # La règle de `AcademioHelper#participant_payment_state`, dans le même ordre.

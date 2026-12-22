@@ -89,6 +89,31 @@
       <p class="mt-1 text-sm text-loam-500"><%= t("public.payment.debit_in_flight_body") %></p>
     </div>
 
+  <% elsif @transfer_pending %>
+    <%# 2026-12-22 : virement validé chez Stripe, fonds pas encore arrivés : les
+        coordonnées déjà données, jamais un second IBAN. %>
+    <div class="mt-6 rounded-xl border border-loam-200/70 bg-white px-5 py-5" data-testid="payment-transfer-pending">
+      <p class="font-medium text-loam-800"><%= t("public.payment.transfer.title") %></p>
+      <p class="mt-1 text-sm text-loam-500"><%= t("public.payment.transfer.body") %></p>
+      <% if @transfer&.iban.present? %>
+        <dl class="mt-4 grid gap-3 text-sm">
+          <% [ [ :amount, @transfer.amount_cents && eur_cents(@transfer.amount_cents) ], [ :iban, @transfer.iban&.gsub(/\s+/, "")&.scan(/.{1,4}/)&.join(" ") ], [ :bic, @transfer.bic ],
+               [ :holder, @transfer.account_holder ], [ :reference, @transfer.reference ] ].each do |key, value| %>
+            <% next if value.blank? %>
+            <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+              <dt class="text-loam-500"><%= t("public.payment.transfer.#{key}") %></dt>
+              <dd class="m-0 text-base font-semibold tabular-nums tracking-wide text-loam-800 [overflow-wrap:anywhere]" data-testid="transfer-<%= key %>"><%= value %></dd>
+            </div>
+          <% end %>
+        </dl>
+        <p class="mt-4 text-sm text-loam-600"><%= t("public.payment.transfer.reference_note") %></p>
+      <% end %>
+      <% if @transfer&.hosted_url.present? %>
+        <a href="<%= @transfer.hosted_url %>" class="btn btn-secondary mt-4 w-full sm:w-auto" target="_blank" rel="noopener" data-testid="transfer-hosted"><%= t("public.payment.transfer.hosted") %></a>
+      <% end %>
+      <p class="mt-4 text-xs text-loam-400"><%= t("public.payment.transfer.auto") %></p>
+    </div>
+
   <% elsif @from_stripe %>
     <%# Retour de Stripe Checkout, paiement pas (encore) confirmé par le webhook :
         « en traitement », rafraîchi (5 s, 12×) — un virement peut prendre des jours. %>

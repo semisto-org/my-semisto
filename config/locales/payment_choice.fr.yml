@@ -1,0 +1,14 @@
+# 2026-12-22 : le moyen et le type de paiement choisis au formulaire
+# d'inscription Academy, dits en français (fiche d'inscription, réponses au
+# formulaire, e-mail de confirmation).
+fr:
+  academio:
+    payment_choice:
+      methods:
+        transfer: "Virement bancaire"
+        card: "Carte de crédit"
+        bancontact: "Bancontact"
+      types:
+        full: "Totalité"
+        deposit: "Acompte"
+        installments: "En plusieurs fois"

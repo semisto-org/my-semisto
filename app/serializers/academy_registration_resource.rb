@@ -52,6 +52,7 @@ class AcademyRegistrationResource
           },
           money: { expected_cents: participant.expected_cents, paid_cents: participant.paid_cents },
           payments: participant.payments.order(:created_at, :id).map { |p| payment(p) },
+          payment_choice: payment_choice(participant),
           pending_payment: pending(participant, base_url),
           emails: {
             # Le journal de la session, déjà filtré sur cette personne (onglet E-mails v2).
@@ -106,12 +107,37 @@ class AcademyRegistrationResource
       }
     end
 
+    # 2026-12-22 : ce que la personne a choisi au formulaire (virement, carte,
+    # Bancontact ; totalité, acompte, plusieurs fois). Nul pour une inscription
+    # saisie à la main, qui n'a rien choisi.
+    def payment_choice(participant)
+      data = participant.form_data.presence || {}
+      method = data["payment_method"].to_s.presence
+      type = data["payment_type"].to_s.presence
+      return nil unless method || type
+
+      { method: method, method_label: method && I18n.t("academio.payment_choice.methods.#{method}", default: method),
+        type: type, type_label: type && I18n.t("academio.payment_choice.types.#{type}", default: type) }
+    end
+
     # Le paiement en attente le plus récent et son lien public, comme la v1.
+    # `stripe` dit où il en est chez Stripe (Academio::CheckoutState) : page
+    # jamais ouverte, ouverte, expirée, ou virement validé avec l'IBAN et la
+    # référence donnés à la personne.
     def pending(participant, base_url)
       p = participant.payments.where(status: "pending").order(:created_at, :id).last
       # `cancellable` : un lien d'échéance se gère dans l'échéancier, pas ici.
       p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{CHEMINS.public_payment_path(p.pay_token)}",
-             cancellable: p.payment_installment.nil? }
+             cancellable: p.payment_installment.nil?, stripe: stripe_state(p) }
+    end
+
+    def stripe_state(payment)
+      state = Academio::CheckoutState.for(payment)
+      i = state.instructions
+      { status: state.status, method: state.method,
+        method_label: state.method && I18n.t("academio.payment_choice.methods.#{state.method}"),
+        instructions: i && { iban: i.iban, bic: i.bic, account_holder: i.account_holder, reference: i.reference,
+                             amount_cents: i.amount_cents, hosted_url: i.hosted_url } }
     end
   end
 end

@@ -39,6 +39,14 @@ module Public
       @self_service_plan = @payment.payment_installment&.payment_plan&.then { |p| p if p.self_service? }
       @debit_in_flight = @payment.payment_installment&.debit_status == "processing" && !@payment.paid?
       load_membership_recap if @fee && @payment.paid?
+      # 2026-12-22 : un virement déjà validé chez Stripe attend ses fonds. La page
+      # redonne l'IBAN et la référence reçus, au lieu de proposer un nouveau
+      # virement (qui créerait un second IBAN pour la même inscription).
+      if @payment.payable? && @payment.stripe_checkout_session_id.present? && @stripe_configured
+        state = Academio::CheckoutState.for(@payment)
+        @transfer = state.instructions if state.awaiting_transfer?
+        @transfer_pending = state.awaiting_transfer?
+      end
     end
 
     def checkout

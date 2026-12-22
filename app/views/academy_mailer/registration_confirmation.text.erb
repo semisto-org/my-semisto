@@ -16,6 +16,11 @@
 <% end %><% end %>
 <% if @amount_due_cents.to_i.positive? %>
 <%= t("mailers.academy.confirmation.due", amount: eur_cents(@amount_due_cents)) %>
+<% end %><% if @pending_cents.to_i.positive? && @pay_url %>
+<%= t(pending_payment_key(@payment_method), amount: eur_cents(@pending_cents)) %>
+<%= @pay_url %>
+<% if @payment_method == "transfer" %><%= t("mailers.academy.confirmation.transfer_note") %>
+<% end %><% elsif @pending_cents.to_i.positive? %><%= t("mailers.academy.confirmation.pending", amount: eur_cents(@pending_cents)) %>
 <% end %>
 <% if (plan = @participant.payment_plan)&.self_service? %>
 
