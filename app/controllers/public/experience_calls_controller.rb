@@ -3,7 +3,8 @@ module Public
   # page publique, un seul lien à diffuser, pour un hub désigné par son slug
   # (comme `/join/:hub`). On y voit le calendrier (dates ouvertes, closes,
   # attribuées, avec leur thème de saison) et l'on demande son LIEN PERSONNEL
-  # (`/experience/:token`), qui reste la seule porte pour proposer.
+  # (`/experience/:token`), qui reste la seule porte pour proposer. Chaque date
+  # sans activité retenue montre des idées de thèmes de saison (locale `ideas`).
   #
   # Le lien ne s'affiche JAMAIS sur la page : il part par e-mail à l'adresse
   # saisie. Quelqu'un qui tape l'adresse d'un·e autre ne reçoit donc rien, et
@@ -12,6 +13,7 @@ module Public
   # type Semisto Experience.
   class ExperienceCallsController < ActionController::Base
     layout "public"
+    helper_method :experience_call_trainer_name
     allow_browser versions: :modern
     protect_from_forgery with: :exception
     around_action :use_public_locale
@@ -75,6 +77,17 @@ module Public
 
     private
 
+    # « Julien Canon » : la personne qui anime une date prise (Michael,
+    # 2026-12-22), en casse civile, jamais son adresse.
+    def experience_call_trainer_name(trainer)
+      contact = trainer&.contact
+      return "" unless contact
+
+      last = contact.last_name.to_s.strip
+      last = last.downcase.gsub(/(\A|[\s\-'’])(\p{L})/) { "#{$1}#{$2.upcase}" } if last.present? && last == last.upcase
+      [ contact.first_name.to_s.strip.presence, last.presence ].compact.join(" ")
+    end
+
     # Une adresse déjà connue de l'annuaire : on reprend ce contact, sans
     # doublon ni modification (comme l'invitation par l'Academy).
     def contact_for(req)
@@ -83,7 +96,7 @@ module Public
     end
 
     # Le calendrier à venir : tout ce qui n'est pas retiré par la coordination.
-    # Une date attribuée montre le titre de l'activité retenue, rien d'autre.
+    # Une date attribuée montre le titre de l'activité retenue et le nom de qui l'anime.
     def load_calendar
       @slots = @hub.experience_slots.upcoming.chronological.where(status: %w[open assigned])
                    .includes(:training_location, :experience_proposals).to_a

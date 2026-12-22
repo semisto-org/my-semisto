@@ -158,12 +158,26 @@ fr:
       fact_share: "%{percent} % du bénéfice net (hors TVA) te revient, selon la convention que tu acceptes en proposant."
       fact_choice: "Plusieurs personnes peuvent proposer sur une même date : l'Academy choisit et te répond par e-mail."
       calendar_title: "Le calendrier"
-      calendar_hint: "Les dates à venir, celles qui attendent une proposition et celles qui sont déjà prises. Le thème est une piste de saison, pas une obligation."
+      calendar_hint: "Les dates à venir, celles qui attendent une proposition et celles qui sont déjà prises. Les thèmes et les idées de saison sont des pistes, pas des obligations : tu peux proposer autre chose."
       no_slots: "Aucune date n'est prévue pour le moment. Laisse ton adresse : ton lien te montrera les prochaines dates dès leur ouverture."
       hours: "%{start} à %{end}"
       theme: "Thème suggéré : %{theme}"
-      free_theme: "Thème libre"
       programme: "Au programme : %{title}"
+      by: "Animée par %{name}"
+      ideas_label: "Idées de saison"
+      ideas:
+        m1: ["Lire l'arbre en hiver", "Taille de formation des jeunes fruitiers", "Prélever ses greffons"]
+        m2: ["Taille des fruitiers", "Porte-greffes et greffons", "Dessiner sa forêt comestible sur papier"]
+        m3: ["Greffe des fruitiers", "Planter à racines nues", "Couvrir et nourrir le sol"]
+        m4: ["Semis et boutures", "Premières pousses sauvages comestibles", "Greffe en couronne"]
+        m5: ["Plantes sauvages comestibles", "Fleurs comestibles", "Pollinisateurs et auxiliaires"]
+        m6: ["Légumes vivaces", "Petits fruits", "L'eau dans la forêt comestible"]
+        m7: ["Taille en vert", "Cueillir et conserver les petits fruits", "Aromatiques et plantes médicinales"]
+        m8: ["Boutures semi-ligneuses", "Greffe en écusson", "Sécher et conserver ses récoltes"]
+        m9: ["Récolter et transformer les fruits", "Récolter ses graines", "Cuisiner la forêt comestible"]
+        m10: ["Champignons et vie du sol", "Fruits oubliés d'automne", "Préparer une plantation"]
+        m11: ["Planter arbres et arbustes", "Haies comestibles", "Marcottage et division"]
+        m12: ["Les strates de la forêt comestible", "Bois raméal fragmenté", "Abris pour la faune"]
       states:
         open: "Ouverte"
         deadline_passed: "Propositions closes"
