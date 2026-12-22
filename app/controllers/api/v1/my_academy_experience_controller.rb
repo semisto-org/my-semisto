@@ -30,7 +30,7 @@ module Api
         trainers = Current.hub.experience_trainers.includes(:contact, :experience_proposals).sort_by { |t| t.name.to_s.downcase }
         candidats = Contact.animateurs_proposables(Current.hub).where.not(id: trainers.map(&:contact_id))
         liens = trainers.to_h { |t| [ t.id, public_experience_url(t.token) ] }
-        page = AcademyExperienceReglagesResource::Formateurs.new(trainers, candidats.to_a, liens)
+        page = AcademyExperienceReglagesResource::Formateurs.new(trainers, candidats.to_a, liens, public_experience_call_url(Current.hub.slug))
         render json: AcademyExperienceReglagesResource::FormateursResource.new(page).serialize
       end
 

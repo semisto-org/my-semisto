@@ -26,6 +26,10 @@ fr:
         version: "Version"
       experience_trainer:
         contact: "Contact"
+      experience_call_request:
+        first_name: "Prénom"
+        last_name: "Nom"
+        email: "E-mail"
     errors:
       models:
         experience_proposal:
@@ -143,11 +147,48 @@ fr:
       cancelled: "La session « %{title} » est annulée : les inscrits sont prévenus."
 
   public:
+    experience_call:
+      page_title: "Proposer une initiation Semisto Experience"
+      eyebrow: "Semisto Experience · appel à formateur·rices"
+      title: "Propose une initiation Semisto Experience"
+      intro: "Un samedi par mois, une journée d'initiation à la forêt comestible des Jardins d'ici, à Naninne, pour un public qui découvre. Tu as un savoir-faire à transmettre ? Choisis une date encore ouverte et propose ton activité."
+      facts_title: "Comment ça se passe"
+      fact_day: "Une journée, de %{start} à %{end}, avec un cercle d'ouverture, une pause de midi et un cercle de clôture."
+      fact_price: "Un prix fixe de %{price} par participant·e. L'Academy gère les inscriptions, les paiements et la communication."
+      fact_share: "%{percent} % du bénéfice net (hors TVA) te revient, selon la convention que tu acceptes en proposant."
+      fact_choice: "Plusieurs personnes peuvent proposer sur une même date : l'Academy choisit et te répond par e-mail."
+      calendar_title: "Le calendrier"
+      calendar_hint: "Les dates à venir, celles qui attendent une proposition et celles qui sont déjà prises. Le thème est une piste de saison, pas une obligation."
+      no_slots: "Aucune date n'est prévue pour le moment. Laisse ton adresse : ton lien te montrera les prochaines dates dès leur ouverture."
+      hours: "%{start} à %{end}"
+      theme: "Thème suggéré : %{theme}"
+      free_theme: "Thème libre"
+      programme: "Au programme : %{title}"
+      states:
+        open: "Ouverte"
+        deadline_passed: "Propositions closes"
+        assigned: "Déjà prise"
+      deadline: "Propositions jusqu'au %{date}"
+      deadline_passed_hint: "Le choix est en cours parmi les propositions reçues."
+      form_title: "Recevoir mon lien personnel"
+      form_hint: "Ton lien personnel arrive par e-mail. Il te sert à proposer une activité sur une date ouverte, à la corriger et à suivre la réponse de l'Academy. Si tu as déjà un lien, on te le renvoie."
+      first_name: "Prénom"
+      last_name: "Nom"
+      email: "E-mail"
+      submit: "Recevoir mon lien"
+      honeypot: "Ne pas remplir"
+      too_many: "Trop de demandes en peu de temps. Réessaie dans quelques minutes."
+      failed: "Ta demande n'est pas passée. Vérifie ton adresse et réessaie."
+      thanks_title: "C'est parti"
+      thanks_body: "Ton lien personnel vient de partir à %{email}. Ouvre-le pour choisir une date et proposer ton activité."
+      thanks_body_generic: "Ton lien personnel vient de partir par e-mail. Ouvre-le pour choisir une date et proposer ton activité."
+      thanks_spam: "Rien reçu dans quelques minutes ? Regarde dans tes indésirables, ou écris-nous à %{email}."
+      back: "Revoir le calendrier"
     experience:
       eyebrow: "Semisto Experience"
       title: "Semisto Experience"
       hello: "Bonjour %{name}"
-      intro: "Chaque mois, une activité au jardin-forêt pédagogique de Naninne, proposée et animée par un·e formateur·rice. Choisis une date ouverte et propose la tienne."
+      intro: "Chaque mois, une activité à la forêt comestible pédagogique de Naninne, proposée et animée par un·e formateur·rice. Choisis une date ouverte et propose la tienne."
       membership_notice: "L'adhésion à l'ASBL Semisto (membre effectif ou adhérent) fait partie de la convention. Tu peux proposer dès maintenant, même sans être encore membre : si ta proposition est retenue, tu reçois la demande de cotisation avec la réponse."
       my_proposals: "Mes propositions"
       statuses:
@@ -229,7 +270,7 @@ fr:
         subject: "Semisto Experience : propose ton activité"
         title: "Semisto Experience"
         hello: "Bonjour %{name},"
-        body: "Des dates Semisto Experience sont ouvertes au jardin-forêt pédagogique de Naninne. Nous te proposons d'y animer ton activité : sur ton lien personnel, tu choisis une date et tu nous envoies ta proposition."
+        body: "Des dates Semisto Experience sont ouvertes à la forêt comestible pédagogique de Naninne. Nous te proposons d'y animer ton activité : sur ton lien personnel, tu choisis une date et tu nous envoies ta proposition."
         keep: "Ce lien est personnel : garde-le, il te servira pour toutes tes propositions."
         cta: "Voir les dates ouvertes"
       proposal_received:

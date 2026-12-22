@@ -4731,7 +4731,7 @@ class OpenapiGenerator
                      "(academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, formateurs [{id, nom, email (or null), " \
                      "adhesion {cle (member|requested|none), libelle}, propositions (submitted or selected), propositions_libelle (or null), " \
                      "invitation_envoyee_le (date or null), lien (the personal public link)}] sorted by name, candidats [{id, nom}] (Academy directory " \
-                     "people not invited yet). The gestures go through POST /academio/experience_trainers, " \
+                     "people not invited yet), lien_public (the public call-for-trainers page of the hub, /semisto-experience/{hub}, to share widely). The gestures go through POST /academio/experience_trainers, " \
                      "POST /academio/experience_trainers/{id}/send_invitation and /regenerate_link."
       } },
       "/my/academy/experience/convention" => { "get" => {

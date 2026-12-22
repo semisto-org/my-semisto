@@ -50,6 +50,7 @@ export function ExperienceFormateurs() {
     >
       {p && (
         <>
+          <LienPublic lien={p.lien_public} />
           {ouvert && (
             <Inviter
               candidats={p.candidats}
@@ -85,6 +86,52 @@ export function ExperienceFormateurs() {
         </>
       )}
     </CadreVolet>
+  );
+}
+
+// La page publique à diffuser (2026-12-22) : un seul lien pour toutes et tous,
+// où l'on voit le calendrier et où l'on demande son lien personnel.
+function LienPublic({ lien }: { lien: string }) {
+  const [copie, setCopie] = useState<"" | "ok" | "echec">("");
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(lien);
+      setCopie("ok");
+    } catch {
+      setCopie("echec");
+    }
+  };
+  return (
+    <section aria-labelledby="lien-public-titre" className={`${carte} flex flex-col gap-3 p-4 sm:p-5`}>
+      <div className="flex flex-col gap-1">
+        <h2 id="lien-public-titre" className="m-0 text-lg font-bold text-encre">
+          Lien à diffuser
+        </h2>
+        <p className="m-0 text-sm text-texte-discret">
+          Une page publique pour toute personne qui voudrait donner une initiation : elle y voit le calendrier, les thèmes de saison et ce qui est déjà pris, puis reçoit son lien personnel par email.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="lien-public" className="sr-only">
+          Lien de la page publique
+        </label>
+        <input
+          id="lien-public"
+          type="text"
+          readOnly
+          value={lien}
+          onFocus={(e) => e.currentTarget.select()}
+          className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-filet-champ bg-white px-3 font-mono text-xs ${focus}`}
+        />
+        <button type="button" onClick={() => void copier()} className={`${bouton} border border-encre/20 text-encre`}>
+          {copie === "ok" ? "Lien copié" : "Copier le lien"}
+        </button>
+        <a href={lien} target="_blank" rel="noreferrer" className={lienDiscret}>
+          Voir la page
+        </a>
+      </div>
+      {copie === "echec" && <p className="m-0 text-sm text-alerte">Copie impossible : sélectionne le lien et copie-le à la main.</p>}
+    </section>
   );
 }
 

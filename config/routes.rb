@@ -1702,6 +1702,16 @@ end
     post  "proposals/:id/withdraw",    action: :withdraw, as: :withdraw_proposal
   end
 
+  # Semisto Experience (Michael, 2026-12-22) — L'APPEL À FORMATEUR·RICES : un
+  # seul lien public par hub (slug), le calendrier des dates et la demande du
+  # lien personnel, envoyé par e-mail. 404 plat sans type Semisto Experience.
+  get  "semisto-experience/:hub",        to: "public/experience_calls#show", as: :public_experience_call,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  post "semisto-experience/:hub",        to: "public/experience_calls#create",
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  get  "semisto-experience/:hub/thanks", to: "public/experience_calls#thanks", as: :public_experience_call_thanks,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+
   # Adhésion en autonomie (2026-10-14) — DEVENIR MEMBRE de l'ASBL d'un hub sans
   # intermédiaire : formulaire public → Stripe Checkout → adhésion au paiement.
   # Le hub est désigné par son slug ; sans barème adhérent en vigueur, 404 plat.
