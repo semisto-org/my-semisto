@@ -50,7 +50,7 @@ export function ExperienceFormateurs() {
     >
       {p && (
         <>
-          <LienPublic lien={p.lien_public} />
+          <LienPublic pagePublique={p.lien_public} />
           {ouvert && (
             <Inviter
               candidats={p.candidats}
@@ -91,11 +91,11 @@ export function ExperienceFormateurs() {
 
 // La page publique à diffuser (2026-12-22) : un seul lien pour toutes et tous,
 // où l'on voit le calendrier et où l'on demande son lien personnel.
-function LienPublic({ lien }: { lien: string }) {
+function LienPublic({ pagePublique }: { pagePublique: string }) {
   const [copie, setCopie] = useState<"" | "ok" | "echec">("");
   const copier = async () => {
     try {
-      await navigator.clipboard.writeText(lien);
+      await navigator.clipboard.writeText(pagePublique);
       setCopie("ok");
     } catch {
       setCopie("echec");
@@ -119,14 +119,14 @@ function LienPublic({ lien }: { lien: string }) {
           id="lien-public"
           type="text"
           readOnly
-          value={lien}
+          value={pagePublique}
           onFocus={(e) => e.currentTarget.select()}
           className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-filet-champ bg-white px-3 font-mono text-xs ${focus}`}
         />
         <button type="button" onClick={() => void copier()} className={`${bouton} border border-encre/20 text-encre`}>
           {copie === "ok" ? "Lien copié" : "Copier le lien"}
         </button>
-        <a href={lien} target="_blank" rel="noreferrer" className={lienDiscret}>
+        <a href={pagePublique} target="_blank" rel="noreferrer" className={lienDiscret}>
           Voir la page
         </a>
       </div>
