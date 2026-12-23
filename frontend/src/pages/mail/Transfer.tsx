@@ -26,7 +26,7 @@ export function TransferButton({ conversation, overview, onTransfer, compact }: 
         <TransferPanel
           mailboxes={mailboxes}
           overview={overview}
-          assignee={conversation.assignee}
+          assignee={conversation.newsletter === null ? conversation.assignee : false}
           hint={`L'email original change de boîte, avec ses pièces jointes et ses commentaires. ${calledName(conversation.correspondent) ?? "L'expéditeur"} ne voit rien.`}
           onCancel={close}
           onTransfer={(to) => { close(); onTransfer(to); }}
@@ -39,20 +39,20 @@ export function TransferButton({ conversation, overview, onTransfer, compact }: 
 export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, onTransfer }: {
   mailboxes: MailboxEntry[];
   overview: MailOverview;
-  /** undefined: several conversations, whose people in charge differ. */
-  assignee: MailPerson | null | undefined;
+  /** undefined: several conversations, whose people in charge differ; false: an issue of a newsletter, nobody is. */
+  assignee: MailPerson | null | undefined | false;
   hint: string;
   onCancel: () => void;
   onTransfer: (to: TransferTo) => void;
 }) {
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState(mailboxes[0]?.id);
-  const [person, setPerson] = useState(assignee);
+  const [person, setPerson] = useState(assignee || (assignee === false ? null : assignee));
   const id = useId();
   const words = flat(query.trim());
   const shown = words ? mailboxes.filter((m) => flat(`${m.name} ${m.email_address}`).includes(words)) : mailboxes;
   const mailbox = shown.find((m) => m.id === chosen) ?? shown[0];
-  const go = () => mailbox && onTransfer(person === assignee ? { mailbox } : { mailbox, assignee_id: person?.id ?? null });
+  const go = () => mailbox && onTransfer(assignee === false || person === assignee ? { mailbox } : { mailbox, assignee_id: person?.id ?? null });
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -107,6 +107,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
         })}
         {shown.length === 0 && <li className="flex h-[42px] items-center px-3.5 text-courant text-texte-discret">Aucune boîte de ce nom</li>}
       </ul>
+      {assignee !== false && <>
       <p className="m-0 mb-1 mt-3 text-secondaire font-bold text-encre">Attribuer à</p>
       <Popover
         label={`Attribuer à : ${person === undefined ? "sans changement" : (person?.name ?? "personne")}`}
@@ -124,6 +125,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
       >
         {(close) => <PeopleList me={overview.me} people={overview.people} assignee={person} onPick={(picked) => { close(); setPerson(overview.people.find((p) => p.id === picked) ?? null); }} />}
       </Popover>
+      </>}
       <div className="mt-4 flex justify-end gap-2">
         <Button className="max-md:h-11" onClick={onCancel}>Annuler</Button>
         <Button variant="primary" className="max-md:h-11" disabled={!mailbox} onClick={go}>Transférer</Button>

@@ -358,6 +358,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Les newsletters",
+        points: [
+          "L'icône journal en haut d'une conversation range la newsletter : les numéros déjà reçus et les prochains quittent les boîtes pour « Newsletters », et prennent ce libellé dans Gmail.",
+          "Chaque numéro a ses commentaires, sous « Ce qui nous inspire ». Un numéro reçu dans deux boîtes n'apparaît qu'une fois.",
+          "« Ce n'est pas une newsletter » remet tout dans les boîtes. « Désabonner Semisto » arrête les envois.",
+        ],
+      },
+      {
         title: "En parler entre nous",
         points: [
           "« Commenter » ouvre un échange sur fond jaune, sous l'email. Seule l'équipe le voit.",

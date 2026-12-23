@@ -19,7 +19,7 @@ export type MailboxEntry = {
   to_handle: number;
   importing: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number }; mailboxes: MailboxEntry[]; people: MailPerson[]; stopped: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; people: MailPerson[]; stopped: MailDelivery[] };
 
 export type MailConversation = {
   id: number;
@@ -37,6 +37,8 @@ export type MailConversation = {
   at: string;
   unread: boolean;
   comments_count: number;
+  /** The letter it is an issue of. */
+  newsletter: number | null;
 };
 /** What a colleague wrote under the emails, for the team only. */
 export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; author: MailPerson | null };
@@ -76,9 +78,24 @@ export type MailDelivery = {
   files: MailFile[];
 };
 export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; from: string; to: string };
+type Signed = { at: string; by: MailPerson | null };
+/** The letter an issue belongs to. */
+export type MailNewsletter = {
+  id: number;
+  name: string;
+  issues: number;
+  since: string | null;
+  received_in: string[];
+  filed: Signed;
+  /** How each mailbox can leave it; `page`: a person has to open `url`. */
+  unsubscribe: { mailbox: string; way: "automatic" | "page"; url: string | null }[];
+  unsubscribed: Signed | null;
+};
+/** What filing a letter would do. `sender`: recognised by that address alone. */
+export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
+export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -89,6 +106,7 @@ type Opened = {
   deliveries: MailDelivery[];
   comments: MailComment[];
   transfers: MailTransfer[];
+  newsletter: MailNewsletter | null;
 };
 
 const KEY = "mail";
@@ -100,6 +118,8 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   const params = new URLSearchParams({ view: view.kind, status });
   if (view.kind === "mailbox") params.set("mailbox_id", String(view.mailboxId));
   if (view.kind === "search") params.set("q", view.query);
+  if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
+  if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
   return useInfiniteQuery({
     queryKey: [KEY, "list", params.toString()],
     enabled: view.kind !== "search" || view.query !== "",
@@ -170,6 +190,43 @@ export function useBatchMail() {
       return answer;
     },
     onSettled: () => refreshMail(client),
+  });
+}
+
+/** The letters filed, for the filter. */
+export const useMailNewsletters = (enabled: boolean) =>
+  useQuery({ queryKey: [KEY, "newsletters"], enabled, queryFn: ({ signal }) => api<{ newsletters: { id: number; name: string; issues: number }[] }>("/mail/newsletters", { signal }).then((r) => r.newsletters) });
+
+export const useMailNewsletterPreview = (conversationId: number) =>
+  useQuery({
+    queryKey: [KEY, "newsletter-preview", conversationId],
+    retry: false,
+    gcTime: 0,
+    queryFn: ({ signal }) => api<{ newsletter: MailNewsletterPreview }>(`/mail/conversations/${conversationId}/newsletter`, { signal }).then((r) => r.newsletter),
+  });
+
+export function useFileNewsletter() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (conversationId: number) => api<{ newsletter: { id: number; name: string; issues: number } }>(`/mail/conversations/${conversationId}/newsletter`, { method: "POST" }).then((r) => r.newsletter),
+    onSuccess: () => void refreshMail(client),
+  });
+}
+
+/** « Ce n'est pas une newsletter ». */
+export function useUnfileNewsletter() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ restored: number }>(`/mail/newsletters/${id}`, { method: "DELETE" }).then((r) => r.restored),
+    onSuccess: () => void refreshMail(client),
+  });
+}
+
+export function useLeaveNewsletter() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ left: string[]; pages: { mailbox: string; url: string }[] }>(`/mail/newsletters/${id}/unsubscribe`, { method: "POST" }),
+    onSuccess: () => void refreshMail(client),
   });
 }
 

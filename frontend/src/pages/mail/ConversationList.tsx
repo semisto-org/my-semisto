@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { MailConversation, MailDelivery, MailOverview, MailStatus, MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { addressName, reminderDay, shortDate, subjectOf } from "./format";
 import { StoppedMails } from "./Outbox";
+import { IssueRow, NewsletterFilters } from "./Newsletters";
 import { hasStatus, pathOf } from "./paths";
 import { CheckMark, SelectionBar, useDragRows, type Selection } from "./Selection";
 
@@ -31,19 +32,22 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   // On a phone, the title gives its place to the three statuses.
   const beside = hasStatus(view) && !selecting;
   const { grab, ghost } = useDragRows(selection);
-  const chooser = rows.length > 0 || selecting ? (
+  const navigate = useNavigate();
+  const letters = view.kind === "newsletters" ? view : null;
+  const chooser = !letters && (rows.length > 0 || selecting) ? (
     <ChooserButtons selecting={selecting} all={selection.chosen?.length === rows.length} onStart={selection.start} onAll={() => selection.all(rows)} onNone={() => selection.all([])} onStop={selection.stop} />
   ) : null;
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
-        <div className={`${mailbox ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
+        <div className={`${mailbox || letters ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
           <div className="flex items-center gap-2">
             <h2 className={`m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre ${beside ? "sr-only @min-[44rem]/mail:not-sr-only" : "@max-[44rem]/mail:pl-1"}`}>{title}</h2>
             {beside ? <div className="hidden @min-[44rem]/mail:flex">{chooser}</div> : chooser}
           </div>
           {mailbox && <p className="m-0 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>}
         </div>
+        {letters && <NewsletterFilters view={letters} onSender={(id) => navigate(pathOf({ ...letters, newsletterId: id ?? undefined }))} />}
         {hasStatus(view) && (
           <div className={`items-center gap-2 ${selecting ? "hidden @min-[44rem]/mail:flex" : "flex"}`}>
           <nav aria-label="Statut" className="flex min-w-0 flex-1 rounded-full border border-encre/14 bg-white p-[3px]">
@@ -75,12 +79,12 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           <div className="px-4 py-3"><Skeleton lignes={5} label="Chargement des emails" /></div>
         ) : rows.length === 0 ? (
           <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">
-            {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? "Aucun email trouvé." : view.kind === "sent" ? "Aucun email envoyé." : EMPTY[status]}
+            {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? "Aucun email trouvé." : view.kind === "sent" ? "Aucun email envoyé." : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
           </p>
         ) : (
           <>
             <ul className="m-0 list-none border-b border-encre/7 p-0">
-              {rows.map((c) => (
+              {letters ? rows.map((c) => <li key={c.id} className="border-t border-encre/7"><IssueRow issue={c} to={pathOf(view, status, c.id)} open={c.id === openId} /></li>) : rows.map((c) => (
                 <li key={c.id} className="border-t border-encre/7" {...grab(c)}>
                   <Row
                     conversation={c}

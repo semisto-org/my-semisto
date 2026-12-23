@@ -5,6 +5,9 @@ const PATHS = {
   // The « Mail » space: an envelope, and « À attribuer »: an inbox tray.
   mail: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3.5 7l8.5 6.5L20.5 7",
   inboxTray: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5",
+  // « Newsletters »: a newspaper; taken back: an arrow that turns round.
+  newsletter: "M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2 2 2 0 0 1-2-2M7 8.5h6M7 12h6M7 15.5h6",
+  undo: "M5 4.5v5h5M5.4 9.5a7.5 7.5 0 1 1-.9 4.5",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.
@@ -72,6 +75,7 @@ const PATHS = {
   // Previous / next, the same strokes as the v1 nav chevrons.
   chevronGauche: "M15 5l-7 7 7 7",
   chevronDroite: "M9 5l7 7-7 7",
+  flecheDroite: "M5 12h13.5M12.5 6l6 6-6 6",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
   // « Adminland » : un engrenage, l'entrée admin du hub dans la rail.
