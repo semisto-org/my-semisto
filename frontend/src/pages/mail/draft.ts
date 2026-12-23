@@ -33,7 +33,7 @@ export const draftOf = (d: MailDelivery): Draft => ({ to: d.to, cc: d.cc, body: 
 
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;".]+$/;
 
-/** « Hélène <helene@ecole.org>, marc@ecole.org » → who, and what is not an address. */
+/** « Hélène <helene@ecole.exemple.org>, marc@ecole.exemple.org » → who, and what is not an address. */
 export function readAddresses(text: string): { found: MailAddress[]; rest: string } {
   const found: MailAddress[] = [];
   const rest: string[] = [];

@@ -4,11 +4,16 @@
 class MailboxImportJob < MailboxJob
   limits_concurrency to: 1, key: "mailbox-import", duration: 10.minutes
 
+  # Google gives each mailbox 6,000 units a minute, and a whole conversation
+  # costs 120. A page every 40 seconds leaves a third of them to the team, whose
+  # answers would otherwise be refused while the old emails arrive.
+  PACE = 40.seconds
+
   private
 
   def work(mailbox)
     return if mailbox.import_finished?
 
-    self.class.perform_later(mailbox) if Mailboxes::Import.new(mailbox).call
+    self.class.set(wait: PACE).perform_later(mailbox) if Mailboxes::Import.new(mailbox).call
   end
 end
