@@ -154,7 +154,7 @@ fr:
       intro: "Un samedi par mois, une journée d'initiation à la forêt comestible des Jardins d'ici, à Naninne, pour un public qui découvre. Tu as un savoir-faire à transmettre ? Choisis une date encore ouverte et propose ton activité."
       facts_title: "Comment ça se passe"
       fact_day: "Une journée, de %{start} à %{end}, avec un cercle d'ouverture, une pause de midi et un cercle de clôture."
-      fact_price: "Un prix fixe de %{price} par participant·e. L'Academy gère les inscriptions, les paiements et la communication."
+      fact_price: "Un prix fixe d'environ %{price} par participant·e. L'Academy gère les inscriptions, les paiements et la communication."
       fact_share: "%{percent} % du bénéfice net (hors TVA) te revient, selon la convention que tu acceptes en proposant."
       fact_choice: "Plusieurs personnes peuvent proposer sur une même date : l'Academy choisit et te répond par e-mail."
       calendar_title: "Le calendrier"
