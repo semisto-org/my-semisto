@@ -105,7 +105,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
   }, [modifierMaintenant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <article className={`group/msg relative flex gap-3 rounded-ligne px-3 hover:bg-canevas/70 focus-within:bg-canevas/70 ${suite ? "py-0.5" : "mt-1.5 pb-0.5 pt-1.5"}`}>
+    <article className={`group/msg relative flex gap-2.5 rounded-ligne px-2 md:gap-3 md:px-3 hover:bg-canevas/70 focus-within:bg-canevas/70 ${suite ? "py-0.5" : "mt-1.5 pb-0.5 pt-1.5"}`}>
       <span className="w-9 flex-none">
         {suite ? (
           <time
@@ -122,6 +122,9 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
         )}
       </span>
       <div className="min-w-0 flex-1">
+        {/* Phone: the ··· button sits in the top right corner and the text flows
+            around this spacer, instead of losing a whole column of width. */}
+        <span aria-hidden="true" className="float-right h-8 w-9 md:hidden" />
         {suite ? (
           <p className="sr-only">
             {m.mien ? "Toi" : nom}, {heure(m.created_at)}
@@ -225,7 +228,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
                 <Avatar key={p.id} name={p.name} size={22} />
               ))}
             </span>
-            <span className="font-black text-prune">{pluriel(m.reponses, "réponse", "réponses")}</span>
+            <span className="flex-none whitespace-nowrap font-black text-prune">{pluriel(m.reponses, "réponse", "réponses")}</span>
             {m.derniere_reponse_at && <span className="min-w-0 truncate text-texte-discret">Dernière réponse {ilYa(m.derniere_reponse_at)}</span>}
             <span aria-hidden="true" className="hidden text-prune group-hover/fil:inline">
               Voir le fil ›
@@ -233,7 +236,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
           </Link>
         )}
       </div>
-      <div className="flex-none self-start md:absolute md:-top-3.5 md:right-3 md:z-10 md:flex md:items-center md:gap-0.5 md:rounded-icone md:border md:border-encre/12 md:bg-white md:p-0.5 md:opacity-0 md:shadow-carte-douce md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:has-[[aria-expanded=true]]:opacity-100">
+      <div className={`absolute right-0 ${suite ? "-top-2" : "top-0"} md:-top-3.5 md:right-3 md:z-10 md:flex md:items-center md:gap-0.5 md:rounded-icone md:border md:border-encre/12 md:bg-white md:p-0.5 md:opacity-0 md:shadow-carte-douce md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:has-[[aria-expanded=true]]:opacity-100`}>
         {/* Mouse shortcuts of the ··· menu: out of the tab order, the menu keeps every gesture for the keyboard. */}
         {ecriture && actions.reagir &&
           ["👍", "❤️"].map((emoji) => (
