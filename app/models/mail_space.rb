@@ -4,6 +4,7 @@
 class MailSpace
   VIEWS = %w[mine unassigned sent mailbox search].freeze
   PAGE = 40
+  RECIPIENTS = 8
   # A search looks for the beginning of each word.
   SEARCH_WORDS_MAX = 8
 
@@ -30,8 +31,29 @@ class MailSpace
         { id: m.id, name: m.name, color: m.color, email_address: m.email_address, status: m.status, to_handle: by_mailbox.fetch(m.id, 0),
           importing: m.active? && !m.import_finished? }
       end,
-      people: people.map { |u| self.class.person(u) }
+      people: people.map { |u| self.class.person(u) },
+      # What I wrote and did not leave, wherever it was written.
+      stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: mailboxes.unscope(:order).select(:id)))
     }
+  end
+
+  def deliveries(scope)
+    scope.pending.with_attached_files.includes(:author).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
+  end
+
+  def presences(conversation)
+    conversation.presences.alive.where.not(user: @user).includes(:user).order(:id).map { |p| self.class.person(p.user).merge(writing: p.writing) }
+  end
+
+  # People we have already written with, for the address field.
+  def recipients(query)
+    text = ActiveRecord::Base.sanitize_sql_like(query.to_s.squish)
+    return [] if text.length < 2
+
+    conversations.where.not(correspondent_email: nil)
+                 .where("unaccent(coalesce(correspondent_name, '')) ILIKE unaccent(:q) OR correspondent_email ILIKE :q", q: "%#{text}%")
+                 .group(:correspondent_email).order(Arel.sql("MAX(last_message_at) DESC NULLS LAST")).limit(RECIPIENTS)
+                 .pluck(:correspondent_email, Arel.sql("MAX(correspondent_name)")).map { |email, name| { name: name, email: email } }
   end
 
   # One page of a view, newest first: { conversations:, next: }.

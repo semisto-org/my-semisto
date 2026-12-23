@@ -8,6 +8,7 @@ class FakeGmail
   API = Mailboxes::Config::API_URL
 
   attr_reader :address, :requests, :posts
+  attr_accessor :sending_error, :sender_name
   attr_accessor :scope, :dead, :history_floor, :refresh_token
 
   def initialize(address = "wallonie@exemple.org")
@@ -62,6 +63,7 @@ class FakeGmail
     path = url.delete_prefix("#{API}/")
     @requests << path
     case path
+    when "settings/sendAs" then { "sendAs" => [ { "sendAsEmail" => address, "displayName" => sender_name.to_s, "isPrimary" => true } ] }
     when "profile" then { "emailAddress" => address, "historyId" => @log.size.to_s, "threadsTotal" => thread_ids.size }
     when "threads" then list(params)
     when "history" then history(params)
@@ -92,6 +94,20 @@ class FakeGmail
     else raise "unexpected POST #{path}"
     end
   end
+
+  # The email as Gmail would receive it, kept in `sent` for the tests to open.
+  def post_email(_url, message, metadata, bearer:)
+    raise "no token" if bearer.blank?
+    raise sending_error if sending_error
+
+    email = Mail.new(message)
+    (@sent ||= []) << email
+    text = (email.text_part || email.parts.first&.text_part || email).decoded.force_encoding("UTF-8")
+    id = deliver(thread: metadata[:threadId] || "new#{@sent.size}", from: email[:from].decoded, to: email[:to].decoded, subject: email.subject, text: text, labels: %w[SENT])
+    { "id" => id, "threadId" => message(id)["threadId"], "labelIds" => %w[SENT] }
+  end
+
+  def sent = @sent || []
 
   private
 

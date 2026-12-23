@@ -8,6 +8,8 @@ class MailConversation < ApplicationRecord
   belongs_to :assignee, class_name: "User", optional: true
   has_many :messages, class_name: "MailMessage", dependent: :delete_all
   has_many :reads, class_name: "MailRead", dependent: :delete_all
+  has_many :presences, class_name: "MailPresence", dependent: :delete_all
+  has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
 
   validates :gmail_thread_id, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -38,4 +40,28 @@ class MailConversation < ApplicationRecord
   end
 
   def unread_by!(user) = reads.where(user: user).delete_all
+
+  def latest_message = messages.visible.order(:sent_at, :id).last
+
+  # « Je suis là » : who else is reading or writing.
+  def seen_by!(user, writing:)
+    MailPresence.upsert({ mail_conversation_id: id, user_id: user.id, writing: writing, seen_at: Time.current }, unique_by: %i[mail_conversation_id user_id])
+  end
+
+  def reply_subject = subject.to_s.match?(/\A\s*(re|tr|aw|sv)\s*:/i) ? subject : "Re: #{subject}".strip
+
+  # Everyone the last received email was for, as « Répondre à tous » does. Our own
+  # address stays out; a form of our website writes from it, and names the person
+  # in « Reply-To ».
+  def reply_to
+    received = messages.visible.where(outgoing: false).order(:sent_at, :id).last
+    last = received || latest_message
+    return { to: [], cc: [] } if last.nil?
+    return { to: last.to_people, cc: last.cc_people } if received.nil?
+
+    email = received.reply_to_email || received.from_email
+    person = { "name" => email == received.from_email ? received.from_name : (correspondent_name if email == correspondent_email), "email" => email }
+    others = (received.to_people + received.cc_people).reject { |p| p["email"].in?([ mailbox.email_address, person["email"] ]) }
+    { to: [ person ].select { |p| p["email"].present? }, cc: others.uniq { |p| p["email"] } }
+  end
 end

@@ -14,7 +14,8 @@ module Api
       def show
         messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
         with_body = messages.last(BODIES).map(&:id)
-        render json: { conversation: space.present([ @conversation ]).first,
+        render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
+                       deliveries: space.deliveries(@conversation.deliveries),
                        messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
       end
 
@@ -41,6 +42,17 @@ module Api
 
       def unread
         @conversation.unread_by!(Current.user) unless impersonating?
+        head :no_content
+      end
+
+      # PUT {writing} → who else is here. Looking in someone else's name is not said.
+      def presence
+        @conversation.seen_by!(Current.user, writing: ActiveModel::Type::Boolean.new.cast(params[:writing]) || false) unless impersonating?
+        render json: { presences: space.presences(@conversation) }
+      end
+
+      def leave
+        @conversation.presences.where(user: Current.user).delete_all unless impersonating?
         head :no_content
       end
 

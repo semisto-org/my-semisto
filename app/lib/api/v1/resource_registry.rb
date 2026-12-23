@@ -409,6 +409,8 @@ module Api
         "Mailbox"          => "shared mailbox: read at /my/hub/settings/mailboxes, written at /hub_settings/mailboxes, screen only because connecting one goes through Google's sign-in",
         "MailConversation" => "private correspondence of the Mail lens: read and handled at /mail/conversations",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
+        "MailDelivery"     => "an email on its way out: written by POST /mail/deliveries, screen only, read inside its conversation",
+        "MailPresence"     => "who has a conversation open right now: PUT /mail/conversations/{id}/presence, read inside the conversation",
         "MailMessage"      => "an email inside its conversation, written by Gmail only",
         "MailAttachment"   => "a file of an email, described inside it; the bytes stay in Gmail",
 
