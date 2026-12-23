@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence } from "../../api/mail";
+import type { MailComment, MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
-import { readAddresses, readDraft } from "./draft";
+import { readAddresses, readDraft, readNote } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
 import { pathOf, readPlace } from "./paths";
 
@@ -14,7 +14,7 @@ const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
   id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
-  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", unread: false, ...o,
+  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", unread: false, comments_count: 0, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [],
@@ -29,10 +29,12 @@ const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
   send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
+const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id, body: `Commentaire ${id}`, at: "2026-12-23T16:00:00Z", edited: false, mine: false, author: lucas, ...o });
+
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -40,7 +42,9 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments });
+    if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
+    if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
     if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done" }) }, 201);
     if (/^\/mail\/deliveries\/\d+$/.test(call.url)) return json({ delivery: delivery({ status: "cancelled", body: "Bonjour repris" }) });
     if (/\/presence$/.test(call.url)) return Promise.resolve(new Response(null, { status: 204 }));
@@ -61,6 +65,7 @@ const at = (router: ReturnType<typeof createMemoryRouter>) => router.state.locat
 
 describe("Mail", () => {
   beforeEach(() => {
+    Element.prototype.scrollIntoView = () => undefined;
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     // jsdom lays nothing out: every element would look hidden, as on a phone.
     Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return document.body; } });
@@ -81,6 +86,72 @@ describe("Mail", () => {
     expect(nav.getAllByRole("link", { name: /^À attribuer ?3 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/unassigned");
     expect(nav.getAllByRole("link", { name: /^Wallonie ?5 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/mailboxes/3");
     expect(calls.some((c) => c.url === "/mail/sync" && c.method === "POST")).toBe(true);
+  });
+
+  it("shows what the team said, after the email it follows, and its count on the row", async () => {
+    open("/mail/conversations/10", {
+      rows: [conversation(10, { comments_count: 2 })],
+      opened: { correspondent: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" } },
+      messages: [message(100), message(101, { at: "2026-12-23T17:00:00Z" })],
+      comments: [comment(500, { body: "@Camille tu réponds ?" }), comment(502, { at: "2026-12-23T17:30:00Z", body: "Voir https://exemple.org" })],
+    });
+    const blocks = await screen.findAllByRole("region", { name: "Commentaires de l'équipe" });
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toHaveTextContent("Entre nous, Hélène ne voit pas ce commentaire");
+    expect(within(blocks[0]!).getByText("@Camille")).toHaveClass("bg-tuile-lavande");
+    expect(blocks[0]!.compareDocumentPosition(screen.getByText("Texte 101")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(blocks[1]!).getByRole("link", { name: "https://exemple.org" })).toBeInTheDocument();
+    expect(within(blocks[0]!).queryByRole("button", { name: "Modifier ou supprimer" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Personne 10.*2 commentaires/s })).toBeInTheDocument();
+  });
+
+  it("comments for the team, calling a colleague by the first letters", async () => {
+    const { writes } = open("/mail/conversations/10");
+    fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
+    const field = screen.getByRole<HTMLTextAreaElement>("combobox", { name: "Ton commentaire" });
+    fireEvent.change(field, { target: { value: "Bonjour @lu" } });
+    expect(await screen.findByRole("option", { name: /Lucas Delvaux/ })).toBeInTheDocument();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field).toHaveValue("Bonjour @Lucas ");
+    fireEvent.change(field, { target: { value: "Bonjour @Lucas tu regardes ?" } });
+    fireEvent.click(within(screen.getByRole("region", { name: "Commenter" })).getAllByRole("button", { name: "Commenter" }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Commenter" })).toBeNull());
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/comments", method: "POST", body: { body: "Bonjour @Lucas tu regardes ?" } });
+    expect(screen.getByRole("region", { name: "Commentaires de l'équipe" })).toHaveTextContent("tu regardes ?");
+    expect(readNote(1, 10)).toBe("");
+  });
+
+  it("a comment not sent keeps its text, and is there when one comes back", async () => {
+    open("/mail/conversations/10", { refusal: "impersonation_refused" });
+    fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
+    const field = screen.getByRole("combobox", { name: "Ton commentaire" });
+    fireEvent.change(field, { target: { value: "À voir" } });
+    fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+    expect(await screen.findByRole("alert")).toHaveTextContent("au nom de quelqu'un d'autre");
+    cleanup();
+    open("/mail/conversations/10");
+    expect(await screen.findByRole("combobox", { name: "Ton commentaire" })).toHaveValue("À voir");
+  });
+
+  it("corrects and removes one's own comment", async () => {
+    const { writes } = open("/mail/conversations/10", { comments: [comment(500, { mine: true, author: camille })] });
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier ou supprimer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Modifier ton commentaire" }), { target: { value: "Corrigé" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText(/modifié/)).toBeInTheDocument();
+    expect(screen.getByText("Corrigé")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier ou supprimer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Supprimer ce commentaire ?" })).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Commentaires de l'équipe" })).toBeNull());
+    expect(writes().slice(-2).map((c) => [c.method, c.url])).toEqual([["PATCH", "/mail/comments/500"], ["DELETE", "/mail/comments/500"]]);
+  });
+
+  it("a disconnected mailbox can still be commented", async () => {
+    open("/mail/conversations/10", { space: overview({ mailboxes: [{ ...wallonie, status: "disconnected", to_handle: 0, importing: false }] }) });
+    expect(await screen.findByRole("button", { name: "Commenter" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Répondre/ })).toBeNull();
   });
 
   it("a mailbox says its address", async () => {

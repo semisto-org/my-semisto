@@ -127,6 +127,8 @@
           <% if n.recording %>
             <a href="<%= everything_item_url(n.recording) %>" style="<%= tn_mail(:lien) %>"><%= n.recording.title.presence || recordable_label(n.recording.recordable_type) %></a>
             <% if n.recording.bucket %><span style="<%= tn_mail(:pastille) %>"><%= n.recording.bucket.name %></span><% end %>
+          <% elsif n.mail_conversation_id %>
+            <a href="<%= root_url.chomp("/") + MailNotice.door_path(n) %>" style="<%= tn_mail(:lien) %>"><%= n.title %></a>
           <% end %>
         </td>
       </tr>

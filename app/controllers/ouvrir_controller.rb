@@ -23,6 +23,7 @@ class OuvrirController < ApplicationController
     when "nouveau_message" then ouvrir_nouveau_message
     when "brouillon" then ouvrir_brouillon
     when "message_garde" then ouvrir_message_garde
+    when "mail" then open_mail_conversation
     else head :not_found
     end
   end
@@ -100,6 +101,16 @@ class OuvrirController < ApplicationController
   # « Ancienne version » d'une conversation) sont retirées : la v2 a tous ces
   # gestes, et aucun e-mail ni aucune notification ne les emprunte.
 
+  # A conversation of the Mail space, in the hub its mailbox belongs to. 404
+  # without the lens there, as for one that does not exist.
+  def open_mail_conversation(conversation = MailConversation.visible.find_by(id: params[:id]), comments: params[:to] == "comments")
+    hub = conversation && hub_membre(conversation.mailbox.hub_id)
+    return head :not_found unless hub && Current.user.granted?("mail", hub: hub)
+
+    session[:hub_id] = hub.id
+    redirect_to MailNotice.screen_path(conversation, comments: comments)
+  end
+
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
   # (jamais sur un préchargement), puis mène à ce dont elle parle.
   def ouvrir_notification
@@ -107,6 +118,8 @@ class OuvrirController < ApplicationController
     return head :not_found unless notification && hub_membre(notification.hub_id)
 
     notification.mark_read! unless requete_speculative?
+    return open_mail_conversation(notification.mail_conversation, comments: notification.kind.in?(MailNotice::SAID)) if notification.mail_conversation
+
     recording = notification.recording
     hub = recording && hub_qui_montre(recording)
     session[:hub_id] = (hub || hub_membre(notification.hub_id)).id

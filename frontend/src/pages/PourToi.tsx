@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { marquerLu, useMarquerLu, usePourToi, type LigneNotif, type PourToi } from "../api/myNotifications";
 import { ilYa } from "../lib/dates";
-import { ouvrirRecording } from "../lib/v1";
+import { openMailConversation, ouvrirRecording } from "../lib/v1";
 
 // « Pour toi » : two blocks, every hub together, no tabs and no hub filter.
 //   · « À toi de jouer » : waiting on a gesture. The line stays until « Fait »
@@ -157,6 +157,7 @@ function qui(l: LigneNotif) {
 const phraseComplete = (l: LigneNotif) => [qui(l), l.phrase].filter(Boolean).join(" ");
 
 function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | null; surOuvrir?: () => void; children?: ReactNode }) {
+  const adresse = l.recording_id ? ouvrirRecording(l.recording_id) : l.mail_conversation_id ? openMailConversation(l.mail_conversation_id, l.kind) : null;
   const texte = (
     <>
       <span className="font-bold">{phraseComplete(l)}</span>
@@ -168,9 +169,9 @@ function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | n
     <li className="relative flex items-start gap-3 border-t border-encre/10 px-4 py-3 first:border-t-0">
       <div className="min-w-0 flex-1">
         <p className="m-0 text-[15px] leading-snug text-encre [overflow-wrap:anywhere]">
-          {l.recording_id ? (
+          {adresse ? (
             <a
-              href={ouvrirRecording(l.recording_id)}
+              href={adresse}
               onClick={surOuvrir}
               className="text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
             >

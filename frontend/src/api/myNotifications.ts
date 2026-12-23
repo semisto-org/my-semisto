@@ -13,6 +13,8 @@ export type LigneNotif = {
   acteurs_total: number;
   title: string | null;
   recording_id: number | null;
+  /** A conversation of the Mail space, for what speaks of an email. */
+  mail_conversation_id?: number | null;
   project: string | null;
   hub_id: number | null;
   created_at: string;

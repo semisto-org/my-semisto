@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1531,6 +1531,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
     t.index ["mail_message_id"], name: "index_mail_attachments_on_mail_message_id"
   end
 
+  create_table "mail_comments", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "creator_id"
+    t.text "body", null: false
+    t.datetime "edited_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_mail_comments_on_creator_id"
+    t.index ["mail_conversation_id"], name: "index_mail_comments_on_mail_conversation_id"
+  end
+
   create_table "mail_conversations", force: :cascade do |t|
     t.bigint "mailbox_id", null: false
     t.string "gmail_thread_id", null: false
@@ -2301,8 +2312,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
     t.bigint "recipient_id", null: false
     t.bigint "recording_id"
     t.datetime "updated_at", null: false
+    t.bigint "mail_conversation_id"
     t.index ["actor_id"], name: "index_notifications_on_actor_id"
     t.index ["hub_id"], name: "index_notifications_on_hub_id"
+    t.index ["mail_conversation_id"], name: "index_notifications_on_mail_conversation_id"
     t.index ["recipient_id", "read_at"], name: "index_notifications_on_recipient_id_and_read_at"
     t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
     t.index ["recording_id"], name: "index_notifications_on_recording_id"
@@ -4897,6 +4910,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
   add_foreign_key "login_codes", "members"
   add_foreign_key "login_codes", "users", on_delete: :cascade
   add_foreign_key "mail_attachments", "mail_messages", on_delete: :cascade
+  add_foreign_key "mail_comments", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_comments", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
@@ -5008,6 +5023,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
   add_foreign_key "notes", "hubs"
   add_foreign_key "notes", "users"
   add_foreign_key "notifications", "hubs"
+  add_foreign_key "notifications", "mail_conversations", on_delete: :cascade
   add_foreign_key "notifications", "recordings"
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id"

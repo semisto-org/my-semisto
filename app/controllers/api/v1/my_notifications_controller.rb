@@ -10,11 +10,11 @@ module Api
     class MyNotificationsController < BaseController
       IDS_MAX = 500 # autant que ce que l'écran peut montrer
       def index
-        render json: { my_notifications: NotificationsPersonnelles.new(Current.user).as_json }
+        render json: { my_notifications: mine.as_json }
       end
 
       def history
-        render json: { notifications_history: NotificationsPersonnelles.new(Current.user).historique(Current.hub) }
+        render json: { notifications_history: mine.historique(Current.hub) }
       end
 
       def read
@@ -24,9 +24,13 @@ module Api
           return render_error("invalid_ids", :unprocessable_entity)
         end
 
-        marque = NotificationsPersonnelles.new(Current.user).marquer_lues!(ids: ids)
+        marque = mine.marquer_lues!(ids: ids)
         render json: { marked_read: marque }
       end
+
+      private
+
+      def mine = NotificationsPersonnelles.new(Current.user, mail: current_api_token.carries?(:mail))
     end
   end
 end

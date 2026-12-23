@@ -31,14 +31,17 @@ module Mailboxes
 
     def store(thread_id, parsed)
       attempts ||= 0
-      MailConversation.transaction do
+      arrived = false
+      conversation = MailConversation.transaction do
         conversation = @mailbox.conversations.lock.find_by(gmail_thread_id: thread_id)
         return nil if conversation.nil? && parsed.none? { |m| !m.hidden? }
 
         conversation ||= @mailbox.conversations.create!(gmail_thread_id: thread_id)
-        update(conversation, parsed)
+        arrived = update(conversation, parsed)
         conversation
       end
+      MailNotice.tell(conversation, kind: "mail_message", to: conversation.assignee) if arrived
+      conversation
     rescue ActiveRecord::RecordNotUnique
       # The import and the sync met on the same new thread: the other one won.
       raise if (attempts += 1) > 1
@@ -46,6 +49,7 @@ module Mailboxes
       retry
     end
 
+    # True when a new email waits for the person it is given to.
     def update(conversation, parsed)
       first_sight = conversation.previously_new_record?
       known = conversation.messages.index_by(&:gmail_id)
@@ -56,15 +60,20 @@ module Mailboxes
       (known.keys - parsed.map(&:gmail_id)).each { |id| known[id].update!(hidden: true) unless known[id].hidden }
 
       visible = parsed.reject(&:hidden?).sort_by(&:sent_at)
-      return conversation.update!(hidden: true, in_inbox: false) if visible.empty?
+      if visible.empty?
+        conversation.update!(hidden: true, in_inbox: false)
+        return false
+      end
 
       in_inbox = visible.any?(&:in_inbox?)
-      status = first_sight ? first_status(visible, in_inbox) : next_status(conversation, fresh.reject(&:hidden?).sort_by(&:sent_at), in_inbox)
+      news = fresh.reject(&:hidden?).sort_by(&:sent_at)
+      status = first_sight ? first_status(visible, in_inbox) : next_status(conversation, news, in_inbox)
       conversation.assign_attributes(summary(conversation, visible).merge(hidden: false, in_inbox: in_inbox))
       if status && status != conversation.status
         conversation.assign_attributes(status: status, waiting_until: nil)
       end
       conversation.save!
+      !first_sight && in_inbox && news.any? && !news.last.outgoing? && conversation.assignee.present?
     end
 
     def first_status(visible, in_inbox)

@@ -28,6 +28,26 @@ export function keepDraft(me: number, conversationId: number | null, draft: Draf
   }
 }
 
+/** The comment one is writing, kept in the same way. */
+const noteKey = (me: number, conversationId: number) => `my-semisto:mail-comment:${me}:${conversationId}`;
+
+export function readNote(me: number, conversationId: number): string {
+  try {
+    return window.localStorage.getItem(noteKey(me, conversationId)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function keepNote(me: number, conversationId: number, text: string) {
+  try {
+    if (text.trim()) window.localStorage.setItem(noteKey(me, conversationId), text);
+    else window.localStorage.removeItem(noteKey(me, conversationId));
+  } catch {
+    // Private browsing or a full storage: the text stays on the screen.
+  }
+}
+
 /** An email taken back, ready to be written again. */
 export const draftOf = (d: MailDelivery): Draft => ({ to: d.to, cc: d.cc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id });
 

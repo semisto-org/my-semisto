@@ -167,6 +167,7 @@ fr:
         todo_completed: "Quand une tâche que je guette est terminée"
         checkin: "Demandes de check-in"
         registration: "Chaque nouvelle inscription à une activité Academy"
+        mail_message: "Nouvel email dans une conversation qui m'est attribuée"
         boost: "Boosts (regroupés toutes les 3 h)"
       shhh:
         title: "Silence total"
@@ -3141,8 +3142,17 @@ fr:
       # compte), la phrase se suffit ; le titre est le nom de la personne et le
       # projet, la session : « Nouvelle inscription : « Marie Dupont » ».
       registration: "Nouvelle inscription :"
+      # 2026-12-23, the Mail space: no actor, the subject of the email follows.
+      mail_message: "Nouvel email :"
+      mail_reminder: "À reprendre aujourd'hui :"
     push:
       registration: "Nouvelle inscription"
+      mail_message: "Nouvel email"
+      mail_reminder: "À reprendre aujourd'hui"
+    mail:
+      no_subject: "Sans objet"
+      kinds:
+        assignment: "t'a attribué"
     # ISC-1347 (#1274) — LES FAMILLES. Le nom sert le `title` de la tuile et le
     # lecteur d'écran : ce que la couleur dit à l'œil, le mot le dit à l'oreille.
     familles:

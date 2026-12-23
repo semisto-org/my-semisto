@@ -30,6 +30,8 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   useEffect(() => {
     if (!open) return;
     panel.current?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+    // Opened low in something that scrolls, it comes into view.
+    panel.current?.scrollIntoView({ block: "nearest" });
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };

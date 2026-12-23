@@ -3240,8 +3240,10 @@ end
             delete :read, action: :unread
             put    :presence
             delete :presence, action: :leave
+            post   :comments, to: "mail_comments#create"
           end
         end
+        resources :mail_comments, path: "comments", only: %i[update destroy]
         resources :mail_deliveries, path: "deliveries", only: %i[create destroy] do
           post :retry, on: :member
         end

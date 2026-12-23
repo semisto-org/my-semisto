@@ -11,7 +11,7 @@ export function MessageBody({ body, title }: { body: MailBody; title: string }) 
 
 const ADDRESS = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'»]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
 
-function withLinks(text: string) {
+export function withLinks(text: string) {
   return text.split(ADDRESS).map((part, i) =>
     i % 2 === 0 ? part : (
       <a key={i} href={part.includes("://") ? part : `mailto:${part}`} target="_blank" rel="noopener noreferrer" className="text-prune underline">

@@ -10,6 +10,8 @@ class MailConversation < ApplicationRecord
   has_many :reads, class_name: "MailRead", dependent: :delete_all
   has_many :presences, class_name: "MailPresence", dependent: :delete_all
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
+  has_many :comments, class_name: "MailComment", dependent: :delete_all
+  has_many :notifications, dependent: :delete_all
 
   validates :gmail_thread_id, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -33,6 +35,17 @@ class MailConversation < ApplicationRecord
       reads.delete_all
       change_status!("to_handle")
     end
+    MailNotice.tell(self, kind: "mail_reminder", to: assignee)
+  end
+
+  # Given to someone, or to nobody.
+  def assign!(user, by:)
+    former = assignee
+    return if former == user
+
+    update!(assignee: user)
+    MailNotice.withdraw!(self, former) if former
+    MailNotice.tell(self, kind: "assignment", to: user, actor: by)
   end
 
   def read_by!(user)

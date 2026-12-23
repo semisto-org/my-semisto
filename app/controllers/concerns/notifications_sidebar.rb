@@ -64,6 +64,7 @@ module NotificationsSidebar
     Notification.where(recipient: Current.user)
                 .in_hub(Current.hub)
                 .outside_messaging
+                .with_mail_of(Current.user)
                 .includes(:actor, recording: :bucket)
                 .recent
   end

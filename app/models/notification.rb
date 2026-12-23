@@ -2,6 +2,8 @@ class Notification < ApplicationRecord
   belongs_to :recipient, class_name: "User"
   belongs_to :actor, class_name: "User", optional: true
   belongs_to :recording, optional: true
+  # 2026-12-23: a conversation of the Mail space, outside the spine (`MailNotice`).
+  belongs_to :mail_conversation, optional: true
   # #797 — le hub est une COLONNE et non plus une déduction par jointure. Une
   # notification hors spine (le boost d'un ping) n'a pas de recording : sans ce
   # rattachement direct, elle était invisible dans la sidebar, exclue par la
@@ -12,6 +14,12 @@ class Notification < ApplicationRecord
   scope :unread, -> { where(read_at: nil) }
   scope :read, -> { where.not(read_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
+  # The subject of an email is only for those who still have the Mail lens there.
+  # `mail: false`, for a token without that scope: no email at all.
+  scope :with_mail_of, lambda { |user, mail: true|
+    elsewhere = where(mail_conversation_id: nil)
+    mail ? elsewhere.or(where(hub_id: InterfaceGrant.for_interface("mail").where(user: user).select(:hub_id))) : elsewhere
+  }
 
   # Michael, 2026-11-02 : « Dans le panneau des notifications, n'affiche plus
   # les notifications de messages dans la messagerie. La petite boule rouge sur
@@ -42,6 +50,9 @@ class Notification < ApplicationRecord
   # bouge pas : une notification de Catalunya porte le hub Catalunya et reste
   # invisible depuis la Wallonie.
   scope :in_hub, ->(hub) { where(hub_id: [ hub&.id, nil ]) }
+
+  # What it speaks of.
+  def title = recording&.title || mail_conversation&.subject.presence || (I18n.t("notifications.mail.no_subject") if mail_conversation_id)
 
   def read? = read_at.present?
   def unread? = read_at.nil?
@@ -108,7 +119,7 @@ class Notification < ApplicationRecord
   # Michael, 2026-11-16 : les notifications sont PAR HUB. Le compteur suit le
   # hub où l'on se trouve ; sans hub (hors requête), il compte tout, comme avant.
   def self.unread_count_for(recipient, hub = nil)
-    scope = where(recipient: recipient, read_at: nil).outside_messaging
+    scope = where(recipient: recipient, read_at: nil).outside_messaging.with_mail_of(recipient)
     scope = scope.in_hub(hub) if hub
     scope.count
   end
@@ -136,7 +147,7 @@ class Notification < ApplicationRecord
   # Le contenu FRAIS d'un groupe « Nouveautés pour toi » : ce que la diffusion
   # et les réponses re-rendent quand une ligne arrive ou s'en va.
   def self.new_for_you_group(recipient, hub, key)
-    where(recipient: recipient).in_hub(hub).unread.outside_messaging.in_group(key)
+    where(recipient: recipient).in_hub(hub).unread.outside_messaging.with_mail_of(recipient).in_group(key)
       .includes(:actor, recording: :bucket).recent.limit(100).to_a
   end
 
@@ -166,7 +177,7 @@ class Notification < ApplicationRecord
   def self.broadcast_new_for_you_to(recipient, hub)
     return unless recipient && hub
 
-    notifications = where(recipient: recipient).in_hub(hub).unread.outside_messaging
+    notifications = where(recipient: recipient).in_hub(hub).unread.outside_messaging.with_mail_of(recipient)
                       .includes(:actor, recording: :bucket).recent.limit(100)
     Turbo::StreamsChannel.broadcast_replace_to recipient, hub, :notifications,
                                                target: "notif_new_for_you_list",

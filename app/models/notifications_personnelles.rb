@@ -19,15 +19,17 @@
 # porté par la notification (`in_hub`, nil compris, comme la v1) ; on ne lit
 # jamais que les notifications de la personne, et que celles de ses hubs.
 class NotificationsPersonnelles
-  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics].freeze
+  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics mail_message mail_reminder].freeze
   ECARTEES = %w[boost reminder chat created updated].freeze
   FRAICHEUR = 7.days
   LIGNES_MAX = 50
 
   attr_reader :user
 
-  def initialize(user)
+  # `mail`: whether the caller may read what speaks of an email.
+  def initialize(user, mail: false)
     @user = user
+    @mail = mail
   end
 
   def hubs
@@ -51,8 +53,8 @@ class NotificationsPersonnelles
   HISTORIQUE_MAX = 100
 
   def historique(hub)
-    base = Notification.where(recipient: user).in_hub(hub).outside_messaging
-                       .includes(:actor, recording: [ :bucket, :recordable ]).recent
+    base = Notification.where(recipient: user).in_hub(hub).outside_messaging.with_mail_of(user, mail: @mail)
+                       .includes(:actor, mail_conversation: :mailbox, recording: [ :bucket, :recordable ]).recent
     {
       hub: { id: hub.id, name: hub.name },
       nouveautes: base.unread.limit(HISTORIQUE_MAX).map { |n| ligne_historique(n) },
@@ -65,6 +67,7 @@ class NotificationsPersonnelles
     Notification.where(recipient: user, read_at: nil)
                 .where(hub_id: hubs.map(&:id) + [ nil ])
                 .outside_messaging
+                .with_mail_of(user, mail: @mail)
                 .where.not(kind: ECARTEES)
   end
 
@@ -96,13 +99,14 @@ class NotificationsPersonnelles
     [ a_toi_scope, pour_info_scope ].flat_map do |bloc|
       choisies = bloc.where(id: ids)
       fils = choisies.where.not(recording_id: nil).distinct.pluck(:recording_id)
-      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id)
+      emails = choisies.where.not(mail_conversation_id: nil).distinct.pluck(:mail_conversation_id)
+      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id) + bloc.where(mail_conversation_id: emails).pluck(:id)
     end.uniq
   end
 
   def lignes(scope)
-    notifs = scope.includes(:actor, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
-    notifs.group_by { |n| n.recording_id || "n#{n.id}" }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
+    notifs = scope.includes(:actor, mail_conversation: :mailbox, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
+    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id ? "mail#{n.mail_conversation_id}" : "n#{n.id}") }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
   end
 
   # `lot` : les notifications d'un même fil, la plus récente d'abord.
@@ -111,6 +115,7 @@ class NotificationsPersonnelles
     recording = n.recording
     projet = recording&.bucket
     phrase = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
+    phrase = I18n.t("notifications.mail.kinds.#{n.kind}", default: phrase) if n.mail_conversation_id
     # Seul sur la ligne (une archive que j'ai demandée) : la phrase sans sujet.
     if lot.all? { _1.actor_id == user.id }
       phrase = I18n.t("notifications.sans_sujet.#{n.kind}", default: phrase)
@@ -127,9 +132,10 @@ class NotificationsPersonnelles
       complement: complement(n),
       acteurs: acteurs.first(3),
       acteurs_total: acteurs.size,
-      title: recording&.title,
+      title: n.title,
       recording_id: recording&.id,
-      project: projet&.name,
+      mail_conversation_id: n.mail_conversation_id,
+      project: projet&.name || n.mail_conversation&.mailbox&.name,
       hub_id: n.hub_id || ([ projet&.hub_id ] & hubs.map(&:id)).first,
       created_at: n.created_at.iso8601,
       count: lot.size
@@ -178,6 +184,9 @@ class NotificationsPersonnelles
     when "cancelled"
       motif = n.recording&.recordable.try(:cancellation_reason).presence
       motif && "(#{motif})"
+    when "mail_message"
+      person = n.mail_conversation&.correspondent_name.presence || n.mail_conversation&.correspondent_email
+      person && "(#{person})"
     end
   end
 end
