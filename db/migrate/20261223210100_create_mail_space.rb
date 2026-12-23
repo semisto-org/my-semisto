@@ -7,9 +7,12 @@
 #
 # Foreign keys cascade in the database: removing a mailbox removes tens of
 # thousands of rows in one statement.
+#
+# Renumbered from 20261223210000, taken the same minute by the Messagerie
+# favourites; `if_not_exists` for a database that ran it under that number.
 class CreateMailSpace < ActiveRecord::Migration[8.1]
   def change
-    create_table :mailboxes do |t|
+    create_table :mailboxes, if_not_exists: true do |t|
       t.references :hub, null: false, foreign_key: true
       t.references :connected_by, foreign_key: { to_table: :users, on_delete: :nullify }
       t.string :email_address, null: false
@@ -33,9 +36,9 @@ class CreateMailSpace < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     # One mailbox belongs to one hub only.
-    add_index :mailboxes, :email_address, unique: true
+    add_index :mailboxes, :email_address, unique: true, if_not_exists: true
 
-    create_table :mail_conversations do |t|
+    create_table :mail_conversations, if_not_exists: true do |t|
       t.references :mailbox, null: false, foreign_key: { on_delete: :cascade }, index: false
       t.string :gmail_thread_id, null: false
       t.string :subject
@@ -56,11 +59,11 @@ class CreateMailSpace < ActiveRecord::Migration[8.1]
       t.datetime :last_outbound_at
       t.timestamps
     end
-    add_index :mail_conversations, %i[mailbox_id gmail_thread_id], unique: true
-    add_index :mail_conversations, %i[mailbox_id status last_message_at]
-    add_index :mail_conversations, %i[mailbox_id last_outbound_at]
+    add_index :mail_conversations, %i[mailbox_id gmail_thread_id], unique: true, if_not_exists: true
+    add_index :mail_conversations, %i[mailbox_id status last_message_at], if_not_exists: true
+    add_index :mail_conversations, %i[mailbox_id last_outbound_at], if_not_exists: true
 
-    create_table :mail_messages do |t|
+    create_table :mail_messages, if_not_exists: true do |t|
       t.references :mail_conversation, null: false, foreign_key: { on_delete: :cascade }, index: false
       t.references :mailbox, null: false, foreign_key: { on_delete: :cascade }, index: false
       # The colleague who sent it from My Semisto; nil when it left from Gmail.
@@ -84,12 +87,12 @@ class CreateMailSpace < ActiveRecord::Migration[8.1]
       t.tsvector :search_vector
       t.timestamps
     end
-    add_index :mail_messages, %i[mailbox_id gmail_id], unique: true
-    add_index :mail_messages, %i[mail_conversation_id sent_at]
-    add_index :mail_messages, :search_vector, using: :gin
+    add_index :mail_messages, %i[mailbox_id gmail_id], unique: true, if_not_exists: true
+    add_index :mail_messages, %i[mail_conversation_id sent_at], if_not_exists: true
+    add_index :mail_messages, :search_vector, using: :gin, if_not_exists: true
 
     # The file itself stays in Gmail and is fetched when someone opens it.
-    create_table :mail_attachments do |t|
+    create_table :mail_attachments, if_not_exists: true do |t|
       t.references :mail_message, null: false, foreign_key: { on_delete: :cascade }
       t.string :part_id, null: false
       t.string :filename, null: false
