@@ -32,6 +32,8 @@ class CloudLinksController < ApplicationController
   # notes et service s'éditent maintenant.
   def edit
     @cloud_link = visible_recording!("CloudLink", params[:id])
+    # Un lien de la Bibliothèque se modifie depuis sa visionneuse React.
+    return if @cloud_link.bucket.is_a?(Library) && redirige_element_du_collectif(@cloud_link)
     # « Modifier ce lien » vit dans l'app React (adresse, titre, service, notes et
     # fichiers joints). La v1 garde les projets Academy et les notes à pièce
     # non-fichier, que l'éditeur de l'app ne saurait pas garder.

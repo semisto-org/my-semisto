@@ -88,6 +88,20 @@ module LienV2
     "Todoset"  => ->(r) { "/tasks" if r.id == r.bucket.todoset_recording_id }
   }.freeze
 
+  # « Messages » du collectif, même seau : leurs pages React sous `/messages`.
+  CHEMINS_MESSAGES_DU_COLLECTIF = {
+    "Message"      => ->(r) { "/messages/#{r.id}" },
+    "MessageBoard" => ->(_) { "/messages" }
+  }.freeze
+
+  # Les dossiers de la Bibliothèque, même seau : leurs pages React sous `/bibliotheque`.
+  CHEMINS_DE_LA_BIBLIOTHEQUE = {
+    "Vault"     => ->(r) { r.id == r.bucket.root_recording_id ? "/bibliotheque" : "/bibliotheque/dossiers/#{r.id}" },
+    "Document"  => ->(r) { "/bibliotheque/documents/#{r.id}" },
+    "Upload"    => ->(r) { "/bibliotheque/fichiers/#{r.id}" },
+    "CloudLink" => ->(r) { "/bibliotheque/liens/#{r.id}" }
+  }.freeze
+
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
   # PAS encore d'écran React, avec la raison. Ils gardent leur lien v1. Sans
   # cette table, « pas encore » et « oublié » seraient indiscernables : le test
@@ -145,13 +159,15 @@ module LienV2
     construire.call(recording)
   end
 
-  # Un élément des « Tâches » du collectif. Les dossiers de la Bibliothèque,
-  # eux, ne passent pas par ici (nil : l'appelant garde son chemin).
+  # Un élément du seau `Library`, hors projet : un dossier de la Bibliothèque et son contenu, une
+  # tâche ou un message du collectif. Un groupe de tâches et un commentaire suivent leur parent.
+  # Ces éléments n'ont pas de page v1 (elle lit un projet) : un type oublié ici y ferait une erreur.
   def self.chemin_du_collectif(recording)
-    return nil if Bibliotheque.dans_les_dossiers?(recording)
-
-    construire = CHEMINS_TACHES_DU_COLLECTIF[recording.recordable_type]
-    construire ||= CHEMINS[recording.recordable_type] if %w[TodoGroup Comment].include?(recording.recordable_type)
+    type = recording.recordable_type
+    construire = if %w[TodoGroup Comment].include?(type) then CHEMINS[type]
+    elsif Bibliotheque.dans_les_dossiers?(recording) then CHEMINS_DE_LA_BIBLIOTHEQUE[type]
+    else CHEMINS_TACHES_DU_COLLECTIF[type] || CHEMINS_MESSAGES_DU_COLLECTIF[type]
+    end
     construire&.call(recording)
   end
 
