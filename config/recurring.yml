@@ -32,6 +32,12 @@ production:
   event_reminders: # #132 / ISC-168 — rappels d'événements (fenêtre TICK = 15 min)
     class: ScheduleReminderJob
     schedule: every 15 minutes
+  mailboxes_sync: # 2026-12-23, the Mail space: what changed in the shared Gmail mailboxes
+    class: MailboxesSyncJob
+    schedule: every minute
+  mail_reminders: # the conversations « En attente » until today come back
+    class: MailRemindersJob
+    schedule: every day at 7am
   deadline_reminders: # #132 — rappels d'échéances de to-dos (J-1)
     class: DeadlineReminderJob
     schedule: every day at 8am
