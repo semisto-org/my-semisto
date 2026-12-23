@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, type MailOverview } from "../../api/mail";
+import { useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, type MailDelivery, type MailOverview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { ConversationList } from "./ConversationList";
+import { draftOf, keepDraft } from "./draft";
 import type { Change } from "./Gestures";
 import { MailColumn, MailPills, viewTitle } from "./MailNav";
-import { hasStatus, pathOf, readPlace, type MailPlace } from "./paths";
+import { UndoSend } from "./Outbox";
+import { hasStatus, NEW_EMAIL, pathOf, readPlace, type MailPlace } from "./paths";
 
 // The Mail space (mock-up validated on 2026-12-23): the mailboxes, the
 // conversations of one view, and the conversation itself. Three columns on a
@@ -33,7 +36,7 @@ function MailScreen() {
   const place = readPlace(splat, params);
   const overview = useMailOverview();
   useMailNews();
-  const reading = place.conversationId !== null;
+  const reading = place.conversationId !== null || place.writing;
 
   return (
     // The height of the content area, as in the Messagerie: the lists scroll, never the page.
@@ -43,7 +46,7 @@ function MailScreen() {
     >
       <div className="flex h-full flex-col @min-[60rem]/mail:flex-row @min-[60rem]/mail:gap-5">
         <nav aria-label="Boîtes mail" className={`flex-none @min-[44rem]/mail:block @min-[60rem]/mail:w-[232px] ${reading ? "hidden" : ""}`}>
-          <Heading place={place} />
+          <Heading place={place} canWrite={!!overview.data?.mailboxes.some((m) => m.status === "active")} />
           {overview.data ? (
             <>
               <div className="hidden @min-[60rem]/mail:block"><MailColumn overview={overview.data} view={place.view} /></div>
@@ -68,12 +71,19 @@ function MailScreen() {
 }
 
 function Desk({ place, overview }: { place: MailPlace; overview: MailOverview }) {
-  const { view, status, conversationId } = place;
+  const { view, status, conversationId, writing } = place;
   const navigate = useNavigate();
   const toast = useToast();
   const list = useMailConversations(view, status);
   const change = useChangeMailConversation();
+  const refresh = useRefreshMail();
   const listPane = useRef<HTMLElement>(null);
+  // The answer that just left, and the conversations it takes out of the list
+  // before the server has done so.
+  const [sent, setSent] = useState<MailDelivery | null>(null);
+  const [leaving, setLeaving] = useState<number[]>([]);
+  // An email taken back opens its conversation afresh, on what was written.
+  const [takenBack, setTakenBack] = useState(0);
   const title = viewTitle(view, overview.mailboxes);
   const alone = () => listPane.current?.offsetParent === null;
 
@@ -106,6 +116,37 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
     );
   };
 
+  const onSent = (delivery: MailDelivery) => {
+    setSent(delivery);
+    const id = delivery.conversation_id;
+    if (id === null) return void navigate(pathOf(view, status));
+    if (!hasStatus(view) || status === delivery.then) return;
+    const then = next(id);
+    setLeaving((l) => [...l, id]);
+    navigate(pathOf(view, status, alone() ? null : then));
+  };
+
+  const onTakeBack = (delivery: MailDelivery) => {
+    setSent(null);
+    setLeaving((l) => l.filter((id) => id !== delivery.conversation_id));
+    keepDraft(overview.me, delivery.conversation_id, draftOf(delivery));
+    setTakenBack((n) => n + 1);
+    navigate(delivery.conversation_id === null ? NEW_EMAIL : pathOf(view, status, delivery.conversation_id));
+  };
+
+  // It has left: a few seconds later the server has filed it.
+  const later = useRef(0);
+  useEffect(() => () => window.clearTimeout(later.current), []);
+  const onGone = () => {
+    const id = sent?.conversation_id;
+    setSent(null);
+    window.clearTimeout(later.current);
+    later.current = window.setTimeout(() => {
+      refresh();
+      window.setTimeout(() => setLeaving((l) => l.filter((x) => x !== id)), 3000);
+    }, 4000);
+  };
+
   // Back from a conversation on a phone: the focus returns to its row.
   const left = useRef(conversationId);
   useEffect(() => {
@@ -116,22 +157,25 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
 
   return (
     <>
-      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 @min-[60rem]/mail:w-[352px] ${conversationId === null ? "flex" : "hidden"}`}>
-        <ConversationList title={title} view={view} status={status} list={list} openId={conversationId} overview={overview} />
+      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 @min-[60rem]/mail:w-[352px] ${conversationId === null && !writing ? "flex" : "hidden"}`}>
+        <ConversationList title={title} view={view} status={status} list={list} openId={conversationId} overview={overview} leaving={leaving} onTakeBack={onTakeBack} />
       </section>
-      <section aria-label="Conversation" className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${conversationId === null ? "hidden" : "flex"}`}>
-        {conversationId === null ? (
+      <section aria-label={writing ? "Écrire" : "Conversation"} className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${conversationId === null && !writing ? "hidden" : "flex"}`}>
+        {writing ? (
+          <Composer key={takenBack} overview={overview} onSent={onSent} onClose={() => navigate("/mail")} />
+        ) : conversationId === null ? (
           <Quiet icon="mail" title="Choisis une conversation" />
         ) : (
-          <Conversation key={conversationId} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onLeave={() => navigate(pathOf(view, status))} />
+          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onLeave={() => navigate(pathOf(view, status))} onSent={onSent} />
         )}
       </section>
+      {sent && <UndoSend key={sent.id} delivery={sent} onTakeBack={onTakeBack} onGone={onGone} />}
     </>
   );
 }
 
 // The title and the search: a field on a wide screen, a button that opens it on a phone.
-function Heading({ place }: { place: MailPlace }) {
+function Heading({ place, canWrite }: { place: MailPlace; canWrite: boolean }) {
   const navigate = useNavigate();
   const searching = place.view.kind === "search";
   const asked = place.view.kind === "search" ? place.view.query : "";
@@ -166,13 +210,26 @@ function Heading({ place }: { place: MailPlace }) {
         )}
         <div className={`min-w-0 flex-1 items-center gap-2 @min-[44rem]/mail:flex @min-[44rem]/mail:max-w-[300px] @min-[60rem]/mail:hidden ${searching ? "flex" : "hidden"}`}>
           <SearchField text={text} onSearch={search} autoFocus={searching && !asked} />
+          {canWrite && <WriteButton className="hidden @min-[44rem]/mail:inline-flex" />}
           {searching && <Link to="/mail" className="flex-none text-courant font-bold text-prune no-underline @min-[44rem]/mail:hidden">Fermer</Link>}
         </div>
+        {canWrite && <WriteButton className="hidden @min-[60rem]/mail:inline-flex" />}
       </div>
+      {canWrite && !place.writing && place.conversationId === null && (
+        <Link to={NEW_EMAIL} aria-label="Nouvel email" className="absolute bottom-3.5 right-3 z-10 inline-flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-encre text-bourgeon shadow-toast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:hidden">
+          <Icon name="compose" size={22} />
+        </Link>
+      )}
       <div className="mb-3 hidden @min-[60rem]/mail:block"><SearchField ref={field} text={text} onSearch={search} /></div>
     </>
   );
 }
+
+const WriteButton = ({ className }: { className: string }) => (
+  <Link to={NEW_EMAIL} aria-label="Nouvel email" title="Nouvel email" className={`h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${className}`}>
+    <Icon name="compose" size={16} />
+  </Link>
+);
 
 function SearchField({ ref, text, onSearch, autoFocus = false }: { ref?: React.Ref<HTMLInputElement>; text: string; onSearch: (text: string) => void; autoFocus?: boolean }) {
   return (

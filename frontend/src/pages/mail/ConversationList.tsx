@@ -1,12 +1,13 @@
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link } from "react-router";
-import type { MailConversation, MailOverview, MailStatus, MailView } from "../../api/mail";
+import type { MailConversation, MailDelivery, MailOverview, MailStatus, MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { addressName, reminderDay, shortDate, subjectOf } from "./format";
+import { StoppedMails } from "./Outbox";
 import { hasStatus, pathOf } from "./paths";
 
 const STATUSES: [MailStatus, string][] = [["to_handle", "À traiter"], ["waiting", "En attente"], ["done", "Traité"]];
@@ -19,8 +20,8 @@ const EMPTY: Record<MailStatus, string> = {
 
 type Pages = UseInfiniteQueryResult<InfiniteData<{ conversations: MailConversation[]; next: string | null }>>;
 
-export function ConversationList({ title, view, status, list, openId, overview }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview }) {
-  const rows = list.data?.pages.flatMap((p) => p.conversations) ?? [];
+export function ConversationList({ title, view, status, list, openId, overview, leaving, onTakeBack }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview; leaving: number[]; onTakeBack: (d: MailDelivery) => void }) {
+  const rows = list.data?.pages.flatMap((p) => p.conversations).filter((c) => !leaving.includes(c.id)) ?? [];
   const mailbox = view.kind === "mailbox" ? overview.mailboxes.find((m) => m.id === view.mailboxId) : undefined;
   const importing = mailbox ? mailbox.importing : overview.mailboxes.some((m) => m.importing);
   const unasked = view.kind === "search" && !view.query;
@@ -43,6 +44,7 @@ export function ConversationList({ title, view, status, list, openId, overview }
           </nav>
         )}
       </div>
+      <StoppedMails deliveries={overview.stopped} onTakeBack={onTakeBack} />
       {mailbox && mailbox.status !== "active" && (
         <p className="m-0 mx-3 mb-3 flex-none rounded-champ bg-tuile-ble px-3 py-2.5 text-secondaire text-ton-attention @min-[44rem]/mail:mx-4">
           {mailbox.status === "access_lost" ? "Google a coupé l'accès : les nouveaux emails n'arrivent plus. Un admin du hub peut reconnecter la boîte." : "Cette boîte est déconnectée : ses emails restent lisibles, les nouveaux n'arrivent plus."}

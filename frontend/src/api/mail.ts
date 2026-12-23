@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { MailboxColor } from "../mail/colors";
 import { api } from "./client";
@@ -18,7 +18,7 @@ export type MailboxEntry = {
   to_handle: number;
   importing: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number }; mailboxes: MailboxEntry[]; people: MailPerson[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number }; mailboxes: MailboxEntry[]; people: MailPerson[]; stopped: MailDelivery[] };
 
 export type MailConversation = {
   id: number;
@@ -49,10 +49,38 @@ export type MailMessage = {
   body: MailBody | null;
 };
 
+
+/** What an email being written holds; `files` are already on the server. */
+export type MailFile = { filename: string; byte_size: number; signed_id: string | null };
+export type MailDelivery = {
+  id: number;
+  status: "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
+  problem: "not_sent" | "unsure" | "access_lost" | "refused" | null;
+  mine: boolean;
+  author: MailPerson | null;
+  mailbox_id: number;
+  conversation_id: number | null;
+  to: MailAddress[];
+  cc: MailAddress[];
+  subject: string | null;
+  body: string;
+  then: "done" | "waiting";
+  waiting_until: string | null;
+  send_at: string;
+  files: MailFile[];
+};
+export type MailPresence = MailPerson & { writing: boolean };
+
 export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
 
 type Page = { conversations: MailConversation[]; next: string | null };
-type Opened = { conversation: MailConversation; messages: MailMessage[] };
+type Opened = {
+  conversation: MailConversation;
+  messages: MailMessage[];
+  reply: { to: MailAddress[]; cc: MailAddress[] };
+  presences: MailPresence[];
+  deliveries: MailDelivery[];
+};
 
 const KEY = "mail";
 const conversationKey = (id: number) => [KEY, "conversation", id];
@@ -108,6 +136,81 @@ export function useMailReadMark() {
   });
 }
 
+export type NewDelivery = {
+  conversation_id?: number;
+  seen_message_id?: number;
+  mailbox_id?: number;
+  subject?: string;
+  to: MailAddress[];
+  cc: MailAddress[];
+  body: string;
+  files: string[];
+  then: "done" | "waiting";
+  waiting_until?: string | null;
+};
+
+const refreshMail = (client: QueryClient) => client.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "message" });
+
+export function useSendMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (email: NewDelivery) => api<{ delivery: MailDelivery }>("/mail/deliveries", { method: "POST", body: email }).then((r) => r.delivery),
+    // Refused because the conversation moved on: show what is new. Not waited
+    // for: the screen first hears that the email left.
+    onSettled: () => void refreshMail(client),
+  });
+}
+
+/** Takes an email back before it leaves, or after it was stopped. */
+export function useTakeBackMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ delivery: MailDelivery }>(`/mail/deliveries/${id}`, { method: "DELETE" }).then((r) => r.delivery),
+    onSettled: () => void refreshMail(client),
+  });
+}
+
+export function useRetryMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ delivery: MailDelivery }>(`/mail/deliveries/${id}/retry`, { method: "POST" }).then((r) => r.delivery),
+    onSettled: () => void refreshMail(client),
+  });
+}
+
+export const useRefreshMail = () => {
+  const client = useQueryClient();
+  return useCallback(() => void refreshMail(client), [client]);
+};
+
+export const useMailRecipients = (query: string) =>
+  useQuery<MailAddress[]>({
+    queryKey: [KEY, "recipients", query],
+    enabled: query.length >= 2,
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api<{ recipients: MailAddress[] }>(`/mail/recipients?q=${encodeURIComponent(query)}`, { signal }).then((r) => r.recipients),
+  });
+
+const PRESENCE_EVERY = 10_000;
+
+// Tells the others who has this conversation open and who is writing, and learns
+// the same about them.
+export function useMailPresence(id: number, writing: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    const say = () => {
+      if (document.visibilityState !== "visible") return;
+      void api<{ presences: MailPresence[] }>(`/mail/conversations/${id}/presence`, { method: "PUT", body: { writing } })
+        .then(({ presences }) => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences }))
+        .catch(() => undefined);
+    };
+    say();
+    const every = window.setInterval(say, PRESENCE_EVERY);
+    return () => window.clearInterval(every);
+  }, [client, id, writing]);
+  useEffect(() => () => void api(`/mail/conversations/${id}/presence`, { method: "DELETE" }).catch(() => undefined), [id]);
+}
+
 const NEWS_EVERY = 20_000;
 // The time Gmail usually takes to answer the server.
 const NEWS_AFTER = 4_000;
@@ -121,7 +224,7 @@ export function useMailNews() {
       if (document.visibilityState !== "visible") return;
       void api("/mail/sync", { method: "POST" }).catch(() => undefined);
       window.clearTimeout(later);
-      later = window.setTimeout(() => void client.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "message" }), NEWS_AFTER);
+      later = window.setTimeout(() => void refreshMail(client), NEWS_AFTER);
     };
     ask();
     const every = window.setInterval(ask, NEWS_EVERY);

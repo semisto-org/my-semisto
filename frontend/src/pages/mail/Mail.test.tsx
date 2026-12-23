@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailConversation, MailMessage, MailOverview } from "../../api/mail";
+import type { MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
+import { readAddresses, readDraft } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
 import { pathOf, readPlace } from "./paths";
 
@@ -20,13 +21,18 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], people: [camille, lucas], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], people: [camille, lucas], stopped: [], ...o,
+});
+
+const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
+  id: 900, mailbox_id: 3, conversation_id: 10, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
+  send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member" }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -34,7 +40,11 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences });
+    if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done" }) }, 201);
+    if (/^\/mail\/deliveries\/\d+$/.test(call.url)) return json({ delivery: delivery({ status: "cancelled", body: "Bonjour repris" }) });
+    if (/\/presence$/.test(call.url)) return Promise.resolve(new Response(null, { status: 204 }));
+    if (call.url.startsWith("/mail/recipients")) return json({ recipients: [{ name: "Odile Garnier", email: "odile@exemple.org" }] });
     if (/\/read$/.test(call.url) || call.url === "/mail/sync") return Promise.resolve(new Response(null, { status: 204 }));
     if (call.url.startsWith("/mail/messages/")) return json({ message: message(Number(call.url.split("/")[3]), { body: { text: "Le corps demandé", quoted: null } }) });
     if (call.url.startsWith("/mail/conversations")) return json({ conversations: rows, next: null });
@@ -44,7 +54,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
   }));
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<QueryClientProvider client={makeQueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
-  return { calls, router, writes: () => calls.filter((c) => c.method !== "GET" && c.url !== "/mail/sync") };
+  return { calls, router, writes: () => calls.filter((c) => c.method !== "GET" && c.url !== "/mail/sync" && !c.url.endsWith("/presence")) };
 }
 
 const at = (router: ReturnType<typeof createMemoryRouter>) => router.state.location.pathname + router.state.location.search;
@@ -57,6 +67,7 @@ describe("Mail", () => {
   });
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
     vi.unstubAllGlobals();
   });
 
@@ -143,6 +154,93 @@ describe("Mail", () => {
     expect(router.state.location.pathname).toBe("/mail/search");
   });
 
+  describe("writing", () => {
+    const answer = async (text: string) => {
+      fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+      const field = screen.getByRole("textbox", { name: "Ton message" });
+      expect(field).toHaveValue("\n\nCamille");
+      fireEvent.change(field, { target: { value: text } });
+    };
+    const posted = (calls: Call[]) => calls.find((c) => c.url === "/mail/deliveries")?.body;
+
+    it("answers, moves on to the next one, and can take it back", async () => {
+      const { calls, router } = open("/mail/conversations/10");
+      await answer("Bonjour\n\nCamille");
+      expect(readDraft(1, 10)?.body).toBe("Bonjour\n\nCamille");
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+      await screen.findByText("Email envoyé");
+      expect(posted(calls)).toEqual({ conversation_id: 10, seen_message_id: 100, to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], body: "Bonjour\n\nCamille", files: [], then: "done", waiting_until: null });
+      expect(at(router)).toBe("/mail/conversations/11");
+      expect(readDraft(1, 10)).toBeNull();
+      expect(within(screen.getByTestId("mail-list")).queryByRole("link", { name: /Personne 10/ })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: /^Annuler/ }));
+      await waitFor(() => expect(at(router)).toBe("/mail/conversations/10"));
+      expect(await screen.findByRole("textbox", { name: "Ton message" })).toHaveValue("Bonjour repris");
+      expect(calls.some((c) => c.url === "/mail/deliveries/900" && c.method === "DELETE")).toBe(true);
+    });
+
+    it("sends and waits, with a reminder", async () => {
+      const { calls } = open("/mail/conversations/10");
+      await answer("Bonjour");
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et attendre" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Dans 3 jours/ }));
+      await waitFor(() => expect(posted(calls)).toMatchObject({ then: "waiting", waiting_until: dayIn(3) }));
+    });
+
+    it("says why it did not leave, and keeps the text", async () => {
+      open("/mail/conversations/10", { refusal: "newer_message" });
+      await answer("Bonjour");
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+      expect(await screen.findByText("Un nouveau message vient d'arriver. Lis-le avant d'envoyer.")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Ton message" })).toHaveValue("Bonjour");
+    });
+
+    it("does not send an empty answer, and finds a draft again", async () => {
+      const { calls } = open("/mail/conversations/10");
+      fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+      expect(screen.getByText("Écris ton message d'abord.")).toBeInTheDocument();
+      expect(posted(calls)).toBeUndefined();
+      fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Commencé" } });
+      fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Reprendre ton brouillon" })[0]!);
+      expect(screen.getByRole("textbox", { name: "Ton message" })).toHaveValue("Commencé");
+    });
+
+    it("writes a new email to someone we know", async () => {
+      const { calls, router } = open("/mail/new");
+      fireEvent.change(await screen.findByRole("combobox", { name: "À" }), { target: { value: "odi" } });
+      fireEvent.click(await screen.findByRole("option", { name: /Odile Garnier/ }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Objet" }), { target: { value: "Greffons" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Bonjour Odile" } });
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+      await waitFor(() => expect(posted(calls)).toMatchObject({ mailbox_id: 3, subject: "Greffons", to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], body: "Bonjour Odile" }));
+      await waitFor(() => expect(at(router)).toBe("/mail"));
+    });
+
+    it("shows who else is there, and an email that was stopped", async () => {
+      const { calls } = open("/mail/conversations/10", { presences: [{ ...lucas, writing: true }], deliveries: [delivery({ status: "held" })] });
+      expect(await screen.findByText("Lucas écrit une réponse")).toBeInTheDocument();
+      expect(screen.getByText("Pas encore parti : un nouveau message est arrivé entre-temps.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer quand même" }));
+      await waitFor(() => expect(calls.some((c) => c.url === "/mail/deliveries/900/retry" && c.method === "POST")).toBe(true));
+    });
+
+    it("shows a new email that did not leave above the list", async () => {
+      open("/mail", { space: overview({ stopped: [delivery({ conversation_id: null, status: "failed", problem: "unsure", subject: "Greffons" })] }) });
+      const card = within(await screen.findByRole("region", { name: "Email arrêté" }));
+      expect(card.getByText("Gmail n'a pas confirmé l'envoi. Vérifie dans Gmail avant de réessayer.")).toBeInTheDocument();
+      expect(card.getByRole("button", { name: "Reprendre le texte" })).toBeInTheDocument();
+    });
+
+    it("reads pasted addresses", () => {
+      expect(readAddresses("Hélène <Helene@ecole.exemple.org>, marc@exemple.org; pas une adresse")).toEqual({
+        found: [{ name: "Hélène", email: "helene@ecole.exemple.org" }, { name: null, email: "marc@exemple.org" }], rest: "pas une adresse",
+      });
+    });
+  });
+
   it("without a mailbox, an admin is taken to the settings", async () => {
     open("/mail", { space: overview({ mailboxes: [] }), role: "admin" });
     expect(await screen.findByRole("link", { name: "Connecter une boîte" })).toHaveAttribute("href", "/hub/settings/mailboxes");
@@ -165,6 +263,6 @@ describe("Mail, dates, sizes and addresses", () => {
       expect(place.status).toBe(status);
       expect(pathOf(place.view, place.status, place.conversationId)).toBe(path);
     }
-    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null });
+    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, writing: false });
   });
 });
