@@ -4770,10 +4770,10 @@ class OpenapiGenerator
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \
-                                                   "favoris, qg {titre, canaux} or null, sections [{cle, titre (null: other channels), couleur, canaux}], " \
+                                                   "favoris (the channels and direct messages the bearer starred, read ones), qg {titre, canaux} or null, sections [{cle, titre (null: other channels), couleur, canaux}], " \
                                                    "directs (read ones), aucun_canal, aucun_direct, gardes_a_traiter, fils_non_lus (null without threads). " \
-                                                   "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine; " \
-                                                   "a direct line: lieu direct, id, nom, groupe, participants, couverture (or null), non_lus, sourdine. Requires projecto." } },
+                                                   "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine, favori; " \
+                                                   "a direct line: lieu direct, id, nom, groupe, participants, couverture (or null), non_lus, sourdine, favori. Requires projecto." } },
       "/my/reading-queue" => { "get" => { "summary" => "The « À lire » block of the projects home (v1 projects#index), in the current hub (X-Hub-Id, sinon the session's): " \
                                                        "what is waiting for the bearer, from the same measure as the header ball (ReadingQueue; muted channels excluded). " \
                                                        "reading_queue {hub {id, name}, total (rows waiting), conversations (at most 8: id, nom, groupe, participants [{id, name}], couverture (or null), non_lus, auteur, extrait (90 characters of plain text, null for a file), at), " \
@@ -4912,6 +4912,14 @@ class OpenapiGenerator
       "/my/messaging/pings/{id}/mute" => {
         "post" => { "summary" => "Mute the direct conversation for the bearer. 204; 404 when not a participant.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
         "delete" => { "summary" => "Unmute the direct conversation for the bearer. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/messaging/channels/{id}/favorite" => {
+        "post" => { "summary" => "Add the channel to the bearer's Messagerie favourites. 204; 404 when the channel is not visible; 422 archived_channel.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove the channel from the bearer's favourites. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/messaging/pings/{id}/favorite" => {
+        "post" => { "summary" => "Add the direct conversation to the bearer's Messagerie favourites. 204; 404 when not a participant.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove the direct conversation from the bearer's favourites. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
       },
       "/my/messaging/channel_projects" => { "get" => {
         "summary" => "The projects the bearer may create a channel in (MessagingChannelsController): active, not templates, " \

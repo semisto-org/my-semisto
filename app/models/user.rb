@@ -99,6 +99,7 @@ class User < ApplicationRecord
   has_many :groups, through: :group_memberships
   has_many :mutes, foreign_key: :muter_id, dependent: :destroy
   has_many :channel_mutes, dependent: :delete_all                 # #1447 — canaux en sourdine
+  has_many :channel_favorites, dependent: :delete_all             # 2026-12-23 — favoris de la Messagerie
   has_many :muted_by, class_name: "Mute", foreign_key: :muted_id, dependent: :destroy
   has_many :nova_usage_events, dependent: :nullify # ISC-106 (triggering user attribution)
   belongs_to :member, optional: true # ISC-208 — requis pour les humains (validé ci-dessous), null pour les IA

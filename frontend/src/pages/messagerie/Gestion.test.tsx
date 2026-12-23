@@ -63,7 +63,7 @@ function stub({ enLigne = [] as number[], refus = false, personnesEnEchec = fals
       const vide = () => Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(SOMMAIRE) });
-      if (url.endsWith("/read") || url.endsWith("/mute") || url.endsWith("/membership")) return vide();
+      if (url.endsWith("/read") || url.endsWith("/mute") || url.endsWith("/favorite") || url.endsWith("/membership")) return vide();
       if (url.endsWith("/presence")) return ok({ en_ligne: enLigne.filter((id) => (body?.ids as number[]).includes(id)) });
       if (url.includes("/my/messaging/people") && personnesEnEchec) return ok({ error: { code: "forbidden" } }, 403);
       if (url.includes("/my/messaging/people")) {
@@ -199,6 +199,7 @@ describe("Messagerie : gérer ses conversations", () => {
     expect(screen.getByText("En sourdine")).toBeInTheDocument();
     let m = await menu();
     expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Ajouter aux favoris",
       "Réactiver les notifications",
       "Voir tous les fichiers",
       "Renommer",
@@ -270,7 +271,7 @@ describe("Messagerie : gérer ses conversations", () => {
     renderPage("/messagerie/direct/9");
     await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
     let m = await menu();
-    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Mettre en sourdine", "Voir tous les fichiers", "Ajouter quelqu'un", "Archiver"]);
+    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine", "Voir tous les fichiers", "Ajouter quelqu'un", "Archiver"]);
     expect(within(m).queryByRole("menuitem", { name: "Quitter la conversation" })).toBeNull();
     fireEvent.keyDown(m, { key: "Escape" });
     cleanup();
@@ -278,7 +279,7 @@ describe("Messagerie : gérer ses conversations", () => {
     renderPage("/messagerie/canal/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     m = await menu();
-    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Mettre en sourdine"]);
+    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine"]);
     fireEvent.click(within(m).getByRole("menuitem", { name: "Mettre en sourdine" }));
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/my/messaging/channels/40/mute"))?.method).toBe("POST"));
     cleanup();
@@ -286,6 +287,39 @@ describe("Messagerie : gérer ses conversations", () => {
     renderPage("/messagerie/canal/41");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     expect(screen.queryByRole("button", { name: "Options de la conversation" })).toBeNull();
+  });
+
+  it("les favoris : l'étoile à côté du nom ajoute ou retire ; la colonne montre canaux et messages directs favoris en haut ; rien sur un canal archivé", async () => {
+    const appels = stub();
+    renderPage("/messagerie/direct/9");
+    await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
+    const etoile = screen.getByRole("button", { name: "Favori" });
+    expect(etoile).toHaveAttribute("aria-pressed", "false");
+    expect(etoile).toHaveAttribute("title", "Ajouter aux favoris");
+    fireEvent.click(etoile);
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/my/messaging/pings/9/favorite"))?.method).toBe("POST"));
+    expect(await screen.findByText("Ajouté aux favoris : tu le retrouves tout en haut de la liste.")).toBeInTheDocument();
+    cleanup();
+
+    // Déjà favori : l'étoile est pleine et retire.
+    vi.unstubAllGlobals();
+    const appels2 = stub();
+    const avant = SOMMAIRE.favoris;
+    SOMMAIRE.favoris = [{ ...SOMMAIRE.directs[0]!, favori: true }, { lieu: "canal", id: 42, nom: "Pépinière", projet_id: 6, non_lus: 0, sourdine: false, favori: true }];
+    try {
+      renderPage("/messagerie/canal/40");
+      const nav = await screen.findByRole("navigation", { name: "Conversations" });
+      const favoris = await within(nav).findByRole("region", { name: /Favoris/ });
+      expect(within(favoris).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Julie Exemple"), expect.stringContaining("Pépinière")]);
+    } finally {
+      SOMMAIRE.favoris = avant;
+    }
+    expect(appels2.length).toBeGreaterThan(0);
+    cleanup();
+
+    renderPage("/messagerie/canal/41");
+    await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
+    expect(screen.queryByRole("button", { name: "Favori" })).toBeNull();
   });
 
   it("la pastille « En ligne » : dans la colonne pour un message direct à deux, et dans l'en-tête", async () => {

@@ -158,7 +158,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     const router = renderPage("/messagerie/canal/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     let m = await menu();
-    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Mettre en sourdine", "Renommer le canal", "Supprimer le canal"]);
+    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine", "Renommer le canal", "Supprimer le canal"]);
     fireEvent.click(within(m).getByRole("menuitem", { name: "Renommer le canal" }));
     const renommer = screen.getByRole("dialog", { name: "Renommer le canal" });
     const champ = within(renommer).getByRole("textbox", { name: "Nom du canal" });

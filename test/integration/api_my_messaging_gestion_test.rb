@@ -144,6 +144,55 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     assert_nil ailleurs.reload.name
   end
 
+  test "les favoris : un canal ou un message direct monte dans « Favoris » et quitte sa place ; 404 ailleurs" do
+    direct = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    ecrire(:post, "/api/v1/my/messaging/channels/#{@salon.id}/favorite")
+    assert_response :no_content
+    ecrire(:post, "/api/v1/my/messaging/pings/#{direct.id}/favorite")
+    assert_response :no_content
+    ecrire(:post, "/api/v1/my/messaging/pings/#{direct.id}/favorite") # deux fois : rien de plus
+    assert_response :no_content
+    assert_equal 2, ChannelFavorite.where(user: @moi).count
+
+    get "/api/v1/my/messaging"
+    m = json["messagerie"]
+    assert_equal [ [ "canal", @salon.id ], [ "direct", direct.id ] ], m["favoris"].map { [ _1["lieu"], _1["id"] ] }
+    assert m["favoris"].all? { _1["favori"] }
+    assert_not_includes m["sections"].flat_map { _1["canaux"] }.map { _1["id"] }, @salon.id
+    assert_not_includes m["directs"].map { _1["id"] }, direct.id
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert json.dig("conversation", "favori")
+    get "/api/v1/my/messaging/pings/#{direct.id}"
+    assert json.dig("conversation", "favori")
+
+    # Un nouveau message le fait monter dans « Non lus », comme toute ligne.
+    Current.set(user: @proche, hub: @hub) { @salon.recordable.lines.create!(creator: @proche, body: "Coucou") }
+    get "/api/v1/my/messaging"
+    assert_equal [ @salon.id ], json.dig("messagerie", "non_lus").map { _1["id"] }
+    assert_equal [ direct.id ], json.dig("messagerie", "favoris").map { _1["id"] }
+
+    ecrire(:delete, "/api/v1/my/messaging/channels/#{@salon.id}/favorite")
+    ecrire(:delete, "/api/v1/my/messaging/pings/#{direct.id}/favorite")
+    assert_response :no_content
+    get "/api/v1/my/messaging"
+    assert_empty json.dig("messagerie", "favoris")
+    assert_includes json.dig("messagerie", "directs").map { _1["id"] }, direct.id
+
+    # Ce que je ne lis pas ne se met pas en favori.
+    pas_a_moi = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
+    ecrire(:post, "/api/v1/my/messaging/pings/#{pas_a_moi.id}/favorite")
+    assert_response :not_found
+    catalunya = hubs(:catalunya)
+    ailleurs = Current.set(user: @proche, hub: catalunya) do
+      p = Project.create!(hub: catalunya, name: "Lointain", kind: "circle", creator: @proche, access: "all_access")
+      p.project_memberships.create!(user: @proche)
+      p.install_tool!(kind: "campfire", name: "Chat", creator: @proche).root_recording
+    end
+    ecrire(:post, "/api/v1/my/messaging/channels/#{ailleurs.id}/favorite")
+    assert_response :not_found
+    assert_equal 0, ChannelFavorite.where(user: @moi).count
+  end
+
   test "la sourdine : sur ce que je lis, montrée dans la colonne et l'en-tête ; 404 ailleurs" do
     ecrire(:post, "/api/v1/my/messaging/channels/#{@salon.id}/mute")
     assert_response :no_content

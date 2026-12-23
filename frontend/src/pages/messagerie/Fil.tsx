@@ -7,7 +7,7 @@ import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
-import { OptionsConversation, PastilleEnLigne } from "./Gestion";
+import { BoutonFavori, OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
 import { MembresDuCanal } from "./Membres";
 import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
@@ -588,15 +588,21 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <h2
-            id="fil-titre"
-            ref={titre}
-            tabIndex={-1}
-            title={c.nom}
-            className="m-0 truncate text-[17px] font-black leading-tight text-encre focus:outline-none"
-          >
-            {c.nom}
-          </h2>
+          <div className="flex min-w-0 items-center gap-0.5">
+            <h2
+              id="fil-titre"
+              ref={titre}
+              tabIndex={-1}
+              title={c.nom}
+              className="m-0 min-w-0 truncate text-[17px] font-black leading-tight text-encre focus:outline-none"
+            >
+              {c.nom}
+            </h2>
+            {/* On a phone the header is already full: the star lives in the ··· menu. */}
+            <span className="hidden flex-none md:flex">
+              <BoutonFavori hubId={hubId} c={c} dire={dire} />
+            </span>
+          </div>
           {sousTitre.length > 0 && (
             <p className="m-0 mt-0.5 flex min-w-0 items-center gap-1.5 text-pastille text-texte-discret">
               {sousTitre.map((morceau, i) => (
