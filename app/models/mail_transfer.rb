@@ -1,10 +1,13 @@
 # A conversation on its way from one mailbox to another, then the memory of the
 # move: an email that still arrives in the mailbox it left finds it again.
 class MailTransfer < ApplicationRecord
-  # moving   its emails are being placed in the other mailbox
-  # done     they stand there, and are in the trash of the mailbox they left
-  # failed   Gmail refused: the conversation is back where it was
-  STATUSES = %w[moving done failed].freeze
+  # moving     its emails are being placed in the other mailbox
+  # done       they stand there, and are in the trash of the mailbox they left
+  # failed     Gmail refused: the conversation is back where it was
+  # cancelled  taken back before Gmail was asked anything
+  STATUSES = %w[moving done failed cancelled].freeze
+  # The time to take it back.
+  GRACE = 6.seconds
 
   class Refused < StandardError; end
 
@@ -31,14 +34,45 @@ class MailTransfer < ApplicationRecord
         conversation.update!(mailbox: to, gmail_thread_id: nil)
       end
     end
-    MailTransferJob.perform_later(transfer)
+    MailTransferJob.set(wait: GRACE).perform_later(transfer)
     transfer
+  end
+
+  # « Annuler »: in time, nothing has moved; later, the emails travel back.
+  def self.undo!(conversation, by:)
+    last = conversation.transfers.order(:id).last
+    raise Refused, "not_moved" unless last && last.to_mailbox_id == conversation.mailbox_id
+    return if last.moving? && last.cancel!
+    raise Refused, "being_moved" if conversation.reload.moving?
+
+    start!(conversation, to: last.from_mailbox, by: by)
+  end
+
+  # Whether it was still time.
+  def cancel!
+    mail_conversation.with_lock do
+      return false unless reload.moving? && started_at.nil?
+
+      update!(status: "cancelled")
+      return_home
+    end
+    true
+  end
+
+  # Gmail is about to be asked. False once it was taken back.
+  def begin!
+    mail_conversation.with_lock do
+      return false if reload.cancelled? || failed?
+
+      update!(started_at: Time.current) if started_at.nil?
+    end
+    true
   end
 
   # The conversation that these emails of `mailbox` belong to, now that it is
   # elsewhere: they are of the thread it left, or answer one of its emails.
   def self.followed_from(mailbox, thread_id, references)
-    away = where(from_mailbox: mailbox).where.not(status: "failed").order(id: :desc)
+    away = where(from_mailbox: mailbox).where.not(status: %w[failed cancelled]).order(id: :desc)
     found = away.find_by(from_thread_id: thread_id)
     if found.nil? && references.any?
       found = away.joins(mail_conversation: :messages).find_by(mail_messages: { message_id_header: references })
@@ -51,18 +85,29 @@ class MailTransfer < ApplicationRecord
     update!(carried: carried.merge(source_id => id), copies: copy ? copies + [ id ] : copies, to_thread_id: to_thread_id || thread_id)
   end
 
+  # Back in the mailbox it was leaving: what arrived there meanwhile.
+  def catch_up!(thread_id = from_thread_id)
+    Mailboxes::ThreadSync.new(from_mailbox).call(thread_id) if from_mailbox.active? && !mail_conversation.reload.moving?
+  end
+
   # Gmail would not: the conversation returns where it was, nothing is lost.
   def give_up!
-    conversation = mail_conversation
-    conversation.with_lock do
+    mail_conversation.with_lock do
       return unless reload.moving?
 
-      conversation.deliveries.stopped.update_all(mailbox_id: from_mailbox_id)
-      conversation.update!(mailbox: from_mailbox, gmail_thread_id: from_thread_id)
       update!(status: "failed")
+      return_home
     end
     copies.each { |id| to_mailbox.gmail.trash_message(id) } if to_mailbox.active?
+    catch_up!
   rescue Mailboxes::ApiError => e
     Rails.error.report(e, handled: true, context: { source: "MailTransfer", transfer: id })
+  end
+
+  private
+
+  def return_home
+    mail_conversation.deliveries.stopped.update_all(mailbox_id: from_mailbox_id)
+    mail_conversation.update!(mailbox: from_mailbox, gmail_thread_id: from_thread_id)
   end
 end

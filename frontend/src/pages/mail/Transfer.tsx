@@ -21,7 +21,7 @@ export function TransferButton({ conversation, overview, onTransfer, compact }: 
   const connected = overview.mailboxes.some((m) => m.id === conversation.mailbox.id && m.status === "active");
   if (mailboxes.length === 0 || !connected || conversation.moving) return null;
   return (
-    <Popover label="Transférer" sheet className={`${compact ? round : square} aria-expanded:bg-tuile-lavande`} width="w-[382px]" trigger={<Icon name="transfer" size={compact ? 20 : 15} />}>
+    <Popover label="Transférer" sheet="phone" className={`${compact ? round : square} aria-expanded:bg-tuile-lavande`} width="w-[382px]" trigger={<Icon name="transfer" size={compact ? 20 : 15} />}>
       {(close) => (
         <TransferPanel
           mailboxes={mailboxes}
@@ -67,7 +67,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
 
   return (
     <div className="flex flex-col px-1 pb-1 pt-1.5 md:p-3">
-      <h3 className="m-0 text-h3 font-black text-encre">Transférer vers</h3>
+      <h3 className="m-0 text-h3-carte font-black text-encre">Transférer vers</h3>
       <p className="m-0 mt-0.5 text-secondaire text-texte-discret">{hint}</p>
       <label className="relative mt-3 flex items-center">
         <span className="sr-only">Chercher une boîte</span>
@@ -122,7 +122,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
           </>
         }
       >
-        {(close) => <PeopleList me={overview.me} people={overview.people} assignee={person ?? null} onPick={(picked) => { close(); setPerson(overview.people.find((p) => p.id === picked) ?? null); }} />}
+        {(close) => <PeopleList me={overview.me} people={overview.people} assignee={person} onPick={(picked) => { close(); setPerson(overview.people.find((p) => p.id === picked) ?? null); }} />}
       </Popover>
       <div className="mt-4 flex justify-end gap-2">
         <Button className="max-md:h-11" onClick={onCancel}>Annuler</Button>
@@ -149,6 +149,7 @@ export function TransferLine({ transfer }: { transfer: MailTransfer }) {
 const PROBLEMS: Record<string, string> = {
   being_answered: "Une réponse est en train de partir. Réessaie dans un instant.",
   being_moved: "Cette conversation est déjà en cours de transfert.",
+  gone: "Cette conversation n'est plus ici.",
   mailbox_inactive: "Cette boîte n'est plus connectée.",
   impersonation_refused: "On ne transfère pas au nom de quelqu'un d'autre.",
 };

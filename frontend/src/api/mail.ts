@@ -152,6 +152,27 @@ export function useTransferMail() {
   });
 }
 
+/** The same change on several conversations; `undo_transfer` takes back their last move. */
+export type MailBatch = { conversation_ids: number[]; status?: "to_handle" | "done"; assignee_id?: number | null; mailbox_id?: number; undo_transfer?: true };
+type BatchAnswer = { done: number[]; refused: { id: number; code: string }[] };
+const BATCH_MAX = 100;
+
+export function useBatchMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ conversation_ids: ids, ...change }: MailBatch) => {
+      const answer: BatchAnswer = { done: [], refused: [] };
+      for (let i = 0; i < ids.length; i += BATCH_MAX) {
+        const part = await api<BatchAnswer>("/mail/batch", { method: "POST", body: { conversation_ids: ids.slice(i, i + BATCH_MAX), ...change } });
+        answer.done.push(...part.done);
+        answer.refused.push(...part.refused);
+      }
+      return answer;
+    },
+    onSettled: () => refreshMail(client),
+  });
+}
+
 export function useMailReadMark() {
   const client = useQueryClient();
   return useMutation({

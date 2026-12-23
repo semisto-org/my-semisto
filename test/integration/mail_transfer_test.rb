@@ -134,6 +134,38 @@ class MailTransferTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "taken back in time, nothing has moved; later, the emails travel back" do
+    transfer
+    late = @gmail.deliver(thread: "t", text: "Autre chose")
+    undo
+    assert_equal [ [ @conversation.id ], [] ], [ json["done"], json["refused"] ]
+    perform_enqueued_jobs
+    assert_equal [ @wallonie, "t", 4 ], [ @conversation.reload.mailbox, @conversation.gmail_thread_id, @conversation.messages.visible.count ]
+    assert_equal [ [], false ], [ @academy_gmail.inserted, @gmail.labels(late).include?("TRASH") ]
+    get "/api/v1/mail/conversations/#{@conversation.id}"
+    assert_empty json["transfers"]
+
+    transfer
+    MailTransfer.last.begin!
+    undo
+    assert_equal [ [], [ { "id" => @conversation.id, "code" => "being_moved" } ] ], json.values_at("done", "refused")
+    perform_enqueued_jobs
+    undo
+    perform_enqueued_jobs
+    2.times { sync }
+    assert_equal [ @wallonie, 4 ], [ @conversation.reload.mailbox, @conversation.messages.visible.count ]
+    assert_equal [ @conversation ], MailConversation.all.to_a
+  end
+
+  test "an email that arrives while one hesitates is not lost" do
+    transfer
+    @gmail.deliver(thread: "t", text: "Autre chose")
+    sync
+    MailTransfer.sole.cancel!
+    perform_enqueued_jobs
+    assert_equal 4, @conversation.messages.visible.count
+  end
+
   test "what is refused" do
     transfer mailbox_id: @wallonie.id
     assert_equal "same_mailbox", json["error"]["code"]
@@ -160,6 +192,11 @@ class MailTransferTest < ActionDispatch::IntegrationTest
 
   def transfer(**attributes)
     post "/api/v1/mail/conversations/#{@conversation.id}/transfer", params: { mailbox_id: @academy.id }.merge(attributes), headers: ORIGIN, as: :json
+  end
+
+  def undo
+    post "/api/v1/mail/batch", params: { conversation_ids: [ @conversation.id ], undo_transfer: true }, headers: ORIGIN, as: :json
+    assert_response :success
   end
 
   def answer_it

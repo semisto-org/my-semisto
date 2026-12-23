@@ -13,7 +13,8 @@ class MailTransferJob < ApplicationJob
   end
 
   def perform(transfer, thread_id = transfer.from_thread_id)
-    return if transfer.failed?
+    return transfer.catch_up!(thread_id) unless transfer.begin!
+
     # It is leaving again, for a third mailbox: once it has arrived.
     return self.class.set(wait: BUSY).perform_later(transfer, thread_id) if transfer.done? && transfer.mail_conversation.moving?
 

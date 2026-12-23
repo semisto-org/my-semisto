@@ -5,7 +5,7 @@ import { useKeepInViewport } from "../../ui/useKeepInViewport";
 
 // A button and the small panel it opens: Escape, a click elsewhere or
 // a choice closes it, and the focus comes back to the button.
-export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", sheet = false, children }: {
+export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", sheet, children }: {
   /** Names the button when it only holds an icon, and the panel. */
   label: string;
   trigger: ReactNode;
@@ -14,8 +14,8 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   /** Above the button, for one that sits at the bottom of the screen. */
   side?: "top" | "bottom";
   width?: string;
-  /** On a phone, comes up from the bottom of the screen. */
-  sheet?: boolean;
+  /** Comes up from the bottom of a phone; `always`: a dialog on a wide screen too. */
+  sheet?: "phone" | "always";
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -24,7 +24,7 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
   const wide = useEcranLarge();
-  const low = sheet && !wide;
+  const low = sheet === "always" || (sheet === "phone" && !wide);
   useKeepInViewport(panel, open && !low);
 
   const close = () => {
@@ -98,9 +98,9 @@ function Sheet({ label, id, panel, onClose, children }: { label: string; id: str
       id={id}
       aria-label={label}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-none w-full max-w-none overflow-visible rounded-t-carte bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 text-encre shadow-modal backdrop:bg-encre/30"
+      className="m-0 mt-auto max-h-none w-full max-w-none overflow-visible rounded-t-carte bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 text-left text-encre shadow-modal backdrop:bg-encre/30 md:m-auto md:w-[410px] md:rounded-carte md:p-2"
     >
-      <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-full bg-encre/15" />
+      <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-full bg-encre/15 md:hidden" />
       {children}
     </dialog>
   );

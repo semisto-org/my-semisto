@@ -1,3 +1,4 @@
+import type { KeyboardEvent, MouseEvent } from "react";
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { MailConversation, MailDelivery, MailOverview, MailStatus, MailView } from "../../api/mail";
@@ -9,6 +10,7 @@ import { Skeleton } from "../../ui/Retours";
 import { addressName, reminderDay, shortDate, subjectOf } from "./format";
 import { StoppedMails } from "./Outbox";
 import { hasStatus, pathOf } from "./paths";
+import { CheckMark, SelectionBar, useDragRows, type Selection } from "./Selection";
 
 const STATUSES: [MailStatus, string][] = [["to_handle", "À traiter"], ["waiting", "En attente"], ["done", "Traité"]];
 
@@ -20,20 +22,31 @@ const EMPTY: Record<MailStatus, string> = {
 
 type Pages = UseInfiniteQueryResult<InfiniteData<{ conversations: MailConversation[]; next: string | null }>>;
 
-export function ConversationList({ title, view, status, list, openId, overview, leaving, onTakeBack }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview; leaving: number[]; onTakeBack: (d: MailDelivery) => void }) {
+export function ConversationList({ title, view, status, list, openId, overview, leaving, selection, onTakeBack }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview; leaving: number[]; selection: Selection; onTakeBack: (d: MailDelivery) => void }) {
   const rows = list.data?.pages.flatMap((p) => p.conversations).filter((c) => !leaving.includes(c.id)) ?? [];
   const mailbox = view.kind === "mailbox" ? overview.mailboxes.find((m) => m.id === view.mailboxId) : undefined;
   const importing = mailbox ? mailbox.importing : overview.mailboxes.some((m) => m.importing);
   const unasked = view.kind === "search" && !view.query;
+  const selecting = selection.chosen !== null;
+  // On a phone, the title gives its place to the three statuses.
+  const beside = hasStatus(view) && !selecting;
+  const { grab, ghost } = useDragRows(selection);
+  const chooser = rows.length > 0 || selecting ? (
+    <ChooserButtons selecting={selecting} all={selection.chosen?.length === rows.length} onStart={selection.start} onAll={() => selection.all(rows)} onNone={() => selection.all([])} onStop={selection.stop} />
+  ) : null;
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
         <div className={`${mailbox ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
-          <h2 className={`m-0 truncate text-h2 font-black leading-tight text-encre ${hasStatus(view) ? "sr-only @min-[44rem]/mail:not-sr-only" : ""}`}>{title}</h2>
+          <div className="flex items-center gap-2">
+            <h2 className={`m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre ${beside ? "sr-only @min-[44rem]/mail:not-sr-only" : "@max-[44rem]/mail:pl-1"}`}>{title}</h2>
+            {beside ? <div className="hidden @min-[44rem]/mail:flex">{chooser}</div> : chooser}
+          </div>
           {mailbox && <p className="m-0 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>}
         </div>
         {hasStatus(view) && (
-          <nav aria-label="Statut" className="flex rounded-full border border-encre/14 bg-white p-[3px]">
+          <div className={`items-center gap-2 ${selecting ? "hidden @min-[44rem]/mail:flex" : "flex"}`}>
+          <nav aria-label="Statut" className="flex min-w-0 flex-1 rounded-full border border-encre/14 bg-white p-[3px]">
             {STATUSES.map(([value, label]) => (
               <Link
                 key={value}
@@ -45,6 +58,8 @@ export function ConversationList({ title, view, status, list, openId, overview, 
               </Link>
             ))}
           </nav>
+          {!selecting && <div className="@min-[44rem]/mail:hidden">{chooser}</div>}
+          </div>
         )}
       </div>
       <StoppedMails deliveries={overview.stopped} onTakeBack={onTakeBack} />
@@ -66,9 +81,22 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           <>
             <ul className="m-0 list-none border-b border-encre/7 p-0">
               {rows.map((c) => (
-                <Row key={c.id} conversation={c} to={pathOf(view, status, c.id)} open={c.id === openId} sent={view.kind === "sent"} />
+                <li key={c.id} className="border-t border-encre/7" {...grab(c)}>
+                  <Row
+                    conversation={c}
+                    to={pathOf(view, status, c.id)}
+                    open={c.id === openId && !selecting}
+                    sent={view.kind === "sent"}
+                    ticked={selecting ? selection.has(c.id) : null}
+                    faded={!!selection.dragged?.some((d) => d.id === c.id)}
+                    onTick={(range) => selection.toggle(c, range ? rows : undefined)}
+                  />
+                </li>
               ))}
             </ul>
+            {selecting && (selection.chosen?.length ?? 0) > 0 && overview.mailboxes.length > 1 && (
+              <p className="m-0 hidden px-4 py-3 text-secondaire text-texte-discret pointer-fine:@min-[60rem]/mail:block">Glisse les conversations sur une boîte, ou utilise « Transférer ».</p>
+            )}
             {list.hasNextPage && (
               <div className="flex justify-center p-3">
                 <button
@@ -84,21 +112,73 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           </>
         )}
       </div>
+      {selecting && <SelectionBar selection={selection} overview={overview} status={hasStatus(view) ? status : null} />}
+      {ghost}
     </>
   );
 }
 
-function Row({ conversation: c, to, open, sent }: { conversation: MailConversation; to: string; open: boolean; sent: boolean }) {
-  const quiet = open ? "text-encre-douce" : "text-texte-discret";
+// « Sélectionner », then « Tout » and « Annuler ».
+function ChooserButtons({ selecting, all, onStart, onAll, onNone, onStop }: { selecting: boolean; all: boolean; onStart: () => void; onAll: () => void; onNone: () => void; onStop: () => void }) {
+  const focus = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune";
+  if (!selecting) {
+    return (
+      <button type="button" aria-label="Sélectionner" title="Sélectionner" onClick={onStart} className={`inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-survol-liste hover:text-encre @min-[44rem]/mail:-my-1 @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${focus}`}>
+        <Icon name="taches" size={19} />
+      </button>
+    );
+  }
+  const text = `inline-flex h-10 flex-none items-center rounded-ligne px-2 text-secondaire font-bold text-prune hover:bg-survol-liste @min-[44rem]/mail:-my-1 @min-[44rem]/mail:h-8 ${focus}`;
   return (
-    <li className="border-t border-encre/7">
+    <div className="-mr-2 flex flex-none">
+      <button type="button" onClick={all ? onNone : onAll} className={text}>{all ? "Tout décocher" : "Tout cocher"}</button>
+      <button type="button" onClick={onStop} className={text}>Annuler</button>
+    </div>
+  );
+}
+
+// A link to the conversation; while one selects, a box to tick (`ticked`).
+function Row({ conversation: c, to, open, sent, ticked, faded, onTick }: { conversation: MailConversation; to: string; open: boolean; sent: boolean; ticked: boolean | null; faded: boolean; onTick: (range: boolean) => void }) {
+  const lit = open || !!ticked;
+  const quiet = lit ? "text-encre-douce" : "text-texte-discret";
+  const look = `block px-4 py-3 text-encre no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${lit ? "bg-tuile-lavande" : "hover:bg-survol-liste"} ${faded ? "opacity-50" : ""}`;
+  const inside = <RowContent conversation={c} sent={sent} ticked={ticked} lit={lit} quiet={quiet} />;
+  if (ticked === null) {
+    return (
       <Link
         to={to}
+        draggable={false}
         aria-current={open ? "true" : undefined}
         data-conversation={c.id}
-        className={`block px-4 py-3 text-encre no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${open ? "bg-tuile-lavande" : "hover:bg-survol-liste"}`}
+        // With the shift key, one begins to select here.
+        onClick={(e: MouseEvent) => { if (e.shiftKey) { e.preventDefault(); onTick(false); } }}
+        className={look}
       >
+        {inside}
+      </Link>
+    );
+  }
+  return (
+    <div
+      role="checkbox"
+      aria-checked={ticked}
+      tabIndex={0}
+      data-conversation={c.id}
+      onClick={(e) => onTick(e.shiftKey)}
+      onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
+      onKeyDown={(e: KeyboardEvent) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onTick(e.shiftKey); } }}
+      className={`${look} cursor-pointer select-none`}
+    >
+      {inside}
+    </div>
+  );
+}
+
+function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversation: MailConversation; sent: boolean; ticked: boolean | null; lit: boolean; quiet: string }) {
+  return (
+    <>
         <span className="flex items-center gap-2">
+          {ticked !== null && <CheckMark on={ticked} />}
           {c.unread && <span role="img" aria-label="Non lu" className="h-2 w-2 flex-none rounded-full bg-prune" />}
           <span className={`min-w-0 flex-1 truncate text-[14.5px] ${c.unread ? "font-black" : "font-bold"}`}>
             {sent && <span className="font-normal">À </span>}
@@ -109,7 +189,7 @@ function Row({ conversation: c, to, open, sent }: { conversation: MailConversati
         <span className={`mt-[3px] block truncate text-courant ${c.unread ? "font-bold" : ""}`}>{subjectOf(c.subject)}</span>
         <span className={`mt-0.5 block truncate text-secondaire ${quiet}`}>{c.snippet}</span>
         <span className="mt-2 flex h-[22px] items-center gap-2">
-          <MailboxPill mailbox={c.mailbox} onTint={open} />
+          <MailboxPill mailbox={c.mailbox} onTint={lit} />
           <span className="flex-1" />
           {c.status === "waiting" && c.waiting_until && (
             <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title="Rappel">
@@ -126,8 +206,7 @@ function Row({ conversation: c, to, open, sent }: { conversation: MailConversati
           )}
           {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} annoncer />}
         </span>
-      </Link>
-    </li>
+    </>
   );
 }
 

@@ -56,7 +56,7 @@ class MailSpace
 
   # « Transféré par Camille depuis Wallonie »
   def transfers(conversation)
-    conversation.transfers.includes(:author, :from_mailbox, :to_mailbox).order(:id).map do |t|
+    conversation.transfers.where.not(status: "cancelled").includes(:author, :from_mailbox, :to_mailbox).order(:id).map do |t|
       { id: t.id, status: t.status, at: t.created_at.iso8601, author: t.author && self.class.person(t.author), from: t.from_mailbox.name, to: t.to_mailbox.name }
     end
   end

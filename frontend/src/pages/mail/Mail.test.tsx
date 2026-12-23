@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,8 +34,8 @@ const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -44,6 +44,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
     if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers });
+    if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
     if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
@@ -120,7 +121,7 @@ describe("Mail", () => {
     fireEvent.click(panel.getByRole("button", { name: "Transférer" }));
     await waitFor(() => expect(at(router)).toBe("/mail/mailboxes/3/conversations/11"));
     expect(writes().find((c) => c.url.endsWith("/transfer"))).toMatchObject({ url: "/mail/conversations/10/transfer", method: "POST", body: { mailbox_id: 4, assignee_id: 2 } });
-    expect(await screen.findByText("Transférée vers Academy")).toBeInTheDocument();
+    expect(await screen.findByText("Conversation transférée vers Academy")).toBeInTheDocument();
   });
 
   it("keeps the person in charge unless told otherwise, and says why a transfer is refused", async () => {
@@ -130,6 +131,71 @@ describe("Mail", () => {
     expect(await screen.findByText(/Une réponse est en train de partir/)).toBeInTheDocument();
     expect(writes().find((c) => c.url.endsWith("/transfer"))?.body).toEqual({ mailbox_id: 4 });
     expect(at(router)).toBe("/mail/conversations/10");
+  });
+
+  it("a transfer is taken back, and the conversation returns to who had it", async () => {
+    const { writes } = open("/mail/conversations/10", { space: boxes });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Transférer" }))[0]!);
+    const panel = within(screen.getByRole("dialog", { name: "Transférer" }));
+    fireEvent.click(panel.getByRole("button", { name: "Attribuer à : Camille Lambert" }));
+    fireEvent.click(await panel.findByRole("option", { name: "Ne plus l'attribuer" }));
+    fireEvent.click(panel.getByRole("button", { name: "Transférer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/batch", body: { conversation_ids: [10], undo_transfer: true, assignee_id: 1 } }));
+  });
+
+  it("ticks several conversations and does the same to all", async () => {
+    const { writes, router } = open("/mail", { space: boxes, rows: [10, 11, 12, 13].map((i) => conversation(i)), gone: [12] });
+    await screen.findByRole("link", { name: /Personne 10/ });
+    fireEvent.click(screen.getAllByRole("button", { name: "Sélectionner" })[0]!);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Personne 10/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Personne 12/ }), { shiftKey: true });
+    expect(screen.getByRole("heading", { name: "3 conversations sélectionnées" })).toBeInTheDocument();
+    expect(screen.getByText("Tout ce que tu fais ici s'applique aux trois.")).toBeInTheDocument();
+    expect(at(router)).toBe("/mail");
+    fireEvent.click(screen.getByRole("button", { name: "Traité" }));
+    expect(await screen.findByText("2 conversations traitées. Une n'a pas pu l'être.")).toBeInTheDocument();
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/batch", body: { conversation_ids: [10, 11, 12], status: "done" } });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(writes().at(-1)?.body).toEqual({ conversation_ids: [10, 11], status: "to_handle" }));
+  });
+
+  it("gives and moves those ticked together; another view empties the selection", async () => {
+    const { writes, router } = open("/mail", { space: boxes });
+    await screen.findByRole("link", { name: /Personne 10/ });
+    const select = () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Sélectionner" })[0]!);
+      fireEvent.click(screen.getByRole("button", { name: "Tout cocher" }));
+    };
+    select();
+    fireEvent.click(screen.getAllByRole("button", { name: "Attribuer" })[0]!);
+    fireEvent.click(await screen.findByRole("option", { name: /Lucas Delvaux/ }));
+    expect(await screen.findByText("2 conversations attribuées à Lucas")).toBeInTheDocument();
+    expect(writes().at(-1)?.body).toEqual({ conversation_ids: [10, 11], assignee_id: 2 });
+    select();
+    fireEvent.click(screen.getAllByRole("button", { name: "Transférer" })[0]!);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Chercher une boîte" }), { key: "Enter" });
+    expect(await screen.findByText("2 conversations transférées vers Academy")).toBeInTheDocument();
+    expect(writes().at(-1)?.body).toEqual({ conversation_ids: [10, 11], mailbox_id: 4 });
+    select();
+    await act(() => router.navigate("/mail/unassigned"));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("puts a conversation down on a mailbox with the mouse", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    const { writes } = open("/mail", { space: boxes });
+    const row = (await screen.findByRole("link", { name: /Personne 11/ })).closest("li")!;
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(row, { dataTransfer });
+    expect(dataTransfer.setDragImage).toHaveBeenCalled();
+    const [academyBox] = screen.getAllByRole("link", { name: "Academy" });
+    const [own] = screen.getAllByRole("link", { name: /^Wallonie/ });
+    expect(fireEvent.dragOver(own!, { dataTransfer })).toBe(true);
+    expect(fireEvent.dragOver(academyBox!, { dataTransfer })).toBe(false);
+    fireEvent.drop(academyBox!, { dataTransfer });
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/batch", body: { conversation_ids: [11], mailbox_id: 4 } }));
   });
 
   it("tells who moved a conversation; while it travels, one comments but does not answer", async () => {
