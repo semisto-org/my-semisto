@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import { CountBadge } from "./Chip";
 
 // Les boutons du guide de style (DESIGN.md, « Buttons »). Un seul `primary` par
@@ -64,6 +64,7 @@ export function ContenuBouton({ variante, enTete = false, icone, children }: { v
 }
 
 type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: Ref<HTMLButtonElement>;
   variant?: VarianteBouton;
   enTete?: boolean;
   icone?: ReactNode;

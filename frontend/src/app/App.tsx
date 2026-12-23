@@ -108,6 +108,7 @@ import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
 import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
+import { Mailboxes as HubMailboxes } from "../pages/hub/Mailboxes";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { NovaUsage } from "../pages/hub/NovaUsage";
 import { Adminland } from "../pages/hub/Adminland";
@@ -563,6 +564,7 @@ export const routes = [
       { path: "hub/settings/taxes", element: <TaxSettings /> },
       { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
+      { path: "hub/settings/mailboxes", element: <HubMailboxes /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/nova-usage", element: <NovaUsage /> },
       { path: "hub/settings/adminland", element: <Adminland /> },

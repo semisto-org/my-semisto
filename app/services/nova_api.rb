@@ -30,7 +30,9 @@ class NovaApi
   MAX_TEXT = 20_000
   WRITE_METHODS = %w[POST PUT PATCH DELETE].freeze
   NAMES = %w[api_operations api_describe api_read api_write].freeze
-  SCOPES = ([ "projecto" ] + InterfaceGrant::INTERFACES).freeze
+  # Not the Mail lens: an email is written by a stranger, and Nova's tools write
+  # in the app. What Nova reads there goes through its own door, never this token.
+  SCOPES = ([ "projecto" ] + InterfaceGrant::INTERFACES - [ "mail" ]).freeze
 
   def initialize(hub:, user: User.nova)
     @hub = hub

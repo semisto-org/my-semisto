@@ -405,6 +405,12 @@ module Api
         "UploadTranscription" => "transcription serveur d'un fichier audio/vidéo — exposée imbriquée sous son fichier (uploads/{id}/transcript) ; le Document produit est un recordable ordinaire de la spine",
 
         # -- Chat & Pings (hors-spine, temps réel) -----------------------------
+        # -- The Mail space (2026-12-23), outside the spine: see `CreateMailSpace`
+        "Mailbox"          => "shared mailbox: read at /my/hub/settings/mailboxes, written at /hub_settings/mailboxes, screen only because connecting one goes through Google's sign-in",
+        "MailConversation" => "private correspondence of the Mail lens, never a generic resource",
+        "MailMessage"      => "an email inside its conversation, written by Gmail only",
+        "MailAttachment"   => "a file of an email, described inside it; the bytes stay in Gmail",
+
         "CampfireLine"    => "ligne de chat (hors-spine, temps réel)",
         "Chatbot"         => "bot de salon (config chat, #49)",
         "PingConversation" => "conversation directe (Pings, hors-spine)",

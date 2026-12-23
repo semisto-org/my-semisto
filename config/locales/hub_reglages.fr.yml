@@ -32,6 +32,7 @@ fr:
       notebooks: "Carnets"
       notebook_team: "Équipe éditoriale"
       notebook_requests: "Sujets demandés"
+      mailboxes: "Boîtes mail"
       google: "Google Agenda"
       nova: "Nova"
       jetons: "Jetons API"
@@ -41,6 +42,12 @@ fr:
     # « Général » (`HubSettingsOverview`) : l'état d'une tuile qui n'a pas déjà
     # sa phrase ailleurs.
     etats:
+      mailboxes:
+        one: "1 boîte connectée"
+        other: "%{count} boîtes connectées"
+      mailboxes_lost:
+        one: "1 boîte à reconnecter"
+        other: "%{count} boîtes à reconnecter"
       personnes:
         one: "1 personne"
         other: "%{count} personnes"

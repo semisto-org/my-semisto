@@ -1,0 +1,75 @@
+module Mailboxes
+  # What changed in Gmail since last time. Costs next to nothing when nothing did.
+  class HistorySync
+    # Reading an email, or a personal label, changes nothing for the team.
+    LABELS = %w[INBOX TRASH SPAM].freeze
+    # Gmail keeps its log for about a week. Beyond, we look at recent conversations.
+    OVERLAP = 1.day
+
+    def initialize(mailbox)
+      @mailbox = mailbox
+      @gmail = mailbox.gmail
+    end
+
+    # Returns how many conversations were looked at.
+    def call
+      threads, history_id = changes
+      sync = ThreadSync.new(@mailbox, gmail: @gmail)
+      threads.each { |id| safely { sync.call(id) } }
+      @mailbox.update!(history_id: history_id, synced_at: Time.current, last_error: nil)
+      threads.size
+    end
+
+    private
+
+    def changes
+      return everything_recent if @mailbox.history_id.blank?
+
+      threads = Set.new
+      page = nil
+      latest = @mailbox.history_id
+      loop do
+        answer = @gmail.history(@mailbox.history_id, page_token: page)
+        Array(answer["history"]).each { |entry| threads.merge(touched(entry)) }
+        latest = answer["historyId"].presence || latest
+        page = answer["nextPageToken"].presence
+        break if page.nil?
+      end
+      [ threads.to_a, latest.to_s ]
+    rescue ApiError => e
+      raise unless e.not_found?
+
+      everything_recent
+    end
+
+    def touched(entry)
+      moved = %w[messagesAdded messagesDeleted].flat_map { |k| Array(entry[k]) }
+      relabelled = %w[labelsAdded labelsRemoved].flat_map { |k| Array(entry[k]) }.select { |c| Array(c["labelIds"]).intersect?(LABELS) }
+      (moved + relabelled).filter_map { |c| c.dig("message", "threadId") }
+    end
+
+    # The log's position is read BEFORE the list: nothing falls in between.
+    def everything_recent
+      history_id = @gmail.profile["historyId"].to_s
+      since = (@mailbox.synced_at || @mailbox.created_at) - OVERLAP
+      threads = []
+      page = nil
+      loop do
+        answer = @gmail.threads(page_token: page, query: "after:#{since.to_i}")
+        threads.concat(Array(answer["threads"]).map { |t| t["id"] })
+        page = answer["nextPageToken"].presence
+        break if page.nil?
+      end
+      [ threads, history_id ]
+    end
+
+    # One unreadable email never stops the mailbox. Google's refusals do: they are retried.
+    def safely
+      yield
+    rescue ApiError
+      raise
+    rescue StandardError => e
+      Rails.error.report(e, handled: true, context: { source: "mailboxes.sync", mailbox: @mailbox.id })
+    end
+  end
+end

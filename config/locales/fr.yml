@@ -894,6 +894,7 @@ fr:
     planto: "Base de données végétale"
     conceptio: "Design Labs Dashboard"
     academio: "Academy"
+    mail: "Mail"
     nurserio: "Nurserio"
     network: "Réseau"
     # Grant sans shell (InterfaceGrant::HUB_INTERFACES) : un libellé, pas d'app.

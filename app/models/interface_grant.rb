@@ -6,7 +6,7 @@
 # compris (un admin s'auto-attribue un grant, visible/auditable) ; grant Planto
 # attribué par un admin de hub et tracé (granted_by + source_hub).
 class InterfaceGrant < ApplicationRecord
-  HUB_INTERFACES = %w[financio administratio contacto conceptio academio in_situ nurserio].freeze
+  HUB_INTERFACES = %w[financio administratio contacto conceptio academio mail in_situ nurserio].freeze
   GLOBAL_INTERFACES = %w[planto].freeze
   INTERFACES = (HUB_INTERFACES + GLOBAL_INTERFACES).freeze
 
@@ -28,7 +28,7 @@ class InterfaceGrant < ApplicationRecord
   # « Personnes et rôles ». Projecto n'y est pas (simple Membership, ISC-203).
   # 2026-10-27 : In Situ, Nurserio et Planto ne s'attribuent plus
   # d'ici ; leurs grants existants restent en base.
-  GERABLES_DEPUIS_LE_HUB = %w[financio administratio contacto conceptio academio].freeze
+  GERABLES_DEPUIS_LE_HUB = %w[financio administratio contacto conceptio academio mail].freeze
 
   # Le geste d'ATTRIBUTION depuis un hub, partagé par l'écran v1
   # (`HubSettings::PeopleController#grant`), l'écran v2 (`MyHubReglagesController`)

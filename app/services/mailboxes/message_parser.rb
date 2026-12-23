@@ -1,0 +1,161 @@
+module Mailboxes
+  # A Gmail message (`format=full`) turned into plain values.
+  class MessageParser
+    Person = Data.define(:name, :email)
+    Attachment = Data.define(:part_id, :filename, :content_type, :byte_size, :content_id, :inline)
+
+    # Beyond this, the formatted body is dropped and the text stays.
+    HTML_MAX = 2.megabytes
+    TEXT_MAX = 500.kilobytes
+
+    # Gmail encodes in base64url, with or without padding.
+    def self.decode(data)
+      Base64.urlsafe_decode64(data.to_s)
+    rescue ArgumentError
+      "".b
+    end
+
+    # `fetch_body` reads a body too long to travel with the message (attachment id → bytes).
+    def initialize(payload, fetch_body: nil)
+      @payload = payload
+      @fetch_body = fetch_body
+      @texts = []
+      @htmls = []
+      @attachments = []
+      walk(payload["payload"] || {})
+    end
+
+    def gmail_id = @payload["id"]
+    def labels = Array(@payload["labelIds"])
+    def draft? = labels.include?("DRAFT")
+    def chat? = labels.include?("CHAT")
+    def hidden? = labels.intersect?(%w[TRASH SPAM])
+    def in_inbox? = labels.include?("INBOX") && !hidden?
+
+    # Sent by us. A website form that writes from our own address TO our own
+    # address sits in the inbox: that one is received, not sent.
+    def outgoing? = labels.include?("SENT") && !labels.include?("INBOX")
+
+    def snippet = clean(CGI.unescapeHTML(@payload["snippet"].to_s)).squish
+    def subject = header("Subject")
+    def message_id = header("Message-ID")
+    def references = [ header("References"), header("In-Reply-To") ].compact_blank.join(" ").split.uniq.join(" ").presence
+    def list_id = header("List-ID")&.then { |v| v[/<([^>]+)>/, 1] || v }&.downcase&.truncate(255, omission: "")
+
+    def sent_at
+      ms = @payload["internalDate"].to_i
+      ms.positive? ? Time.zone.at(ms / 1000.0) : Time.current
+    end
+
+    def from = people("From").first || Person.new(name: nil, email: nil)
+    def reply_to = people("Reply-To").first
+    def to = people("To")
+    def cc = people("Cc")
+
+    def html
+      body = @htmls.join("\n")
+      body.presence if body.bytesize <= HTML_MAX
+    end
+
+    def text
+      body = @texts.join("\n\n").presence || html_to_text(@htmls.join("\n"))
+      body.truncate_bytes(TEXT_MAX, omission: "…").strip
+    end
+
+    attr_reader :attachments
+
+    private
+
+    def walk(part)
+      type = part["mimeType"].to_s.downcase
+      children = Array(part["parts"])
+      filename = clean(part["filename"].to_s)
+      body = part["body"] || {}
+      attached = part_header(part, "Content-Disposition").to_s.downcase.start_with?("attachment")
+
+      if filename.blank? && !attached && %w[text/plain text/html].include?(type)
+        (type == "text/html" ? @htmls : @texts) << read_text(part)
+      elsif children.any? && type != "message/rfc822"
+        children.each { |child| walk(child) }
+      elsif body["attachmentId"].present? || filename.present?
+        add_attachment(part, type, filename, attached)
+      end
+    end
+
+    def add_attachment(part, type, filename, attached)
+      content_id = part_header(part, "Content-ID").to_s.delete("<>").strip.presence
+      @attachments << Attachment.new(
+        part_id: part["partId"].to_s, content_type: type.presence, byte_size: part.dig("body", "size").to_i, content_id: content_id,
+        filename: (filename.presence || default_filename(type)).truncate(255),
+        # An image the body shows itself (a logo in a signature) is not a file someone sent.
+        inline: content_id.present? && !attached && type.start_with?("image/")
+      )
+    end
+
+    def default_filename(type) = type == "message/rfc822" ? "email.eml" : "fichier"
+
+    def read_text(part)
+      body = part["body"] || {}
+      bytes = if body["data"].present?
+        self.class.decode(body["data"])
+      elsif body["attachmentId"].present? && @fetch_body && body["size"].to_i <= HTML_MAX
+        @fetch_body.call(body["attachmentId"])
+      else
+        ""
+      end
+      to_utf8(bytes, part_header(part, "Content-Type").to_s[/charset="?([^\s;"]+)/i, 1])
+    end
+
+    # Gmail usually hands over UTF-8 whatever the header says; when it does not, the header is right.
+    def to_utf8(bytes, charset)
+      text = bytes.dup.force_encoding(Encoding::UTF_8)
+      return clean(text) if text.valid_encoding?
+
+      encoding = Encoding.find(charset.to_s) rescue Encoding::Windows_1252
+      clean(bytes.dup.force_encoding(encoding).encode(Encoding::UTF_8, invalid: :replace, undef: :replace))
+    end
+
+    # PostgreSQL refuses a NUL character.
+    def clean(text) = text.to_s.scrub("").delete("\u0000")
+
+    def header(name) = decode_words(part_header(@payload["payload"] || {}, name)).presence
+
+    def part_header(part, name)
+      Array(part["headers"]).find { |h| h["name"].to_s.casecmp?(name) }&.fetch("value", nil)
+    end
+
+    def decode_words(value)
+      return nil if value.nil?
+
+      clean(::Mail::Encodings.value_decode(value)).squish
+    rescue StandardError
+      clean(value).squish
+    end
+
+    # The names are decoded AFTER the list is cut: an encoded name may hold a comma.
+    def people(name)
+      raw = part_header(@payload["payload"] || {}, name)
+      return [] if raw.blank?
+
+      ::Mail::AddressList.new(::Mail::Encodings.encode_non_usascii(raw, "UTF-8")).addresses.filter_map do |address|
+        next if address.address.blank?
+
+        Person.new(name: decode_words(address.display_name).presence, email: clean(address.address).downcase)
+      end
+    rescue ::Mail::Field::ParseError, EncodingError, ArgumentError
+      raw.scan(/[^\s<>,;"]+@[^\s<>,;"]+/).map { |email| Person.new(name: nil, email: clean(email).downcase) }
+    end
+
+    def html_to_text(html)
+      return "" if html.blank?
+
+      doc = Nokogiri::HTML5.fragment(html)
+      doc.css("style, script, head, title").remove
+      doc.css("br").each { |node| node.replace("\n") }
+      doc.css("p, div, tr, li, h1, h2, h3, h4, blockquote").each { |node| node.add_child("\n") }
+      doc.text.gsub(/[ \t\u00a0]+/, " ").gsub(/ *\n */, "\n").gsub(/\n{3,}/, "\n\n").strip
+    rescue ArgumentError # nested beyond reason
+      ActionController::Base.helpers.strip_tags(html)
+    end
+  end
+end
