@@ -132,10 +132,16 @@ module ChatFormattingHelper
     personnes = rendu.include?("@") ? recorded_mention_people(record) : {}
     canal = rendu.include?("@") && record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal?
 
+    # Une adresse tapée telle quelle dans le composer v2 arrive en TEXTE dans le
+    # corps riche (Michael, 2026-12-23 : « si on écrit une URL, rends-la
+    # cliquable ») : on la lie au rendu, comme `chat_body` le fait déjà.
+    adresses = rendu.match?(URL)
+
     # Rien à transformer : on rend la chaîne telle quelle, sans parser (ISC-1291).
-    return raw(rendu) unless rendu.include?("<a") || personnes.any? || canal
+    return raw(rendu) unless rendu.include?("<a") || adresses || personnes.any? || canal
 
     fragment = Nokogiri::HTML4::DocumentFragment.parse(rendu)
+    lier_les_adresses(fragment) if adresses
     fragment.css("a").each { |lien| ouvrir_dans_un_nouvel_onglet(lien) }
     lier_les_mentions(fragment, personnes) if personnes.any?
     surligner_le_canal(fragment) if canal
@@ -170,6 +176,22 @@ module ChatFormattingHelper
       html = texte.split(motif).each_with_index.map { |morceau, i|
         personne = personnes[morceau.delete_prefix("@").downcase] if i.odd?
         personne ? mention_link_html(personne, morceau) : ERB::Util.html_escape(morceau).to_s
+      }.join
+      noeud.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
+    end
+  end
+
+  # Les adresses écrites en texte (hors liens, hors code) deviennent des liens,
+  # avec le même `lien_html` que le chemin texte brut. Le texte d'un nœud est
+  # déjà désassaini par Nokogiri : chaque morceau est ré-échappé avant d'être
+  # reposé, si bien qu'aucun HTML d'auteur ne revient.
+  def lier_les_adresses(fragment)
+    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |noeud|
+      texte = noeud.text
+      next unless texte.match?(URL)
+
+      html = texte.split(/(#{URL})/).each_with_index.map { |morceau, i|
+        i.odd? ? lien_html(ERB::Util.html_escape(morceau)) : ERB::Util.html_escape(morceau).to_s
       }.join
       noeud.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
     end
