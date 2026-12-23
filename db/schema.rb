@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1544,7 +1544,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000000) do
 
   create_table "mail_conversations", force: :cascade do |t|
     t.bigint "mailbox_id", null: false
-    t.string "gmail_thread_id", null: false
+    t.string "gmail_thread_id"
     t.string "subject"
     t.text "snippet"
     t.string "correspondent_name"
@@ -1635,6 +1635,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000000) do
     t.datetime "read_at", null: false
     t.index ["mail_conversation_id", "user_id"], name: "index_mail_reads_on_mail_conversation_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_mail_reads_on_user_id"
+  end
+
+  create_table "mail_transfers", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "from_mailbox_id", null: false
+    t.bigint "to_mailbox_id", null: false
+    t.bigint "author_id"
+    t.string "from_thread_id", null: false
+    t.string "to_thread_id"
+    t.string "status", default: "moving", null: false
+    t.jsonb "carried", default: {}, null: false
+    t.string "copies", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_transfers_on_author_id"
+    t.index ["from_mailbox_id", "from_thread_id"], name: "index_mail_transfers_on_from_mailbox_id_and_from_thread_id"
+    t.index ["from_mailbox_id"], name: "index_mail_transfers_on_from_mailbox_id"
+    t.index ["mail_conversation_id"], name: "index_mail_transfers_on_mail_conversation_id"
+    t.index ["to_mailbox_id", "to_thread_id"], name: "index_mail_transfers_on_to_mailbox_id_and_to_thread_id"
+    t.index ["to_mailbox_id"], name: "index_mail_transfers_on_to_mailbox_id"
   end
 
   create_table "mailboxes", force: :cascade do |t|
@@ -4925,6 +4945,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000000) do
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_reads", "users", on_delete: :cascade
+  add_foreign_key "mail_transfers", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_transfers", "mailboxes", column: "from_mailbox_id", on_delete: :cascade
+  add_foreign_key "mail_transfers", "mailboxes", column: "to_mailbox_id", on_delete: :cascade
+  add_foreign_key "mail_transfers", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mailboxes", "hubs"
   add_foreign_key "mailboxes", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "marketplace_listings", "hubs"

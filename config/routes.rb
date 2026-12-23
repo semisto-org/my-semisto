@@ -3241,6 +3241,7 @@ end
             put    :presence
             delete :presence, action: :leave
             post   :comments, to: "mail_comments#create"
+            post   :transfer, to: "mail_transfers#create"
           end
         end
         resources :mail_comments, path: "comments", only: %i[update destroy]

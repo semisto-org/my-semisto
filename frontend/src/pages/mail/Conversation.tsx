@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMailConversation, useMailMessage, useMailPresence, useMailReadMark, type MailAttachment, type MailComment, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
+import { useMailConversation, useMailMessage, useMailPresence, useMailReadMark, type MailAttachment, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -15,12 +15,14 @@ import { addressName, fileSize, longDate, shortDate, subjectOf } from "./format"
 import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
 import { MessageBody } from "./MessageBody";
 import { PendingMail } from "./Outbox";
+import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
-export function Conversation({ id, overview, back, onChange, onLeave, onSent }: {
+export function Conversation({ id, overview, back, onChange, onTransfer, onLeave, onSent }: {
   id: number;
   overview: MailOverview;
   back: { to: string; label: string };
   onChange: Change;
+  onTransfer: (conversation: MailConversation, to: TransferTo) => void;
   /** Marked unread: one leaves it, or it would be read again at once. */
   onLeave: () => void;
   onSent: (delivery: MailDelivery) => void;
@@ -36,12 +38,13 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
   const deliveries = opened.data?.deliveries ?? [];
   const presences = opened.data?.presences ?? [];
   const comments = opened.data?.comments ?? [];
+  const transfers = opened.data?.transfers ?? [];
   // An answer or a comment already begun is there when one comes back.
   const [mode, setMode] = useState<"answer" | "comment" | null>(() => (readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
   const answering = mode === "answer";
   const [writing, setWriting] = useState(false);
   useMailPresence(id, answering && writing);
-  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active";
+  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !conversation?.moving;
   // While one leaves, no other is begun; what a colleague is writing stays open.
   const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
   const begun = !answering && readDraft(overview.me, id) !== null;
@@ -98,6 +101,7 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
     conversation && (
       <>
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
+        <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
         <MoreActions compact={compact} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
@@ -135,11 +139,13 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
             </header>
             <div ref={pane} className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain rounded-b-carte px-4 pb-6 pt-5 @min-[44rem]/mail:rounded-none @min-[44rem]/mail:px-6">
               {messages.map((m, i) => {
-                const said = saidAfter(comments, messages, i);
+                const said = after(comments, messages, i);
+                const moved = after(transfers, messages, i);
                 return (
                   <Fragment key={m.id}>
                     <Message message={m} mailbox={conversation.mailbox} />
                     {said.length > 0 && <Comments conversationId={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
+                    {moved.map((t) => <TransferLine key={t.id} transfer={t} />)}
                   </Fragment>
                 );
               })}
@@ -178,11 +184,11 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
   );
 }
 
-// What was said between this email and the next.
-function saidAfter(comments: MailComment[], messages: MailMessage[], i: number): MailComment[] {
+// What happened between this email and the next.
+function after<T extends { at: string }>(events: T[], messages: MailMessage[], i: number): T[] {
   const from = i === 0 ? "" : messages[i]!.at;
   const until = messages[i + 1]?.at;
-  return comments.filter((c) => Date.parse(c.at) >= (from ? Date.parse(from) : -Infinity) && (!until || Date.parse(c.at) < Date.parse(until)));
+  return events.filter((c) => Date.parse(c.at) >= (from ? Date.parse(from) : -Infinity) && (!until || Date.parse(c.at) < Date.parse(until)));
 }
 
 // Where one starts writing. `answer`: what the button says instead of « Répondre »,
@@ -203,7 +209,7 @@ function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | un
         type="button"
         data-comment-button=""
         onClick={onComment}
-        className={`inline-flex h-11 flex-none items-center justify-center gap-2 rounded-full border border-encre/15 bg-white text-courant font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-12 @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-encre/20 @min-[44rem]/mail:px-4 ${answer === undefined ? "flex-1 px-4" : "w-11 @min-[44rem]/mail:w-auto"}`}
+        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-encre/15 bg-white text-courant font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-12 @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-encre/20 @min-[44rem]/mail:px-4 ${answer === undefined ? "flex-1 px-4" : "w-11 flex-none @min-[44rem]/mail:w-auto"}`}
       >
         <Icon name="fil" size={18} />
         <span className={answer === undefined ? "" : "sr-only @min-[44rem]/mail:not-sr-only"}>Commenter</span>

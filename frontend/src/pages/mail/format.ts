@@ -40,4 +40,11 @@ export function fileSize(bytes: number | null): string {
 }
 
 export const addressName = (a: MailAddress) => a.name || a.email || "Expéditeur inconnu";
+
+/** « Hélène » for « Hélène Marchal »; « Commune de Valmont » is not a first name. */
+export function calledName({ name, email }: MailAddress): string | null {
+  const words = name?.trim().split(/\s+/) ?? [];
+  return words.length === 2 ? words[0]! : name || email;
+}
+
 export const subjectOf = (subject: string | null) => subject || "Sans objet";

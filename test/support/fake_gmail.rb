@@ -71,8 +71,10 @@ class FakeGmail
       found = thread_messages($1)
       not_found if found.empty?
       { "id" => $1, "messages" => found }
+    when %r{\Amessages/([^/]+)\z}
+      found = @messages[$1] || not_found
+      params[:format] == "raw" ? { "id" => $1, "raw" => encode("raw:" + JSON.generate(found)) } : found
     when %r{\Amessages/([^/]+)/attachments/(.+)\z} then { "data" => encode("bytes of #{$2}") }
-    when %r{\Amessages/([^/]+)\z} then @messages[$1] || not_found
     else raise "unexpected #{path}"
     end
   end
@@ -91,13 +93,19 @@ class FakeGmail
         remove_labels(m["id"], *body[:removeLabelIds]) if body[:removeLabelIds]
       end
       { "id" => $1 }
+    when %r{\Amessages/(.+)/trash\z}
+      not_found unless @messages.key?($1)
+      @messages[$1]["labelIds"] -= [ "INBOX" ]
+      add_labels($1, "TRASH")
+      { "id" => $1 }
     else raise "unexpected POST #{path}"
     end
   end
 
   # The email as Gmail would receive it, kept in `sent` for the tests to open.
-  def post_email(_url, message, metadata, bearer:)
+  def post_email(url, message, metadata, bearer:, params: {})
     raise "no token" if bearer.blank?
+    return insert(message, metadata, params) if url.end_with?("/messages")
     raise sending_error if sending_error
 
     email = Mail.new(message)
@@ -108,10 +116,32 @@ class FakeGmail
   end
 
   def sent = @sent || []
+  def inserted = @inserted || []
+  # What each next `insert` answers: an error, or nil when it goes well.
+  attr_accessor :insert_errors
 
   private
 
+  # `messages.insert`: the same email, under another id, at its own date.
+  def insert(message, metadata, params)
+    raise "at its own date" unless params == { internalDateSource: "dateHeader" }
+    insert_errors&.shift&.then { |error| raise error }
+
+    id = "#{address[/\A./]}#{@messages.size + 1}"
+    thread = metadata[:threadId] || "in-#{id}"
+    @messages[id] = JSON.parse(message.dup.force_encoding("UTF-8").delete_prefix("raw:")).merge("id" => id, "threadId" => thread, "labelIds" => metadata[:labelIds])
+    (@inserted ||= []) << id
+    log("messagesAdded", id)
+    { "id" => id, "threadId" => thread, "labelIds" => metadata[:labelIds] }
+  end
+
   def list(params)
+    if params[:q].to_s.include?("rfc822msgid:")
+      wanted = params[:q].scan(/rfc822msgid:(\S+)/).flatten
+      found = @messages.values.select { |m| !m["labelIds"].include?("TRASH") && wanted.include?(m["payload"]["headers"].find { |h| h["name"] == "Message-ID" }["value"].delete("<>")) }
+      return { "threads" => found.map { |m| { "id" => m["threadId"] } }.uniq }
+    end
+
     since = params[:q].to_s[/after:(\d+)/, 1].to_i * 1000
     ids = thread_ids.select { |t| thread_messages(t).any? { |m| m["internalDate"].to_i >= since && !m["labelIds"].intersect?(%w[TRASH SPAM]) } }
     from = params[:pageToken].to_i
@@ -152,4 +182,16 @@ class FakeGmail
   end
 
   def encode(text) = Base64.urlsafe_encode64(text, padding: false)
+end
+
+# Several mailboxes at once: each call goes to the one its token opens.
+class FakeGoogle
+  def initialize(*boxes) = @boxes = boxes.index_by { |b| "1//#{b.address}" }
+
+  def post_form(url, params)
+    box = @boxes.fetch(params["refresh_token"])
+    box.post_form(url, params).merge("access_token" => params["refresh_token"])
+  end
+
+  %i[get post post_email].each { |name| define_method(name) { |*args, bearer:, **rest| @boxes.fetch(bearer).public_send(name, *args, bearer: bearer, **rest) } }
 end

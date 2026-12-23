@@ -72,6 +72,7 @@ module Api
         return save.call if conversation.nil?
 
         conversation.with_lock do
+          raise Refused.new("being_moved", :conflict) if conversation.moving?
           raise Refused.new("being_answered", :conflict) if conversation.deliveries.where(status: %w[queued sending]).exists?
           raise Refused.new("newer_message", :conflict) if conversation.latest_message&.id.to_i != params[:seen_message_id].to_i
 

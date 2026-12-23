@@ -32,6 +32,8 @@ export type MailConversation = {
   assignee: MailPerson | null;
   messages_count: number;
   has_attachments: boolean;
+  /** Its emails are on their way to `mailbox`. */
+  moving: boolean;
   at: string;
   unread: boolean;
   comments_count: number;
@@ -73,6 +75,7 @@ export type MailDelivery = {
   send_at: string;
   files: MailFile[];
 };
+export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; from: string; to: string };
 export type MailPresence = MailPerson & { writing: boolean };
 
 export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
@@ -85,6 +88,7 @@ type Opened = {
   presences: MailPresence[];
   deliveries: MailDelivery[];
   comments: MailComment[];
+  transfers: MailTransfer[];
 };
 
 const KEY = "mail";
@@ -107,8 +111,16 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   });
 }
 
+// A transfer takes a few seconds.
+const MOVED_EVERY = 3_000;
+
 export const useMailConversation = (id: number) =>
-  useQuery({ queryKey: conversationKey(id), retry: false, queryFn: ({ signal }) => api<Opened>(`/mail/conversations/${id}`, { signal }) });
+  useQuery({
+    queryKey: conversationKey(id),
+    retry: false,
+    queryFn: ({ signal }) => api<Opened>(`/mail/conversations/${id}`, { signal }),
+    refetchInterval: (q) => (q.state.data?.conversation.moving ? MOVED_EVERY : false),
+  });
 
 // An older email of a long conversation, fetched when someone opens it.
 export const useMailMessage = (id: number, enabled: boolean) =>
@@ -127,6 +139,16 @@ export function useChangeMailConversation() {
       client.setQueryData<Opened>(conversationKey(conversation.id), (o) => o && { ...o, conversation });
       return refreshLists(client);
     },
+  });
+}
+
+/** `assignee_id` left out: whoever is in charge stays so. */
+export function useTransferMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...to }: { id: number; mailbox_id: number; assignee_id?: number | null }) =>
+      api<{ conversation: MailConversation }>(`/mail/conversations/${id}/transfer`, { method: "POST", body: to }).then((r) => r.conversation),
+    onSettled: () => refreshMail(client),
   });
 }
 

@@ -10,7 +10,7 @@ class MailInboxJob < ApplicationJob
   def perform(conversation)
     mailbox = conversation.mailbox
     inbox = !conversation.done?
-    return if !mailbox.active? || conversation.hidden || conversation.in_inbox == inbox
+    return if !mailbox.active? || conversation.hidden || conversation.moving? || conversation.in_inbox == inbox
 
     mailbox.gmail.move_thread(conversation.gmail_thread_id, inbox: inbox)
     # Known at once: the next sync then sees nothing new in it.

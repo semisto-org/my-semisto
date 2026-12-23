@@ -12,8 +12,8 @@ class MailConversation < ApplicationRecord
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_many :comments, class_name: "MailComment", dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_many :transfers, class_name: "MailTransfer", dependent: :delete_all
 
-  validates :gmail_thread_id, presence: true
   validates :status, inclusion: { in: STATUSES }
 
   scope :visible, -> { where(hidden: false) }
@@ -21,11 +21,14 @@ class MailConversation < ApplicationRecord
 
   STATUSES.each { |value| define_method(:"#{value}?") { status == value } }
 
+  # Its emails are travelling to another mailbox: nobody answers meanwhile.
+  def moving? = gmail_thread_id.nil?
+
   # Someone decides. « Traité » also archives the thread in Gmail, and taking a
   # conversation back out of « Traité » returns it to the inbox there.
   def change_status!(value, waiting_until: nil)
     update!(status: value, waiting_until: value == "waiting" ? waiting_until : nil)
-    MailInboxJob.perform_later(self) if mailbox.active? && in_inbox == done?
+    MailInboxJob.perform_later(self) if mailbox.active? && !moving? && in_inbox == done?
   end
 
   # The day chosen for a waiting conversation has come: back to « À traiter »,
@@ -61,10 +64,19 @@ class MailConversation < ApplicationRecord
     MailPresence.upsert({ mail_conversation_id: id, user_id: user.id, writing: writing, seen_at: Time.current }, unique_by: %i[mail_conversation_id user_id])
   end
 
+  # Two conversations about the same emails become one: this one, with what was
+  # said in the other.
+  def absorb!(other)
+    [ other.comments, other.deliveries, other.transfers ].each { |rows| rows.update_all(mail_conversation_id: id) }
+    self.assignee ||= other.assignee
+    other.messages.delete_all
+    other.reload.destroy!
+  end
+
   def reply_subject = subject.to_s.match?(/\A\s*(re|tr|aw|sv)\s*:/i) ? subject : "Re: #{subject}".strip
 
   # Everyone the last received email was for, as « Répondre à tous » does. Our own
-  # address stays out; a form of our website writes from it, and names the person
+  # addresses stay out; a form of our website writes from it, and names the person
   # in « Reply-To ».
   def reply_to
     received = messages.visible.where(outgoing: false).order(:sent_at, :id).last
@@ -74,7 +86,7 @@ class MailConversation < ApplicationRecord
 
     email = received.reply_to_email || received.from_email
     person = { "name" => email == received.from_email ? received.from_name : (correspondent_name if email == correspondent_email), "email" => email }
-    others = (received.to_people + received.cc_people).reject { |p| p["email"].in?([ mailbox.email_address, person["email"] ]) }
+    others = (received.to_people + received.cc_people).reject { |p| p["email"].in?([ *mailbox.sister_addresses, person["email"] ]) }
     { to: [ person ].select { |p| p["email"].present? }, cc: others.uniq { |p| p["email"] } }
   end
 end

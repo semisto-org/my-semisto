@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEcranLarge } from "../../lib/ecranLarge";
 import { FOCUS } from "../../ui/Button";
 import { useKeepInViewport } from "../../ui/useKeepInViewport";
 
 // A button and the small panel it opens: Escape, a click elsewhere or
 // a choice closes it, and the focus comes back to the button.
-export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", children }: {
+export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", sheet = false, children }: {
   /** Names the button when it only holds an icon, and the panel. */
   label: string;
   trigger: ReactNode;
@@ -13,6 +14,8 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   /** Above the button, for one that sits at the bottom of the screen. */
   side?: "top" | "bottom";
   width?: string;
+  /** On a phone, comes up from the bottom of the screen. */
+  sheet?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -20,7 +23,9 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  useKeepInViewport(panel, open);
+  const wide = useEcranLarge();
+  const low = sheet && !wide;
+  useKeepInViewport(panel, open && !low);
 
   const close = () => {
     setOpen(false);
@@ -59,12 +64,45 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
       <button ref={button} type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)} className={`${className} ${FOCUS}`}>
         {trigger}
       </button>
-      {open && (
+      {open && low && <Sheet label={label} id={id} panel={panel} onClose={close}>{children(close)}</Sheet>}
+      {open && !low && (
         <div ref={panel} id={id} role="dialog" aria-label={label} className={`absolute z-30 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-1.5 shadow-menu ${side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"} ${width} ${align === "left" ? "left-0" : "right-0"}`}>
           {children(close)}
         </div>
       )}
     </div>
+  );
+}
+
+// In the browser's top layer: nothing on the page covers or clips it.
+function Sheet({ label, id, panel, onClose, children }: { label: string; id: string; panel: RefObject<HTMLElement | null>; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const closing = useRef(onClose);
+  closing.current = onClose;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    panel.current = dialog;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    const cancel = (e: Event) => {
+      e.preventDefault();
+      closing.current();
+    };
+    dialog.addEventListener("cancel", cancel);
+    return () => dialog.removeEventListener("cancel", cancel);
+  }, [panel]);
+  return (
+    <dialog
+      ref={ref}
+      id={id}
+      aria-label={label}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="m-0 mt-auto max-h-none w-full max-w-none overflow-visible rounded-t-carte bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 text-encre shadow-modal backdrop:bg-encre/30"
+    >
+      <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-full bg-encre/15" />
+      {children}
+    </dialog>
   );
 }
 

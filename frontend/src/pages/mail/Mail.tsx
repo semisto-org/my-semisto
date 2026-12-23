@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, type MailDelivery, type MailOverview } from "../../api/mail";
+import { ApiError } from "../../api/client";
+import { useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailOverview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
@@ -13,6 +14,7 @@ import type { Change } from "./Gestures";
 import { MailColumn, MailPills, viewTitle } from "./MailNav";
 import { UndoSend } from "./Outbox";
 import { hasStatus, NEW_EMAIL, pathOf, readPlace, type MailPlace } from "./paths";
+import { transferProblem, type TransferTo } from "./Transfer";
 
 // The Mail space (mock-up validated on 2026-12-23): the mailboxes, the
 // conversations of one view, and the conversation itself. Three columns on a
@@ -76,6 +78,7 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
   const toast = useToast();
   const list = useMailConversations(view, status);
   const change = useChangeMailConversation();
+  const transfer = useTransferMail();
   const refresh = useRefreshMail();
   const listPane = useRef<HTMLElement>(null);
   // The answer that just left, and the conversations it takes out of the list
@@ -113,6 +116,20 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
           if (leaves) navigate(pathOf(view, status, alone() ? null : then));
         },
         onError: () => toast("Ça n'a pas marché. Réessaie.", undefined, "mail"),
+      },
+    );
+  };
+
+  const onTransfer = ({ id }: MailConversation, { mailbox, ...person }: TransferTo) => {
+    const then = next(id);
+    transfer.mutate(
+      { id, mailbox_id: mailbox.id, ...person },
+      {
+        onSuccess: (moved) => {
+          toast(`Transférée vers ${mailbox.name}`, undefined, "transfer");
+          if (!belongsTo(moved, view, overview.me)) navigate(pathOf(view, status, alone() ? null : then));
+        },
+        onError: (e) => toast(transferProblem(e instanceof ApiError ? e.code : undefined), undefined, "transfer"),
       },
     );
   };
@@ -167,12 +184,19 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
         ) : conversationId === null ? (
           <Quiet icon="mail" title="Choisis une conversation" />
         ) : (
-          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onLeave={() => navigate(pathOf(view, status))} onSent={onSent} />
+          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onSent={onSent} />
         )}
       </section>
       {sent && <UndoSend key={sent.id} delivery={sent} onTakeBack={onTakeBack} onGone={onGone} />}
     </>
   );
+}
+
+// Whether a conversation still has its place in the view one looks at.
+function belongsTo({ mailbox, assignee }: MailConversation, view: MailView, me: number): boolean {
+  if (view.kind === "mailbox") return mailbox.id === view.mailboxId;
+  if (view.kind === "unassigned") return assignee === null;
+  return view.kind !== "mine" || assignee?.id === me;
 }
 
 // The title and the search: a field on a wide screen, a button that opens it on a phone.

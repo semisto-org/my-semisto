@@ -11,9 +11,9 @@ export type Change = (change: Omit<MailChange, "id">) => void;
 
 export const small = "inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-encre/14 bg-white px-3.5 text-secondaire font-bold text-encre hover:bg-canevas @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:px-[13px]";
 export const round = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white text-prune shadow-carte-douce hover:bg-survol-liste";
-const square = "inline-flex h-[29px] w-[29px] flex-none items-center justify-center rounded-icone border border-encre/14 bg-white text-prune hover:bg-canevas";
+export const square = "inline-flex h-[29px] w-[29px] flex-none items-center justify-center rounded-icone border border-encre/14 bg-white text-prune hover:bg-canevas";
 
-const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+export const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function AssignButton({ conversation, me, people, onChange }: { conversation: MailConversation; me: number; people: MailPerson[]; onChange: Change }) {
   const { assignee } = conversation;
@@ -39,7 +39,7 @@ export function AssignButton({ conversation, me, people, onChange }: { conversat
 
 type Choice = { id: number | null; label: string; name: string | null };
 
-function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; assignee: MailPerson | null; onPick: (id: number | null) => void }) {
+export function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; assignee: MailPerson | null; onPick: (id: number | null) => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();

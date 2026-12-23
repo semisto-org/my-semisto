@@ -35,6 +35,20 @@ module Mailboxes
       post("threads/#{id}/modify", inbox ? { addLabelIds: [ "INBOX" ] } : { removeLabelIds: [ "INBOX" ] })
     end
 
+    # An email exactly as it was received, files included.
+    def raw(id) = MessageParser.decode(get("messages/#{id}", format: "raw")["raw"])
+
+    # Places an email in this mailbox, at its own date, without sending it.
+    def insert(message, labels:, thread_id: nil)
+      with_token do |token|
+        Mailboxes.http.post_email("#{Config::UPLOAD_URL}/messages", message, { labelIds: labels, threadId: thread_id }.compact,
+                                  params: { internalDateSource: "dateHeader" }, bearer: token)
+      end
+    end
+
+    # Thirty days in the trash before Gmail erases it.
+    def trash_message(id) = post("messages/#{id}/trash", {})
+
     # Hands over a whole email. { "id", "threadId" }.
     def send_message(message, thread_id: nil)
       with_token { |token| Mailboxes.http.post_email("#{Config::UPLOAD_URL}/messages/send", message, { threadId: thread_id }.compact, bearer: token) }

@@ -7,7 +7,7 @@ import { Button, FOCUS } from "../../ui/Button";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
 import { keepNote, readNote } from "./draft";
-import { commentDate, longDate } from "./format";
+import { calledName, commentDate, longDate } from "./format";
 import { withLinks } from "./MessageBody";
 import { Popover, popoverItem } from "./Popover";
 
@@ -18,12 +18,6 @@ import { Popover, popoverItem } from "./Popover";
 const BODY_MAX = 5000;
 
 const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-/** « Hélène » for « Hélène Marchal »; « Commune de Valmont » is not a first name. */
-function calledName({ name, email }: MailAddress): string | null {
-  const words = name?.trim().split(/\s+/) ?? [];
-  return words.length === 2 ? words[0]! : name || email;
-}
 
 function refusal(e: unknown): string {
   return e instanceof ApiError && e.code === "impersonation_refused" ? "On ne commente pas au nom de quelqu'un d'autre." : "Ça n'a pas marché. Réessaie.";
