@@ -407,7 +407,8 @@ module Api
         # -- Chat & Pings (hors-spine, temps réel) -----------------------------
         # -- The Mail space (2026-12-23), outside the spine: see `CreateMailSpace`
         "Mailbox"          => "shared mailbox: read at /my/hub/settings/mailboxes, written at /hub_settings/mailboxes, screen only because connecting one goes through Google's sign-in",
-        "MailConversation" => "private correspondence of the Mail lens, never a generic resource",
+        "MailConversation" => "private correspondence of the Mail lens: read and handled at /mail/conversations",
+        "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
         "MailMessage"      => "an email inside its conversation, written by Gmail only",
         "MailAttachment"   => "a file of an email, described inside it; the bytes stay in Gmail",
 

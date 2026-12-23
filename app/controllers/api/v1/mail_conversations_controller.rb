@@ -1,0 +1,63 @@
+module Api
+  module V1
+    class MailConversationsController < MailBaseController
+      # The latest emails come with their body, the older ones are opened one by one.
+      BODIES = 3
+
+      before_action :set_conversation, except: :index
+
+      def index
+        view = MailSpace::VIEWS.include?(params[:view]) ? params[:view] : "mine"
+        render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], query: params[:q], before: params[:before])
+      end
+
+      def show
+        messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
+        with_body = messages.last(BODIES).map(&:id)
+        render json: { conversation: space.present([ @conversation ]).first,
+                       messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
+      end
+
+      # PATCH {status?, waiting_until?, assignee_id?}
+      def update
+        attributes = params.permit(:status, :waiting_until, :assignee_id)
+        if attributes.key?(:assignee_id)
+          assignee = attributes[:assignee_id].presence && space.people.find(attributes[:assignee_id])
+          @conversation.update!(assignee: assignee)
+        end
+        if attributes.key?(:status)
+          return render_error("invalid_date", :unprocessable_content) if (date = waiting_until(attributes)) == :invalid
+
+          @conversation.change_status!(attributes[:status], waiting_until: date)
+        end
+        render json: { conversation: space.present([ @conversation ]).first }
+      end
+
+      # Reading in someone else's name leaves no trace.
+      def read
+        @conversation.read_by!(Current.user) unless impersonating?
+        head :no_content
+      end
+
+      def unread
+        @conversation.unread_by!(Current.user) unless impersonating?
+        head :no_content
+      end
+
+      private
+
+      def set_conversation
+        @conversation = space.conversations.includes(:mailbox, :assignee).find(params[:id])
+      end
+
+      def waiting_until(attributes)
+        return nil if attributes[:waiting_until].blank?
+
+        date = Date.iso8601(attributes[:waiting_until].to_s)
+        date.future? ? date : :invalid
+      rescue Date::Error
+        :invalid
+      end
+    end
+  end
+end

@@ -30,6 +30,11 @@ module Mailboxes
       get("history", { startHistoryId: start_id, maxResults: 500, pageToken: page_token }.compact)
     end
 
+    # Archived, or back in the inbox: what the team decided, for those who stay in Gmail.
+    def move_thread(id, inbox:)
+      post("threads/#{id}/modify", inbox ? { addLabelIds: [ "INBOX" ] } : { removeLabelIds: [ "INBOX" ] })
+    end
+
     # The bytes of an attachment, or of a very long body.
     def attachment(message_id, attachment_id)
       MessageParser.decode(get("messages/#{message_id}/attachments/#{attachment_id}")["data"])
@@ -39,6 +44,10 @@ module Mailboxes
 
     def get(path, params = {})
       with_token { |token| Mailboxes.http.get("#{Config::API_URL}/#{path}", params, bearer: token) }
+    end
+
+    def post(path, body)
+      with_token { |token| Mailboxes.http.post("#{Config::API_URL}/#{path}", body, bearer: token) }
     end
 
     # A refused access token is thrown away and asked for again once.

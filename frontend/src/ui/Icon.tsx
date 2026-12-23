@@ -2,6 +2,12 @@
 const PATHS = {
   accueil: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z",
   messagerie: "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
+  // The « Mail » space: an envelope, and « À attribuer »: an inbox tray.
+  mail: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3.5 7l8.5 6.5L20.5 7",
+  inboxTray: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5",
+  // « Envoyés »: a paper plane.
+  plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   agenda: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4",
   taches: "M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5",
   // « Mes notes » : une feuille aux lignes, coin corné.
