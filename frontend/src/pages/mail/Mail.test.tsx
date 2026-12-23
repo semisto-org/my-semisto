@@ -67,8 +67,8 @@ describe("Mail", () => {
     expect(list.getAllByRole("img", { name: "Non lu" })).toHaveLength(1);
     expect(calls.some((c) => c.url === "/mail/conversations?view=mine&status=to_handle")).toBe(true);
     const nav = within(screen.getByRole("navigation", { name: "Boîtes mail" }));
-    expect(nav.getAllByRole("link", { name: /^À attribuer ?3 à traiter$/ })[0]).toHaveAttribute("href", "/mail/unassigned");
-    expect(nav.getAllByRole("link", { name: /^Wallonie ?5 à traiter$/ })[0]).toHaveAttribute("href", "/mail/mailboxes/3");
+    expect(nav.getAllByRole("link", { name: /^À attribuer ?3 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/unassigned");
+    expect(nav.getAllByRole("link", { name: /^Wallonie ?5 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/mailboxes/3");
     expect(calls.some((c) => c.url === "/mail/sync" && c.method === "POST")).toBe(true);
   });
 
