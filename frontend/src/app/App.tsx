@@ -146,6 +146,7 @@ import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingF
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Relecture } from "../pages/marketplace/Relecture";
+import { Mail } from "../pages/mail/Mail";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
@@ -587,6 +588,7 @@ export const routes = [
       { path: "hub/reglages/notebooks", element: <HubSettingsNotebooks /> },
       { path: "hub/reglages/notebook-team", element: <HubSettingsNotebookTeam /> },
       { path: "hub/reglages/notebook-requests", element: <HubSettingsNotebookRequests /> },
+      { path: "mail/*", element: <Mail /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

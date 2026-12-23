@@ -55,6 +55,8 @@ const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to
 // Finances, de même, à qui a le droit `financio` dans ce hub.
 const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
 
+// The shared mailboxes, for who has the `mail` lens in this hub.
+const MAIL: Entry = { label: "Mail", icon: "mail", to: "/mail" };
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 // « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
@@ -231,6 +233,7 @@ function Cadre() {
     };
   }, [rechercheOuverte, searchShortcut, location.pathname, navigate]);
   const lentilles = [
+    ...(me.data?.grants.includes("mail") ? [MAIL] : []),
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
@@ -343,6 +346,7 @@ function Cadre() {
 
       <main
         data-shell-fond=""
+        data-docked={panneauCote ? "" : undefined}
         id="contenu"
         tabIndex={-1}
         className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${panneauCote ? "lg:pr-[28.5rem]" : ""}`}
@@ -483,7 +487,7 @@ function RailEntry({ entry, rechercheOuverte, onRecherche }: { entry: Entry; rec
   }
   if (RAIL_HIDDEN.has(entry.to)) return null;
   return (
-    <NavLink to={entry.to} end className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
+    <NavLink to={entry.to} end={entry.to === "/"} className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
       {icon}
     </NavLink>
   );

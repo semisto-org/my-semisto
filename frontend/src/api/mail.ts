@@ -1,0 +1,135 @@
+import { useEffect } from "react";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { MailboxColor } from "../mail/colors";
+import { api } from "./client";
+
+// The Mail space (`MailSpace`, /api/v1/mail): the shared mailboxes of the hub,
+// what is mine, what nobody has taken, and one conversation.
+
+export type MailStatus = "to_handle" | "waiting" | "done";
+export type MailPerson = { id: number; name: string; short_name: string };
+export type MailAddress = { name: string | null; email: string | null };
+export type MailboxEntry = {
+  id: number;
+  name: string;
+  color: MailboxColor;
+  email_address: string;
+  status: "active" | "access_lost" | "disconnected";
+  to_handle: number;
+  importing: boolean;
+};
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number }; mailboxes: MailboxEntry[]; people: MailPerson[] };
+
+export type MailConversation = {
+  id: number;
+  subject: string | null;
+  snippet: string | null;
+  status: MailStatus;
+  waiting_until: string | null;
+  correspondent: MailAddress;
+  mailbox: Pick<MailboxEntry, "id" | "name" | "color" | "email_address">;
+  assignee: MailPerson | null;
+  messages_count: number;
+  has_attachments: boolean;
+  at: string;
+  unread: boolean;
+};
+export type MailAttachment = { id: number; filename: string; content_type: string | null; byte_size: number | null; url: string };
+export type MailBody = { html: string } | { text: string; quoted: string | null };
+export type MailMessage = {
+  id: number;
+  outgoing: boolean;
+  at: string;
+  from: MailAddress;
+  to: MailAddress[];
+  cc: MailAddress[];
+  author: MailPerson | null;
+  excerpt: string;
+  attachments: MailAttachment[];
+  body: MailBody | null;
+};
+
+export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
+
+type Page = { conversations: MailConversation[]; next: string | null };
+type Opened = { conversation: MailConversation; messages: MailMessage[] };
+
+const KEY = "mail";
+const conversationKey = (id: number) => [KEY, "conversation", id];
+
+export const useMailOverview = () => useQuery({ queryKey: [KEY, "overview"], queryFn: ({ signal }) => api<{ mail: MailOverview }>("/mail", { signal }).then((r) => r.mail) });
+
+export function useMailConversations(view: MailView, status: MailStatus) {
+  const params = new URLSearchParams({ view: view.kind, status });
+  if (view.kind === "mailbox") params.set("mailbox_id", String(view.mailboxId));
+  if (view.kind === "search") params.set("q", view.query);
+  return useInfiniteQuery({
+    queryKey: [KEY, "list", params.toString()],
+    enabled: view.kind !== "search" || view.query !== "",
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) => api<Page>(`/mail/conversations?${params}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`, { signal }),
+    getNextPageParam: (last) => last.next,
+    // While someone types, the previous results stay until the new ones come.
+    placeholderData: view.kind === "search" ? keepPreviousData : undefined,
+  });
+}
+
+export const useMailConversation = (id: number) =>
+  useQuery({ queryKey: conversationKey(id), retry: false, queryFn: ({ signal }) => api<Opened>(`/mail/conversations/${id}`, { signal }) });
+
+// An older email of a long conversation, fetched when someone opens it.
+export const useMailMessage = (id: number, enabled: boolean) =>
+  useQuery({ queryKey: [KEY, "message", id], enabled, staleTime: Infinity, queryFn: ({ signal }) => api<{ message: MailMessage }>(`/mail/messages/${id}`, { signal }).then((r) => r.message) });
+
+const refreshLists = (client: QueryClient) =>
+  Promise.all([client.invalidateQueries({ queryKey: [KEY, "overview"] }), client.invalidateQueries({ queryKey: [KEY, "list"] })]);
+
+export type MailChange = { id: number; status?: MailStatus; waiting_until?: string | null; assignee_id?: number | null };
+
+export function useChangeMailConversation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...change }: MailChange) => api<{ conversation: MailConversation }>(`/mail/conversations/${id}`, { method: "PATCH", body: change }).then((r) => r.conversation),
+    onSuccess: (conversation) => {
+      client.setQueryData<Opened>(conversationKey(conversation.id), (o) => o && { ...o, conversation });
+      return refreshLists(client);
+    },
+  });
+}
+
+export function useMailReadMark() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, read }: { id: number; read: boolean }) => api(`/mail/conversations/${id}/read`, { method: read ? "PUT" : "DELETE" }),
+    onSuccess: (_, { id, read }) => {
+      client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, conversation: { ...o.conversation, unread: !read } });
+      return client.invalidateQueries({ queryKey: [KEY, "list"] });
+    },
+  });
+}
+
+const NEWS_EVERY = 20_000;
+// The time Gmail usually takes to answer the server.
+const NEWS_AFTER = 4_000;
+
+// While the space is open and in view, Gmail is asked for news and the screen follows.
+export function useMailNews() {
+  const client = useQueryClient();
+  useEffect(() => {
+    let later = 0;
+    const ask = () => {
+      if (document.visibilityState !== "visible") return;
+      void api("/mail/sync", { method: "POST" }).catch(() => undefined);
+      window.clearTimeout(later);
+      later = window.setTimeout(() => void client.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "message" }), NEWS_AFTER);
+    };
+    ask();
+    const every = window.setInterval(ask, NEWS_EVERY);
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      window.clearInterval(every);
+      window.clearTimeout(later);
+      document.removeEventListener("visibilitychange", ask);
+    };
+  }, [client]);
+}

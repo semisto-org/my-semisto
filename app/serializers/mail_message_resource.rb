@@ -13,7 +13,7 @@ class MailMessageResource
     {
       id: @message.id, outgoing: @message.outgoing, at: @message.sent_at.iso8601,
       from: { name: @message.from_name, email: @message.from_email }, to: @message.to_people, cc: @message.cc_people,
-      author: @message.author && { id: @message.author_id, name: @message.author.display_name },
+      author: @message.author && MailSpace.person(@message.author),
       excerpt: text_body.text.squish.truncate(EXCERPT),
       attachments: files.map { |f| { id: f.id, filename: f.filename, content_type: f.content_type, byte_size: f.byte_size, url: url(f) } },
       body: @body ? body : nil

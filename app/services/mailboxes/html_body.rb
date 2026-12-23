@@ -104,6 +104,8 @@ module Mailboxes
       quoted = following.sum { |n| n.text.squish.length }
       return if quoted.zero? || body.text.squish.length - quoted < 2
 
+      # The blank lines left before it would only push it away.
+      while (blank = quote.previous_sibling) && (blank.name == "br" || blank.text.blank?) && (blank.text? || blank.name == "br") do blank.remove end
       details = @doc.create_element("details", class: "ms-quote")
       details.add_child(@doc.create_element("summary", "···", title: "Afficher l'échange précédent"))
       quote.add_previous_sibling(details)

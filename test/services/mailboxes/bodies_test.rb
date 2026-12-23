@@ -34,9 +34,10 @@ class MailBodiesTest < ActiveSupport::TestCase
   end
 
   test "the history a reply drags along is folded, a forwarded message is not" do
-    gmail = page('<div>Merci !</div><div class="gmail_quote"><div class="gmail_attr">Le lun. Camille a écrit :</div><blockquote>Avant</blockquote></div>')
+    gmail = page('<div>Merci !</div><br><div class="gmail_quote"><div class="gmail_attr">Le lun. Camille a écrit :</div><blockquote>Avant</blockquote></div>')
     assert_equal "Avant", gmail.at_css("details.ms-quote blockquote").text
     assert_equal "Merci !", gmail.at_css("body > div").text
+    assert_nil gmail.at_css("body > br")
 
     outlook = page('<div>Merci !</div><div id="divRplyFwdMsg">De : Camille</div><div>Avant</div>')
     assert_equal "De : CamilleAvant", outlook.css("details.ms-quote > div").map(&:text).join

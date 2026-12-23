@@ -7,6 +7,8 @@ class MailSpace
   # A search looks for the beginning of each word.
   SEARCH_WORDS_MAX = 8
 
+  def self.person(user) = { id: user.id, name: user.full_name, short_name: user.display_name }
+
   def initialize(user:, hub:)
     @user = user
     @hub = hub
@@ -28,7 +30,7 @@ class MailSpace
         { id: m.id, name: m.name, color: m.color, email_address: m.email_address, status: m.status, to_handle: by_mailbox.fetch(m.id, 0),
           importing: m.active? && !m.import_finished? }
       end,
-      people: people.map { |u| { id: u.id, name: u.display_name } }
+      people: people.map { |u| self.class.person(u) }
     }
   end
 
@@ -59,7 +61,7 @@ class MailSpace
       id: c.id, subject: c.subject, snippet: c.snippet, status: c.status, waiting_until: c.waiting_until&.iso8601,
       correspondent: { name: c.correspondent_name, email: c.correspondent_email },
       mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address },
-      assignee: c.assignee && { id: c.assignee_id, name: c.assignee.display_name },
+      assignee: c.assignee && self.class.person(c.assignee),
       messages_count: c.messages_count, has_attachments: c.has_attachments, at: c[date]&.iso8601,
       unread: c.to_handle? && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
     }

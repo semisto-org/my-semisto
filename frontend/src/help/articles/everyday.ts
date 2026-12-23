@@ -313,6 +313,34 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "mail",
+    title: "Mail",
+    matches: [/^\/mail(\/.*)?$/],
+    intro: "Les boîtes mail que l'équipe traite ensemble. Chacun voit ce qui l'attend, toutes boîtes confondues.",
+    sections: [
+      {
+        title: "Qui s'en occupe",
+        points: [
+          "« À attribuer » rassemble les emails que personne n'a pris. Clique sur « Attribuer », puis « Je m'en occupe », ou choisis quelqu'un.",
+          "« À moi » rassemble les tiens, quelle que soit la boîte.",
+        ],
+      },
+      {
+        title: "Où ça en est",
+        points: [
+          "« Traité » range la conversation, dans Gmail aussi. Elle revient si la personne réécrit.",
+          "« En attente » la met de côté. Avec un rappel, elle revient à la date choisie.",
+          "Répondre ou archiver depuis Gmail la passe aussi en « Traité ».",
+        ],
+      },
+    ],
+    tour: [
+      step(['main nav[aria-label="Boîtes mail"]'], "Les boîtes", "Ce qui est à toi, ce qui reste à attribuer, puis chaque boîte."),
+      step(['main nav[aria-label="Statut"]'], "Les trois états", "À traiter, en attente ou traité."),
+      step(['[data-testid="mail-list"]'], "Les conversations", "Un point violet : tu ne l'as pas encore lue."),
+    ],
+  },
+  {
     id: "messaging",
     title: "La Messagerie",
     matches: [/^\/messagerie(\/.*)?$/],

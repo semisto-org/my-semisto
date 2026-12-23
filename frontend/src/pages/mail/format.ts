@@ -1,0 +1,40 @@
+import { ecartEnJours, FUSEAU, heure, jourDe } from "../../lib/dates";
+import type { MailAddress } from "../../api/mail";
+
+const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, ...options }).format(new Date(iso));
+const sameYear = (iso: string, now: Date) => jourDe(iso).slice(0, 4) === jourDe(now).slice(0, 4);
+
+/** In a list: « 16:42 », « Hier », « 12 déc. », « 12/03/2024 ». */
+export function shortDate(iso: string, now = new Date()): string {
+  const gap = ecartEnJours(jourDe(iso), jourDe(now));
+  if (gap === 0) return heure(iso);
+  if (gap === -1) return "Hier";
+  return sameYear(iso, now) ? day(iso, { day: "numeric", month: "short" }) : day(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** On an email: « aujourd'hui, 16:42 », « hier, 16:42 », « 12 décembre, 16:42 ». */
+export function longDate(iso: string, now = new Date()): string {
+  const gap = ecartEnJours(jourDe(iso), jourDe(now));
+  const when = gap === 0 ? "aujourd'hui" : gap === -1 ? "hier" : day(iso, { day: "numeric", month: "long", ...(sameYear(iso, now) ? {} : { year: "numeric" }) });
+  return `${when}, ${heure(iso)}`;
+}
+
+/** The day `count` days from now, « 2026-12-24 ». */
+export function dayIn(count: number, now = new Date()): string {
+  const [y = 0, m = 1, d = 1] = jourDe(now).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + count)).toISOString().slice(0, 10);
+}
+
+/** « lun. 4 janv. » */
+export const reminderDay = (date: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
+
+export function fileSize(bytes: number | null): string {
+  if (!bytes) return "";
+  const units: [number, string][] = [[1e9, "Go"], [1e6, "Mo"], [1e3, "Ko"]];
+  const [unit, label] = units.find(([u]) => bytes >= u) ?? [1, "octets"];
+  const value = bytes / unit;
+  return `${new Intl.NumberFormat("fr-BE", { maximumFractionDigits: unit === 1e6 && value < 10 ? 1 : 0 }).format(value)} ${label}`;
+}
+
+export const addressName = (a: MailAddress) => a.name || a.email || "Expéditeur inconnu";
+export const subjectOf = (subject: string | null) => subject || "Sans objet";

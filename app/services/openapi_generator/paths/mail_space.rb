@@ -11,7 +11,7 @@ class OpenapiGenerator
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub.".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address}, " \
-            "assignee {id, name}, messages_count, has_attachments, at, unread (for the caller)}".freeze
+            "assignee {id, name, short_name}, messages_count, has_attachments, at, unread (for the caller)}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
@@ -22,7 +22,7 @@ class OpenapiGenerator
         {
           "/mail" => { "get" => {
             "summary" => "The Mail space: mail {me, counts {mine, unassigned}, mailboxes [{id, name, color, email_address, status, to_handle, importing}], " \
-                         "people [{id, name}] (who can be assigned)}. #{LENS}"
+                         "people [{id, name, short_name}] (who can be assigned)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/conversations" => { "get" => {
