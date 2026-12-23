@@ -15,7 +15,7 @@ module Api
         messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
-                       deliveries: space.deliveries(@conversation.deliveries),
+                       deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation),
                        messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
       end
 
@@ -24,7 +24,7 @@ module Api
         attributes = params.permit(:status, :waiting_until, :assignee_id)
         if attributes.key?(:assignee_id)
           assignee = attributes[:assignee_id].presence && space.people.find(attributes[:assignee_id])
-          @conversation.update!(assignee: assignee)
+          @conversation.assign!(assignee, by: Current.user)
         end
         if attributes.key?(:status)
           return render_error("invalid_date", :unprocessable_content) if (date = waiting_until(attributes)) == :invalid
@@ -45,10 +45,15 @@ module Api
         head :no_content
       end
 
-      # PUT {writing} → who else is here. Looking in someone else's name is not said.
+      # PUT {writing} → who else is here, and how many of my notifications about it
+      # are now read. Looking in someone else's name is not said.
       def presence
-        @conversation.seen_by!(Current.user, writing: ActiveModel::Type::Boolean.new.cast(params[:writing]) || false) unless impersonating?
-        render json: { presences: space.presences(@conversation) }
+        cleared = 0
+        unless impersonating?
+          @conversation.seen_by!(Current.user, writing: ActiveModel::Type::Boolean.new.cast(params[:writing]) || false)
+          cleared = MailNotice.seen!(@conversation, Current.user)
+        end
+        render json: { presences: space.presences(@conversation), notifications_read: cleared }
       end
 
       def leave

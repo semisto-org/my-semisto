@@ -8,6 +8,11 @@ class MailSpace
   # A search looks for the beginning of each word.
   SEARCH_WORDS_MAX = 8
 
+  # Who opens the Mail lens of a hub, Nova aside until she can answer (lot 3).
+  def self.people_of(hub)
+    User.where(id: InterfaceGrant.for_interface("mail").where(hub: hub).select(:user_id)).where.not(kind: "ai").par_nom
+  end
+
   def self.person(user) = { id: user.id, name: user.full_name, short_name: user.display_name }
 
   def initialize(user:, hub:)
@@ -18,7 +23,7 @@ class MailSpace
   def mailboxes = @hub.mailboxes.confirmed.ordered
   def conversations = MailConversation.visible.where(mailbox_id: mailboxes.unscope(:order).select(:id))
   def messages = MailMessage.visible.where(mail_conversation_id: conversations.select(:id))
-  def people = User.where(id: InterfaceGrant.for_interface("mail").where(hub: @hub).select(:user_id)).par_nom
+  def people = self.class.people_of(@hub)
 
   # The left column: the mailboxes and how much waits in each.
   def overview
@@ -43,6 +48,10 @@ class MailSpace
 
   def presences(conversation)
     conversation.presences.alive.where.not(user: @user).includes(:user).order(:id).map { |p| self.class.person(p.user).merge(writing: p.writing) }
+  end
+
+  def comments(conversation)
+    conversation.comments.includes(:creator).order(:created_at, :id).map { |c| MailCommentResource.new(c, viewer: @user).as_json }
   end
 
   # People we have already written with, for the address field.
@@ -70,7 +79,8 @@ class MailSpace
 
   def present(rows, date: :last_message_at)
     read_at = MailRead.where(user: @user, mail_conversation_id: rows.map(&:id)).pluck(:mail_conversation_id, :read_at).to_h
-    rows.map { |c| row(c, read_at[c.id], date) }
+    comments = MailComment.where(mail_conversation_id: rows.map(&:id)).group(:mail_conversation_id).count
+    rows.map { |c| row(c, read_at[c.id], date).merge(comments_count: comments.fetch(c.id, 0)) }
   end
 
   private

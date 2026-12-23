@@ -258,14 +258,15 @@ module Accueil
       # `outside_messaging` comme le compteur v1 : une mention dans un salon est
       # déjà comptée dans `chats`, elle ne doit pas l'être deux fois.
       Notification.where(recipient: user, read_at: nil, kind: "mention", hub_id: hubs.map(&:id)).outside_messaging
+                  .with_mail_of(user, mail: @token.respond_to?(:carries?) && @token.carries?(:mail))
     end
 
     def mentions_non_lues
       mentions_a_lire.order(created_at: :desc).limit(MENTIONS_MAX)
-                  .preload(:actor, :recording)
+                  .preload(:actor, :recording, :mail_conversation)
                   .map do |n|
         { id: n.id, actor: n.actor&.full_name, recording_id: n.recording_id,
-          title: n.recording&.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
+          mail_conversation_id: n.mail_conversation_id, title: n.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
       end
     end
 

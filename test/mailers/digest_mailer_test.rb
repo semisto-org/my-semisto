@@ -40,6 +40,20 @@ class DigestMailerTest < ActionMailer::TestCase
     assert_nil DigestMailer.daily(@user).subject
   end
 
+  test "a line about an email leads to its conversation, only with the Mail lens" do
+    projet_avec_activite("Ateliers", "Programme d'automne")
+    hier!
+    mailbox = Mailbox.create!(hub: @hub, email_address: "wallonie@exemple.org", name: "Wallonie", color: "plum", status: "active", refresh_token: "1//fake")
+    conversation = mailbox.conversations.create!(gmail_thread_id: "t", subject: "La cour de la maison")
+    Notification.create!(recipient: @user, actor: @auteur, kind: "mention", hub: @hub, mail_conversation: conversation)
+    assert_not_includes DigestMailer.daily(@user).to_s, "La cour de la maison"
+
+    InterfaceGrant.create!(user: @user, hub: @hub, interface: "mail", granted_by: @user)
+    parts = DigestMailer.daily(@user).parts.map { |part| part.decoded.force_encoding("UTF-8") }
+    assert(parts.all? { |part| part.include?("La cour de la maison") })
+    assert(parts.any? { |part| part.include?("/ouvrir/mail/#{conversation.id}") })
+  end
+
   test "le sujet compte les nouveautés de mes projets, pas les notifications" do
     projet_avec_activite("Ateliers", "Programme d'automne")
     hier!

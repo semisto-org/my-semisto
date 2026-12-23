@@ -28,6 +28,9 @@ function qui(l: LigneHistorique) {
 }
 const phraseComplete = (l: LigneHistorique) => [qui(l), l.phrase].filter(Boolean).join(" ");
 
+// Outside a project, a line says where it comes from: a mailbox, for an email.
+const inProject = (l: LigneHistorique) => /^\d+$/.test(l.groupe);
+
 export function HistoriqueNotifications() {
   const requete = useHistoriqueNotifications();
   const geste = useGesteHistorique();
@@ -52,7 +55,7 @@ export function HistoriqueNotifications() {
 
   const groupes = new Map<string, { nom: string | null; lignes: LigneHistorique[] }>();
   for (const l of d?.nouveautes ?? []) {
-    const g = groupes.get(l.groupe) ?? { nom: l.project, lignes: [] };
+    const g = groupes.get(l.groupe) ?? { nom: inProject(l) ? l.project : null, lignes: [] };
     g.lignes.push(l);
     groupes.set(l.groupe, g);
   }
@@ -140,7 +143,7 @@ export function HistoriqueNotifications() {
                   </div>
                   <ul className="m-0 list-none p-0">
                     {g.lignes.map((l) => (
-                      <Ligne key={l.id} l={l} dansGroupe>
+                      <Ligne key={l.id} l={l} dansGroupe={inProject(l)}>
                         <Actions l={l} faire={faire} retour={titreNouveautes} occupe={geste.isPending} />
                       </Ligne>
                     ))}
@@ -184,7 +187,7 @@ function Ligne({ l, dansGroupe, children }: { l: LigneHistorique; dansGroupe: bo
     <li className="relative flex flex-wrap items-start gap-2 border-t border-encre/10 px-4 py-3 first:border-t-0 sm:flex-nowrap" data-testid="historique-ligne">
       <div className="min-w-0 flex-1">
         <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.lue ? "text-encre-douce" : "text-encre"}`}>
-          {l.recording_id ? (
+          {l.recording_id || l.mail_conversation_id ? (
             // `/ouvrir/notification/:id` marque la ligne lue puis mène à ce dont elle parle.
             <a href={ouvrirMention(l.id)} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
               <span>{texte}</span>

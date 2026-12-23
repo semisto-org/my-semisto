@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
 import { keepDraft, readDraft, type Draft } from "./draft";
 import { addressName, fileSize } from "./format";
+import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
@@ -40,7 +41,7 @@ type Props = {
   onClose: () => void;
   onWriting?: (writing: boolean) => void;
   /** An answer; without it, a new email. */
-  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; onShowLatest: () => void };
+  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; onShowLatest: () => void; onComment: () => void };
 };
 
 export function Composer({ overview, answer, onSent, onClose, onWriting }: Props) {
@@ -183,7 +184,8 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
       }`}
     >
       <header className={`flex flex-none items-center gap-2 px-4 pt-2 ${answer ? "@min-[44rem]/mail:px-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-1 @min-[44rem]/mail:pt-[18px]"}`}>
-        <h2 className={`m-0 font-black text-encre ${answer ? "text-h2 @min-[44rem]/mail:rounded-ligne @min-[44rem]/mail:bg-tuile-lavande @min-[44rem]/mail:px-3 @min-[44rem]/mail:py-1.5 @min-[44rem]/mail:text-secondaire" : "text-h2"}`}>{title}</h2>
+        <h2 className={`m-0 text-h2 font-black text-encre ${answer ? "@min-[44rem]/mail:hidden" : ""}`}>{title}</h2>
+        {answer && <WritingTabs current="answer" onSwitch={answer.onComment} />}
         <span className="min-w-0 flex-1 truncate text-right text-secondaire text-texte-discret"><span className="hidden @min-[44rem]/mail:inline">{answer ? `De ${from}` : ""}</span></span>
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
         <button type="button" onClick={onClose} aria-label="Fermer" title={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>

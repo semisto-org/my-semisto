@@ -19,6 +19,9 @@ export function longDate(iso: string, now = new Date()): string {
   return `${when}, ${heure(iso)}`;
 }
 
+/** On a comment: « 16:42 » today, then « hier, 16:42 ». */
+export const commentDate = (iso: string, now = new Date()) => longDate(iso, now).replace(/^aujourd'hui, /, "");
+
 /** The day `count` days from now, « 2026-12-24 ». */
 export function dayIn(count: number, now = new Date()): string {
   const [y = 0, m = 1, d = 1] = jourDe(now).split("-").map(Number);

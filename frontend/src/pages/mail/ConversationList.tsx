@@ -117,6 +117,13 @@ function Row({ conversation: c, to, open, sent }: { conversation: MailConversati
               {reminderDay(c.waiting_until)}
             </span>
           )}
+          {c.comments_count > 0 && (
+            <span className="inline-flex items-center gap-1 text-libelle font-bold text-encre-douce">
+              <Icon name="fil" size={15} />
+              <span aria-hidden="true">{c.comments_count}</span>
+              <span className="sr-only">{c.comments_count} commentaire{c.comments_count > 1 ? "s" : ""}</span>
+            </span>
+          )}
           {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} annoncer />}
         </span>
       </Link>

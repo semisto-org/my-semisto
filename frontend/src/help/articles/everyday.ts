@@ -342,6 +342,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
           "Une conversation sans responsable devient la tienne quand tu y réponds.",
         ],
       },
+      {
+        title: "En parler entre nous",
+        points: [
+          "« Commenter » ouvre un échange sur fond jaune, sous l'email. Seule l'équipe le voit.",
+          "Écris @ puis un prénom pour appeler quelqu'un. La personne le voit dans « Pour toi ».",
+          "« Pour toi » te signale aussi une conversation qu'on t'attribue, une réponse reçue dans une conversation à toi et un rappel arrivé à sa date.",
+        ],
+      },
     ],
     tour: [
       step(['main nav[aria-label="Boîtes mail"]'], "Les boîtes", "Ce qui est à toi, ce qui reste à attribuer, puis chaque boîte."),

@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { MailboxColor } from "../mail/colors";
 import { api } from "./client";
+import { homeQueryKey } from "./home";
 
 // The Mail space (`MailSpace`, /api/v1/mail): the shared mailboxes of the hub,
 // what is mine, what nobody has taken, and one conversation.
@@ -33,7 +34,10 @@ export type MailConversation = {
   has_attachments: boolean;
   at: string;
   unread: boolean;
+  comments_count: number;
 };
+/** What a colleague wrote under the emails, for the team only. */
+export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; author: MailPerson | null };
 export type MailAttachment = { id: number; filename: string; content_type: string | null; byte_size: number | null; url: string };
 export type MailBody = { html: string } | { text: string; quoted: string | null };
 export type MailMessage = {
@@ -80,6 +84,7 @@ type Opened = {
   reply: { to: MailAddress[]; cc: MailAddress[] };
   presences: MailPresence[];
   deliveries: MailDelivery[];
+  comments: MailComment[];
 };
 
 const KEY = "mail";
@@ -178,6 +183,29 @@ export function useRetryMail() {
   });
 }
 
+// What someone just wrote or removed is there at once; the count on the rows follows.
+function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ask,
+    onSuccess: (answer, input) => {
+      client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, comments: apply(o.comments, input, answer) });
+      void client.invalidateQueries({ queryKey: [KEY, "list"] });
+    },
+  });
+}
+
+export const useAddMailComment = (id: number) =>
+  useMailCommentGesture(id, (body: string) => api<{ comment: MailComment }>(`/mail/conversations/${id}/comments`, { method: "POST", body: { body } }).then((r) => r.comment),
+    (comments, _, comment) => [...comments.filter((c) => c.id !== comment.id), comment]);
+
+export const useEditMailComment = (id: number) =>
+  useMailCommentGesture(id, ({ comment, body }: { comment: number; body: string }) => api<{ comment: MailComment }>(`/mail/comments/${comment}`, { method: "PATCH", body: { body } }).then((r) => r.comment),
+    (comments, _, edited) => comments.map((c) => (c.id === edited.id ? edited : c)));
+
+export const useRemoveMailComment = (id: number) =>
+  useMailCommentGesture(id, (comment: number) => api(`/mail/comments/${comment}`, { method: "DELETE" }), (comments, comment) => comments.filter((c) => c.id !== comment));
+
 export const useRefreshMail = () => {
   const client = useQueryClient();
   return useCallback(() => void refreshMail(client), [client]);
@@ -200,8 +228,12 @@ export function useMailPresence(id: number, writing: boolean) {
   useEffect(() => {
     const say = () => {
       if (document.visibilityState !== "visible") return;
-      void api<{ presences: MailPresence[] }>(`/mail/conversations/${id}/presence`, { method: "PUT", body: { writing } })
-        .then(({ presences }) => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences }))
+      void api<{ presences: MailPresence[]; notifications_read: number }>(`/mail/conversations/${id}/presence`, { method: "PUT", body: { writing } })
+        .then(({ presences, notifications_read }) => {
+          client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences });
+          // What the bell said about it has been seen.
+          if (notifications_read > 0) void Promise.all([client.invalidateQueries({ queryKey: ["my-notifications"] }), client.invalidateQueries({ queryKey: homeQueryKey })]);
+        })
         .catch(() => undefined);
     };
     say();

@@ -11,10 +11,12 @@ class OpenapiGenerator
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub.".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address}, " \
-            "assignee {id, name, short_name}, messages_count, has_attachments, at, unread (for the caller)}".freeze
+            "assignee {id, name, short_name}, messages_count, has_attachments, at, unread (for the caller), comments_count}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
+
+      COMMENT = "{id, body, at, edited, mine, author}".freeze
 
       DELIVERY = "{id, status (queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
                  "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, to, cc, subject, body, " \
@@ -39,7 +41,8 @@ class OpenapiGenerator
           } },
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
-                                    "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped)}. Only the last 3 come with their body. #{LENS}",
+                                    "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
                                       "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
@@ -50,8 +53,18 @@ class OpenapiGenerator
             "delete" => { "summary" => "Mark it unread, for the caller only. #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/conversations/{id}/presence" => {
-            "put" => { "summary" => "Say the caller has it open, every ten seconds. Body: {writing}. Returns {presences}. #{LENS}", "parameters" => [ ID ] },
+            "put" => { "summary" => "Say the caller has it open, every ten seconds. Body: {writing}. Returns {presences, notifications_read (how many of " \
+                                    "the caller's notifications about it are now read)}. #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "The caller has left it. #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/conversations/{id}/comments" => { "post" => {
+            "summary" => "Comment an email for the team; nobody outside reads it. Body: {body (plain text; « @First name » calls someone who has the lens)}. " \
+                         "201 {comment #{COMMENT}}. 422 invalid_body, 403 impersonation_refused. #{LENS}",
+            "parameters" => [ ID ]
+          } },
+          "/mail/comments/{id}" => {
+            "patch" => { "summary" => "Correct one's own comment. Body: {body}. Returns {comment}. 403 not_yours, 422 invalid_body. #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Remove one's own comment. 204, 403 not_yours. #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/recipients" => { "get" => {
             "summary" => "People already written with whose name or address holds `q` (2 letters at least): {recipients [{name, email}]}. #{LENS}",

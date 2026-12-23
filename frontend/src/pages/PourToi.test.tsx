@@ -84,6 +84,13 @@ describe("Pour toi (contenu du panneau)", () => {
     expect(within(nouveau).queryByRole("button", { name: /^Fait/ })).not.toBeInTheDocument();
   });
 
+  it("a line about an email opens its conversation, on the comment when it speaks of one", async () => {
+    stub({ ...DONNEES, du_nouveau: [], a_toi: [ligne(1, "La cour", { recording_id: null, mail_conversation_id: 7 }), ligne(2, "Le verger", { recording_id: null, mail_conversation_id: 8, kind: "mail_message" })] });
+    renderContenu();
+    expect(await screen.findByRole("link", { name: /La cour/ })).toHaveAttribute("href", "/ouvrir/mail/7?to=comments");
+    expect(screen.getByRole("link", { name: /Le verger/ })).toHaveAttribute("href", "/ouvrir/mail/8");
+  });
+
   it("Fait marque toute la ligne et passe le focus au suivant", async () => {
     const appels = stub();
     renderContenu();

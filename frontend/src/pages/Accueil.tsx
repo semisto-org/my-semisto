@@ -320,7 +320,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
               <span className={discret}>{ilYa(m.created_at)}</span>
             </>
           );
-          return m.recording_id ? (
+          return m.recording_id || m.mail_conversation_id ? (
             <a key={`m${m.id}`} href={ouvrirMention(m.id)} className={ligne}>
               {contenu}
             </a>
