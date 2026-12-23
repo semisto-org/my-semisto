@@ -141,6 +141,9 @@ development:
   mailboxes_sync: # 2026-12-23, the Mail space: what changed in the shared Gmail mailboxes
     class: MailboxesSyncJob
     schedule: every minute
+  mail_reminders: # the conversations « En attente » until today come back
+    class: MailRemindersJob
+    schedule: every day at 7am
   deadline_reminders:
     class: DeadlineReminderJob
     schedule: every day at 8am

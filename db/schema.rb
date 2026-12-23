@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_210100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1582,6 +1582,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_210100) do
     t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
     t.index ["mailbox_id", "gmail_id"], name: "index_mail_messages_on_mailbox_id_and_gmail_id", unique: true
     t.index ["search_vector"], name: "index_mail_messages_on_search_vector", using: :gin
+  end
+
+  create_table "mail_reads", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "read_at", null: false
+    t.index ["mail_conversation_id", "user_id"], name: "index_mail_reads_on_mail_conversation_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_mail_reads_on_user_id"
   end
 
   create_table "mailboxes", force: :cascade do |t|
@@ -4860,6 +4868,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_210100) do
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_reads", "users", on_delete: :cascade
   add_foreign_key "mailboxes", "hubs"
   add_foreign_key "mailboxes", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "marketplace_listings", "hubs"

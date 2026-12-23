@@ -75,6 +75,24 @@ class FakeGmail
     end
   end
 
+  def post(url, body, bearer:)
+    raise "no token" if bearer.blank?
+
+    path = url.delete_prefix("#{API}/")
+    @posts << [ path, body ]
+    case path
+    when %r{\Athreads/(.+)/modify\z}
+      found = thread_messages($1)
+      not_found if found.empty?
+      found.each do |m|
+        add_labels(m["id"], *body[:addLabelIds]) if body[:addLabelIds]
+        remove_labels(m["id"], *body[:removeLabelIds]) if body[:removeLabelIds]
+      end
+      { "id" => $1 }
+    else raise "unexpected POST #{path}"
+    end
+  end
+
   private
 
   def list(params)

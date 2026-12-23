@@ -3227,6 +3227,19 @@ end
       post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
+      # 2026-12-23, the Mail space: the shared mailboxes of the hub (scope `mail`).
+      get  "mail", to: "mail#show"
+      post "mail/sync", to: "mail#sync"
+      get  "mail/messages/:id", to: "mail_messages#show"
+      get  "mail/attachments/:id", to: "mail_attachments#show"
+      scope "mail" do
+        resources :mail_conversations, path: "conversations", only: %i[index show update] do
+          member do
+            put    :read
+            delete :read, action: :unread
+          end
+        end
+      end
       # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.
       get "my/contacts", to: "my_contacts#index"
       get "my/contacts/export", to: "my_contacts#export"

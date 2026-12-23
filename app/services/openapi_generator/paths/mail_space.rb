@@ -9,7 +9,51 @@ class OpenapiGenerator
                 "import {finished, count, total} (conversations of the history already copied)}".freeze
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
 
-      def self.paths = settings
+      LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub.".freeze
+      ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address}, " \
+            "assignee {id, name}, messages_count, has_attachments, at, unread (for the caller)}".freeze
+      MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
+                "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
+                "frame; or {text, quoted}; null when left out)}".freeze
+
+      def self.paths = settings.merge(space)
+
+      def self.space
+        {
+          "/mail" => { "get" => {
+            "summary" => "The Mail space: mail {me, counts {mine, unassigned}, mailboxes [{id, name, color, email_address, status, to_handle, importing}], " \
+                         "people [{id, name}] (who can be assigned)}. #{LENS}"
+          } },
+          "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
+          "/mail/conversations" => { "get" => {
+            "summary" => "One page of conversations, newest first: {conversations [#{ROW}], next (to pass as `before`)}. #{LENS}",
+            "parameters" => [
+              query("view", "mine (default), unassigned, mailbox, sent (every conversation we wrote in) or search"),
+              query("status", "to_handle (default), waiting or done; ignored by sent and search"),
+              query("mailbox_id", "for the view mailbox"), query("q", "for the view search: the beginning of each word"), query("before", "the `next` of the previous page")
+            ]
+          } },
+          "/mail/conversations/{id}" => {
+            "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}]}. Only the last 3 come with their body. #{LENS}",
+                       "parameters" => [ ID ] },
+            "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
+                                      "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
+                         "parameters" => [ ID ] }
+          },
+          "/mail/conversations/{id}/read" => {
+            "put" => { "summary" => "Mark it read, for the caller only. #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Mark it unread, for the caller only. #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/messages/{id}" => { "get" => { "summary" => "One email with its body: {message #{MESSAGE}}. #{LENS}", "parameters" => [ ID ] } },
+          "/mail/attachments/{id}" => { "get" => {
+            "summary" => "The file, fetched from Gmail; `download=1` to save it. 404 attachment_gone, 502 gmail_unavailable. #{LENS}", "parameters" => [ ID, query("download", "1") ]
+          } }
+        }
+      end
+
+      def self.query(name, description)
+        { "name" => name, "in" => "query", "required" => false, "description" => description, "schema" => { "type" => "string" } }
+      end
 
       def self.settings
         {
