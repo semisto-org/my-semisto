@@ -147,10 +147,15 @@ class ApiDirectUpload
 
     ActiveStorage::Blob.create_before_direct_upload!(
       filename: filename.to_s, byte_size: byte_size, checksum: checksum.to_s,
-      content_type: content_type.presence || Marcel::MimeType.for(name: filename.to_s),
+      content_type: bare_type(content_type) || Marcel::MimeType.for(name: filename.to_s),
       metadata: { MARKER => owner }
     )
   end
+
+  # Le type sans ses paramètres : Chrome annonce une note vocale `audio/webm;codecs=opus`,
+  # et le service Disk compare le type réservé au type NU du PUT. Gardé tel quel, il
+  # faisait refuser (422) les octets de toute note vocale.
+  def self.bare_type(content_type) = content_type.to_s.split(";").first.to_s.strip.presence
 
   # Qui peut publier un PDF d'atelier : un admin d'un hub ou un graphiste de l'équipe des carnets
   # (la règle que la v1 posait à « Publier », `can?(:designer)` de l'atelier).

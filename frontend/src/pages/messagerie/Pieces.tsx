@@ -180,6 +180,8 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
   const annule = useRef(false);
   const minuterie = useRef<number | null>(null);
   const controle = useRef<AbortController | null>(null);
+  // L'enregistrement dont l'envoi a échoué : « Réessayer » le renvoie tel quel.
+  const [aRenvoyer, setARenvoyer] = useState<File | null>(null);
   // Le navigateur sait-il enregistrer ? Sinon le 🎙 ne s'affiche pas.
   const possible = typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
   // Les boutons qui reçoivent le focus à chaque étape (le précédent disparaît).
@@ -253,16 +255,26 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
       return;
     }
     setUrl(typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : null);
+    await envoyer(fichier);
+  };
+
+  const envoyer = async (fichier: File) => {
+    setARenvoyer(null);
+    setMessage(null);
     setEtat("envoi");
-    controle.current = new AbortController();
+    const c = new AbortController();
+    controle.current = c;
     try {
-      setSignedId(await envoyerFichier(fichier, { hubId, signal: controle.current.signal }));
+      const id = await envoyerFichier(fichier, { hubId, signal: c.signal });
+      if (c.signal.aborted) return;
+      setSignedId(id);
       setEtat("prete");
       dire("Note vocale prête à partir.");
-    } catch (e) {
-      if (controle.current?.signal.aborted) return;
+    } catch {
+      if (c.signal.aborted) return;
+      setARenvoyer(fichier);
       setEtat("erreur");
-      setMessage(motifDeRefus(e));
+      setMessage("L'envoi de la note a échoué. Ton enregistrement est gardé tant que tu restes sur cette page.");
     }
   };
 
@@ -285,6 +297,7 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     setUrl(null);
     setSignedId(null);
     setMessage(null);
+    setARenvoyer(null);
     setEtat("repos");
     dire(`Note vocale retirée du ${de}.`);
   };
@@ -318,6 +331,7 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     arreter,
     annuler,
     retirer,
+    reessayer: aRenvoyer ? () => void envoyer(aRenvoyer) : null,
     vider,
   };
 }
@@ -359,6 +373,11 @@ export function NoteDuComposer({ note }: { note: Note }) {
         <div className="flex flex-wrap items-center gap-2">
           {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
           {note.etat === "envoi" && <span className="text-sm text-texte-discret">Envoi de la note…</span>}
+          {note.reessayer && (
+            <button type="button" onClick={note.reessayer} className={`${outil} font-bold text-prune underline`}>
+              Réessayer
+            </button>
+          )}
           <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${outil} underline`}>
             Retirer la note
           </button>
