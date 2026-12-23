@@ -37,7 +37,9 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
   const [answering, setAnswering] = useState(() => readDraft(overview.me, id) !== null);
   const [writing, setWriting] = useState(false);
   useMailPresence(id, answering && writing);
-  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !deliveries.some((d) => d.status === "queued" || d.status === "sending");
+  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active";
+  // While one leaves, no other is begun; what a colleague is writing stays open.
+  const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
   const begun = !answering && readDraft(overview.me, id) !== null;
   const show = (messageId: number | undefined) => pane.current?.querySelector(`[data-message="${messageId}"]`)?.scrollIntoView({ block: "start" });
 
@@ -86,8 +88,9 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
         ) : (
           <>
             <header className="flex-none border-b border-encre/10 px-4 pb-3.5 pt-[18px] @min-[44rem]/mail:px-6">
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-                <h2 ref={heading} tabIndex={-1} className="m-0 min-w-0 flex-1 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
+              <div className="flex flex-col gap-1 @min-[44rem]/mail:flex-row @min-[44rem]/mail:items-start @min-[44rem]/mail:gap-4">
+                <h2 ref={heading} tabIndex={-1} className="m-0 min-w-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
+                <span className="hidden flex-1 @min-[44rem]/mail:block" />
                 <Presences people={presences} />
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 @min-[44rem]/mail:mt-3">
@@ -112,7 +115,7 @@ export function Conversation({ id, overview, back, onChange, onLeave, onSent }: 
                   onClose={() => setAnswering(false)}
                   onSent={(d) => { setAnswering(false); onSent(d); }}
                 />
-              ) : (
+              ) : !leaving && (
                 <div className="flex-none border-t border-encre/10 px-3 pb-3 pt-2.5 @min-[44rem]/mail:border-0 @min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5 @min-[44rem]/mail:pt-0">
                   <Button variant="primary" className="w-full justify-between! @max-[44rem]/mail:h-11 @min-[44rem]/mail:hidden" onClick={() => setAnswering(true)}>{begun ? "Reprendre ton brouillon" : "Répondre"}</Button>
                   <button type="button" onClick={() => setAnswering(true)} className="hidden h-12 w-full cursor-text items-center rounded-2xl border border-encre/20 bg-white px-4 text-left text-corps text-texte-discret hover:border-filet-champ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:flex">

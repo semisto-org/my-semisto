@@ -227,6 +227,16 @@ describe("Mail", () => {
       await waitFor(() => expect(calls.some((c) => c.url === "/mail/deliveries/900/retry" && c.method === "POST")).toBe(true));
     });
 
+    it("keeps the text open while a colleague's answer leaves", async () => {
+      open("/mail/conversations/10", { deliveries: [delivery({ mine: false, author: lucas })] });
+      expect(await screen.findByText("L'email de Lucas part…")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Répondre/ })).toBeNull();
+      cleanup();
+      window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], body: "Commencé", files: [], at: Date.now() }));
+      open("/mail/conversations/10", { deliveries: [delivery({ mine: false, author: lucas })] });
+      expect(await screen.findByRole("textbox", { name: "Ton message" })).toHaveValue("Commencé");
+    });
+
     it("shows a new email that did not leave above the list", async () => {
       open("/mail", { space: overview({ stopped: [delivery({ conversation_id: null, status: "failed", problem: "unsure", subject: "Greffons" })] }) });
       const card = within(await screen.findByRole("region", { name: "Email arrêté" }));

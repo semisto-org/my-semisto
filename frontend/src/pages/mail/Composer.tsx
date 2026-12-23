@@ -58,6 +58,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const [problem, setProblem] = useState<string | null>(null);
   const hub = useMe().data?.current_hub?.id ?? null;
   const send = useSendMail();
+  const root = useRef<HTMLElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const open = useRef(true);
@@ -73,6 +74,9 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   };
 
   useEffect(() => keepDraft(me, conversationId, written ? draft : null), [me, conversationId, draft, written]);
+  // The notice says it better than a refusal from before it came.
+  const newsId = news?.id;
+  useEffect(() => { if (newsId) setProblem(null); }, [newsId]);
   useEffect(() => onWriting?.(written), [written, onWriting]);
   useEffect(() => {
     open.current = true;
@@ -148,6 +152,14 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     }
   };
 
+  // On a phone the conversation is under this: closing shows it, the text is kept.
+  const read = () => {
+    setSeen(news?.id);
+    setProblem(null);
+    if (root.current && getComputedStyle(root.current).position === "absolute") onClose();
+    answer?.onShowLatest();
+  };
+
   const from = answer ? answer.mailbox.email_address : boxes.find((m) => m.id === draft.mailboxId)?.email_address;
   const who = [...draft.to, ...draft.cc].map(addressName).join(", ");
   // Beside « Fermer » on a phone, at the end of the foot otherwise.
@@ -160,6 +172,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
 
   return (
     <section
+      ref={root}
       aria-label={title}
       onKeyDown={onKeyDown}
       style={keyboard ? { bottom: keyboard } : undefined}
@@ -237,7 +250,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
       {news && (
         <div className={`mx-4 mb-1 mt-2 flex flex-none flex-wrap items-center gap-x-3 gap-y-1 rounded-champ bg-tuile-ble px-3 py-2 text-secondaire text-ton-attention ${answer ? "@min-[44rem]/mail:mx-3.5" : ""}`}>
           <span className="min-w-0 flex-1">{news.outgoing ? `${news.author?.short_name ?? "Quelqu'un"} a répondu pendant que tu écrivais.` : `${addressName(news.from)} a écrit pendant que tu répondais.`}</span>
-          <button type="button" onClick={() => { setSeen(news.id); setProblem(null); answer?.onShowLatest(); }} className={`min-h-8 flex-none rounded font-bold underline ${FOCUS}`}>Lire</button>
+          <button type="button" onClick={read} className={`min-h-8 flex-none rounded font-bold underline ${FOCUS}`}>Lire</button>
         </div>
       )}
       <p role="alert" className={`m-0 flex-none text-secondaire font-bold text-alerte ${problem ? "px-4 pt-1.5 @min-[44rem]/mail:px-3.5" : ""} ${answer ? "" : "@min-[44rem]/mail:px-6"}`}>
