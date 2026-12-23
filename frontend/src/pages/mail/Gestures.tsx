@@ -39,7 +39,7 @@ export function AssignButton({ conversation, me, people, onChange }: { conversat
 
 type Choice = { id: number | null; label: string; name: string | null };
 
-export function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; assignee: MailPerson | null; onPick: (id: number | null) => void }) {
+export function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; /** undefined: several conversations, given to different people. */ assignee: MailPerson | null | undefined; onPick: (id: number | null) => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();
@@ -48,7 +48,7 @@ export function PeopleList({ me, people, assignee, onPick }: { me: number; peopl
     const all: Choice[] = [
       ...(mine && assignee?.id !== me ? [{ id: me, label: "Je m'en occupe", name: mine.name }] : []),
       ...people.filter((p) => p.id !== me && p.id !== assignee?.id).map((p) => ({ id: p.id, label: p.name, name: p.name })),
-      ...(assignee ? [{ id: null, label: "Ne plus l'attribuer", name: null }] : []),
+      ...(assignee === null ? [] : [{ id: null, label: assignee ? "Ne plus l'attribuer" : "Ne plus les attribuer", name: null }]),
     ];
     const words = flat(query.trim());
     return words ? all.filter((c) => flat(`${c.label} ${c.name ?? ""}`).includes(words)) : all;

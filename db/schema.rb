@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1649,6 +1649,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_010000) do
     t.string "copies", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "started_at"
     t.index ["author_id"], name: "index_mail_transfers_on_author_id"
     t.index ["from_mailbox_id", "from_thread_id"], name: "index_mail_transfers_on_from_mailbox_id_and_from_thread_id"
     t.index ["from_mailbox_id"], name: "index_mail_transfers_on_from_mailbox_id"

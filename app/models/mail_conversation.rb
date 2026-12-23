@@ -42,13 +42,13 @@ class MailConversation < ApplicationRecord
   end
 
   # Given to someone, or to nobody.
-  def assign!(user, by:)
+  def assign!(user, by:, quiet: false)
     former = assignee
     return if former == user
 
     update!(assignee: user)
     MailNotice.withdraw!(self, former) if former
-    MailNotice.tell(self, kind: "assignment", to: user, actor: by)
+    MailNotice.tell(self, kind: "assignment", to: user, actor: by) unless quiet
   end
 
   def read_by!(user)

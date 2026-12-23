@@ -343,10 +343,17 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Plusieurs conversations à la fois",
+        points: [
+          "La case à côté du titre de la liste permet d'en cocher plusieurs, puis de les attribuer, les transférer ou les traiter ensemble. La touche Majuscule coche toutes celles entre deux clics.",
+          "Sur ordinateur, glisse une conversation, ou celles que tu as cochées, sur une boîte.",
+        ],
+      },
+      {
         title: "Transférer vers une autre boîte",
         points: [
           "La flèche en haut de la conversation la déplace dans une autre boîte, dans Gmail aussi, avec ses pièces jointes et ses commentaires.",
-          "Choisis au passage la personne qui prend le relais. Ton correspondant ne voit rien.",
+          "Choisis au passage la personne qui prend le relais. Ton correspondant ne voit rien. « Annuler » la ramène.",
           "La réponse part de la nouvelle adresse. S'il écrit encore à l'ancienne, son email rejoint la conversation transférée.",
         ],
       },

@@ -31,6 +31,11 @@ class OpenapiGenerator
                          "people [{id, name, short_name}] (who can be assigned), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
+          "/mail/batch" => { "post" => {
+            "summary" => "The same change on several conversations (100 at most). Body: {conversation_ids, and any of assignee_id (null: nobody), status (to_handle, done), " \
+                         "mailbox_id (move them there), undo_transfer (true: take back their last transfer)}. Returns {done [id], refused [{id, code (gone, being_moved, " \
+                         "being_answered, same_mailbox, mailbox_inactive, not_moved)}]}. 422 too_many, invalid_status. #{SCREEN} #{LENS}"
+          } },
           "/mail/conversations" => { "get" => {
             "summary" => "One page of conversations, newest first: {conversations [#{ROW}], next (to pass as `before`)}. #{LENS}",
             "parameters" => [

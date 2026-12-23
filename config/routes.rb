@@ -3230,6 +3230,7 @@ end
       # 2026-12-23, the Mail space: the shared mailboxes of the hub (scope `mail`).
       get  "mail", to: "mail#show"
       post "mail/sync", to: "mail#sync"
+      post "mail/batch", to: "mail_batches#create"
       get  "mail/recipients", to: "mail#recipients"
       get  "mail/messages/:id", to: "mail_messages#show"
       get  "mail/attachments/:id", to: "mail_attachments#show"
