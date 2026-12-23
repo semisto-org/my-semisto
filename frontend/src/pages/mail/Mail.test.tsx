@@ -159,7 +159,7 @@ describe("Mail", () => {
   it("files a newsletter with the issues already received, then opens the conversation that follows", async () => {
     const { writes, router } = open("/mail/conversations/10");
     fireEvent.click(await screen.findByRole("button", { name: "Ranger dans les newsletters" }));
-    expect(await screen.findByRole("heading", { name: "Ranger « Réseau des haies vives » dans les newsletters ?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ranger «\u00a0Réseau des haies vives\u00a0» dans les newsletters ?" })).toBeInTheDocument();
     expect(await screen.findByText("6 dans Wallonie et 2 dans Academy, dont celui-ci.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ranger" }));
     await waitFor(() => expect(at(router)).toBe("/mail/conversations/11"));

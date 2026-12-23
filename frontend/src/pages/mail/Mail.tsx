@@ -195,7 +195,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
         ) : writing ? (
           <Composer key={takenBack} overview={overview} onSent={onSent} onClose={() => navigate("/mail")} />
         ) : conversationId === null ? (
-          <Quiet icon="mail" title="Choisis une conversation" />
+          <Quiet icon="mail" title={view.kind === "newsletters" ? "Choisis une newsletter" : "Choisis une conversation"} />
         ) : (
           <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} />
         )}

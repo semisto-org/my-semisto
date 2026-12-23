@@ -89,7 +89,7 @@ export function FileQuestion({ conversation, onClose, onFiled }: { conversation:
       },
     });
   return (
-    <Question title={`Ranger « ${name} » dans les newsletters ?`} note={n && "Tu peux revenir en arrière."} action={preview.isError ? null : "Ranger"} busy={!n || file.isPending} onAct={go} onClose={onClose} problem={file.error && problemOf(file.error)}>
+    <Question title={`Ranger «\u00a0${name}\u00a0» dans les newsletters ?`} note={n && "Tu peux revenir en arrière."} action={preview.isError ? null : "Ranger"} busy={!n || file.isPending} onAct={go} onClose={onClose} problem={file.error && problemOf(file.error)}>
       {preview.isError ? (
         <p className="m-0 text-corps text-encre">{problemOf(preview.error)}</p>
       ) : !n ? (
@@ -117,13 +117,13 @@ function UnfileQuestion({ newsletter: n, onClose, onUnfiled }: { newsletter: Mai
   const go = () =>
     unfile.mutate(n.id, {
       onSuccess: () => {
-        toast(`« ${n.name} » est de retour dans les boîtes`, undefined, "mail");
+        toast(`«\u00a0${n.name}\u00a0» est de retour dans les boîtes`, undefined, "mail");
         onClose();
         onUnfiled();
       },
     });
   return (
-    <Question title={`Remettre « ${n.name} » dans les boîtes ?`} action="Remettre" busy={unfile.isPending} onAct={go} onClose={onClose} problem={unfile.error && problemOf(unfile.error)}>
+    <Question title={`Remettre «\u00a0${n.name}\u00a0» dans les boîtes ?`} action="Remettre" busy={unfile.isPending} onAct={go} onClose={onClose} problem={unfile.error && problemOf(unfile.error)}>
       <p className="m-0 text-corps text-encre">
         {n.issues > 1 ? `Les ${n.issues} numéros retrouvent leur boîte, leur statut et leurs commentaires. Les prochains y arriveront aussi.` : "Ce numéro retrouve sa boîte, son statut et ses commentaires. Les prochains y arriveront aussi."}
       </p>
@@ -146,7 +146,7 @@ function LeaveQuestion({ newsletter: n, onClose }: { newsletter: MailNewsletter;
     });
   return (
     <Question
-      title={`Désabonner Semisto de « ${n.name} » ?`}
+      title={`Désabonner Semisto de «\u00a0${n.name}\u00a0» ?`}
       action={auto.length > 0 && !leave.isSuccess ? "Désabonner" : null}
       busy={leave.isPending}
       onAct={go}
@@ -169,7 +169,7 @@ function LeaveQuestion({ newsletter: n, onClose }: { newsletter: MailNewsletter;
 // ── The list ──────────────────────────────────────────────────────────────────
 
 type NewslettersView = Extract<MailView, { kind: "newsletters" }>;
-const PILL = "inline-flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-secondaire font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-8";
+const PILL = "inline-flex h-9 flex-none items-center gap-1 whitespace-nowrap rounded-full border px-3 @min-[60rem]/mail:px-2.5 text-secondaire font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-8";
 const pill = (on: boolean) => `${PILL} ${on ? "border-encre bg-encre text-white" : "border-encre/14 bg-white text-encre hover:bg-canevas"}`;
 
 export function NewsletterFilters({ view, onSender }: { view: NewslettersView; onSender: (id: number | null) => void }) {
@@ -327,7 +327,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
       </div>
       <div ref={root} className="flex min-h-0 flex-1 rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:rounded-none @min-[44rem]/mail:shadow-none">
         <article className="flex min-w-0 flex-1 flex-col">
-          <header className="flex flex-none items-center gap-3 px-4 pt-[18px] @min-[44rem]/mail:min-h-[72px] @min-[44rem]/mail:border-b @min-[44rem]/mail:border-encre/10 @min-[44rem]/mail:px-6 @min-[44rem]/mail:py-3">
+          <header className="relative z-10 flex flex-none items-center gap-3 px-4 pt-[18px] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-gradient-to-b after:from-white after:to-white/0 @min-[44rem]/mail:after:hidden @min-[44rem]/mail:min-h-[72px] @min-[44rem]/mail:border-b @min-[44rem]/mail:border-encre/10 @min-[44rem]/mail:px-6 @min-[44rem]/mail:py-3">
             <Avatar name={name} size={36} outline={false} />
             <div className="min-w-0 flex-1">
               <h2 ref={heading} tabIndex={-1} className="m-0 truncate text-corps font-black leading-snug text-encre focus:outline-none">{name}<span className="sr-only">, {subjectOf(conversation.subject)}</span></h2>
