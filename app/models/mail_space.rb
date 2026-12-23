@@ -54,6 +54,13 @@ class MailSpace
     conversation.comments.includes(:creator).order(:created_at, :id).map { |c| MailCommentResource.new(c, viewer: @user).as_json }
   end
 
+  # « Transféré par Camille depuis Wallonie »
+  def transfers(conversation)
+    conversation.transfers.includes(:author, :from_mailbox, :to_mailbox).order(:id).map do |t|
+      { id: t.id, status: t.status, at: t.created_at.iso8601, author: t.author && self.class.person(t.author), from: t.from_mailbox.name, to: t.to_mailbox.name }
+    end
+  end
+
   # People we have already written with, for the address field.
   def recipients(query)
     text = ActiveRecord::Base.sanitize_sql_like(query.to_s.squish)
@@ -94,7 +101,7 @@ class MailSpace
       correspondent: { name: c.correspondent_name, email: c.correspondent_email },
       mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address },
       assignee: c.assignee && self.class.person(c.assignee),
-      messages_count: c.messages_count, has_attachments: c.has_attachments, at: c[date]&.iso8601,
+      messages_count: c.messages_count, has_attachments: c.has_attachments, moving: c.moving?, at: c[date]&.iso8601,
       unread: c.to_handle? && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
     }
   end

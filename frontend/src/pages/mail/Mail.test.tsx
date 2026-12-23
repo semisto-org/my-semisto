@@ -2,19 +2,20 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence } from "../../api/mail";
+import type { MailComment, MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
 import { pathOf, readPlace } from "./paths";
 
 const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org" };
+const academy = { id: 4, name: "Academy", color: "red" as const, email_address: "formations@exemple.org" };
 const camille = { id: 1, name: "Camille Lambert", short_name: "Camille" };
 const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
   id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
-  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", unread: false, comments_count: 0, ...o,
+  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [],
@@ -33,8 +34,8 @@ const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -42,7 +43,8 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers });
+    if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
     if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
     if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done" }) }, 201);
@@ -103,6 +105,42 @@ describe("Mail", () => {
     expect(within(blocks[1]!).getByRole("link", { name: "https://exemple.org" })).toBeInTheDocument();
     expect(within(blocks[0]!).queryByRole("button", { name: "Modifier ou supprimer" })).toBeNull();
     expect(screen.getByRole("link", { name: /Personne 10.*2 commentaires/s })).toBeInTheDocument();
+  });
+
+  const boxes = overview({ mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }, { ...academy, status: "active", to_handle: 0, importing: false }, { ...academy, id: 5, name: "Ancienne", status: "disconnected", to_handle: 0, importing: false }] });
+
+  it("moves a conversation to another mailbox and its new person, then opens the next one", async () => {
+    const { router, writes } = open("/mail/mailboxes/3/conversations/10", { space: boxes });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Transférer" }))[0]!);
+    const panel = within(screen.getByRole("dialog", { name: "Transférer" }));
+    expect(panel.getByText(/Personne ne voit rien\./)).toBeInTheDocument();
+    expect(within(panel.getByRole("listbox", { name: "Boîtes" })).getAllByRole("option")).toHaveLength(1);
+    fireEvent.click(panel.getByRole("button", { name: "Attribuer à : Camille Lambert" }));
+    fireEvent.click(await panel.findByRole("option", { name: /Lucas Delvaux/ }));
+    fireEvent.click(panel.getByRole("button", { name: "Transférer" }));
+    await waitFor(() => expect(at(router)).toBe("/mail/mailboxes/3/conversations/11"));
+    expect(writes().find((c) => c.url.endsWith("/transfer"))).toMatchObject({ url: "/mail/conversations/10/transfer", method: "POST", body: { mailbox_id: 4, assignee_id: 2 } });
+    expect(await screen.findByText("Transférée vers Academy")).toBeInTheDocument();
+  });
+
+  it("keeps the person in charge unless told otherwise, and says why a transfer is refused", async () => {
+    const { router, writes } = open("/mail/conversations/10", { space: boxes, refusal: "being_answered" });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Transférer" }))[0]!);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Chercher une boîte" }), { key: "Enter" });
+    expect(await screen.findByText(/Une réponse est en train de partir/)).toBeInTheDocument();
+    expect(writes().find((c) => c.url.endsWith("/transfer"))?.body).toEqual({ mailbox_id: 4 });
+    expect(at(router)).toBe("/mail/conversations/10");
+  });
+
+  it("tells who moved a conversation; while it travels, one comments but does not answer", async () => {
+    const line = { author: camille, from: "Wallonie", to: "Academy", at: "2026-12-23T16:00:00Z" };
+    open("/mail/conversations/10", { space: boxes, opened: { mailbox: academy, moving: true }, transfers: [{ id: 1, status: "failed", ...line }, { id: 2, status: "done", ...line }, { id: 3, status: "moving", ...line }] });
+    expect(await screen.findByText(/^Transférée par Camille depuis Wallonie/)).toBeInTheDocument();
+    expect(screen.getByText("Le transfert vers Academy n'a pas marché : la conversation est restée dans Wallonie.")).toBeInTheDocument();
+    expect(screen.getByText(/^Transfert vers Academy en cours/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Répondre/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Transférer" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Commenter" })).toBeInTheDocument();
   });
 
   it("comments for the team, calling a colleague by the first letters", async () => {

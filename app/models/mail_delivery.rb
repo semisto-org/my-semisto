@@ -29,6 +29,8 @@ class MailDelivery < ApplicationRecord
 
   # What a colleague must still see: on its way, or stopped.
   scope :pending, -> { where(status: %w[queued sending held failed]).or(where(status: "sent", filed_at: nil)) }
+  # Leaving, or gone and not yet in its conversation.
+  scope :on_the_way, -> { where(status: %w[queued sending]).or(where(status: "sent", filed_at: nil)) }
   scope :stopped, -> { where(status: %w[held failed]) }
   scope :finished, -> { where(status: "cancelled").or(where(status: "sent").where.not(filed_at: nil)) }
 

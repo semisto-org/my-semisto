@@ -34,6 +34,8 @@ module Mailboxes
 
     def not_found? = http_status == 404
     def access_lost? = code == "invalid_grant" || http_status == 401
+    # Asking again would change nothing.
+    def final? = access_lost? || [ 400, 404, 413 ].include?(http_status)
   end
 
   module Config

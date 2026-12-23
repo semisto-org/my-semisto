@@ -34,7 +34,9 @@ module Mailboxes
 
     # Sent by us. A website form that writes from our own address TO our own
     # address sits in the inbox: that one is received, not sent.
-    def outgoing? = labels.include?("SENT") && !labels.include?("INBOX")
+    def outgoing? = @outgoing || (labels.include?("SENT") && !labels.include?("INBOX"))
+    # Known otherwise: an email we sent keeps this when it changes mailbox.
+    attr_writer :outgoing
 
     def snippet = clean(CGI.unescapeHTML(@payload["snippet"].to_s)).squish
     def subject = header("Subject")

@@ -42,6 +42,9 @@ class Mailbox < ApplicationRecord
 
   def gmail = Mailboxes::Gmail.new(self)
 
+  # Every address the team writes from in this hub, this one included.
+  def sister_addresses = @sister_addresses ||= self.class.where(hub_id: hub_id).pluck(:email_address)
+
   # The first colour no other mailbox of the hub wears.
   def self.next_color(hub)
     (COLORS - where(hub: hub).pluck(:color)).first || COLORS.first

@@ -11,7 +11,7 @@ class OpenapiGenerator
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub.".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address}, " \
-            "assignee {id, name, short_name}, messages_count, has_attachments, at, unread (for the caller), comments_count}".freeze
+            "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, unread (for the caller), comments_count}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
@@ -42,7 +42,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first)}. Only the last 3 come with their body. #{LENS}",
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), transfers [{id, status (moving, done, failed), at, author, from, to}]}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
                                       "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
@@ -62,6 +62,12 @@ class OpenapiGenerator
                          "201 {comment #{COMMENT}}. 422 invalid_body, 403 impersonation_refused. #{LENS}",
             "parameters" => [ ID ]
           } },
+          "/mail/conversations/{id}/transfer" => { "post" => {
+            "summary" => "Move it to another mailbox, in Gmail too: its emails are placed there as they are, then go to the trash of the first one; nobody " \
+                         "outside is told. Body: {mailbox_id, assignee_id (null: nobody; left out: unchanged)}. Returns {conversation}. 409 being_moved or " \
+                         "being_answered, 422 same_mailbox or mailbox_inactive. #{SCREEN} #{LENS}",
+            "parameters" => [ ID ]
+          } },
           "/mail/comments/{id}" => {
             "patch" => { "summary" => "Correct one's own comment. Body: {body}. Returns {comment}. 403 not_yours, 422 invalid_body. #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "Remove one's own comment. 204, 403 not_yours. #{LENS}", "parameters" => [ ID ] }
@@ -73,7 +79,7 @@ class OpenapiGenerator
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
                          "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, body (plain text), files [signed_id of " \
-                         "POST /direct_uploads], then (done, waiting), waiting_until}. 201 {delivery #{DELIVERY}}. 409 newer_message or being_answered, 422 no_recipient, " \
+                         "POST /direct_uploads], then (done, waiting), waiting_until}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered or being_moved, 422 no_recipient, " \
                          "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, mailbox_inactive. #{SCREEN} #{LENS}"
           } },
           "/mail/deliveries/{id}" => { "delete" => {

@@ -343,6 +343,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Transférer vers une autre boîte",
+        points: [
+          "La flèche en haut de la conversation la déplace dans une autre boîte, dans Gmail aussi, avec ses pièces jointes et ses commentaires.",
+          "Choisis au passage la personne qui prend le relais. Ton correspondant ne voit rien.",
+          "La réponse part de la nouvelle adresse. S'il écrit encore à l'ancienne, son email rejoint la conversation transférée.",
+        ],
+      },
+      {
         title: "En parler entre nous",
         points: [
           "« Commenter » ouvre un échange sur fond jaune, sous l'email. Seule l'équipe le voit.",

@@ -16,6 +16,7 @@ module Api
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
                        deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation),
+                       transfers: space.transfers(@conversation),
                        messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
       end
 

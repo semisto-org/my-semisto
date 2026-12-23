@@ -21,13 +21,32 @@ module Mailboxes
       @gmail = gmail
     end
 
-    def call(thread_id)
+    # `sent`: emails placed here that another of our mailboxes had sent.
+    def call(thread_id, sent: [])
       payload = @gmail.thread(thread_id)
       messages = Array(payload && payload["messages"]).map { |m| MessageParser.new(m, fetch_body: ->(id) { @gmail.attachment(m["id"], id) }) }
-      store(thread_id, messages.reject { |m| m.draft? || m.chat? })
+      messages = messages.reject { |m| m.draft? || m.chat? }
+      messages.each { |m| m.outgoing = true if sent.include?(m.gmail_id) }
+      return nil if elsewhere?(thread_id, messages)
+
+      store(thread_id, messages)
     end
 
     private
+
+    # A thread of a conversation that changed mailbox: on its way here, or left
+    # from here, and what still arrives goes and joins it.
+    def elsewhere?(thread_id, messages)
+      return false if @mailbox.conversations.exists?(gmail_thread_id: thread_id)
+      return true if MailTransfer.moving.exists?(to_mailbox: @mailbox, to_thread_id: thread_id)
+
+      transfer = MailTransfer.followed_from(@mailbox, thread_id, messages.flat_map { |m| m.references.to_s.split }.uniq)
+      return false if transfer.nil?
+
+      left = messages.reject { |m| m.hidden? || transfer.carried.key?(m.gmail_id) }
+      MailTransferJob.perform_later(transfer, thread_id) if left.any?
+      true
+    end
 
     def store(thread_id, parsed)
       attempts ||= 0
@@ -54,6 +73,7 @@ module Mailboxes
       first_sight = conversation.previously_new_record?
       known = conversation.messages.index_by(&:gmail_id)
       fresh = parsed.reject { |m| known.key?(m.gmail_id) }
+      parsed.each { |m| m.outgoing = true if known[m.gmail_id]&.outgoing }
 
       fresh.each { |m| create_message(conversation, m) }
       parsed.each { |m| known[m.gmail_id]&.then { |row| row.update!(hidden: m.hidden?) if row.hidden != m.hidden? } }
@@ -108,7 +128,7 @@ module Mailboxes
     def correspondent(inbound, visible)
       return visible.first.to.first if inbound.nil?
 
-      ours = inbound.from.email.nil? || inbound.from.email == @mailbox.email_address
+      ours = inbound.from.email.nil? || inbound.from.email.in?(@mailbox.sister_addresses)
       ours && inbound.reply_to ? inbound.reply_to : inbound.from
     end
 
