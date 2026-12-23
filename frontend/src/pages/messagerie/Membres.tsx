@@ -55,7 +55,7 @@ export function MembresDuCanal({ hubId, id }: { hubId: number | null; id: number
       >
         <span aria-hidden="true" className="inline-flex">
           {visages.map((m, i) => (
-            <span key={m.id} className={`inline-flex rounded-full ring-2 ring-white ${i > 0 ? "-ml-1.5" : ""}`}>
+            <span key={m.id} className={`rounded-full ring-2 ring-white ${i > 0 ? "-ml-1.5 hidden sm:inline-flex" : "inline-flex"}`}>
               <Avatar name={m.name} size={20} />
             </span>
           ))}

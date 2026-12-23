@@ -573,7 +573,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
       <FournisseurVisionneuse fichiers={tousLesFichiers}>
       {depot.voile}
       <div className={carte ? "px-4 pt-2 md:hidden" : ""}>{retour}</div>
-      <header className={`flex shrink-0 items-center gap-3 ${carte ? "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6" : ""}`}>
+      <header className={`flex shrink-0 items-center gap-2.5 md:gap-3 ${carte ? "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6" : ""}`}>
         <span aria-hidden="true" className="flex flex-none">
           {c.couverture ? (
             <img src={c.couverture} alt="" className="h-8 w-8 rounded-full object-cover" />
@@ -594,7 +594,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
               ref={titre}
               tabIndex={-1}
               title={c.nom}
-              className="m-0 min-w-0 truncate text-[17px] font-black leading-tight text-encre focus:outline-none"
+              className="m-0 line-clamp-2 min-w-0 text-[17px] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none md:truncate"
             >
               {c.nom}
             </h2>
@@ -614,7 +614,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             </p>
           )}
         </div>
-        <div className="flex flex-none items-center gap-1.5">
+        <div className="flex flex-none items-center md:gap-1.5">
           {c.projet && (
             <Link
               to={`/projets/${c.projet.id}`}
