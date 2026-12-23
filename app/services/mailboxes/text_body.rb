@@ -22,11 +22,14 @@ module Mailboxes
       lines.each_index do |i|
         next if lines[i].blank?
         return i if lines[i].match?(SEPARATOR)
-        # The introduction is often broken over two lines.
-        return i if [ 1, 2, 3 ].any? { |n| lines[i, n].join(" ").squish.match?(INTRO) }
+        # The introduction is often broken over two lines. A sentence just above
+        # may look like its beginning (« On commence quand ? »): the last one wins.
+        return (i..i + 2).select { |j| introduction?(lines, j) }.last if introduction?(lines, i)
         return i if lines[i].start_with?(">") && lines.drop(i).all? { |l| l.blank? || l.start_with?(">") }
       end
       nil
     end
+
+    def introduction?(lines, i) = lines[i].present? && [ 1, 2, 3 ].any? { |n| lines[i, n].join(" ").squish.match?(INTRO) }
   end
 end

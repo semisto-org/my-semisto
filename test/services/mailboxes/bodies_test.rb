@@ -62,4 +62,9 @@ class MailBodiesTest < ActiveSupport::TestCase
     only = Mailboxes::TextBody.new("> tout est cité")
     assert_equal [ "> tout est cité", nil ], [ only.text, only.quoted ]
   end
+
+  test "a sentence just above the introduction stays in the text" do
+    body = Mailboxes::TextBody.new("Bonjour,\n\nOn commence quand ?\n\nLe lun. 21 déc. 2026 à 9:00, Wallonie\n<wallonie@exemple.org> a écrit :\n> Bonjour")
+    assert_equal [ "Bonjour,\n\nOn commence quand ?", true ], [ body.text, body.quoted.start_with?("Le lun.") ]
+  end
 end
