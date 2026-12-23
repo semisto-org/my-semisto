@@ -50,6 +50,22 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_includes lien["rel"], "noopener"
   end
 
+  test "une adresse tapée en texte devient un lien ; ni dans le code, ni deux fois" do
+    ecrire(rich_body: "<p>Le plan : https://exemple.org/plan?a=1&amp;b=2. Et <code>https://exemple.org/code</code> ou <a href=\"https://exemple.org/deja\">https://exemple.org/deja</a></p><p>&lt;b&gt;https://exemple.org/x&lt;/b&gt;</p>")
+    assert_response :created
+    rendu = Nokogiri::HTML5.fragment(json.dig("message", "corps_html"))
+    lien = rendu.at_css("a[href='https://exemple.org/plan?a=1&b=2']")
+    assert lien, rendu.to_html
+    assert_equal "https://exemple.org/plan?a=1&b=2", lien.text
+    assert_equal "_blank", lien["target"]
+    assert_includes lien["rel"], "noopener"
+    assert_includes rendu.text, "b=2. Et"
+    assert_empty rendu.css("code a")
+    assert_equal 1, rendu.css("a[href='https://exemple.org/deja']").size
+    assert_empty rendu.css("b")
+    assert rendu.at_css("a[href='https://exemple.org/x']")
+  end
+
   test "un HTML hostile ne passe jamais : ni script, ni gestionnaire, ni lien javascript" do
     ecrire(rich_body: "<p>Salut<script>alert(1)</script><img src=x onerror=\"alert(2)\"><a href=\"javascript:alert(3)\">clic</a></p>")
     assert_response :created
