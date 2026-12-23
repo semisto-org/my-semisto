@@ -32,6 +32,15 @@ namespace :hub_settings do
   patch "tools/:kind",        to: "tools#update", as: :tool
   patch "tools/:kind/toggle", to: "tools#toggle", as: :toggle_tool
 
+  # 2026-12-23, the Mail space: the shared mailboxes (screen only).
+  post "mailboxes/authorization", to: "mailboxes#authorization"
+  resources :mailboxes, only: %i[update destroy] do
+    member do
+      post :confirm
+      post :disconnect
+    end
+  end
+
   resources :people, only: %i[index create destroy] do
     member do
       patch  :role

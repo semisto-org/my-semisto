@@ -32,6 +32,11 @@ module Api
         render json: { hub_simple_settings: frame.merge(view.simple) }
       end
 
+      # The shared mailboxes of the Mail space (`/app/hub/settings/mailboxes`).
+      def mailboxes
+        render json: { hub_mailboxes: frame.merge(HubMailboxes.new(hub: current_hub).as_json) }
+      end
+
       def nova
         render json: { hub_nova_settings: frame.merge(view.nova) }
       end

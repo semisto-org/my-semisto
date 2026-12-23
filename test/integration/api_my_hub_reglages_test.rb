@@ -68,7 +68,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     moi = p["personnes"].find { |x| x["user_id"] == @admin.id }
     assert moi["moi"]
     assert moi["seul_admin"]
-    assert_equal %w[financio administratio contacto conceptio academio], p["lentilles"].map { |l| l["cle"] }
+    assert_equal %w[financio administratio contacto conceptio academio mail], p["lentilles"].map { |l| l["cle"] }
     assert p["projets"].all? { |pr| @hub.projects.active.where(is_template: false).exists?(pr["id"]) }
   end
 
@@ -91,7 +91,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     get "#{BASE}/personnes"
     lentilles = corps["hub_reglages_personnes"]["lentilles"]
     assert_equal({ "financio" => "Finances", "administratio" => "Administratif", "contacto" => "Contacts",
-                   "conceptio" => "Design Labs Dashboard", "academio" => "Academy" },
+                   "conceptio" => "Design Labs Dashboard", "academio" => "Academy", "mail" => "Mail" },
                  lentilles.to_h { |l| [ l["cle"], l["libelle"] ] })
     assert_empty(%w[in_situ nurserio planto builder] & lentilles.map { |l| l["cle"] })
     assert_no_match(/Administratio\b|Contacto\b|\bPlanto\b|Conceptio\b|Academio\b/, lentilles.map { |l| l["libelle"] }.join(" "))

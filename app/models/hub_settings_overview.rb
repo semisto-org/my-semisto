@@ -23,6 +23,7 @@ class HubSettingsOverview
       "personnes" => state(I18n.t("hub_reglages.etats.personnes", count: hub.memberships.count)),
       "language" => language,
       "welcome_screen" => state(I18n.t(WelcomeScreen.enabled?(hub) ? "welcome.settings.state_on" : "welcome.settings.state_off")),
+      "mailboxes" => mailboxes,
       "google" => state(I18n.t(GoogleCalendarSync.enabled?(hub) ? "google_calendar.etat_allume" : "google_calendar.etat_eteint")),
       "debouches" => waiting(hub.semos_redemptions.pending.count, "hub_settings.semos_outlets.tile_pending"),
       "marketplace" => waiting(hub.marketplace_listings.awaiting_review.count, "marketplace.settings.tile_review"),
@@ -40,6 +41,15 @@ class HubSettingsOverview
   def language
     name = I18n.t("locales.#{hub.default_locale}", default: "")
     name.present? ? state(name) : nil
+  end
+
+  # A mailbox Google no longer opens comes first: its emails stopped arriving.
+  def mailboxes
+    lost = hub.mailboxes.where(status: "access_lost").count
+    return state(I18n.t("hub_reglages.etats.mailboxes_lost", count: lost), attention: true) if lost.positive?
+
+    active = hub.mailboxes.active.count
+    active.positive? ? state(I18n.t("hub_reglages.etats.mailboxes", count: active)) : nil
   end
 
   # Comme la tuile v1 : une proposition de membre attend un geste et prime ;

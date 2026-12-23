@@ -1,0 +1,78 @@
+module Mailboxes
+  # One mailbox's Gmail, through its own token.
+  class Gmail
+    # An access token lives an hour; it is kept a little less, encrypted.
+    TOKEN_MARGIN = 5.minutes
+
+    def initialize(mailbox)
+      @mailbox = mailbox
+    end
+
+    def profile = get("profile")
+
+    # { "threads" => [{ "id" }], "nextPageToken" }, newest first, without trash and spam.
+    def threads(page_token: nil, query: nil, limit: 100)
+      get("threads", { maxResults: limit, pageToken: page_token, q: query }.compact)
+    end
+
+    # The whole conversation, or nil when Gmail no longer has it.
+    def thread(id)
+      get("threads/#{id}", format: "full")
+    rescue ApiError => e
+      raise unless e.not_found?
+
+      nil
+    end
+
+    def message(id) = get("messages/#{id}", format: "full")
+
+    def history(start_id, page_token: nil)
+      get("history", { startHistoryId: start_id, maxResults: 500, pageToken: page_token }.compact)
+    end
+
+    # The bytes of an attachment, or of a very long body.
+    def attachment(message_id, attachment_id)
+      MessageParser.decode(get("messages/#{message_id}/attachments/#{attachment_id}")["data"])
+    end
+
+    private
+
+    def get(path, params = {})
+      with_token { |token| Mailboxes.http.get("#{Config::API_URL}/#{path}", params, bearer: token) }
+    end
+
+    # A refused access token is thrown away and asked for again once.
+    def with_token
+      retried = false
+      begin
+        yield access_token
+      rescue ApiError => e
+        raise if retried || e.http_status != 401
+
+        retried = true
+        Rails.cache.delete(cache_key)
+        retry
+      end
+    end
+
+    def access_token
+      cached = Vault.decrypt(Rails.cache.read(cache_key))
+      return cached if cached
+
+      refresh_token = @mailbox.refresh_token
+      raise ApiError.new("no token for this mailbox", code: "invalid_grant") if refresh_token.blank?
+
+      answer = Mailboxes.http.post_form(Config::TOKEN_URL, "grant_type" => "refresh_token", "refresh_token" => refresh_token,
+                                                           "client_id" => Config.client_id, "client_secret" => Config.client_secret)
+      token = answer.fetch("access_token")
+      lifetime = answer["expires_in"].to_i.seconds - TOKEN_MARGIN
+      Rails.cache.write(cache_key, Vault.encrypt(token), expires_in: lifetime) if lifetime.positive?
+      token
+    end
+
+    # Tied to the token itself: a reconnected mailbox never reuses the old one.
+    def cache_key
+      "mailboxes/#{@mailbox.id}/access_token/#{Digest::SHA256.hexdigest(@mailbox.encrypted_refresh_token.to_s).first(16)}"
+    end
+  end
+end

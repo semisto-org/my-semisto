@@ -138,6 +138,9 @@ development:
   event_reminders:
     class: ScheduleReminderJob
     schedule: every 15 minutes
+  mailboxes_sync: # 2026-12-23, the Mail space: what changed in the shared Gmail mailboxes
+    class: MailboxesSyncJob
+    schedule: every minute
   deadline_reminders:
     class: DeadlineReminderJob
     schedule: every day at 8am

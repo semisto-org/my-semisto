@@ -2378,6 +2378,10 @@ end
   post "oauth/authorize", to: "oauth/authorizations#create"
   post "oauth/token",     to: "oauth/tokens#create",        as: :oauth_token
 
+  # Where Google sends an admin back after connecting a shared mailbox (the Mail
+  # space). This exact address is registered in the Google Cloud console.
+  get "mailboxes/callback", to: "mailbox_connections#callback", as: :mailbox_callback
+
   # Private API — token auth + hub scoping; polymorphic over the Recording registry.
   namespace :api do
     namespace :v1 do
@@ -3167,6 +3171,7 @@ end
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       get "my/hub/settings/overview", to: "my_hub_settings#overview"
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
+      get "my/hub/settings/mailboxes", to: "my_hub_settings#mailboxes"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/nova_usage", to: "my_hub_settings#nova_usage"
       # v2 : le tableau de bord Adminland (v1 `/adminland`), admins du hub.

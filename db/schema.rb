@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1506,6 +1506,97 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
     t.index ["user_id", "created_at"], name: "index_login_codes_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_login_codes_on_user_id"
     t.check_constraint "num_nonnulls(user_id, member_id) = 1", name: "login_codes_one_owner"
+  end
+
+  create_table "mail_attachments", force: :cascade do |t|
+    t.bigint "mail_message_id", null: false
+    t.string "part_id", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.bigint "byte_size", default: 0, null: false
+    t.string "content_id"
+    t.boolean "inline", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["mail_message_id"], name: "index_mail_attachments_on_mail_message_id"
+  end
+
+  create_table "mail_conversations", force: :cascade do |t|
+    t.bigint "mailbox_id", null: false
+    t.string "gmail_thread_id", null: false
+    t.string "subject"
+    t.text "snippet"
+    t.string "correspondent_name"
+    t.string "correspondent_email"
+    t.string "status", default: "to_handle", null: false
+    t.date "waiting_until"
+    t.bigint "assignee_id"
+    t.integer "messages_count", default: 0, null: false
+    t.boolean "has_attachments", default: false, null: false
+    t.boolean "in_inbox", default: false, null: false
+    t.boolean "hidden", default: false, null: false
+    t.datetime "last_message_at"
+    t.datetime "last_inbound_at"
+    t.datetime "last_outbound_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assignee_id"], name: "index_mail_conversations_on_assignee_id"
+    t.index ["mailbox_id", "gmail_thread_id"], name: "index_mail_conversations_on_mailbox_id_and_gmail_thread_id", unique: true
+    t.index ["mailbox_id", "last_outbound_at"], name: "index_mail_conversations_on_mailbox_id_and_last_outbound_at"
+    t.index ["mailbox_id", "status", "last_message_at"], name: "idx_on_mailbox_id_status_last_message_at_015b146ea0"
+  end
+
+  create_table "mail_messages", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "mailbox_id", null: false
+    t.bigint "author_id"
+    t.string "gmail_id", null: false
+    t.string "message_id_header"
+    t.text "references_header"
+    t.string "list_id"
+    t.string "from_name"
+    t.string "from_email"
+    t.string "reply_to_email"
+    t.jsonb "to_people", default: [], null: false
+    t.jsonb "cc_people", default: [], null: false
+    t.string "subject"
+    t.text "body_text"
+    t.text "body_html"
+    t.boolean "outgoing", default: false, null: false
+    t.boolean "hidden", default: false, null: false
+    t.datetime "sent_at", null: false
+    t.tsvector "search_vector"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_messages_on_author_id"
+    t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
+    t.index ["mailbox_id", "gmail_id"], name: "index_mail_messages_on_mailbox_id_and_gmail_id", unique: true
+    t.index ["search_vector"], name: "index_mail_messages_on_search_vector", using: :gin
+  end
+
+  create_table "mailboxes", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "connected_by_id"
+    t.string "email_address", null: false
+    t.string "name", null: false
+    t.string "color", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "position", default: 0, null: false
+    t.text "encrypted_refresh_token"
+    t.string "history_id"
+    t.datetime "synced_at"
+    t.string "last_error"
+    t.string "import_page_token"
+    t.datetime "import_started_at"
+    t.datetime "import_touched_at"
+    t.datetime "import_finished_at"
+    t.integer "import_total"
+    t.integer "import_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connected_by_id"], name: "index_mailboxes_on_connected_by_id"
+    t.index ["email_address"], name: "index_mailboxes_on_email_address", unique: true
+    t.index ["hub_id"], name: "index_mailboxes_on_hub_id"
   end
 
   create_table "marketplace_listings", force: :cascade do |t|
@@ -4752,6 +4843,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
   add_foreign_key "libraries", "recordings", column: "todoset_recording_id", on_delete: :nullify
   add_foreign_key "login_codes", "members"
   add_foreign_key "login_codes", "users", on_delete: :cascade
+  add_foreign_key "mail_attachments", "mail_messages", on_delete: :cascade
+  add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
+  add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mailboxes", "hubs"
+  add_foreign_key "mailboxes", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "marketplace_listings", "hubs"
   add_foreign_key "marketplace_listings", "members"
   add_foreign_key "marketplace_listings", "members", column: "validated_by_id"

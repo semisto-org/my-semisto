@@ -52,6 +52,7 @@ class HubReglagesVue
           entree("notebook_requests", "/app/hub/reglages/notebook-requests")
         ]),
         groupe("connexions", [
+          entree("mailboxes", "/app/hub/settings/mailboxes"),
           entree("google", "/app/hub/settings/google-calendar"),
           entree("nova", "/app/hub/settings/nova"),
           entree("jetons", "/app/hub/settings/api-tokens")

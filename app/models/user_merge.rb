@@ -114,6 +114,11 @@ class UserMerge
     "impersonation_sessions.target_user_id" => {},
     "interface_grants.user_id"              => { dedupe: %w[interface hub_id] },
     "interface_grants.granted_by_id"        => {},
+    # Mail space: the box connected, the conversation in charge and the mail
+    # written from the app all follow the surviving account.
+    "mailboxes.connected_by_id"             => {},
+    "mail_conversations.assignee_id"        => {},
+    "mail_messages.author_id"               => {},
     # T4 Réunions (ISC-812) — la note de réunion par personne. Se réécrit vers
     # le survivant ; l'index unique (événement × personne) impose le
     # dédoublonnage quand les deux comptes ont pris des notes sur la même
