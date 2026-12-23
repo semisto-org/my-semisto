@@ -132,7 +132,11 @@ class MessagesController < ApplicationController
       FilDuRecording.source_editable_avec_pieces?(recording.recordable.body)
   end
 
-  def ecran_react_de(recording) = "/app/projets/#{recording.bucket_id}/messages/#{recording.id}/modifier"
+  def ecran_react_de(recording)
+    return "/app/messages/#{recording.id}/edit" if recording.bucket.is_a?(Library)
+
+    "/app/projets/#{recording.bucket_id}/messages/#{recording.id}/modifier"
+  end
 
   # #793 — la garde d'édition, posée sur les DEUX portes (l'écran et l'écriture).
   # Une garde qui ne tiendrait que sur `edit` laisserait passer un PATCH direct.

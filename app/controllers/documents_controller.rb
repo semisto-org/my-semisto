@@ -57,6 +57,8 @@ class DocumentsController < ApplicationController
 
   def edit
     @document = visible_recording!("Document", params[:id])
+    # Un document de la Bibliothèque se modifie depuis sa visionneuse React.
+    return if @document.bucket.is_a?(Library) && redirige_element_du_collectif(@document)
     # « Modifier » vit dans l'app React (titre, texte et fichiers joints). La v1
     # garde la note vocale d'un document qui en porte une, et les projets Academy.
     return if @document.bucket&.kind == "academy" || @document.recordable.voice_note.attached?

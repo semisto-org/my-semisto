@@ -26,12 +26,25 @@ module RedirigeVersReact
   # React sont clés par la session. Sinon la page v1 reste servie (le lien React
   # répondrait 404). Le projet est celui du recording, jamais celui de la requête.
   def redirige_recording_vers_react(recording, **retenus)
+    return redirige_element_du_collectif(recording) if recording.bucket.is_a?(Library)
+
     return false if recording.bucket&.kind == "academy" || LienV2.app_path(recording).nil?
     # Rétrospectives : `LienV2` ne regarde pas l'outil, mais l'écran React répond 404 quand il est
     # éteint (ou masqué par le hub) : la page v1 reste alors servie.
     return false unless LienV2.outil_affiche?(recording)
 
     redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
+  end
+
+  # Un élément hors projet (messages, tâches et dossiers du collectif, seau `Library`) : ni outil ni
+  # session Academy, et la table `RedirectionReact` ne connaît que des chemins de projet. `LienV2` dit l'écran.
+  def redirige_element_du_collectif(recording)
+    chemin = LienV2.app_url_path(recording)
+    return false unless chemin && redirection_react_possible?
+
+    flash.keep
+    redirect_to chemin
+    true
   end
 
   # Une page v1 d'un OUTIL de projet (la racine d'un outil, une liste, une tâche, un composeur) : même chose que
@@ -66,6 +79,7 @@ module RedirigeVersReact
   # corbeille, dans un projet ordinaire (jamais une session Academy), rattaché à un coffre visible
   # (`CoffresDuProjet#rattache?`) et dont l'outil est affiché. Faux : l'écran React répondrait 404.
   def recording_du_coffre_lisible_en_react?(recording)
+    return recording.status != "trashed" if recording.bucket.is_a?(Library) # hors projet : `redirige_element_du_collectif`
     return false if recording.status == "trashed" || !recording.bucket.is_a?(Project) || recording.bucket.kind == "academy"
     return false if recording.bucket.is_template? # un gabarit n'a pas d'écran React (404)
     return false unless CoffresDuProjet.new(recording.bucket, current_hub).rattache?(recording)

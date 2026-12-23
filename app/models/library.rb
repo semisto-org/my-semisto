@@ -111,6 +111,13 @@ class Library < ApplicationRecord
 
   def is_template = false
 
+  def is_template? = false
+
+  # Ni type de projet, ni session Academy.
+  def kind = nil
+
+  def academy? = false
+
   def hq? = false
 
   def name = I18n.t("bibliotheque.nom", default: "Bibliothèque")
