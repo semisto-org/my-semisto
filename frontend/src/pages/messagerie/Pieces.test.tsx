@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, FilDeDiscussion, Fichier, Message } from "../../api/messagerie";
 import { sonderDuree } from "./Pieces";
 import { attendreFocus, trouverDialogue } from "../../test/attentes";
+import { simulerMicro } from "../../test/noteVocale";
 
 // Fichiers et notes vocales de la Messagerie : joindre (bouton, glisser-déposer,
 // coller), la progression, annuler et retirer ; enregistrer une note ; la
@@ -260,6 +261,29 @@ describe("Messagerie : fichiers et notes vocales", () => {
     await attendreFocus("button", { name: "Enregistrer une note vocale" });
     expect(await screen.findByText("Note vocale retirée du message.")).toBeInTheDocument();
     Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true });
+  });
+
+  it("une note dont l'envoi échoue se renvoie telle quelle avec « Réessayer », puis part", async () => {
+    simulerMicro();
+    const appels = stub();
+    renderPage("/messagerie/canal/40");
+    await screen.findByText("Les photos du verger");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+    act(() => FauxXHR.tous[0]!.onerror?.());
+    expect(await screen.findByText(/L'envoi de la note a échoué\. Ton enregistrement est gardé/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Ta note vocale")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    await waitFor(() => expect(FauxXHR.tous).toHaveLength(2));
+    expect(FauxXHR.tous[1]!.corps).toBe(FauxXHR.tous[0]!.corps);
+    expect(screen.queryByText(/L'envoi de la note a échoué/)).toBeNull();
+    act(() => FauxXHR.tous[1]!.terminer());
+    expect(await screen.findByText("Note vocale prête à partir.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(appels.some((x) => x.method === "POST" && x.url.endsWith("/messages") && Boolean((x.body as { voice_note?: string }).voice_note))).toBe(true));
   });
 
   it("sans MediaRecorder, le 🎙 ne s'affiche pas ; la durée d'une note WebM se sonde avant lecture", async () => {

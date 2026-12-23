@@ -69,6 +69,26 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     assert_equal %w[pdf image], genres
   end
 
+  # Chrome annonce sa note `audio/webm;codecs=opus`. Le service Disk compare le type
+  # réservé au type du PUT SANS ses paramètres : gardés, ils faisaient refuser (422)
+  # les octets de toute note vocale. Ici, le vrai trajet de l'écran, PUT compris.
+  test "une note vocale annoncée avec son codec s'envoie en entier, puis part dans un message direct" do
+    [ "audio/webm;codecs=opus", "audio/mp4; codecs=mp4a.40.2", "audio/ogg; codecs=opus" ].each do |type|
+      octets = "OggS #{type}"
+      post "/api/v1/direct_uploads", headers: ORIGINE, as: :json,
+           params: { filename: "voice-note", byte_size: octets.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type }
+      assert_response :created
+      reservation = json
+      put reservation["upload_url"], params: octets, headers: reservation["headers"]
+      assert_response :no_content, "les octets de #{type} sont refusés"
+      assert_equal type.split(";").first, reservation["content_type"]
+
+      ecrire_ping(voice_note: reservation["signed_id"])
+      assert_response :created, response.body
+      assert json.dig("message", "note_vocale").present?
+    end
+  end
+
   test "message direct : texte, fichiers et note vocale sur le même message" do
     note = envoi("voice-note.webm", "OggS audio", type: "audio/webm")
     ecrire_ping(rich_body: "<p>Voici</p>", files: [ envoi("a.pdf"), envoi("b.txt", "texte", type: "text/plain") ], voice_note: note)
