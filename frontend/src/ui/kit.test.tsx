@@ -237,6 +237,24 @@ function Declencheur2() {
 }
 
 describe("Retours", () => {
+  it("on the same topic, a new toast replaces the one before, « Annuler » included", () => {
+    const Two = () => {
+      const toast = useToast();
+      return (
+        <>
+          <button onClick={() => toast("Première traitée", () => {}, "mail")}>Une</button>
+          <button onClick={() => toast("Seconde traitée", () => {}, "mail")}>Deux</button>
+          <button onClick={() => toast("Enregistré", () => {})}>Autre</button>
+        </>
+      );
+    };
+    render(<ToastProvider><Two /></ToastProvider>);
+    for (const name of ["Autre", "Une", "Deux"]) fireEvent.click(screen.getByText(name));
+    expect(screen.queryByText("Première traitée")).toBeNull();
+    expect(screen.getByText("Seconde traitée")).toBeInTheDocument();
+    expect(screen.getByText("Enregistré")).toBeInTheDocument();
+  });
+
   it("un toast sans action part après 5 s", () => {
     vi.useFakeTimers();
     render(

@@ -4,8 +4,10 @@ import { classesBouton, ContenuBouton } from "./Button";
 // Retours et états (DESIGN.md, « Feedback ») : chaque geste a une réponse
 // visible, chaque liste un état vide qui invite à agir, chaque chargement un squelette.
 
-type Toast = { id: number; message: string; annuler?: () => void };
-type Annoncer = (message: string, annuler?: () => void) => void;
+type Toast = { id: number; message: string; annuler?: () => void; topic?: string };
+// `topic`: a new toast replaces the one already shown on the same topic, for
+// the gestures one repeats down a list.
+type Annoncer = (message: string, annuler?: () => void, topic?: string) => void;
 
 const ContexteToast = createContext<Annoncer | null>(null);
 
@@ -16,11 +18,11 @@ const DUREE = 5000;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const suivant = useRef(1);
-  const annoncer = useCallback<Annoncer>((message, annuler) => {
+  const annoncer = useCallback<Annoncer>((message, annuler, topic) => {
     const id = suivant.current++;
     // Trois au plus ; on n'évince jamais un toast qui porte « Annuler » (2.2.1).
     setToasts((t) => {
-      const suite = [...t, { id, message, annuler }];
+      const suite = [...t.filter((x) => !topic || x.topic !== topic), { id, message, annuler, topic }];
       while (suite.length > 3) {
         const i = suite.findIndex((x) => !x.annuler && x.id !== id);
         if (i < 0) break;

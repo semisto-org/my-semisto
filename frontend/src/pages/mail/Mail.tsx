@@ -107,11 +107,12 @@ function Desk({ place, overview }: { place: MailPlace; overview: MailOverview })
             toast(
               wanted.status === "done" ? "Conversation traitée" : wanted.status === "waiting" ? "Conversation en attente" : "Conversation à traiter",
               wanted.status === "to_handle" ? undefined : () => change.mutate({ id, status: "to_handle" }),
+              "mail",
             );
           }
           if (leaves) navigate(pathOf(view, status, alone() ? null : then));
         },
-        onError: () => toast("Ça n'a pas marché. Réessaie."),
+        onError: () => toast("Ça n'a pas marché. Réessaie.", undefined, "mail"),
       },
     );
   };

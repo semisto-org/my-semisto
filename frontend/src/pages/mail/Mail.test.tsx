@@ -83,6 +83,11 @@ describe("Mail", () => {
     expect(calls.some((c) => c.url === "/mail/sync" && c.method === "POST")).toBe(true);
   });
 
+  it("a mailbox says its address", async () => {
+    open("/mail/mailboxes/3");
+    expect(await screen.findByText(wallonie.email_address)).toBeInTheDocument();
+  });
+
   it("shows an email and marks it read, once", async () => {
     const { writes } = open("/mail/conversations/10", {
       opened: { unread: true },

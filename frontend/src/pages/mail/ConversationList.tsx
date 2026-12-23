@@ -28,7 +28,10 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
-        <h2 className={`m-0 truncate text-h2 font-black leading-tight text-encre ${hasStatus(view) ? "sr-only @min-[44rem]/mail:not-sr-only @min-[44rem]/mail:mb-3" : ""}`}>{title}</h2>
+        <div className={`${mailbox ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
+          <h2 className={`m-0 truncate text-h2 font-black leading-tight text-encre ${hasStatus(view) ? "sr-only @min-[44rem]/mail:not-sr-only" : ""}`}>{title}</h2>
+          {mailbox && <p className="m-0 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>}
+        </div>
         {hasStatus(view) && (
           <nav aria-label="Statut" className="flex rounded-full border border-encre/14 bg-white p-[3px]">
             {STATUSES.map(([value, label]) => (
