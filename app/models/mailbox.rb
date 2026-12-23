@@ -13,6 +13,8 @@ class Mailbox < ApplicationRecord
   belongs_to :hub
   scope_regime :hub
   belongs_to :connected_by, class_name: "User", optional: true
+  # First: they carry files, which must be erased one by one.
+  has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_many :conversations, class_name: "MailConversation", dependent: :delete_all
   has_many :messages, class_name: "MailMessage", dependent: :delete_all
 

@@ -3,9 +3,11 @@ import type { MailStatus, MailView } from "../../api/mail";
 // Where one is in the Mail space, all in the address: the view, its status
 // (`?status=`), the search (`?q=`) and the open conversation.
 //   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…
-//   and any of them followed by /conversations/12
+//   and any of them followed by /conversations/12, or /mail/new to write an email
 
-export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null };
+export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; writing: boolean };
+
+export const NEW_EMAIL = "/mail/new";
 
 const positive = (raw: string | undefined) => (raw && /^[1-9]\d*$/.test(raw) ? Number(raw) : null);
 
@@ -22,7 +24,7 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
     : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim() }
     : name === "unassigned" || name === "sent" ? { kind: name }
     : { kind: "mine" };
-  return { view, status, conversationId };
+  return { view, status, conversationId, writing: name === "new" };
 }
 
 /** Whether a view is split by status: what was sent and what is searched are not. */

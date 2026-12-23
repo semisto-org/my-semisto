@@ -39,6 +39,8 @@ const PATHS = {
   // Les signets : un marque-page.
   signets: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z",
   // « Mes brouillons » : une feuille et un crayon.
+  // Write something new: a sheet one writes on.
+  compose: "M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z",
   brouillons: "M6 4h8l4 4v5M6 4v16h6M9 10h5M9 13.5h3M14.5 20l5-5 1.5 1.5-5 5H14.5z",
   // Mon activité : un tracé de pouls.
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",

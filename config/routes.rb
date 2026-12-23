@@ -3230,6 +3230,7 @@ end
       # 2026-12-23, the Mail space: the shared mailboxes of the hub (scope `mail`).
       get  "mail", to: "mail#show"
       post "mail/sync", to: "mail#sync"
+      get  "mail/recipients", to: "mail#recipients"
       get  "mail/messages/:id", to: "mail_messages#show"
       get  "mail/attachments/:id", to: "mail_attachments#show"
       scope "mail" do
@@ -3237,7 +3238,12 @@ end
           member do
             put    :read
             delete :read, action: :unread
+            put    :presence
+            delete :presence, action: :leave
           end
+        end
+        resources :mail_deliveries, path: "deliveries", only: %i[create destroy] do
+          post :retry, on: :member
         end
       end
       # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.

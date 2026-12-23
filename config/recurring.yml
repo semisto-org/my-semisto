@@ -38,6 +38,9 @@ production:
   mail_reminders: # the conversations « En attente » until today come back
     class: MailRemindersJob
     schedule: every day at 7am
+  mail_cleanup: # 2026-12-23, the Mail space: the emails sent or taken back three days ago
+    class: MailCleanupJob
+    schedule: every day at 4:50am
   deadline_reminders: # #132 — rappels d'échéances de to-dos (J-1)
     class: DeadlineReminderJob
     schedule: every day at 8am

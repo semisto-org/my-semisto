@@ -16,13 +16,17 @@ class OpenapiGenerator
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
 
+      DELIVERY = "{id, status (queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
+                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, to, cc, subject, body, " \
+                 "then (done, waiting), waiting_until, send_at, files [{filename, byte_size, signed_id (for the author)}]}".freeze
+
       def self.paths = settings.merge(space)
 
       def self.space
         {
           "/mail" => { "get" => {
             "summary" => "The Mail space: mail {me, counts {mine, unassigned}, mailboxes [{id, name, color, email_address, status, to_handle, importing}], " \
-                         "people [{id, name, short_name}] (who can be assigned)}. #{LENS}"
+                         "people [{id, name, short_name}] (who can be assigned), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/conversations" => { "get" => {
@@ -34,7 +38,8 @@ class OpenapiGenerator
             ]
           } },
           "/mail/conversations/{id}" => {
-            "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}]}. Only the last 3 come with their body. #{LENS}",
+            "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
+                                    "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
                                       "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
@@ -44,6 +49,27 @@ class OpenapiGenerator
             "put" => { "summary" => "Mark it read, for the caller only. #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "Mark it unread, for the caller only. #{LENS}", "parameters" => [ ID ] }
           },
+          "/mail/conversations/{id}/presence" => {
+            "put" => { "summary" => "Say the caller has it open, every ten seconds. Body: {writing}. Returns {presences}. #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "The caller has left it. #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/recipients" => { "get" => {
+            "summary" => "People already written with whose name or address holds `q` (2 letters at least): {recipients [{name, email}]}. #{LENS}",
+            "parameters" => [ query("q", "part of a name or of an address") ]
+          } },
+          "/mail/deliveries" => { "post" => {
+            "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
+                         "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, body (plain text), files [signed_id of " \
+                         "POST /direct_uploads], then (done, waiting), waiting_until}. 201 {delivery #{DELIVERY}}. 409 newer_message or being_answered, 422 no_recipient, " \
+                         "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, mailbox_inactive. #{SCREEN} #{LENS}"
+          } },
+          "/mail/deliveries/{id}" => { "delete" => {
+            "summary" => "Take back one's own email before it leaves, or once it was stopped: {delivery}, to go on writing it. 409 too_late, 403 not_yours. #{SCREEN} #{LENS}",
+            "parameters" => [ ID ]
+          } },
+          "/mail/deliveries/{id}/retry" => { "post" => {
+            "summary" => "Send again an email that was held or failed, whatever was written since. Returns {delivery}. 409 too_late. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
           "/mail/messages/{id}" => { "get" => { "summary" => "One email with its body: {message #{MESSAGE}}. #{LENS}", "parameters" => [ ID ] } },
           "/mail/attachments/{id}" => { "get" => {
             "summary" => "The file, fetched from Gmail; `download=1` to save it. 404 attachment_gone, 502 gmail_unavailable. #{LENS}", "parameters" => [ ID, query("download", "1") ]

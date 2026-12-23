@@ -143,7 +143,7 @@ export function StatusButtons({ conversation, onChange, compact }: { conversatio
 
 const REMINDERS: [string, number][] = [["Demain", 1], ["Dans 3 jours", 3], ["Dans une semaine", 7]];
 
-function WaitingChoices({ waiting, onPick }: { waiting: boolean; onPick: Change }) {
+export function WaitingChoices({ waiting, onPick }: { waiting: boolean; onPick: Change }) {
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState("");
   const tomorrow = dayIn(1);

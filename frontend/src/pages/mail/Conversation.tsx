@@ -1,23 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMailConversation, useMailMessage, useMailReadMark, type MailAttachment, type MailMessage, type MailOverview } from "../../api/mail";
+import { useMailConversation, useMailMessage, useMailPresence, useMailReadMark, type MailAttachment, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
+import { Button } from "../../ui/Button";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
+import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
+import { keepDraft, draftOf, readDraft } from "./draft";
 import { addressName, fileSize, longDate, shortDate, subjectOf } from "./format";
 import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
 import { MessageBody } from "./MessageBody";
+import { PendingMail } from "./Outbox";
 
-export function Conversation({ id, overview, back, onChange, onLeave }: {
+export function Conversation({ id, overview, back, onChange, onLeave, onSent }: {
   id: number;
   overview: MailOverview;
   back: { to: string; label: string };
   onChange: Change;
   /** Marked unread: one leaves it, or it would be read again at once. */
   onLeave: () => void;
+  onSent: (delivery: MailDelivery) => void;
 }) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
@@ -26,6 +31,17 @@ export function Conversation({ id, overview, back, onChange, onLeave }: {
   const conversation = opened.data?.conversation;
   const messages = opened.data?.messages ?? [];
   const latest = messages.at(-1)?.id;
+  const deliveries = opened.data?.deliveries ?? [];
+  const presences = opened.data?.presences ?? [];
+  // An answer already begun is there when one comes back.
+  const [answering, setAnswering] = useState(() => readDraft(overview.me, id) !== null);
+  const [writing, setWriting] = useState(false);
+  useMailPresence(id, answering && writing);
+  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active";
+  // While one leaves, no other is begun; what a colleague is writing stays open.
+  const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
+  const begun = !answering && readDraft(overview.me, id) !== null;
+  const show = (messageId: number | undefined) => pane.current?.querySelector(`[data-message="${messageId}"]`)?.scrollIntoView({ block: "start" });
 
   // Seen once it is shown, and again when a new email arrives in front of us.
   const unread = conversation?.unread;
@@ -72,7 +88,11 @@ export function Conversation({ id, overview, back, onChange, onLeave }: {
         ) : (
           <>
             <header className="flex-none border-b border-encre/10 px-4 pb-3.5 pt-[18px] @min-[44rem]/mail:px-6">
-              <h2 ref={heading} tabIndex={-1} className="m-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
+              <div className="flex flex-col gap-1 @min-[44rem]/mail:flex-row @min-[44rem]/mail:items-start @min-[44rem]/mail:gap-4">
+                <h2 ref={heading} tabIndex={-1} className="m-0 min-w-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
+                <span className="hidden flex-1 @min-[44rem]/mail:block" />
+                <Presences people={presences} />
+              </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 @min-[44rem]/mail:mt-3">
                 <MailboxPill mailbox={conversation.mailbox} />
                 <AssignButton conversation={conversation} me={overview.me} people={overview.people} onChange={onChange} />
@@ -82,11 +102,46 @@ export function Conversation({ id, overview, back, onChange, onLeave }: {
             </header>
             <div ref={pane} className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain rounded-b-carte px-4 pb-6 pt-5 @min-[44rem]/mail:rounded-none @min-[44rem]/mail:px-6">
               {messages.map((m) => <Message key={m.id} message={m} mailbox={conversation.mailbox} />)}
+              {deliveries.map((d) => (
+                <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { keepDraft(overview.me, id, draftOf(taken)); setAnswering(true); }} />
+              ))}
             </div>
+            {canAnswer &&
+              (answering ? (
+                <Composer
+                  overview={overview}
+                  answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), onShowLatest: () => show(latest) }}
+                  onWriting={setWriting}
+                  onClose={() => setAnswering(false)}
+                  onSent={(d) => { setAnswering(false); onSent(d); }}
+                />
+              ) : !leaving && (
+                <div className="flex-none border-t border-encre/10 px-3 pb-3 pt-2.5 @min-[44rem]/mail:border-0 @min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5 @min-[44rem]/mail:pt-0">
+                  <Button variant="primary" className="w-full justify-between! @max-[44rem]/mail:h-11 @min-[44rem]/mail:hidden" onClick={() => setAnswering(true)}>{begun ? "Reprendre ton brouillon" : "Répondre"}</Button>
+                  <button type="button" onClick={() => setAnswering(true)} className="hidden h-12 w-full cursor-text items-center rounded-2xl border border-encre/20 bg-white px-4 text-left text-corps text-texte-discret hover:border-filet-champ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:flex">
+                    <span className="truncate">{begun ? "Reprendre ton brouillon" : `Répondre à ${addressName(conversation.correspondent)}`}</span>
+                  </button>
+                </div>
+              ))}
           </>
         )}
       </div>
     </>
+  );
+}
+
+// « Lucas lit aussi », « Lucas écrit une réponse » : one of them stops in time.
+function Presences({ people }: { people: MailPresence[] }) {
+  const shown = people.find((p) => p.writing) ?? people[0];
+  return (
+    <p role="status" className="m-0 flex-none">
+      {shown && (
+        <span className={`inline-flex h-6 items-center gap-[7px] text-secondaire ${shown.writing ? "font-bold text-ton-attention" : "text-texte-discret"}`}>
+          <Avatar name={shown.name} size={22} outline={false} />
+          {shown.short_name} {shown.writing ? "écrit une réponse" : "lit aussi"}
+        </span>
+      )}
+    </p>
   );
 }
 

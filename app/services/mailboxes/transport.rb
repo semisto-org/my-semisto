@@ -25,6 +25,17 @@ module Mailboxes
       run(request, bearer: bearer)
     end
 
+    # An email with its files is too long for JSON: it travels as it is, after
+    # what Gmail needs to know about it.
+    def post_email(url, message, metadata, bearer:)
+      boundary = "mail-#{SecureRandom.hex(16)}"
+      request = Net::HTTP::Post.new(URI("#{url}?uploadType=multipart"))
+      request["content-type"] = "multipart/related; boundary=#{boundary}"
+      request.body = [ "--#{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n#{metadata.to_json}\r\n",
+                       "--#{boundary}\r\nContent-Type: message/rfc822\r\n\r\n", message, "\r\n--#{boundary}--\r\n" ].map(&:b).join
+      run(request, bearer: bearer)
+    end
+
     private
 
     def run(request, bearer: nil)

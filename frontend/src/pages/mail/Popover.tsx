@@ -2,14 +2,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FOCUS } from "../../ui/Button";
 import { useKeepInViewport } from "../../ui/useKeepInViewport";
 
-// A button and the small panel it opens underneath: Escape, a click elsewhere or
+// A button and the small panel it opens: Escape, a click elsewhere or
 // a choice closes it, and the focus comes back to the button.
-export function Popover({ label, trigger, className, align = "right", width = "w-64", children }: {
+export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", children }: {
   /** Names the button when it only holds an icon, and the panel. */
   label: string;
   trigger: ReactNode;
   className: string;
   align?: "left" | "right";
+  /** Above the button, for one that sits at the bottom of the screen. */
+  side?: "top" | "bottom";
   width?: string;
   children: (close: () => void) => ReactNode;
 }) {
@@ -56,7 +58,7 @@ export function Popover({ label, trigger, className, align = "right", width = "w
         {trigger}
       </button>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={label} className={`absolute top-full z-30 mt-1.5 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-1.5 shadow-menu ${width} ${align === "left" ? "left-0" : "right-0"}`}>
+        <div ref={panel} id={id} role="dialog" aria-label={label} className={`absolute z-30 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-1.5 shadow-menu ${side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"} ${width} ${align === "left" ? "left-0" : "right-0"}`}>
           {children(close)}
         </div>
       )}

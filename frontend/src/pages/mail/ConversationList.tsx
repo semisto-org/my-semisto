@@ -1,12 +1,13 @@
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link } from "react-router";
-import type { MailConversation, MailOverview, MailStatus, MailView } from "../../api/mail";
+import type { MailConversation, MailDelivery, MailOverview, MailStatus, MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { addressName, reminderDay, shortDate, subjectOf } from "./format";
+import { StoppedMails } from "./Outbox";
 import { hasStatus, pathOf } from "./paths";
 
 const STATUSES: [MailStatus, string][] = [["to_handle", "À traiter"], ["waiting", "En attente"], ["done", "Traité"]];
@@ -19,15 +20,18 @@ const EMPTY: Record<MailStatus, string> = {
 
 type Pages = UseInfiniteQueryResult<InfiniteData<{ conversations: MailConversation[]; next: string | null }>>;
 
-export function ConversationList({ title, view, status, list, openId, overview }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview }) {
-  const rows = list.data?.pages.flatMap((p) => p.conversations) ?? [];
+export function ConversationList({ title, view, status, list, openId, overview, leaving, onTakeBack }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview; leaving: number[]; onTakeBack: (d: MailDelivery) => void }) {
+  const rows = list.data?.pages.flatMap((p) => p.conversations).filter((c) => !leaving.includes(c.id)) ?? [];
   const mailbox = view.kind === "mailbox" ? overview.mailboxes.find((m) => m.id === view.mailboxId) : undefined;
   const importing = mailbox ? mailbox.importing : overview.mailboxes.some((m) => m.importing);
   const unasked = view.kind === "search" && !view.query;
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
-        <h2 className={`m-0 truncate text-h2 font-black leading-tight text-encre ${hasStatus(view) ? "sr-only @min-[44rem]/mail:not-sr-only @min-[44rem]/mail:mb-3" : ""}`}>{title}</h2>
+        <div className={`${mailbox ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
+          <h2 className={`m-0 truncate text-h2 font-black leading-tight text-encre ${hasStatus(view) ? "sr-only @min-[44rem]/mail:not-sr-only" : ""}`}>{title}</h2>
+          {mailbox && <p className="m-0 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>}
+        </div>
         {hasStatus(view) && (
           <nav aria-label="Statut" className="flex rounded-full border border-encre/14 bg-white p-[3px]">
             {STATUSES.map(([value, label]) => (
@@ -43,6 +47,7 @@ export function ConversationList({ title, view, status, list, openId, overview }
           </nav>
         )}
       </div>
+      <StoppedMails deliveries={overview.stopped} onTakeBack={onTakeBack} />
       {mailbox && mailbox.status !== "active" && (
         <p className="m-0 mx-3 mb-3 flex-none rounded-champ bg-tuile-ble px-3 py-2.5 text-secondaire text-ton-attention @min-[44rem]/mail:mx-4">
           {mailbox.status === "access_lost" ? "Google a coupé l'accès : les nouveaux emails n'arrivent plus. Un admin du hub peut reconnecter la boîte." : "Cette boîte est déconnectée : ses emails restent lisibles, les nouveaux n'arrivent plus."}

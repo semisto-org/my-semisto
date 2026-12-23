@@ -35,6 +35,16 @@ module Mailboxes
       post("threads/#{id}/modify", inbox ? { addLabelIds: [ "INBOX" ] } : { removeLabelIds: [ "INBOX" ] })
     end
 
+    # Hands over a whole email. { "id", "threadId" }.
+    def send_message(message, thread_id: nil)
+      with_token { |token| Mailboxes.http.post_email("#{Config::UPLOAD_URL}/messages/send", message, { threadId: thread_id }.compact, bearer: token) }
+    end
+
+    # The name Gmail shows on what this mailbox sends.
+    def sender_name
+      Array(get("settings/sendAs")["sendAs"]).find { |s| s["isPrimary"] }&.fetch("displayName", nil).presence
+    end
+
     # The bytes of an attachment, or of a very long body.
     def attachment(message_id, attachment_id)
       MessageParser.decode(get("messages/#{message_id}/attachments/#{attachment_id}")["data"])

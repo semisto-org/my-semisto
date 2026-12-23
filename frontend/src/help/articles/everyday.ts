@@ -333,6 +333,15 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
           "Répondre ou archiver depuis Gmail la passe aussi en « Traité ».",
         ],
       },
+      {
+        title: "Répondre et écrire",
+        points: [
+          "L'email part de l'adresse de la boîte, signé de ton prénom. « Envoyer et traiter » range la conversation, « Envoyer et attendre » la met en attente d'une réponse.",
+          "Tu as 10 secondes pour annuler un envoi. Un email commencé reste en brouillon sur cet appareil.",
+          "Si quelqu'un écrit ou répond pendant que tu rédiges, My Semisto te le montre avant d'envoyer.",
+          "Une conversation sans responsable devient la tienne quand tu y réponds.",
+        ],
+      },
     ],
     tour: [
       step(['main nav[aria-label="Boîtes mail"]'], "Les boîtes", "Ce qui est à toi, ce qui reste à attribuer, puis chaque boîte."),

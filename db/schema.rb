@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1556,6 +1556,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_230000) do
     t.index ["mailbox_id", "status", "last_message_at"], name: "idx_on_mailbox_id_status_last_message_at_015b146ea0"
   end
 
+  create_table "mail_deliveries", force: :cascade do |t|
+    t.bigint "mailbox_id", null: false
+    t.bigint "mail_conversation_id"
+    t.bigint "author_id"
+    t.bigint "last_seen_id"
+    t.string "status", default: "queued", null: false
+    t.string "problem"
+    t.jsonb "to_people", default: [], null: false
+    t.jsonb "cc_people", default: [], null: false
+    t.string "subject"
+    t.text "body_text", null: false
+    t.string "then_status", default: "done", null: false
+    t.date "waiting_until"
+    t.datetime "send_at", null: false
+    t.string "gmail_id"
+    t.string "gmail_thread_id"
+    t.datetime "filed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
+    t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
+    t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
+    t.index ["mailbox_id", "status"], name: "index_mail_deliveries_on_mailbox_id_and_status"
+  end
+
   create_table "mail_messages", force: :cascade do |t|
     t.bigint "mail_conversation_id", null: false
     t.bigint "mailbox_id", null: false
@@ -1582,6 +1607,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_230000) do
     t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
     t.index ["mailbox_id", "gmail_id"], name: "index_mail_messages_on_mailbox_id_and_gmail_id", unique: true
     t.index ["search_vector"], name: "index_mail_messages_on_search_vector", using: :gin
+  end
+
+  create_table "mail_presences", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.boolean "writing", default: false, null: false
+    t.datetime "seen_at", null: false
+    t.index ["mail_conversation_id", "user_id"], name: "index_mail_presences_on_mail_conversation_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_mail_presences_on_user_id"
   end
 
   create_table "mail_reads", force: :cascade do |t|
@@ -4865,9 +4899,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_230000) do
   add_foreign_key "mail_attachments", "mail_messages", on_delete: :cascade
   add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
+  add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_deliveries", "mail_messages", column: "last_seen_id", on_delete: :nullify
+  add_foreign_key "mail_deliveries", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_deliveries", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_presences", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_reads", "users", on_delete: :cascade
   add_foreign_key "mailboxes", "hubs"

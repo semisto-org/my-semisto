@@ -6,6 +6,7 @@ class MailboxesSyncJob < ApplicationJob
   def perform
     return unless Mailboxes::Config.available?
 
+    MailDeliveryJob.recover
     Mailbox.active.find_each do |mailbox|
       MailboxSyncJob.perform_later(mailbox)
       next if mailbox.import_finished? || mailbox.import_touched_at&.after?(STALLED.ago)

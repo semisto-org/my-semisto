@@ -40,6 +40,7 @@ module Mailboxes
     AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth".freeze
     TOKEN_URL = "https://oauth2.googleapis.com/token".freeze
     API_URL = "https://gmail.googleapis.com/gmail/v1/users/me".freeze
+    UPLOAD_URL = "https://gmail.googleapis.com/upload/gmail/v1/users/me".freeze
     # Read, send, archive, move to trash. Never delete for good.
     SCOPE = "https://www.googleapis.com/auth/gmail.modify".freeze
 
