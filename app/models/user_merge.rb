@@ -94,6 +94,7 @@ class UserMerge
     # que l'absorbée avait déjà lu.
     "campfire_reads.user_id"                => { dedupe: %w[campfire_id] },
     "channel_mutes.user_id"                 => { dedupe: %w[channel_type channel_id] },
+    "channel_favorites.user_id"             => { dedupe: %w[channel_type channel_id] },
     # #1444 — le même seuil, pour un fil de discussion.
     "thread_reads.user_id"                  => { dedupe: %w[root_type root_id] },
     "thread_unfollows.user_id"              => { dedupe: %w[root_type root_id] },

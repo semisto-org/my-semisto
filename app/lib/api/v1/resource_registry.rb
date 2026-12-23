@@ -389,6 +389,7 @@ module Api
         "FolderExpansion" => "état d'UI privé (dossiers ouverts du coffre, #569)",
         "Mute"           => "silence perso d'une personne (Shhh)",
         "ChannelMute"    => "sourdine perso d'un canal (#1447) — pilotée par POST/DELETE /channel_mutes, pas de CRUD",
+        "ChannelFavorite" => "favori perso d'un canal ou d'un message direct (Messagerie, 2026-12-23), piloté par POST/DELETE /my/messaging/{channels|pings}/:id/favorite, pas de CRUD",
         "PushSubscription" => "abonnement Web Push (infra navigateur)",
 
         # -- Versioning (annexes de documents/uploads) -------------------------
