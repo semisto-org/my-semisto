@@ -44,6 +44,16 @@ module Mailboxes
     def references = [ header("References"), header("In-Reply-To") ].compact_blank.join(" ").split.uniq.join(" ").presence
     def list_id = header("List-ID")&.then { |v| v[/<([^>]+)>/, 1] || v }&.downcase&.truncate(255, omission: "")
 
+    UNSUBSCRIBE = %w[List-Unsubscribe List-Unsubscribe-Post].freeze
+
+    # How to leave the list, as the email says it (RFC 2369 and 8058).
+    def unsubscribe
+      ways = part_header(@payload["payload"] || {}, UNSUBSCRIBE.first).to_s.scan(/<\s*([^>]+?)\s*>/).flatten.map { |w| clean(w).delete(" \t\r\n") }
+      url = ways.find { |w| w.match?(%r{\Ahttps://}i) && w.length <= 2000 }
+      one_click = url && part_header(@payload["payload"], UNSUBSCRIBE.last).to_s.match?(/List-Unsubscribe=One-Click/i)
+      { "url" => url, "one_click" => (true if one_click), "mailto" => ways.find { |w| w.match?(/\Amailto:/i) && w.length <= 1000 } }.compact
+    end
+
     def sent_at
       ms = @payload["internalDate"].to_i
       ms.positive? ? Time.zone.at(ms / 1000.0) : Time.current

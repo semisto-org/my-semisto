@@ -2,7 +2,7 @@
 # theirs across every mailbox, what nobody has taken, each mailbox, what was
 # sent, and the search. The Mail lens opens all the mailboxes of the hub.
 class MailSpace
-  VIEWS = %w[mine unassigned sent mailbox search].freeze
+  VIEWS = %w[mine unassigned sent mailbox search newsletters].freeze
   PAGE = 40
   RECIPIENTS = 8
   # A search looks for the beginning of each word.
@@ -27,11 +27,11 @@ class MailSpace
 
   # The left column: the mailboxes and how much waits in each.
   def overview
-    waiting = conversations.where(status: "to_handle")
+    waiting = conversations.at_work.where(status: "to_handle")
     by_mailbox = waiting.group(:mailbox_id).count
     {
       me: @user.id,
-      counts: { mine: waiting.where(assignee: @user).count, unassigned: waiting.where(assignee_id: nil).count },
+      counts: { mine: waiting.where(assignee: @user).count, unassigned: waiting.where(assignee_id: nil).count, newsletters: new_issues.count },
       mailboxes: mailboxes.map do |m|
         { id: m.id, name: m.name, color: m.color, email_address: m.email_address, status: m.status, to_handle: by_mailbox.fetch(m.id, 0),
           importing: m.active? && !m.import_finished? }
@@ -61,6 +61,26 @@ class MailSpace
     end
   end
 
+  # The letters filed, for the filter: [{id, name, issues}].
+  def newsletters
+    issues = conversations.issues.group(:mail_newsletter_id).count
+    MailNewsletter.where(id: issues.keys).sort_by { |n| I18n.transliterate(n.name).downcase }.map { |n| { id: n.id, name: n.name, issues: issues[n.id] } }
+  end
+
+  # What an issue says of its letter.
+  def newsletter(conversation)
+    n = conversation.newsletter or return nil
+
+    issues = n.conversations.visible.issues
+    {
+      id: n.id, name: n.name, issues: issues.count, since: issues.minimum(:last_message_at)&.iso8601,
+      received_in: Mailbox.where(id: [ conversation.mailbox_id, *conversation.twins.visible.pluck(:mailbox_id) ]).ordered.pluck(:name),
+      filed: { at: n.created_at.iso8601, by: n.author && self.class.person(n.author) },
+      unsubscribe: n.unsubscription.ways,
+      unsubscribed: n.unsubscribed_at && { at: n.unsubscribed_at.iso8601, by: n.unsubscribed_by && self.class.person(n.unsubscribed_by) }
+    }
+  end
+
   # People we have already written with, for the address field.
   def recipients(query)
     text = ActiveRecord::Base.sanitize_sql_like(query.to_s.squish)
@@ -72,14 +92,19 @@ class MailSpace
                  .pluck(:correspondent_email, Arel.sql("MAX(correspondent_name)")).map { |email, name| { name: name, email: email } }
   end
 
-  # One page of a view, newest first: { conversations:, next: }.
-  def list(view:, status: "to_handle", mailbox_id: nil, query: nil, before: nil)
+  # One page of a view, newest first: { conversations:, next: }. `commented` and
+  # `newsletter_id` only sort the newsletters.
+  def list(view:, status: "to_handle", mailbox_id: nil, query: nil, before: nil, commented: false, newsletter_id: nil)
     date = view == "sent" ? :last_outbound_at : :last_message_at
-    scope = in_view(view, status, mailbox_id, query).where.not(date => nil)
+    scope = in_view(view, status, mailbox_id, query).where(issue_of_id: nil).where.not(date => nil)
+    if view == "newsletters"
+      scope = scope.where(id: MailComment.select(:mail_conversation_id)) if commented
+      scope = scope.where(mail_newsletter_id: newsletter_id) if newsletter_id.present?
+    end
     if (time, id = cursor(before))
       scope = scope.where("(date_trunc('milliseconds', mail_conversations.#{date}), mail_conversations.id) < (?, ?)", time, id)
     end
-    rows = scope.includes(:mailbox, :assignee).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
+    rows = scope.includes(:mailbox, :assignee, :newsletter).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
     page = rows.first(PAGE)
     { conversations: present(page, date: date), next: rows.size > PAGE ? "#{page.last[date].utc.iso8601(3)}_#{page.last.id}" : nil }
   end
@@ -102,18 +127,29 @@ class MailSpace
       mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address },
       assignee: c.assignee && self.class.person(c.assignee),
       messages_count: c.messages_count, has_attachments: c.has_attachments, moving: c.moving?, at: c[date]&.iso8601,
-      unread: c.to_handle? && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
+      newsletter: c.mail_newsletter_id,
+      unread: (c.newsletter ? news?(c) : c.to_handle?) && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
     }
+  end
+
+  # An issue is news when it came after the letter was filed, and not long ago.
+  def news?(issue) = issue.last_message_at.present? && issue.last_message_at > [ issue.newsletter.created_at, MailNewsletter::NEWS.ago ].max
+
+  def new_issues
+    conversations.issues.joins(:newsletter).where("mail_conversations.last_message_at > GREATEST(mail_newsletters.created_at, ?)", MailNewsletter::NEWS.ago)
+                 .where("NOT EXISTS (SELECT 1 FROM mail_reads r WHERE r.mail_conversation_id = mail_conversations.id AND r.user_id = ? " \
+                        "AND (mail_conversations.last_inbound_at IS NULL OR r.read_at >= mail_conversations.last_inbound_at))", @user.id)
   end
 
   def in_view(view, status, mailbox_id, query)
     status = "to_handle" unless MailConversation::STATUSES.include?(status)
     case view
-    when "unassigned" then conversations.where(assignee_id: nil, status: status)
-    when "mailbox" then conversations.where(mailbox_id: mailboxes.find(mailbox_id).id, status: status)
+    when "newsletters" then conversations.issues
+    when "unassigned" then conversations.at_work.where(assignee_id: nil, status: status)
+    when "mailbox" then conversations.at_work.where(mailbox_id: mailboxes.find(mailbox_id).id, status: status)
     when "sent" then conversations
     when "search" then search(query)
-    else conversations.where(assignee: @user, status: status)
+    else conversations.at_work.where(assignee: @user, status: status)
     end
   end
 

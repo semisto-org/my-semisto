@@ -410,6 +410,7 @@ module Api
         "MailConversation" => "private correspondence of the Mail lens: read and handled at /mail/conversations",
         "MailComment"      => "what the team says to itself under an email: /mail/conversations/{id}/comments and /mail/comments/{id}, read inside the conversation",
         "MailTransfer"     => "a conversation changing mailbox: written by POST /mail/conversations/{id}/transfer, read inside the conversation",
+        "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
         "MailDelivery"     => "an email on its way out: written by POST /mail/deliveries, screen only, read inside its conversation",
         "MailPresence"     => "who has a conversation open right now: PUT /mail/conversations/{id}/presence, read inside the conversation",

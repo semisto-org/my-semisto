@@ -3243,7 +3243,12 @@ end
             delete :presence, action: :leave
             post   :comments, to: "mail_comments#create"
             post   :transfer, to: "mail_transfers#create"
+            get    :newsletter, to: "mail_newsletters#preview"
+            post   :newsletter, to: "mail_newsletters#create"
           end
+        end
+        resources :mail_newsletters, path: "newsletters", only: %i[index destroy] do
+          post :unsubscribe, on: :member
         end
         resources :mail_comments, path: "comments", only: %i[update destroy]
         resources :mail_deliveries, path: "deliveries", only: %i[create destroy] do
