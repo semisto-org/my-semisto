@@ -52,7 +52,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   test "la colonne : non lus en tête, favoris, dossiers, messages directs ; pas les projets des autres" do
     dossier = Folder.create!(hub: @hub, name: "Projets clients")
     verger = salon(projet("Verger", dossier: dossier))
-    salon(projet("Jardin", favori: true))
+    ChannelFavorite.add!(@moi, salon(projet("Jardin")).recordable)
+    # L'étoile d'un projet ne range plus rien dans la Messagerie (2026-12-23).
+    salon(projet("Étoilé", favori: true))
     salon(projet("Projet des autres", membre: false))
     calme = salon(projet("Compta"))
     CampfireRead.touch_read(user: @moi, campfire: calme.recordable)
@@ -68,6 +70,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_equal [ "Jardin" ], m["favoris"].map { _1["nom"] }
     noms = m["sections"].flat_map { |s| s["canaux"].map { _1["nom"] } }
     assert_includes noms, "Compta"
+    assert_includes noms, "Étoilé"
     assert_not_includes noms, "Verger", "une ligne non lue n'est pas répétée à sa place"
     assert_not_includes (noms + m["favoris"].map { _1["nom"] }), "Projet des autres"
     assert_equal [ @autre.display_name ], m["directs"].map { _1["nom"] }

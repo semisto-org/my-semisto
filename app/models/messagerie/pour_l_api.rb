@@ -30,7 +30,8 @@ class Messagerie::PourLApi
     {
       hub: { id: @hub.id, name: @hub.name },
       non_lus: m.non_lus.map { |l| l.is_a?(Messagerie::Canal) ? canal(l) : direct(l) },
-      favoris: m.favoris.map { |c| canal(c) },
+      # Canaux et messages directs que la personne a mis en favori (2026-12-23).
+      favoris: m.favoris.map { |l| l.is_a?(Messagerie::Canal) ? canal(l) : direct(l) },
       qg: qg && { titre: qg.titre, canaux: qg.canaux.map { |c| canal(c, court: true) } },
       sections: m.sections.map do |s|
         { cle: s.cle, titre: s.titre, couleur: (s.dossier && couleur_du_dossier(s.dossier)), canaux: s.canaux.map { |c| canal(c) } }
@@ -204,6 +205,7 @@ class Messagerie::PourLApi
       lecture_seule: !ecriture,
       # La sourdine n'est pas offerte sur un canal archivé (on n'y écrit plus).
       sourdine: ChannelMute.muted?(@user, recording.recordable),
+      favori: ChannelFavorite.favorite?(@user, recording.recordable),
       # Le nom du salon seul (sans le projet), et ce que je peux en faire.
       nom_du_canal: recording.title.to_s,
       renommable: canal_renommable?(recording),
@@ -216,6 +218,7 @@ class Messagerie::PourLApi
       lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
       archive: false, lecture_seule: false,
       sourdine: ChannelMute.muted?(@user, conversation),
+      favori: ChannelFavorite.favorite?(@user, conversation),
       groupe: conversation.group?,
       # Le nom posé (vide : la conversation s'appelle par ses participants).
       nom_du_groupe: conversation.name.to_s,
@@ -402,14 +405,14 @@ class Messagerie::PourLApi
 
   def canal(c, court: false)
     { lieu: "canal", id: c.recording.id, nom: court ? c.recording.title : c.nom, projet_id: c.project.id,
-      non_lus: c.unread, sourdine: c.sourdine }
+      non_lus: c.unread, sourdine: c.sourdine, favori: c.favori }
   end
 
   def direct(d)
     conv = d.conversation
     { lieu: "direct", id: conv.id, nom: conv.title_for(@user), groupe: conv.group?,
       participants: (conv.participants - [ @user ]).map { |u| personne(u) },
-      couverture: couverture(conv), non_lus: d.unread, sourdine: d.sourdine }
+      couverture: couverture(conv), non_lus: d.unread, sourdine: d.sourdine, favori: d.favori }
   end
 
   # Une personne d'un message direct, avec sa pastille « en ligne » (v1 :

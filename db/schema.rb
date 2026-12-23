@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -504,6 +504,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
     t.index ["hub_id", "structure_id"], name: "index_one_caisse_per_hub_structure", unique: true, where: "((kind)::text = 'cash'::text)"
     t.index ["hub_id"], name: "index_cash_accounts_on_hub_id"
     t.index ["structure_id"], name: "index_cash_accounts_on_structure_id"
+  end
+
+  create_table "channel_favorites", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "channel_type", null: false
+    t.bigint "channel_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_type", "channel_id"], name: "index_channel_favorites_on_channel"
+    t.index ["user_id", "channel_type", "channel_id"], name: "idx_channel_favorites_unique", unique: true
   end
 
   create_table "channel_mutes", force: :cascade do |t|
@@ -4626,6 +4636,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
   add_foreign_key "carnets", "users", column: "created_by_id"
   add_foreign_key "cash_accounts", "hubs"
   add_foreign_key "cash_accounts", "structures"
+  add_foreign_key "channel_favorites", "users", on_delete: :cascade
   add_foreign_key "channel_mutes", "users"
   add_foreign_key "chatbots", "campfires"
   add_foreign_key "checkin_optouts", "recordings", column: "question_recording_id"

@@ -167,6 +167,31 @@ module Api
         head :no_content
       end
 
+      # Les favoris (2026-12-23), propres à moi, sur ce que je peux lire (sinon
+      # 404). Un canal archivé reste ce qu'il est : on ne l'y range pas.
+      def favori_salon
+        recording = salon_demande
+        return render_error("archived_channel", :unprocessable_content) if recording.bucket.archived?
+
+        ChannelFavorite.add!(Current.user, recording.recordable)
+        head :no_content
+      end
+
+      def retirer_favori_salon
+        ChannelFavorite.remove!(Current.user, salon_demande.recordable)
+        head :no_content
+      end
+
+      def favori_ping
+        ChannelFavorite.add!(Current.user, conversation_demandee)
+        head :no_content
+      end
+
+      def retirer_favori_ping
+        ChannelFavorite.remove!(Current.user, conversation_demandee)
+        head :no_content
+      end
+
       # « En ligne » (`PresencesController#create`) : le battement d'un écran
       # visible, puis lesquelles des personnes affichées sont en ligne, parmi
       # les membres de CE hub seulement (un id d'ailleurs n'apprend rien).

@@ -11,7 +11,8 @@ export type Lieu = "canal" | "direct";
 // `en_ligne` : la pastille verte de la v1, quand le serveur la donne.
 export type Personne = { id: number; name: string; en_ligne?: boolean };
 
-export type LigneCanal = { lieu: "canal"; id: number; nom: string; projet_id: number; non_lus: number; sourdine: boolean };
+// `favori` : la personne l'a mis dans ses favoris (en haut de la colonne).
+export type LigneCanal = { lieu: "canal"; id: number; nom: string; projet_id: number; non_lus: number; sourdine: boolean; favori?: boolean };
 export type LigneDirect = {
   lieu: "direct";
   id: number;
@@ -22,13 +23,15 @@ export type LigneDirect = {
   couverture?: string | null;
   non_lus: number;
   sourdine: boolean;
+  favori?: boolean;
 };
 export type Ligne = LigneCanal | LigneDirect;
 
 export type Sommaire = {
   hub: { id: number; name: string };
   non_lus: Ligne[];
-  favoris: LigneCanal[];
+  // Canaux et messages directs mis en favori par la personne.
+  favoris: Ligne[];
   qg: { titre: string; canaux: LigneCanal[] } | null;
   sections: { cle: string; titre: string | null; couleur: string | null; canaux: LigneCanal[] }[];
   directs: LigneDirect[];
@@ -99,6 +102,8 @@ export type Conversation = {
   lecture_seule: boolean;
   // Ma sourdine (#1447) sur cette conversation.
   sourdine: boolean;
+  // Mon favori (2026-12-23) : la conversation est en haut de ma colonne.
+  favori?: boolean;
   participants?: Personne[];
   // Un message direct : un groupe (nommé ou à plus de deux), et son nom posé.
   groupe?: boolean;
@@ -520,6 +525,15 @@ export function useSourdine(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (c: { lieu: Lieu; id: number; muet: boolean }) => api(`${chemin(c.lieu, c.id)}/mute`, { method: c.muet ? "POST" : "DELETE", hubId }),
+    onSuccess: (_r, c) => sommaireEtFil(client, hubId, c.lieu, c.id),
+  });
+}
+
+// Mes favoris (2026-12-23) : POST pour ajouter, DELETE pour retirer.
+export function useFavori(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { lieu: Lieu; id: number; favori: boolean }) => api(`${chemin(c.lieu, c.id)}/favorite`, { method: c.favori ? "POST" : "DELETE", hubId }),
     onSuccess: (_r, c) => sommaireEtFil(client, hubId, c.lieu, c.id),
   });
 }

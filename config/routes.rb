@@ -3378,6 +3378,11 @@ end
       delete "my/messaging/channels/:id/mute", to: "my_messaging#reactiver_salon"
       post "my/messaging/pings/:id/mute", to: "my_messaging#sourdine_ping"
       delete "my/messaging/pings/:id/mute", to: "my_messaging#reactiver_ping"
+      # 2026-12-23 : mes favoris (canaux et messages directs), en haut de la colonne.
+      post "my/messaging/channels/:id/favorite", to: "my_messaging#favori_salon"
+      delete "my/messaging/channels/:id/favorite", to: "my_messaging#retirer_favori_salon"
+      post "my/messaging/pings/:id/favorite", to: "my_messaging#favori_ping"
+      delete "my/messaging/pings/:id/favorite", to: "my_messaging#retirer_favori_ping"
       post "my/messaging/presence", to: "my_messaging#presence"
       post "my/messaging/channels/:id/typing", to: "my_messaging#ecrit_salon"
       post "my/messaging/pings/:id/typing", to: "my_messaging#ecrit_ping"

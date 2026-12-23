@@ -5,6 +5,7 @@ import { ApiError } from "../../api/client";
 import {
   useArchiverDirect,
   useCreerCanal,
+  useFavori,
   useGererCanal,
   useGererDirect,
   useOuvrirDirect,
@@ -25,6 +26,8 @@ import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 //   mettre en sourdine ou réactiver ; pour un message direct, voir tous ses
 //   fichiers, renommer le groupe et poser son image, ajouter quelqu'un,
 //   quitter, archiver pour tout le monde ;
+// - les favoris (2026-12-23) : l'étoile à côté du nom, et la même chose dans
+//   le menu ··· ; un favori monte dans la section « Favoris » de la colonne ;
 // - la pastille « En ligne » d'une personne ;
 // - les canaux (`messaging_channels`, `campfires#destroy`, `tools#update`) :
 //   créer dans un projet dont on est membre, renommer, supprimer.
@@ -44,6 +47,41 @@ const ATTENTE_FRAPPE = 250;
 // ── La pastille « En ligne » ────────────────────────────────────────────────
 // `visible` écrit « en ligne » à côté (en-tête d'une conversation à deux) :
 // la couleur seule ne dit rien à qui ne la distingue pas.
+// The star next to the conversation name: adds it to, or removes it from,
+// the « Favoris » section at the top of the list. Not on an archived channel.
+export function BoutonFavori({ hubId, c, dire }: { hubId: number | null; c: Conversation; dire: (phrase: string) => void }) {
+  const favori = useFavori(hubId);
+  if (c.archive) return null;
+  const est = Boolean(c.favori);
+  const libelle = est ? "Retirer des favoris" : "Ajouter aux favoris";
+  return (
+    <button
+      type="button"
+      aria-pressed={est}
+      aria-label="Favori"
+      title={libelle}
+      disabled={favori.isPending}
+      onClick={() => basculerFavori(favori, c, dire)}
+      className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune md:h-7 md:w-7 md:rounded-icone ${
+        est ? "text-point-miel [&_path]:fill-current" : "text-texte-discret hover:text-encre"
+      }`}
+    >
+      <Icon name="etoile" size={16} />
+    </button>
+  );
+}
+
+function basculerFavori(favori: ReturnType<typeof useFavori>, c: Conversation, dire: (phrase: string) => void) {
+  const est = Boolean(c.favori);
+  favori.mutate(
+    { lieu: c.lieu, id: c.id, favori: !est },
+    {
+      onSuccess: () => dire(est ? "Retiré des favoris." : "Ajouté aux favoris : tu le retrouves tout en haut de la liste."),
+      onError: () => dire("Le favori n'a pas pu être changé. Réessaie."),
+    },
+  );
+}
+
 export function PastilleEnLigne({ enLigne, visible = false }: { enLigne: boolean; visible?: boolean }) {
   if (!enLigne) return null;
   const point = <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 flex-none rounded-full bg-ton-succes" />;
@@ -693,6 +731,7 @@ export function OptionsConversation({
   partir: (annonce: string) => void;
 }) {
   const sourdine = useSourdine(hubId);
+  const favori = useFavori(hubId);
   const direct = c.lieu === "direct";
   const gerer = useGererDirect(hubId, c.id);
   const canal = useGererCanal(hubId, c.id);
@@ -700,6 +739,9 @@ export function OptionsConversation({
   const [dialogue, setDialogue] = useState<"renommer" | "ajouter" | "renommer-canal" | "couverture" | "fichiers" | null>(null);
 
   const items: Item[] = [];
+  if (!c.archive) {
+    items.push({ cle: "favori", libelle: c.favori ? "Retirer des favoris" : "Ajouter aux favoris", agir: () => basculerFavori(favori, c, dire) });
+  }
   // Comme la v1 : pas de sourdine sur le canal d'un projet archivé (on n'y écrit plus).
   if (!c.archive) {
     items.push({

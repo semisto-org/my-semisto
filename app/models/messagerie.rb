@@ -5,11 +5,12 @@
 # vivait à deux endroits — les salons Chat des projets et les pings de la barre
 # latérale — avec, à gauche, une colonne qui ressemble à celle de Slack :
 #
-#   1. les FAVORIS (les projets étoilés, `ProjectMembership.starred`) ;
+#   1. les FAVORIS : les canaux et messages directs que la personne y a mis
+#      (`ChannelFavorite`, Michael, 2026-12-23 ; avant, les salons des projets
+#      étoilés, repris par la migration) ;
 #   1 bis. le QG du hub (« Semisto HQ », Michael, 2026-10-07) : ses salons sont
-#      ceux de tout le monde, ils ont leur propre section sous les favoris —
-#      même si le QG est étoilé, puisque c'est justement de la liste des
-#      favoris que Michael voulait les sortir ;
+#      ceux de tout le monde, ils ont leur propre section sous les favoris ;
+#      un salon du QG n'en sort que si la personne le met en favori elle-même ;
 #   2. les CANAUX, rangés par DOSSIER exactement comme sur l'accueil — un salon
 #      d'un projet du dossier « Projets clients » est sous « Projets clients » ;
 #   3. les canaux dont le projet n'a pas de dossier (« Autres canaux ») ;
@@ -28,7 +29,7 @@
 #   • quels pings : `PingConversation.for_participant`, et leur non-lu par
 #     `PingConversation.unread_message_counts_for` — la mesure de la My Bar.
 #
-# Un projet favori apparaît UNIQUEMENT en haut, plus dans son dossier : c'est le
+# Un favori apparaît UNIQUEMENT en haut, plus à sa place habituelle : c'est le
 # comportement de Slack, et une même ligne deux fois dans une colonne courte
 # se lit comme un doublon.
 class Messagerie
@@ -38,11 +39,12 @@ class Messagerie
   # on lui accole le titre du salon, et seulement dans ce cas.
   # `sourdine` (#1447) : la personne a mis ce canal en sourdine — grisé, sans
   # pastille, en bas de son groupe, jamais remonté dans « Non lus ».
-  Canal = Data.define(:recording, :project, :unread, :plusieurs, :activite, :sourdine) do
+  # `favori` (2026-12-23) : la personne l'a mis dans ses favoris.
+  Canal = Data.define(:recording, :project, :unread, :plusieurs, :activite, :sourdine, :favori) do
     def nom = plusieurs ? "#{project.name} · #{recording.title}" : project.name
   end
   Section = Data.define(:cle, :titre, :icone, :canaux, :dossier)
-  Direct = Data.define(:conversation, :unread, :sourdine) do
+  Direct = Data.define(:conversation, :unread, :sourdine, :favori) do
     def activite = conversation.updated_at
   end
 
@@ -63,14 +65,19 @@ class Messagerie
   # My Bar y mène tout droit.
   def seul_non_lu = non_lus.one? ? non_lus.first : nil
 
-  def favoris = canaux_lus.select { |c| favori?(c.project) && !c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+  # Les favoris lus : canaux d'abord (par nom), puis messages directs (le plus
+  # récemment actif d'abord), ceux en sourdine en bas.
+  def favoris
+    @favoris ||= (canaux_lus.select(&:favori) + directs.select { |d| d.favori && !(d.unread.positive? && !d.sourdine) })
+                 .sort_by.with_index { |l, i| [ l.sourdine ? 1 : 0, i ] }
+  end
 
   # Les salons du QG (`kind: "hq"`, un seul par hub) : la section « Semisto HQ »,
   # titrée du nom du projet, entre les favoris et les dossiers. nil s'il n'y en
   # a aucun à montrer.
   def qg
     @qg ||= begin
-      lignes = canaux_lus.select { |c| c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+      lignes = canaux_lus.select { |c| c.project.hq? && !c.favori }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
       Section.new(cle: "qg", titre: lignes.first.project.name, icone: nil, canaux: lignes, dossier: nil) if lignes.any?
     end
   end
@@ -79,7 +86,7 @@ class Messagerie
   # les vides : un titre de section sans rien dessous est du bruit.
   def sections
     @sections ||= begin
-      restants = canaux_lus.reject { |c| favori?(c.project) || c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+      restants = canaux_lus.reject { |c| c.favori || c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
       par_dossier = restants.group_by { |c| c.project.folder_id }
       dossiers = hub.folders.ordered.select { |f| par_dossier.key?(f.id) }
       liste = dossiers.map { |f| Section.new(cle: "folder_#{f.id}", titre: f.name, icone: f.icon, canaux: par_dossier[f.id], dossier: f) }
@@ -105,7 +112,8 @@ class Messagerie
         salons = Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
         par_projet = salons.group_by(&:bucket_id).transform_values(&:size)
         muets = ChannelMute.ids_for(user, "Campfire")
-        salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: non_lus[r.recordable_id].to_i, plusieurs: par_projet[r.bucket_id] > 1, activite: activite[r.recordable_id], sourdine: muets.include?(r.recordable_id)) }
+        favoris = ChannelFavorite.ids_for(user, "Campfire")
+        salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: non_lus[r.recordable_id].to_i, plusieurs: par_projet[r.bucket_id] > 1, activite: activite[r.recordable_id], sourdine: muets.include?(r.recordable_id), favori: favoris.include?(r.recordable_id)) }
                  .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
       end
     end
@@ -120,7 +128,7 @@ class Messagerie
       ids = Campfire.ids_for_member(user, hub, statut: "archived")
       salons = ids.empty? ? [] : Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
       par_projet = salons.group_by(&:bucket_id).transform_values(&:size)
-      salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: 0, plusieurs: par_projet[r.bucket_id] > 1, activite: nil, sourdine: false) }
+      salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: 0, plusieurs: par_projet[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
             .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
     end
   end
@@ -135,13 +143,14 @@ class Messagerie
                                       .order(updated_at: :desc).to_a
       non_lus = PingConversation.unread_message_counts_for(user, conversations)
       muets = ChannelMute.ids_for(user, "PingConversation")
-      conversations.map { |c| Direct.new(conversation: c, unread: non_lus[c.id].to_i, sourdine: muets.include?(c.id)) }
+      favoris = ChannelFavorite.ids_for(user, "PingConversation")
+      conversations.map { |c| Direct.new(conversation: c, unread: non_lus[c.id].to_i, sourdine: muets.include?(c.id), favori: favoris.include?(c.id)) }
     end
   end
 
   # Les messages directs à leur place habituelle : ceux qui ont du nouveau
-  # sont montés en tête.
-  def directs_lus = directs.reject { |d| d.unread.positive? && !d.sourdine }.sort_by.with_index { |d, i| [ d.sourdine ? 1 : 0, i ] }
+  # sont montés en tête, les favoris sont en haut.
+  def directs_lus = directs.reject { |d| (d.unread.positive? && !d.sourdine) || d.favori }.sort_by.with_index { |d, i| [ d.sourdine ? 1 : 0, i ] }
 
   def vide? = canaux.empty? && directs.empty?
 
@@ -169,10 +178,4 @@ class Messagerie
   private
 
   def canaux_lus = canaux.reject { |c| c.unread.positive? && !c.sourdine }
-
-  def favori?(project) = favoris_ids.include?(project.id)
-
-  def favoris_ids
-    @favoris_ids ||= ProjectMembership.starred.where(user_id: user.id).pluck(:project_id).to_set
-  end
 end
