@@ -34,6 +34,12 @@ class AcademyMailer < ApplicationMailer
     @sessions = upcoming_sessions(@activity)
     @amount_due_cents = @participant.expected_cents
     @pending_cents = @participant.payments.where(status: "pending").sum(:amount_cents)
+    # 2026-12-24 : ce qui est déjà encaissé se dit, en clair. Tout est réglé : plus
+    # aucune phrase ni bouton de paiement.
+    @paid_cents = @participant.paid_cents
+    @remaining_cents = [ @amount_due_cents - @paid_cents, 0 ].max
+    @settled = @paid_cents.positive? && @remaining_cents.zero? && (@amount_due_cents.positive? || @pending_cents.zero?)
+    @pending_cents = 0 if @settled
     # 2026-12-22 : « On te recontacte pour le paiement » était faux dès que la
     # personne avait choisi un moyen en ligne (virement Stripe compris). La phrase
     # suit le moyen choisi et donne le lien de paiement, qui rouvre la page Stripe

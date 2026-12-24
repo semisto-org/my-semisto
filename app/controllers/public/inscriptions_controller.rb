@@ -414,11 +414,7 @@ module Public
           recordable: comp_participant, title: comp_contact.display_name)
         comp_recording.record_event!(actor: creator, action: "registered") if creator
 
-        type = @activity.training_type
-        if comp[:email].present? && (type.nil? || type.email_enabled?("confirmation")) &&
-           AcademyEmailDelivery.record_once!(participant: comp_participant, kind: "confirmation")
-          AcademyMailer.registration_confirmation(comp_participant).deliver_later
-        end
+        comp_participant.deliver_confirmation_once!
       end
 
       # Code promo : la ligne est verrouillée le temps de l'inscription, et le
@@ -453,11 +449,19 @@ module Public
       recording.record_event!(actor: creator, action: "registered") if creator
 
       # Email de confirmation (si le type d'activité l'active), une seule fois.
-      type = @activity.training_type
-      if (type.nil? || type.email_enabled?("confirmation")) &&
-         AcademyEmailDelivery.record_once!(participant: participant, kind: "confirmation")
-        AcademyMailer.registration_confirmation(participant).deliver_later
+      # 2026-12-24 : qui part payer par carte ou Bancontact le reçoit une fois le
+      # paiement arrivé, sinon l'e-mail réclamait ce qui était réglé une minute plus tard.
+      if pays_right_away?
+        RegistrationConfirmationJob.set(wait: Participant::CONFIRMATION_HOLD).perform_later(participant.id)
+      else
+        participant.deliver_confirmation_once!
       end
+    end
+
+    # La personne part chez Stripe avec un moyen encaissé tout de suite. Un virement
+    # prend des jours : son e-mail, qui redonne l'IBAN, part sans attendre.
+    def pays_right_away?
+      @pending_payment&.payable? && Stripe.configured? && form_params[:payment_method].in?(%w[card bancontact])
     end
 
     # Montant à régler (cents) : catégorie + packs, en intégral ou en acompte.
