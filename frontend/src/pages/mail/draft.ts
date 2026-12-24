@@ -1,5 +1,6 @@
 import type { Discussed, MailAddress, MailDelivery, MailDraft, MailFile, MailReview } from "../../api/mail";
 import type { FromNova } from "./Nova";
+import { leaving, opened } from "./pictures";
 
 // What someone is writing, kept in the browser: leaving the conversation, or a
 // flat battery, loses nothing. One draft per person and conversation, one for a
@@ -24,7 +25,7 @@ export function readDraft(me: number, written: DraftKey): Draft | null {
     const raw = JSON.parse(window.localStorage.getItem(keyOf(me, written)) ?? "null") as (Draft & { at: number }) | null;
     if (!raw || typeof raw.body !== "string" || !Array.isArray(raw.to) || !Array.isArray(raw.cc) || !Array.isArray(raw.files) || Date.now() - raw.at > KEPT) return null;
     // Those kept before hidden recipients existed.
-    return { ...raw, bcc: Array.isArray(raw.bcc) ? raw.bcc : [] };
+    return opened({ ...raw, bcc: Array.isArray(raw.bcc) ? raw.bcc : [] });
   } catch {
     return null;
   }
@@ -60,16 +61,16 @@ export function keepNote(me: number, place: Discussed, text: string) {
 }
 
 /** An email taken back, ready to be written again. */
-export const draftOf = (d: MailDelivery): Draft => ({ to: d.to, cc: d.cc, bcc: d.bcc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id, ...(d.forward && { carried: true }) });
+export const draftOf = (d: MailDelivery): Draft => opened({ to: d.to, cc: d.cc, bcc: d.bcc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id, ...(d.forward && { carried: true }) });
 
 /** An email being read, as its last writer left it. */
-export const draftOfReview = (r: MailReview): Draft => ({ to: r.to, cc: r.cc, bcc: r.bcc, body: r.body, files: r.files.filter((f) => f.signed_id), subject: r.subject ?? "", mailboxId: r.mailbox_id });
+export const draftOfReview = (r: MailReview): Draft => opened({ to: r.to, cc: r.cc, bcc: r.bcc, body: r.body, files: r.files.filter((f) => f.signed_id), subject: r.subject ?? "", mailboxId: r.mailbox_id });
 
 /** A draft of the server. */
-export const draftOfKept = (d: MailDraft): Draft => ({ to: d.to, cc: d.cc, bcc: d.bcc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id });
+export const draftOfKept = (d: MailDraft): Draft => opened({ to: d.to, cc: d.cc, bcc: d.bcc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id });
 
 export const sameEmail = (a: Draft, b: Draft) => {
-  const part = (d: Draft) => JSON.stringify([d.to.map((p) => p.email), d.cc.map((p) => p.email), d.bcc.map((p) => p.email), d.subject, d.body, d.mailboxId, d.files.map((f) => f.filename + f.byte_size)]);
+  const part = (d: Draft) => JSON.stringify([d.to.map((p) => p.email), d.cc.map((p) => p.email), d.bcc.map((p) => p.email), d.subject, d.body, d.mailboxId, leaving(d).map((f) => f.filename + f.byte_size)]);
   return part(a) === part(b);
 };
 

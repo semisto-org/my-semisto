@@ -9,8 +9,12 @@ import { readAddresses, readDraft, readNote } from "./draft";
 import { emptied, fillIn, firstNameOf } from "./firstName";
 import { dayIn, fileSize, leavingTime, longDate, shortDate } from "./format";
 import { mornings } from "./Later";
+import { withoutPictures } from "./markup";
 import { pathOf, readPlace } from "./paths";
+import { attachments, freed, freeName, leaving, opened as openedEmail } from "./pictures";
 import { bodyOf, paste, write } from "./testing";
+
+vi.mock("../../api/envoiDirect", async (all) => ({ ...(await all<object>()), envoyerFichier: vi.fn((file: File) => (file.name.startsWith("lost") ? Promise.reject(new Error("lost")) : Promise.resolve(`signed-${file.name}`))) }));
 
 const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org", personal: false };
 const academy = { id: 4, name: "Academy", color: "red" as const, email_address: "formations@exemple.org", personal: false };
@@ -841,6 +845,84 @@ describe("Mail", () => {
       write(text, "ici : ");
       paste(text, "https://exemple.org/plan", `<a href="https://exemple.org/plan">https://exemple.org/plan</a>`);
       expect(kept()).toBe("ici : https://exemple.org/plan");
+    });
+
+    describe("pictures and files", () => {
+      const file = (name: string, type = "image/png") => new File(["bytes"], name, { type });
+      const images = (text: Element) => [...text.querySelectorAll<HTMLImageElement>(".mail-picture img")].map((i) => i.alt);
+      const drag = (...files: File[]) => {
+        const dataTransfer = { types: ["Files"], files, items: files.map((f) => ({ kind: "file", type: f.type })) };
+        fireEvent.dragOver(document.body, { dataTransfer });
+        return (zone: string) => fireEvent.drop(screen.getByRole("group", { name: zone }), { dataTransfer });
+      };
+      beforeEach(() => {
+        Object.assign(URL, { createObjectURL: (f: File) => `blob:${f.name}`, revokeObjectURL: () => {} });
+        // jsdom loads no picture.
+        vi.stubGlobal("Image", class { naturalWidth = 1400; onload = () => {}; onerror = () => {}; set src(url: string) { setTimeout(() => (url.includes("broken") ? this.onerror() : this.onload())); } });
+      });
+      afterEach(() => vi.unstubAllGlobals());
+
+      it("a pasted picture goes in the text, above the signature, and leaves with the email", async () => {
+        const { text, writes } = await editor("Voici\n\nCamille");
+        paste(text, "", "", [file("image.png")]);
+        await waitFor(() => expect(images(text)).toEqual(["image.png"]));
+        paste(text, "", "", [file("image.png")]);
+        await waitFor(() => expect(images(text)).toEqual(["image.png", "image-2.png"]));
+        await waitFor(() => expect(readDraft(1, 10)?.files.map((f) => f.signed_id)).toEqual(["signed-image.png", "signed-image-2.png"]));
+        expect(kept()).toContain("![image.png](attached 600)\n![image-2.png](attached 600)");
+        expect(kept()).toMatch(/Camille$/);
+        expect(screen.queryByRole("list", { name: "Fichiers joints" })).toBeNull();
+
+        press("Retirer image.png");
+        expect(images(text)).toEqual(["image-2.png"]);
+        fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+        await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries", body: { files: ["signed-image-2.png"] } }));
+      });
+
+      it("dropped, one says where a picture goes; other files are attached", async () => {
+        const { text } = await editor("Voici\n\nCamille");
+        drag(file("verger.jpg", "image/jpeg"), file("plan.pdf", "application/pdf"))("Dans le texte");
+        await waitFor(() => expect(images(text)).toEqual(["verger.jpg"]));
+        const list = await screen.findByRole("list", { name: "Fichiers joints" });
+        await waitFor(() => expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["plan.pdf5 octets"]));
+        expect(screen.queryByTestId("mail-drop")).toBeNull();
+
+        drag(file("photo.jpg", "image/jpeg"))("En pièce jointe");
+        await waitFor(() => expect(within(list).getByText("photo.jpg")).toBeInTheDocument());
+        expect(images(text)).toEqual(["verger.jpg"]);
+        drag(file("devis.pdf", "application/pdf"));
+        expect(screen.queryByRole("group", { name: "Dans le texte" })).toBeNull();
+      });
+
+      it("a picture that cannot be read is attached, one that did not arrive leaves the text", async () => {
+        const { text } = await editor("Voici\n\nCamille");
+        paste(text, "", "", [file("broken.png")]);
+        expect(await screen.findByRole("button", { name: "Retirer broken.png" })).toBeInTheDocument();
+        paste(text, "", "", [file("lost.png")]);
+        expect(await screen.findByText("Un fichier n'est pas passé. Réessaie.")).toBeInTheDocument();
+        expect(images(text)).toEqual([]);
+        expect(kept()).not.toContain("attached");
+      });
+
+      it("a spreadsheet pastes its text, not its picture", async () => {
+        const { text } = await editor("ici");
+        write(text, "A\tB");
+        paste(text, "un tableau", "", [file("image.png")]);
+        expect(kept()).toContain("un tableau");
+        expect(images(text)).toEqual([]);
+      });
+
+      it("tells the pictures of the text from the attachments", () => {
+        const picture = (filename: string) => ({ filename, byte_size: 1, signed_id: filename, picture_url: `/${filename}` });
+        const email = openedEmail({ body: "Voici ![a.png](attached 20)\n![gone.png](attached)\nfin", files: [picture("a.png"), picture("b.png")] });
+        expect(email.body).toBe("Voici ![a.png](attached 20)\nfin");
+        expect(attachments(email).map((f) => f.filename)).toEqual(["b.png"]);
+        const without = { ...email, body: withoutPictures(email.body) };
+        expect(without.body).toBe("Voici \nfin");
+        expect(leaving(without).map((f) => f.filename)).toEqual(["b.png"]);
+        expect(freed(email, "Autre texte").map((f) => [f.filename, f.placed])).toEqual([["a.png", undefined], ["b.png", undefined]]);
+        expect(freeName("photo: été?.png", (n) => n === "photo- été-.png")).toBe("photo- été--2.png");
+      });
     });
 
     it("a reused text comes with its lists, above the signature or after what is written", async () => {

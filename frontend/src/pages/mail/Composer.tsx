@@ -10,13 +10,16 @@ import { SearchSelect } from "../../ui/SearchSelect";
 import { BodyEditor, FormatBar, NOWHERE, type BodyHandle } from "./BodyEditor";
 import { draftOfKept, draftOfReview, forwardDraftKey, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
 import { DraftBanner, useDraftSaving } from "./Drafts";
+import { DropZones } from "./DropZones";
 import { emptied, fillIn } from "./firstName";
 import { addressName, everyone, fileSize, forwardSubject } from "./format";
 import { Original } from "./Forward";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
 import { LaterButton } from "./Later";
+import { withoutPictures, type Picture } from "./markup";
 import { NovaRow } from "./Nova";
+import { freeName, freed, isPicture, leaving, pictureFile, PICTURE_TYPES, widthOf } from "./pictures";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
 import { Corrections, ReviewBanner, ReviewButton } from "./ReviewParts";
@@ -108,12 +111,16 @@ export function Composer({ overview, answer, review = null, kept = null, forward
   const [here, setHere] = useState(NOWHERE);
   const askLink = useRef<(() => void) | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const picturePicker = useRef<HTMLInputElement>(null);
+  // Those of this visit, shown before the server has them.
+  const local = useRef(new Map<string, string>());
+  const names = useRef(new Set<string>());
   const open = useRef(true);
   const latest = useRef(draft);
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
-  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || (!forward && draft.files.length > 0) || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || (!forward && !!draft.subject)));
+  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || (!forward && leaving(draft).length > 0) || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || (!forward && !!draft.subject)));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
   const change = (part: Partial<Draft>) => {
     setProblem(null);
@@ -127,7 +134,12 @@ export function Composer({ overview, answer, review = null, kept = null, forward
   useEffect(() => onWriting?.(written), [written, onWriting]);
   useEffect(() => {
     open.current = true;
-    return () => { open.current = false; };
+    const shown = local.current;
+    return () => {
+      open.current = false;
+      shown.forEach((url) => URL.revokeObjectURL(url));
+      shown.clear();
+    };
   }, []);
 
   // The files of the email it carries come along, once: one may then take some out.
@@ -150,22 +162,42 @@ export function Composer({ overview, answer, review = null, kept = null, forward
 
   const message = draft.body.endsWith(signature) ? draft.body.slice(0, draft.body.length - signature.length) : draft.body;
 
-  const attach = async (files: File[]) => {
-    const total = [...draft.files.map((f) => f.byte_size), ...uploads.map((u) => u.size), ...files.map((f) => f.size)].reduce((a, b) => a + b, 0);
+  // `inText`: the pictures among them show in the text, the rest is attached.
+  const attach = async (given: File[], inText = false) => {
+    const files = given.map((file) => {
+      const name = freeName(file.name, (n) => names.current.has(n) || latest.current.files.some((f) => f.filename === n));
+      names.current.add(name);
+      return name === file.name ? file : new File([file], name, { type: file.type });
+    });
+    const total = [...leaving(draft).map((f) => f.byte_size), ...uploads.map((u) => u.size), ...files.map((f) => f.size)].reduce((a, b) => a + b, 0);
     if (total > FILES_MAX) return setProblem("too_large");
     setProblem(null);
+    const placed: Picture[] = [];
+    for (const file of inText ? files.filter((f) => isPicture(f.type)) : []) {
+      const url = URL.createObjectURL(file);
+      const width = await widthOf(url);
+      if (width === null || !open.current) {
+        URL.revokeObjectURL(url);
+        continue;
+      }
+      local.current.set(file.name, url);
+      placed.push({ name: file.name, width });
+    }
+    if (placed.length) text.current?.place(placed, signature);
     await Promise.all(
       files.map(async (file) => {
+        const picture = placed.some((p) => p.name === file.name);
         const key = Math.random();
         setUploads((u) => [...u, { key, name: file.name, size: file.size, progress: 0 }]);
         try {
           const signed_id = await envoyerFichier(file, { hubId: hub, progres: (progress) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress } : x))) });
-          const ready: MailFile = { filename: file.name, byte_size: file.size, signed_id };
+          const ready: MailFile = picture ? pictureFile(file, signed_id) : { filename: file.name, byte_size: file.size, signed_id };
           // Closed meanwhile: the file joins the draft that was kept.
           if (open.current) setDraft((d) => ({ ...d, files: [...d.files, ready] }));
           else keepDraft(me, draftKey, (latest.current = { ...latest.current, files: [...latest.current.files, ready] }));
         } catch {
           setProblem("upload");
+          if (picture) setDraft((d) => ({ ...d, body: withoutPictures(d.body, (name) => name !== file.name) }));
         } finally {
           setUploads((u) => u.filter((x) => x.key !== key));
         }
@@ -187,7 +219,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         ...from,
         ...(review && { review_id: review.id }),
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : forward ? { forward_message_id: forward.message.id, subject: draft.subject } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
-        to: draft.to, cc: draft.cc, bcc: draft.bcc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
+        to: draft.to, cc: draft.cc, bcc: draft.bcc, body: fillIn(draft.body, draft.to), files: leaving(draft).flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
     )).then(
       (delivery) => {
@@ -206,7 +238,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
     if (busy || waitingFiles) return;
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
     if (saving.other) return setProblem("draft_changed");
-    const email = { to: draft.to, cc: draft.cc, bcc: draft.bcc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
+    const email = { to: draft.to, cc: draft.cc, bcc: draft.bcc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: leaving(draft).flatMap((f) => f.signed_id ?? []) };
     const asked = to !== "author" && { ...email, reviewer_id: to.reviewer.id, note: to.note };
     const passed = !asked ? pass.mutateAsync({ gesture: "approve", email })
       : review ? pass.mutateAsync({ gesture: "ask", email: asked })
@@ -247,7 +279,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
   );
   const box = everyMailbox(overview).find((m) => m.id === (answer?.mailbox.id ?? draft.mailboxId));
   const templatesButton = (side: "top" | "bottom", look: string) =>
-    box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => text.current?.insert(fillIn(t.body, draft.to), signature)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
+    box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => text.current?.insert(fillIn(t.body, draft.to), signature)} onWrite={(t) => setTemplate(t ?? { body: emptied(withoutPictures(message).trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const laterButton = (side: "top" | "bottom", look: string) => <LaterButton side={side} onPick={(at) => leave("done", null, at)} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const docked = !!answer;
   const comment = answer?.onComment ?? onComment;
@@ -262,8 +294,8 @@ export function Composer({ overview, answer, review = null, kept = null, forward
       style={keyboard ? { bottom: keyboard } : undefined}
       className={`absolute inset-0 z-20 flex flex-col overflow-hidden rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:shadow-none ${
         docked
-          ? "@min-[44rem]/mail:static @min-[44rem]/mail:mx-6 @min-[44rem]/mail:mb-5 @min-[44rem]/mail:max-h-[62%] @min-[44rem]/mail:flex-none @min-[44rem]/mail:overflow-visible @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-[1.5px] @min-[44rem]/mail:border-filet-champ"
-          : `@min-[44rem]/mail:static @min-[44rem]/mail:min-h-0 @min-[44rem]/mail:flex-1 @min-[44rem]/mail:rounded-none ${under ? "@min-[44rem]/mail:border-t @min-[44rem]/mail:border-encre/10" : ""}`
+          ? "@min-[44rem]/mail:relative @min-[44rem]/mail:z-auto @min-[44rem]/mail:mx-6 @min-[44rem]/mail:mb-5 @min-[44rem]/mail:max-h-[62%] @min-[44rem]/mail:flex-none @min-[44rem]/mail:overflow-visible @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-[1.5px] @min-[44rem]/mail:border-filet-champ"
+          : `@min-[44rem]/mail:relative @min-[44rem]/mail:z-auto @min-[44rem]/mail:min-h-0 @min-[44rem]/mail:flex-1 @min-[44rem]/mail:rounded-none ${under ? "@min-[44rem]/mail:border-t @min-[44rem]/mail:border-encre/10" : ""}`
       }`}
     >
       <header className={`flex flex-none items-center gap-2 px-4 pt-2 ${docked ? "@min-[44rem]/mail:px-2.5" : `@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-1 ${review ? "@min-[44rem]/mail:pt-3" : "@min-[44rem]/mail:pt-[18px]"}`}`}>
@@ -322,7 +354,10 @@ export function Composer({ overview, answer, review = null, kept = null, forward
             body={draft.body}
             blank={draft.body.trim() === signature.trim()}
             used={draft.nova}
-            onUse={(d) => change({ body: author?.signature ? d.body + signature : `${d.body}\n${firstName}`.trimEnd(), nova: { id: d.id, sources: d.sources } })}
+            onUse={(d) => {
+              const body = author?.signature ? d.body + signature : `${d.body}\n${firstName}`.trimEnd();
+              change({ body, files: freed(draft, body), nova: { id: d.id, sources: d.sources } });
+            }}
             onErase={() => { change({ body: signature, nova: undefined }); text.current?.focus("start"); }}
           />
         )}
@@ -333,6 +368,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
           onChange={(body) => change({ body })}
           onHere={setHere}
           onLink={() => askLink.current?.()}
+          files={{ urlOf: (name) => local.current.get(name) ?? draft.files.find((f) => f.placed && f.filename === name)?.picture_url ?? undefined, onPaste: (files) => void attach(files, true) }}
           className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : forward ? "min-h-28" : "min-h-52"}`}
         />
         {author?.id === me && !kept && (
@@ -340,9 +376,9 @@ export function Composer({ overview, answer, review = null, kept = null, forward
             {author.signature ? "Modifier ma signature" : "Compléter ma signature"}
           </button>
         )}
-        {(draft.files.length > 0 || uploads.length > 0) && (
+        {(draft.files.some((f) => !f.placed) || uploads.length > 0) && (
           <ul aria-label="Fichiers joints" className="m-0 flex flex-none list-none flex-wrap gap-2 p-0 py-2">
-            {draft.files.map((f) => (
+            {draft.files.filter((f) => !f.placed).map((f) => (
               <li key={f.signed_id} className="inline-flex h-11 max-w-full items-center gap-2 rounded-[10px] border border-encre/14 pl-3 text-secondaire font-bold @min-[44rem]/mail:h-[34px]">
                 <Icon name="trombone" size={15} />
                 <span className="min-w-0 truncate">{f.filename}</span>
@@ -383,6 +419,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         <FormatBar
           editor={text}
           here={here}
+          onPicture={() => picturePicker.current?.click()}
           asking={askLink}
           className={`flex-none gap-0.5 @min-[44rem]/mail:[&>button:first-child]:-ml-1.5 border-t border-encre/8 pl-[3px] pt-1 ${answer ? "@min-[44rem]/mail:mx-3.5 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5" : "@min-[44rem]/mail:mx-6 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5"}`}
           look="h-11 w-11 rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] @min-[44rem]/mail:rounded-icone"
@@ -406,7 +443,9 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         {attachButton("hidden h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas @min-[44rem]/mail:inline-flex")}
         {!reading && <span className="hidden flex-none @min-[44rem]/mail:block">{laterButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>}
         <input ref={picker} type="file" multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files); }} />
+        <input ref={picturePicker} type="file" accept={PICTURE_TYPES.join(",")} multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files, true); }} />
       </footer>
+      {!(corrections && review) && <DropZones onAttach={(files) => void attach(files)} onPlace={(files) => void attach(files, true)} />}
       {signing && <SignatureSheet firstName={firstName} onClose={() => setSigning(false)} onSaved={(full) => { if (draft.body.endsWith(signature)) change({ body: message + signedBy(full) }); }} />}
       {template && box && <TemplateSheet mailbox={box} template={template} onClose={() => setTemplate(null)} />}
     </section>

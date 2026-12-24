@@ -13,6 +13,8 @@ const PATHS = {
   italic: "M10.5 5H17M7 19h6.5M14 5l-4 14",
   bullets: "M10 6.5h10M10 12h10M10 17.5h10M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01",
   numbers: "M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4 5.5l1.5-1V9M3.9 15.6c.2-.8.8-1.1 1.5-1.1.8 0 1.4.5 1.4 1.2 0 1-1.6 1.6-2.9 3.3h3",
+  // A picture: a frame, the sun, a hill.
+  image: "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16.5l4.5-4.5 4 4 2.5-2.5 5 4.5M15.5 9.25h.01",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.

@@ -209,6 +209,28 @@ class MailSendingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a picture shows where one put it, the other files are attached" do
+    send_file = lambda do |name, type|
+      blob = ApiDirectUpload.store!("bytes of #{name}", user: @me, hub: @hub, filename: name, content_type: type)
+      blob.signed_id
+    end
+    files = [ send_file.("verger.jpg", "image/jpeg"), send_file.("serre.png", "image/png"), send_file.("plan.svg", "image/svg+xml") ]
+    body = "Voici :\n![verger.jpg](attached 480)\n![plan.svg](attached) ![partie.png](attached)"
+    write(:post, "/deliveries", mailbox_id: @mailbox.id, to: [ { email: "nouveau@exemple.org" } ], subject: "Le verger", body: body, files: files)
+    assert_equal [ true, true, false ], json["delivery"]["files"].map { |f| f["picture_url"].present? }
+    leave
+
+    email = @gmail.sent.sole
+    alternative, *attached = email.parts
+    assert_equal [ "multipart/mixed", "multipart/alternative", %w[serre.png plan.svg] ], [ email.mime_type, alternative.mime_type, attached.map(&:filename) ]
+    page, picture = alternative.parts.last.parts
+    assert_equal [ "multipart/related", "verger.jpg", "bytes of verger.jpg" ], [ alternative.parts.last.mime_type, picture.filename, picture.decoded ]
+    assert_match(/\Ainline/, picture["Content-Disposition"].value)
+    images = Nokogiri::HTML5.fragment(page.decoded).css("img")
+    assert_equal [ [ "cid:#{picture.cid}", "480", "verger.jpg" ] ], images.map { |i| [ i["src"], i["width"], i["alt"] ] }
+    assert_includes email.text_part.decoded.force_encoding("UTF-8"), "Voici :\n[image : verger.jpg]"
+  end
+
   test "what cannot leave is refused at once" do
     { { to: [] } => "no_recipient", { to: [ { email: "pas une adresse" } ] } => "invalid_address", { body: " \n" } => "empty_body",
       { to: Array.new(501) { |i| { email: "p#{i}@exemple.org" } } } => "too_many_recipients", { files: [ "faux" ] } => "invalid_signed_id",
