@@ -185,6 +185,7 @@ class Participant < ApplicationRecord
   # l'email de bienvenue « via ton inscription » part avec la création. Idempotent :
   # un 2e paiement (solde) ou un membre existant ne déclenchent rien.
   def handle_payment_paid!(payment)
+    deliver_held_confirmation!
     return unless membership_opt_in?
     return if payments.where(status: "paid").where.not(id: payment.id).exists? # 1er paiement seulement
     email = contact&.email
@@ -207,6 +208,29 @@ class Participant < ApplicationRecord
       )
     end
     MembershipMailer.academy_welcome(enrollment, self).deliver_later
+  end
+
+  # LA CONFIRMATION D'INSCRIPTION ATTEND LE PAIEMENT EN LIGNE (2026-12-24). Partie à
+  # la soumission du formulaire, elle disait « Reste à régler » à des personnes qui
+  # payaient par carte dans la minute. Elle part désormais dès l'encaissement ; sans
+  # paiement après ce délai, `RegistrationConfirmationJob` l'envoie avec le lien.
+  CONFIRMATION_HOLD = 30.minutes
+
+  # Au plus une fois par inscription, si le type d'activité l'active. L'envoi attend
+  # le commit : l'e-mail se rédige à l'envoi et doit lire le paiement déjà encaissé.
+  def deliver_confirmation_once!
+    return false if bucket.nil? || contact&.email.blank? || !alive?
+    return false unless AcademyLifecycleEmailsJob.type_allows?(bucket.training_type, "confirmation")
+    return false unless AcademyEmailDelivery.record_once!(participant: self, kind: "confirmation")
+
+    ActiveRecord.after_all_transactions_commit { AcademyMailer.registration_confirmation(self).deliver_later }
+    true
+  end
+
+  # Seulement une inscription du formulaire toute récente : un solde encaissé des mois
+  # plus tard, ou une inscription encodée à la main, ne déclenche pas de confirmation.
+  def deliver_held_confirmation!
+    deliver_confirmation_once! if source == "form" && created_at > 1.day.ago
   end
 
   # ── LES GESTES DE LA COORDINATION SUR UNE INSCRIPTION ──────────────────────

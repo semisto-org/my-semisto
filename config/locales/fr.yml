@@ -4583,6 +4583,11 @@ fr:
         sessions: "Séances"
         due: "Montant total : %{amount}"
         covered: "Ta place est comprise dans le pack de %{name} : rien à régler de ton côté."
+        # 2026-12-24 : ce qui est déjà encaissé.
+        settled: "Payé : %{amount}"
+        settled_note: "Ton paiement est bien arrivé, tu n'as plus rien à régler."
+        paid_part: "Déjà payé : %{amount}"
+        remaining: "Solde restant : %{amount}"
         pending: "Reste à régler : %{amount}. On te recontacte pour le paiement."
         # 2026-12-22 : la phrase suit le moyen choisi au formulaire.
         pending_transfer: "Reste à régler : %{amount}, par virement bancaire. La page de paiement sécurisée (Stripe) te donne l'IBAN et la communication à utiliser. Tu les retrouves à tout moment par ce lien :"

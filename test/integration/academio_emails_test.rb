@@ -28,6 +28,62 @@ class AcademioEmailsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # 2026-12-24 : la confirmation attend le paiement par carte ou Bancontact.
+  def register_paying(method, email:)
+    category = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
+      recordable: ParticipantCategory.new(label: "Adulte", price_cents: 5000)).recordable
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    session = Struct.new(:id, :url).new("cs_test_1", "https://checkout.stripe.com/c/pay/cs_test_1")
+    original = Payment.instance_method(:start_checkout!)
+    Payment.define_method(:start_checkout!) { |**| session }
+    post public_inscription_path(@token), params: { participant: {
+      contact_name: "Nouvel Inscrit", email: email, phone: "0470 12 34 56", terms: "1",
+      payment_type: "full", payment_method: method, pricing: "cat-#{category.id}"
+    } }
+    assert_redirected_to session.url
+    @list_rec.children.where(recordable_type: "Participant").last.recordable
+  ensure
+    Payment.define_method(:start_checkout!, original) if original
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
+
+  def confirmations(participant) = AcademyEmailDelivery.where(participant: participant, kind: "confirmation")
+
+  test "carte : la confirmation part une fois le paiement arrivé, une seule fois" do
+    participant = nil
+    assert_no_enqueued_emails { participant = register_paying("card", email: "carte@exemple.org") }
+    assert_enqueued_with job: RegistrationConfirmationJob, args: [ participant.id ]
+    assert_empty confirmations(participant)
+
+    assert_enqueued_email_with AcademyMailer, :registration_confirmation, args: [ participant ] do
+      participant.payments.sole.mark_paid!
+    end
+    assert_no_enqueued_emails { RegistrationConfirmationJob.perform_now(participant.id) }
+    assert_equal 1, confirmations(participant).count
+  end
+
+  test "carte abandonnée : la confirmation part quand même après le délai" do
+    participant = register_paying("bancontact", email: "abandon@exemple.org")
+    assert_enqueued_emails(1) { RegistrationConfirmationJob.perform_now(participant.id) }
+    assert_no_enqueued_emails { participant.payments.sole.mark_paid! }
+  end
+
+  test "virement : la confirmation, qui redonne l'IBAN, part sans attendre" do
+    assert_enqueued_emails(1) { register_paying("transfer", email: "virement@exemple.org") }
+  end
+
+  test "un paiement tardif ou une inscription manuelle n'envoie pas de confirmation" do
+    participant = register_paying("card", email: "tard@exemple.org")
+    participant.update_columns(created_at: 2.months.ago)
+    assert_no_enqueued_emails { participant.payments.sole.mark_paid! }
+
+    manual = register_paying("card", email: "manuel@exemple.org")
+    manual.update_columns(source: "manual")
+    assert_no_enqueued_emails { manual.payments.sole.mark_paid! }
+  end
+
   test "le type peut désactiver la confirmation" do
     @type.update!(email_settings: { "confirmation" => "0" })
     assert_no_enqueued_emails do
