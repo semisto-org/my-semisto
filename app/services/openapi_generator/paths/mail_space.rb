@@ -79,8 +79,8 @@ class OpenapiGenerator
             "parameters" => [ ID ]
           } },
           "/mail/conversations/{id}/nova-draft" => {
-            "post" => { "summary" => "Ask Nova for an answer; she never sends. Body: {notes (what is already in the editor)}. 202 {nova_draft {id, status, body, sources}}, then " \
-                                     "read in the conversation. 422 personal_mailbox, 503 nova_unavailable. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
+            "post" => { "summary" => "Ask Nova for an answer; she never sends. In a personal mailbox, its owner alone. Body: {notes (what is already in the editor)}. 202 {nova_draft {id, status, body, sources}}, then " \
+                                     "read in the conversation. 503 nova_unavailable. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "Drop what she prepared. 204. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/conversations/{id}/transfer" => { "post" => {

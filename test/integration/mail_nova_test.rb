@@ -168,13 +168,27 @@ class MailNovaTest < ActionDispatch::IntegrationTest
     assert_equal 1, opened["comments"].size
   end
 
-  test "a personal mailbox stays shut to her, and so does another hub" do
+  test "in a personal mailbox she writes for its owner, who asks, and for nobody else" do
     own = create_mailbox("camille@exemple.org", owner: @me, name: "Ma boîte")
     private_one = own.conversations.create!(gmail_thread_id: "p", subject: "À moi", last_message_at: Time.current)
     write(:post, "/conversations/#{private_one.id}/nova-draft")
-    assert_response :unprocessable_content
-    assert_equal "personal_mailbox", json.dig("error", "code")
+    assert_response :accepted
+    nova({ "body" => "Bonjour", "sources" => [] }) { perform_enqueued_jobs }
+    assert_match "Cette boîte est personnelle : écris au nom de Camille,", @asked.sole[:prompt]
+    get "/api/v1/mail/conversations/#{private_one.id}"
+    assert_equal "Bonjour", json.dig("nova_draft", "body")
 
+    sign_in_as @colleague
+    post switch_hub_path(@hub)
+    write(:post, "/conversations/#{private_one.id}/nova-draft")
+    assert_response :not_found
+
+    # Shared with the team, the conversation leaves her draft behind.
+    MailTransfer.start!(private_one, to: @mailbox, by: @me)
+    assert_nil private_one.reload.nova_draft
+  end
+
+  test "another hub stays shut to her" do
     far = create_mailbox("catalunya@exemple.org", hub: hubs(:catalunya))
     foreign = far.conversations.create!(gmail_thread_id: "f", subject: "Loin", last_message_at: Time.current)
     write(:post, "/conversations/#{foreign.id}/nova-draft")

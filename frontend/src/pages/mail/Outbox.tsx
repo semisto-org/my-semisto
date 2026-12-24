@@ -104,7 +104,7 @@ export function UndoSend({ delivery, onTakeBack, onGone }: { delivery: MailDeliv
     if (over) gone.current();
   }, [over]);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-38 z-50 flex justify-center px-4 md:bottom-24">
       <div className="sur-encre pointer-events-auto inline-flex items-center gap-3.5 rounded-menu bg-encre px-4 py-3 text-bouton text-white shadow-toast">
         <span role="status">{back.isError ? "Trop tard, l'email est parti." : later ? `Email programmé, il part ${leavingTime(delivery.send_at)}` : "Email envoyé"}</span>
         {!back.isError && (

@@ -355,7 +355,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         points: [
           "« Rédiger avec Nova », dans la réponse, prépare un brouillon à partir de la conversation, des réponses types et de l'agenda de l'Academy. Si tu as écrit quelques notes, elle part de là. Tu relis, tu corriges et tu envoies : elle n'envoie jamais.",
           "Dans un commentaire, écris @Nova pour un résumé, un brouillon ou une recherche : « @Nova a-t-on déjà répondu à cette commune ? »",
-          "Elle lit les boîtes partagées, jamais les boîtes personnelles, et ne range ni ne modifie rien.",
+          "Dans ta boîte personnelle, elle ne lit une conversation que si tu lui demandes un brouillon, et toi seul·e le vois. Elle ne range ni ne modifie rien.",
         ],
       },
       {

@@ -42,8 +42,14 @@ module MailNova
     private
 
     def prompt
-      [ "#{@draft.asker&.display_name || 'Un membre de l\'équipe'} te demande un brouillon de réponse à cette conversation.", HOW, notes, Reading.new(@conversation), Templates.of(@conversation.mailbox), Agenda.new(@hub) ]
+      [ "#{@draft.asker&.display_name || 'Un membre de l\'équipe'} te demande un brouillon de réponse à cette conversation.", HOW, personal, notes, Reading.new(@conversation), Templates.of(@conversation.mailbox), Agenda.new(@hub) ]
         .compact.join("\n\n")
+    end
+
+    def personal
+      return unless @conversation.personal?
+
+      "Cette boîte est personnelle : écris au nom de #{@draft.asker&.display_name}, à la première personne du singulier, sans parler pour Semisto si la conversation n'en parle pas."
     end
 
     def notes
