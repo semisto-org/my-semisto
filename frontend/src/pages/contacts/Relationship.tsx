@@ -30,6 +30,7 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { Tiroir } from "../../ui/Tiroir";
 import { carte, Lien } from "../academy/annuaire/Cadre";
 import { DrawerFoot, DrawerHead } from "../mail/Drawer";
@@ -55,13 +56,14 @@ export const KINDS: Record<InteractionKind, { label: string; icon: IconName; tit
   note: { label: "Note", icon: "notes", title: "Note" },
 };
 
-const TONES: Record<InteractionKind | "registration" | "created", string> = {
+const TONES: Record<InteractionKind | "registration" | "request" | "created", string> = {
   call: "bg-tuile-ble",
   meeting: "bg-tuile-lavande",
   email: "bg-tuile-lavande",
   visit: "bg-tuile-pousse",
   note: "bg-planche",
   registration: "bg-tuile-rose",
+  request: "bg-tuile-pousse",
   created: "bg-planche",
 };
 
@@ -357,6 +359,19 @@ function FeedRow({ item, contactId, mentionables }: { item: FeedItem; contactId:
               Voir la session
             </Lien>
           </p>
+        </Row>
+      );
+    case "request":
+      return (
+        <Row tone={TONES.request} icon="drapeau" title={`Demande ouverte : ${item.title}`} at={item.at} automatic>
+          <Lien url={item.url} className={`mt-1.5 flex flex-wrap items-center gap-2 rounded-2xl border border-encre/10 bg-white px-3.5 py-2.5 no-underline hover:border-encre/25 ${FOCUS}`}>
+            {item.pole && <PoleChip pole={poleFromKey(item.pole.key)} label={item.pole.label} />}
+            <span className="font-bold text-encre">{item.title}</span>
+            <span className="ml-auto inline-flex items-center gap-2 text-sm text-encre-douce">
+              {item.status_label}
+              {item.owner && <Avatar name={item.owner.name} size={22} outline={false} />}
+            </span>
+          </Lien>
         </Row>
       );
     case "created":

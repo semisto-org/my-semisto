@@ -12,6 +12,7 @@ import { Coordonnees, Etiquettes as EtiquettesFiche, Liees } from "./Fiche";
 import { boutonCreer } from "../academy/CadreAcademy";
 import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
+import { ContactsLens } from "./LensNav";
 
 // v2 (C1) : la liste de la lentille Contacts, d'après l'écran v1
 // `/contacto/contacts` (`contacts/_list`) : Personnes ou Organisations, la
@@ -68,6 +69,7 @@ export function Contacts() {
   const d = requete.data;
 
   return (
+    <ContactsLens>
     <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
@@ -126,6 +128,7 @@ export function Contacts() {
       ) : null}
       {lentille === true && Number.isInteger(apercu) && apercu > 0 && <Apercu id={apercu} onFermer={() => poserApercu(null)} />}
     </div>
+    </ContactsLens>
   );
 }
 

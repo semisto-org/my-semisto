@@ -1,4 +1,7 @@
 production:
+  contact_request_follow_ups: # 2026-12-24 — CRM: the owner of an offer without news for 14 days is told to call
+    class: ContactRequestFollowUpJob
+    schedule: every day at 8:15am
   member_geocode: # 2026-11-04 — les membres qui ont une ville mais pas de position sur la carte
     class: MemberGeocodeJob
     schedule: every day at 3:40am

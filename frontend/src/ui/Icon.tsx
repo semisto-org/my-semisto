@@ -21,6 +21,8 @@ const PATHS = {
   // The CRM (2026-12-24): a call, a meeting of people, and a flag for what is asked.
   telephone: "M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 5 5.6 1.5 1.5 0 0 1 6.5 4z",
   rencontre: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19a5.5 5.5 0 0 1 11 0M16 11a2.5 2.5 0 1 0 0-5M17 14a4.5 4.5 0 0 1 3.5 5",
+  // CRM « Colonnes »: three columns of cards.
+  colonnes: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z",
   drapeau: "M6 21V4M6 4.5h11l-2 4 2 4H6",
   agenda: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4",
   taches: "M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5",

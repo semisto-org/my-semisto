@@ -7,6 +7,8 @@ import { Fiche as FicheContact } from "../pages/contacts/Fiche";
 import { ModifierContact, NouveauContact } from "../pages/contacts/Formulaire";
 import { Doublons as ContactsDoublons } from "../pages/contacts/Doublons";
 import { Fusion as ContactsFusion } from "../pages/contacts/Fusion";
+import { Requests as ContactRequests } from "../pages/contacts/Requests";
+import { FollowUps as ContactFollowUps } from "../pages/contacts/FollowUps";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
@@ -460,6 +462,8 @@ export const routes = [
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
       { path: "contacts", element: <Contacts /> },
       { path: "contacts/nouveau", element: <NouveauContact /> },
+      { path: "contacts/requests", element: <ContactRequests /> },
+      { path: "contacts/follow-ups", element: <ContactFollowUps /> },
       { path: "contacts/:id", element: <FicheContact /> },
       { path: "contacts/:id/modifier", element: <ModifierContact /> },
       { path: "contacts/doublons", element: <ContactsDoublons /> },
