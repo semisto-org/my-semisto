@@ -1,5 +1,5 @@
-# An email conversation (a Gmail thread) of a shared mailbox: one status and one
-# assignee for the whole team. Outside the Recording spine on purpose, see the
+# An email conversation (a Gmail thread) of a mailbox: one status and one assignee
+# for the whole team, or a status for oneself in a personal mailbox. Outside the Recording spine on purpose, see the
 # migration `CreateMailSpace`.
 class MailConversation < ApplicationRecord
   STATUSES = %w[to_handle waiting done].freeze
@@ -19,6 +19,8 @@ class MailConversation < ApplicationRecord
   has_many :transfers, class_name: "MailTransfer", dependent: :delete_all
 
   validates :status, inclusion: { in: STATUSES }
+
+  delegate :personal?, to: :mailbox
 
   scope :visible, -> { where(hidden: false) }
   scope :at_work, -> { where(mail_newsletter_id: nil) }
@@ -49,7 +51,7 @@ class MailConversation < ApplicationRecord
       reads.delete_all
       change_status!("to_handle")
     end
-    MailNotice.tell(self, kind: "mail_reminder", to: assignee)
+    MailNotice.tell(self, kind: "mail_reminder", to: personal? ? mailbox.owner : assignee)
   end
 
   # Given to someone, or to nobody.
@@ -60,6 +62,13 @@ class MailConversation < ApplicationRecord
     update!(assignee: user)
     MailNotice.withdraw!(self, former) if former
     MailNotice.tell(self, kind: "assignment", to: user, actor: by) unless quiet
+  end
+
+  # In a personal mailbox nobody is in charge, and no letter is filed.
+  def make_private!
+    update!(assignee: nil, newsletter: nil, issue_of: nil)
+    twins.update_all(issue_of_id: nil)
+    notifications.where.not(recipient: mailbox.owner).delete_all
   end
 
   def read_by!(user)

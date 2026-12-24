@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
-import type { MailboxEntry, MailConversation, MailOverview, MailPerson, MailTransfer } from "../../api/mail";
+import { everyMailbox, type MailboxEntry, type MailConversation, type MailOverview, type MailPerson, type MailTransfer } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
@@ -13,12 +13,12 @@ import { Popover } from "./Popover";
 /** `assignee_id` is left out when the person in charge stays the same. */
 export type TransferTo = { mailbox: MailboxEntry; assignee_id?: number | null };
 
-/** Where these conversations can go: the connected mailboxes, their own aside. */
+/** Where these conversations can go: the shared mailboxes that are connected, their own aside. */
 export const destinations = (overview: MailOverview, from: number[]) => overview.mailboxes.filter((m) => m.status === "active" && !(from.length === 1 && m.id === from[0]));
 
 export function TransferButton({ conversation, overview, onTransfer, compact }: { conversation: MailConversation; overview: MailOverview; onTransfer: (to: TransferTo) => void; compact: boolean }) {
   const mailboxes = destinations(overview, [conversation.mailbox.id]);
-  const connected = overview.mailboxes.some((m) => m.id === conversation.mailbox.id && m.status === "active");
+  const connected = everyMailbox(overview).some((m) => m.id === conversation.mailbox.id && m.status === "active");
   if (mailboxes.length === 0 || !connected || conversation.moving) return null;
   return (
     <Popover label="Transférer" sheet="phone" className={`${compact ? round : square} aria-expanded:bg-tuile-lavande`} width="w-[382px]" trigger={<Icon name="transfer" size={compact ? 20 : 15} />}>
@@ -27,7 +27,7 @@ export function TransferButton({ conversation, overview, onTransfer, compact }: 
           mailboxes={mailboxes}
           overview={overview}
           assignee={conversation.newsletter === null ? conversation.assignee : false}
-          hint={`L'email original change de boîte, avec ses pièces jointes et ses commentaires. ${calledName(conversation.correspondent) ?? "L'expéditeur"} ne voit rien.`}
+          hint={`L'email original change de boîte, avec ses pièces jointes${conversation.mailbox.personal ? ". Toute l'équipe pourra le lire." : " et ses commentaires."} ${calledName(conversation.correspondent) ?? "L'expéditeur"} ne voit rien.`}
           onCancel={close}
           onTransfer={(to) => { close(); onTransfer(to); }}
         />
@@ -138,12 +138,14 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
 export function TransferLine({ transfer }: { transfer: MailTransfer }) {
   const { status, author, from, to, at } = transfer;
   const by = author ? ` par ${author.short_name}` : "";
+  // `null`: someone's own mailbox, which the others are not told about.
+  const home = from ?? "sa boîte d'origine";
   return (
     <p className="m-0 flex-none text-balance px-2 text-center text-secondaire text-texte-discret">
       <span aria-hidden="true" className="mr-1.5 inline-flex align-[-3px]"><Icon name="transfer" size={15} /></span>
-      {status === "moving" ? `Transfert vers ${to} en cours. Tu pourras répondre dans un instant.`
-      : status === "failed" ? `Le transfert vers ${to} n'a pas marché : la conversation est restée dans ${from}.`
-      : `Transférée${by} depuis ${from}, ${commentDate(at)}`}
+      {status === "moving" ? `Transfert ${to ? `vers ${to} ` : ""}en cours. Tu pourras répondre dans un instant.`
+      : status === "failed" ? `Le transfert${to ? ` vers ${to}` : ""} n'a pas marché : la conversation est restée dans ${home}.`
+      : `Transférée${by}${from ? ` depuis ${from}` : " depuis sa boîte personnelle"}, ${commentDate(at)}`}
     </p>
   );
 }
@@ -153,6 +155,7 @@ const PROBLEMS: Record<string, string> = {
   being_moved: "Cette conversation est déjà en cours de transfert.",
   gone: "Cette conversation n'est plus ici.",
   mailbox_inactive: "Cette boîte n'est plus connectée.",
+  personal_mailbox: "Un email de ta boîte personnelle ne s'attribue pas. Transfère-le d'abord vers une boîte partagée.",
   impersonation_refused: "On ne transfère pas au nom de quelqu'un d'autre.",
 };
 export const transferProblem = (code: string | undefined) => PROBLEMS[code ?? ""] ?? "Le transfert n'a pas marché. Réessaie.";

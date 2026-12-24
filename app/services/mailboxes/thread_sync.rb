@@ -106,6 +106,8 @@ module Mailboxes
     # The letter this conversation is an issue of. It comes back among the others
     # as soon as someone writes something else in it.
     def newsletter_of(conversation, visible, news)
+      return nil if @mailbox.personal?
+
       received = ->(emails) { emails.reject(&:outgoing?) }
       takes = ->(newsletter, emails) { emails.all? { |m| newsletter.takes?(list_id: m.list_id, sender: m.from.email) } }
       return conversation.newsletter.then { |n| n if takes.(n, received.(news)) } if conversation.newsletter

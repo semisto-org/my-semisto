@@ -118,6 +118,7 @@ class UserMerge
     # Mail space: the box connected, the conversation in charge and the mail
     # written from the app all follow the surviving account.
     "mailboxes.connected_by_id"             => {},
+    "mailboxes.owner_id"                    => { dedupe: %w[hub_id] },
     "mail_conversations.assignee_id"        => {},
     "mail_messages.author_id"               => {},
     "mail_deliveries.author_id"             => {},

@@ -94,6 +94,7 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
   const rows = selection.chosen ?? [];
   const none = rows.length === 0;
   const back = status === "done";
+  const personal = rows.length > 0 && rows.every((c) => c.mailbox.personal);
   const boxes = destinations(overview, [...new Set(rows.map((c) => c.mailbox.id))]);
   const shape = compact ? `${round} border border-encre/14 shadow-none!` : "inline-flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border border-encre/14 bg-white px-4 text-courant font-bold text-encre hover:bg-canevas";
   const look = `${shape} ${none ? "pointer-events-none opacity-45" : ""}`;
@@ -105,19 +106,21 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
   );
   return (
     <div className={`flex ${compact ? "gap-2" : "flex-wrap justify-center gap-2.5"}`} inert={none || undefined}>
-      <Popover label="Attribuer" sheet="always" className={look} trigger={face("espaceMembre", "Attribuer")}>
-        {(close) => (
-          <div className="px-1 pb-1 pt-1.5 md:p-3">
-            <h3 className="m-0 mb-3 text-h3-carte font-black text-encre">Attribuer à</h3>
-            <PeopleList
-              me={overview.me}
-              people={overview.people}
-              assignee={undefined}
-              onPick={(id) => { close(); selection.assign(rows, id, id === overview.me ? "toi" : (overview.people.find((p) => p.id === id)?.short_name ?? "")); }}
-            />
-          </div>
-        )}
-      </Popover>
+      {!personal && (
+        <Popover label="Attribuer" sheet="always" className={look} trigger={face("espaceMembre", "Attribuer")}>
+          {(close) => (
+            <div className="px-1 pb-1 pt-1.5 md:p-3">
+              <h3 className="m-0 mb-3 text-h3-carte font-black text-encre">Attribuer à</h3>
+              <PeopleList
+                me={overview.me}
+                people={overview.people}
+                assignee={undefined}
+                onPick={(id) => { close(); selection.assign(rows, id, id === overview.me ? "toi" : (overview.people.find((p) => p.id === id)?.short_name ?? "")); }}
+              />
+            </div>
+          )}
+        </Popover>
+      )}
       {boxes.length > 0 && (
         <Popover label="Transférer" sheet="always" className={look} trigger={face("transfer", "Transférer")}>
           {(close) => (
@@ -125,7 +128,7 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
               mailboxes={boxes}
               overview={overview}
               assignee={undefined}
-              hint="Les emails originaux changent de boîte, avec leurs pièces jointes et leurs commentaires. Tes correspondants ne voient rien."
+              hint={`Les emails originaux changent de boîte, avec leurs pièces jointes${personal ? ". Toute l'équipe pourra les lire." : " et leurs commentaires."} Tes correspondants ne voient rien.`}
               onCancel={close}
               onTransfer={(to) => { close(); selection.move(rows, to); }}
             />

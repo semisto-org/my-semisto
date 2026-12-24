@@ -25,6 +25,8 @@ module Api
       def update
         attributes = params.permit(:status, :waiting_until, :assignee_id)
         if attributes.key?(:assignee_id)
+          return render_error("personal_mailbox", :unprocessable_content) if @conversation.personal?
+
           assignee = attributes[:assignee_id].presence && space.people.find(attributes[:assignee_id])
           @conversation.assign!(assignee, by: Current.user)
         end

@@ -9,8 +9,8 @@ class OpenapiGenerator
                 "import {finished, count, total} (conversations of the history already copied)}".freeze
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
 
-      LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub.".freeze
-      ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address}, " \
+      LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
+      ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
             "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
@@ -27,10 +27,18 @@ class OpenapiGenerator
       def self.space
         {
           "/mail" => { "get" => {
-            "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read)}, mailboxes [{id, name, color, email_address, status, to_handle, importing}], " \
+            "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
                          "people [{id, name, short_name}] (who can be assigned), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
+          "/mail/personal-mailbox/authorization" => { "post" => {
+            "summary" => "Connect the caller's own mailbox, or reconnect it: {url}, Google's sign-in, where the screen then goes. One per person and per hub. " \
+                         "422 google_not_configured. #{SCREEN} #{LENS}"
+          } },
+          "/mail/personal-mailbox" => { "delete" => {
+            "summary" => "Take the caller's own mailbox away: the copy of its emails is erased, nothing changes in Gmail, what was shared stays with the team. " \
+                         "204. 409 being_moved. #{SCREEN} #{LENS}"
+          } },
           "/mail/batch" => { "post" => {
             "summary" => "The same change on several conversations (100 at most). Body: {conversation_ids, and any of assignee_id (null: nobody), status (to_handle, done), " \
                          "mailbox_id (move them there), undo_transfer (true: take back their last transfer)}. Returns {done [id], refused [{id, code (gone, being_moved, " \
@@ -48,7 +56,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), transfers [{id, status (moving, done, failed), at, author, from, to}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}})}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \

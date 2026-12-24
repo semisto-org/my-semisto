@@ -1,6 +1,9 @@
 # The Mail space as one person sees it in one hub (Michael, 2026-12-23): what is
 # theirs across every mailbox, what nobody has taken, each mailbox, what was
-# sent, and the search. The Mail lens opens all the mailboxes of the hub.
+# sent, and the search. The Mail lens opens all the shared mailboxes of the hub.
+# One's personal mailbox stands apart: nobody is given anything in it, nothing is
+# commented there, and it stays shut (`private: false`) when someone borrows the
+# account.
 class MailSpace
   VIEWS = %w[mine unassigned sent mailbox search newsletters].freeze
   PAGE = 40
@@ -15,13 +18,19 @@ class MailSpace
 
   def self.person(user) = { id: user.id, name: user.full_name, short_name: user.display_name }
 
-  def initialize(user:, hub:)
+  def initialize(user:, hub:, private: false)
     @user = user
     @hub = hub
+    @private = private
   end
 
+  # Those of the team.
   def mailboxes = @hub.mailboxes.confirmed.ordered
-  def conversations = MailConversation.visible.where(mailbox_id: mailboxes.unscope(:order).select(:id))
+  # Theirs, or nil.
+  def personal_mailbox = @private ? @hub.personal_mailboxes.find_by(owner: @user) : nil
+  # Every mailbox this person opens.
+  def open_mailboxes = Mailbox.where(id: @hub.mailboxes.confirmed.select(:id)).or(Mailbox.where(id: personal_mailbox&.id))
+  def conversations = MailConversation.visible.where(mailbox_id: open_mailboxes.select(:id))
   def messages = MailMessage.visible.where(mail_conversation_id: conversations.select(:id))
   def people = self.class.people_of(@hub)
 
@@ -31,14 +40,13 @@ class MailSpace
     by_mailbox = waiting.group(:mailbox_id).count
     {
       me: @user.id,
-      counts: { mine: waiting.where(assignee: @user).count, unassigned: waiting.where(assignee_id: nil).count, newsletters: new_issues.count },
-      mailboxes: mailboxes.map do |m|
-        { id: m.id, name: m.name, color: m.color, email_address: m.email_address, status: m.status, to_handle: by_mailbox.fetch(m.id, 0),
-          importing: m.active? && !m.import_finished? }
-      end,
+      counts: { mine: waiting.where(assignee: @user).count, unassigned: unassigned(waiting).count, newsletters: new_issues.count },
+      mailboxes: mailboxes.map { |m| entry(m, by_mailbox) },
+      # nil: none yet, and `can_connect` says whether one may be connected.
+      personal: { can_connect: @private && Mailboxes::Config.available?, mailbox: personal_mailbox&.then { |m| entry(m, by_mailbox) } },
       people: people.map { |u| self.class.person(u) },
       # What I wrote and did not leave, wherever it was written.
-      stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: mailboxes.unscope(:order).select(:id)))
+      stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id)))
     }
   end
 
@@ -57,7 +65,9 @@ class MailSpace
   # « Transféré par Camille depuis Wallonie »
   def transfers(conversation)
     conversation.transfers.where.not(status: "cancelled").includes(:author, :from_mailbox, :to_mailbox).order(:id).map do |t|
-      { id: t.id, status: t.status, at: t.created_at.iso8601, author: t.author && self.class.person(t.author), from: t.from_mailbox.name, to: t.to_mailbox.name }
+      { id: t.id, status: t.status, at: t.created_at.iso8601, author: t.author && self.class.person(t.author),
+        # A personal mailbox is known by nobody but its owner.
+        from: t.from_mailbox.personal? ? nil : t.from_mailbox.name, to: t.to_mailbox.personal? ? nil : t.to_mailbox.name }
     end
   end
 
@@ -117,6 +127,15 @@ class MailSpace
 
   private
 
+  def entry(mailbox, to_handle)
+    m = mailbox
+    { id: m.id, name: m.name, color: m.color, email_address: m.email_address, status: m.status, to_handle: to_handle.fetch(m.id, 0),
+      importing: m.active? && !m.import_finished?, personal: m.personal? }
+  end
+
+  # What waits for someone of the team to take it.
+  def unassigned(scope) = scope.where(assignee_id: nil, mailbox_id: mailboxes.unscope(:order).select(:id))
+
   # « Non lu » only speaks of what waits for someone: thousands of imported
   # conversations are done, none of them is news.
   def row(conversation, read_at, date)
@@ -124,7 +143,7 @@ class MailSpace
     {
       id: c.id, subject: c.subject, snippet: c.snippet, status: c.status, waiting_until: c.waiting_until&.iso8601,
       correspondent: { name: c.correspondent_name, email: c.correspondent_email },
-      mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address },
+      mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address, personal: c.mailbox.personal? },
       assignee: c.assignee && self.class.person(c.assignee),
       messages_count: c.messages_count, has_attachments: c.has_attachments, moving: c.moving?, at: c[date]&.iso8601,
       newsletter: c.mail_newsletter_id,
@@ -145,8 +164,8 @@ class MailSpace
     status = "to_handle" unless MailConversation::STATUSES.include?(status)
     case view
     when "newsletters" then conversations.issues
-    when "unassigned" then conversations.at_work.where(assignee_id: nil, status: status)
-    when "mailbox" then conversations.at_work.where(mailbox_id: mailboxes.find(mailbox_id).id, status: status)
+    when "unassigned" then unassigned(conversations.at_work.where(status: status))
+    when "mailbox" then conversations.at_work.where(mailbox_id: open_mailboxes.find(mailbox_id).id, status: status)
     when "sent" then conversations
     when "search" then search(query)
     else conversations.at_work.where(assignee: @user, status: status)

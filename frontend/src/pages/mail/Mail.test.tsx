@@ -8,8 +8,9 @@ import { readAddresses, readDraft, readNote } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
 import { pathOf, readPlace } from "./paths";
 
-const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org" };
-const academy = { id: 4, name: "Academy", color: "red" as const, email_address: "formations@exemple.org" };
+const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org", personal: false };
+const academy = { id: 4, name: "Academy", color: "red" as const, email_address: "formations@exemple.org", personal: false };
+const mine = { id: 9, name: "Ma boîte", color: "plum" as const, email_address: "camille@exemple.org", personal: true };
 const camille = { id: 1, name: "Camille Lambert", short_name: "Camille" };
 const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
@@ -22,7 +23,7 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], people: [camille, lucas], stopped: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], stopped: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
@@ -53,6 +54,8 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
       if (refusal) return json({ error: { code: refusal } }, 422);
       return json({ newsletter: call.method === "POST" ? { id: 70, name: letter().name, issues: 8 } : { name: letter().name, by: "list", sender: "lettre@haies.exemple.org", issues: 8, mailboxes: [{ name: "Wallonie", issues: 6 }, { name: "Academy", issues: 2 }] } });
     }
+    if (call.url === "/mail/personal-mailbox/authorization") return new Promise(() => {});
+    if (call.url === "/mail/personal-mailbox") return Promise.resolve(new Response(null, { status: 204 }));
     if (call.url === "/mail/newsletters") return json({ newsletters: [{ id: 70, name: letter().name, issues: 8 }, { id: 71, name: "Permaculture sans frontières", issues: 3 }] });
     if (call.url === "/mail/newsletters/70/unsubscribe") return json({ left: ["Wallonie"], pages: [{ mailbox: "Academy", url: "https://lettres.exemple.org/adieu" }] });
     if (call.url === "/mail/newsletters/70") return json({ restored: 8 });
@@ -502,6 +505,60 @@ describe("Mail", () => {
         found: [{ name: "Hélène", email: "helene@ecole.exemple.org" }, { name: null, email: "marc@exemple.org" }], rest: "pas une adresse",
       });
     });
+  });
+
+  const withMine = (o: Partial<MailOverview["mailboxes"][number]> = {}) => overview({
+    mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }, { ...academy, status: "active", to_handle: 1, importing: false }],
+    personal: { can_connect: true, mailbox: { ...mine, status: "active", to_handle: 2, importing: false, ...o } },
+  });
+
+  it("one's own mailbox: connected after a word on who sees it", async () => {
+    const { calls } = open("/mail", { space: overview({ personal: { can_connect: true, mailbox: null } }) });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Connecter ma boîte" }))[0]!);
+    const question = screen.getByRole("alertdialog", { name: "Connecter ta boîte personnelle ?" });
+    expect(question).toHaveTextContent("pas même les admins");
+    expect(calls.some((c) => c.url === "/mail/personal-mailbox/authorization")).toBe(false);
+    fireEvent.click(within(question).getByRole("button", { name: "Continuer avec Google" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/mail/personal-mailbox/authorization")).toBe(true));
+  });
+
+  it("back from Google, says what happened once", async () => {
+    open("/mail?refused=shared", { space: withMine() });
+    expect(await screen.findByText(/C'est une boîte partagée de l'équipe/)).toBeInTheDocument();
+    cleanup();
+    open("/mail/mailboxes/9?connected=1", { space: withMine() });
+    expect(await screen.findByText("Ta boîte est connectée")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ma boîte" })).toBeInTheDocument();
+  });
+
+  it("in one's own mailbox, nobody to give an email to nor to comment with; it can be shared", async () => {
+    const { calls } = open("/mail/mailboxes/9/conversations/10", { space: withMine(), rows: [conversation(10, { mailbox: mine, assignee: null })], opened: { mailbox: mine, assignee: null } });
+    const pane = await screen.findByRole("region", { name: "Conversation" });
+    expect(await within(pane).findByRole("button", { name: /Répondre à/ })).toBeInTheDocument();
+    for (const name of [/Attribuer/, "Commenter", /newsletters/]) expect(within(pane).queryByRole("button", { name })).toBeNull();
+    fireEvent.click(within(pane).getAllByRole("button", { name: "Transférer" })[0]!);
+    expect(within(pane).getByText(/Toute l'équipe pourra le lire/)).toBeInTheDocument();
+    expect(within(pane).getAllByRole("option").map((o) => o.textContent)).toEqual(["Walloniewallonie@exemple.org", "Academyformations@exemple.org"]);
+    fireEvent.click(within(within(pane).getByRole("dialog", { name: "Transférer" })).getByRole("button", { name: "Transférer" }));
+    await waitFor(() => expect(calls.find((c) => /\/transfer$/.test(c.url))?.body).toEqual({ mailbox_id: 3 }));
+  });
+
+  it("an email someone shared does not say which mailbox it was in", async () => {
+    open("/mail/mailboxes/3/conversations/10", { transfers: [{ id: 1, status: "done", at: "2026-12-23T16:00:00Z", author: lucas, from: null, to: "Wallonie" }] });
+    expect(await screen.findByText(/Transférée par Lucas depuis sa boîte personnelle/)).toBeInTheDocument();
+  });
+
+  it("one's own mailbox is taken away, or connected again, by its owner", async () => {
+    const { calls } = open("/mail/mailboxes/9", { space: withMine({ status: "access_lost" }) });
+    expect(await screen.findByRole("button", { name: "Reconnecter" })).toBeInTheDocument();
+    expect(screen.queryByText(/Un admin du hub/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Réglages de ma boîte" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Déconnecter ma boîte" }));
+    const question = screen.getByRole("alertdialog", { name: "Déconnecter ta boîte ?" });
+    expect(question).toHaveTextContent("Rien ne change dans Gmail");
+    fireEvent.click(within(question).getByRole("button", { name: "Déconnecter" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url === "/mail/personal-mailbox")).toBe(true));
+    expect(await screen.findByText("Ta boîte est déconnectée")).toBeInTheDocument();
   });
 
   it("without a mailbox, an admin is taken to the settings", async () => {

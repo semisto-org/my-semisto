@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailOverview } from "../../api/mail";
+import { everyMailbox, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailOverview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
@@ -41,14 +41,14 @@ type Props = {
   onClose: () => void;
   onWriting?: (writing: boolean) => void;
   /** An answer; without it, a new email. */
-  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; onShowLatest: () => void; onComment: () => void };
+  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; onShowLatest: () => void; onComment?: () => void };
 };
 
 export function Composer({ overview, answer, onSent, onClose, onWriting }: Props) {
   const me = overview.me;
   const conversationId = answer?.conversationId ?? null;
   const signature = `\n\n${overview.people.find((p) => p.id === me)?.short_name ?? ""}`.trimEnd();
-  const boxes = overview.mailboxes.filter((m) => m.status === "active");
+  const boxes = everyMailbox(overview).filter((m) => m.status === "active");
   const blank = (): Draft => ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
   const [draft, setDraft] = useState<Draft>(() => readDraft(me, conversationId) ?? blank());

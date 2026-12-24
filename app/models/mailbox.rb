@@ -1,6 +1,12 @@
-# A shared Google Workspace mailbox, connected from the hub settings
-# (`Mailboxes::Authorization`), copied from Gmail and kept in sync. The Mail lens
-# opens ALL the mailboxes of its hub (Michael, 2026-12-23): no per-box right.
+# A Google Workspace mailbox (`Mailboxes::Authorization`), copied from Gmail and
+# kept in sync.
+#
+#   shared    connected by an admin from the hub settings. The Mail lens opens ALL
+#             those of its hub (Michael, 2026-12-23): no per-box right.
+#   personal  connected by its `owner` from the Mail space, who is the only one to
+#             see it: neither an admin, nor someone borrowing their account.
+#
+# `hub.mailboxes` are the shared ones; only `MailSpace` opens a personal one.
 class Mailbox < ApplicationRecord
   COLORS = %w[plum lime red amber blue green].freeze
 
@@ -13,6 +19,7 @@ class Mailbox < ApplicationRecord
   belongs_to :hub
   scope_regime :hub
   belongs_to :connected_by, class_name: "User", optional: true
+  belongs_to :owner, class_name: "User", optional: true
   # First: they carry files, which must be erased one by one.
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_many :conversations, class_name: "MailConversation", dependent: :delete_all
@@ -26,6 +33,10 @@ class Mailbox < ApplicationRecord
   validates :color, inclusion: { in: COLORS }
   validates :status, inclusion: { in: STATUSES }
 
+  scope :shared, -> { where(owner_id: nil) }
+  scope :personal, -> { where.not(owner_id: nil) }
+  # A personal mailbox is no longer read once its owner has lost the Mail space.
+  scope :in_use, -> { shared.or(where("mailboxes.owner_id IN (?)", InterfaceGrant.for_interface("mail").where("interface_grants.hub_id = mailboxes.hub_id").select(:user_id))) }
   scope :active, -> { where(status: "active") }
   # Those the Mail space shows: a mailbox waiting for its confirmation is not one yet.
   scope :confirmed, -> { where.not(status: "pending") }
@@ -35,6 +46,8 @@ class Mailbox < ApplicationRecord
 
   STATUSES.each { |value| define_method(:"#{value}?") { status == value } }
 
+  def personal? = owner_id.present?
+
   def refresh_token = Mailboxes::Vault.decrypt(encrypted_refresh_token)
   def refresh_token=(value)
     self.encrypted_refresh_token = Mailboxes::Vault.encrypt(value)
@@ -42,12 +55,13 @@ class Mailbox < ApplicationRecord
 
   def gmail = Mailboxes::Gmail.new(self)
 
-  # Every address the team writes from in this hub, this one included.
-  def sister_addresses = @sister_addresses ||= self.class.where(hub_id: hub_id).pluck(:email_address)
+  # Every address one writes from here: those of the team for a shared mailbox. A
+  # colleague's own address stays someone to answer to.
+  def sister_addresses = @sister_addresses ||= personal? ? [ email_address ] : self.class.shared.where(hub_id: hub_id).pluck(:email_address)
 
   # The first colour no other mailbox of the hub wears.
   def self.next_color(hub)
-    (COLORS - where(hub: hub).pluck(:color)).first || COLORS.first
+    (COLORS - shared.where(hub: hub).pluck(:color)).first || COLORS.first
   end
 
   # What Google just handed over, for a new mailbox (left pending until an admin
@@ -57,10 +71,31 @@ class Mailbox < ApplicationRecord
 
     mailbox = find_or_initialize_by(email_address: grant.email_address)
     raise Mailboxes::Authorization::Refused, "other_hub" if mailbox.persisted? && mailbox.hub_id != hub.id
+    raise Mailboxes::Authorization::Refused, "personal" if mailbox.personal?
 
     mailbox.with_grant(grant, hub: hub, user: user)
     mailbox.save!
     mailbox.catch_up if mailbox.active?
+    mailbox
+  end
+
+  # « Connecter ma boîte »: one per person, in sync at once. An address the team
+  # shares, or a colleague's, is not one's own.
+  def self.connect_personal!(grant, hub:, user:)
+    mailbox = find_or_initialize_by(email_address: grant.email_address)
+    known = User.find_by_any_email(grant.email_address)
+    raise Mailboxes::Authorization::Refused, "shared" if mailbox.persisted? && !mailbox.personal?
+    raise Mailboxes::Authorization::Refused, "someone_else" if (mailbox.persisted? && mailbox.owner_id != user.id) || (known && known != user)
+    raise Mailboxes::Authorization::Refused, "other_hub" if mailbox.persisted? && mailbox.hub_id != hub.id
+    raise Mailboxes::Authorization::Refused, "other_address" if mailbox.new_record? && hub.personal_mailboxes.exists?(owner: user)
+
+    if mailbox.new_record?
+      mailbox.assign_attributes(hub: hub, owner: user, name: "Ma boîte", color: COLORS.first, import_started_at: Time.current, import_touched_at: Time.current)
+    end
+    mailbox.assign_attributes(status: "active", refresh_token: grant.refresh_token, connected_by: user, last_error: nil,
+                              history_id: mailbox.history_id || grant.history_id, import_total: mailbox.import_total || grant.threads_total)
+    mailbox.save!
+    mailbox.catch_up
     mailbox
   end
 

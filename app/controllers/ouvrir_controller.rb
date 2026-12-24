@@ -106,6 +106,7 @@ class OuvrirController < ApplicationController
   def open_mail_conversation(conversation = MailConversation.visible.find_by(id: params[:id]), comments: params[:to] == "comments")
     hub = conversation && hub_membre(conversation.mailbox.hub_id)
     return head :not_found unless hub && Current.user.granted?("mail", hub: hub)
+    return head :not_found unless MailSpace.new(user: Current.user, hub: hub, private: !impersonating?).conversations.exists?(conversation.id)
 
     session[:hub_id] = hub.id
     redirect_to MailNotice.screen_path(conversation, comments: comments)

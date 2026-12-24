@@ -15,10 +15,15 @@ class Notification < ApplicationRecord
   scope :read, -> { where.not(read_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
   # The subject of an email is only for those who still have the Mail lens there.
-  # `mail: false`, for a token without that scope: no email at all.
+  # `mail: false`, for a token without that scope: no email at all. Whoever borrows
+  # an account learns nothing of its personal mailbox.
   scope :with_mail_of, lambda { |user, mail: true|
     elsewhere = where(mail_conversation_id: nil)
-    mail ? elsewhere.or(where(hub_id: InterfaceGrant.for_interface("mail").where(user: user).select(:hub_id))) : elsewhere
+    next elsewhere unless mail
+
+    emails = where(hub_id: InterfaceGrant.for_interface("mail").where(user: user).select(:hub_id))
+    emails = emails.where.not(mail_conversation_id: MailConversation.where(mailbox_id: Mailbox.personal.select(:id)).select(:id)) if Current.impersonation
+    elsewhere.or(emails)
   }
 
   # Michael, 2026-11-02 : « Dans le panneau des notifications, n'affiche plus

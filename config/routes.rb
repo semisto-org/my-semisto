@@ -3231,6 +3231,8 @@ end
       get  "mail", to: "mail#show"
       post "mail/sync", to: "mail#sync"
       post "mail/batch", to: "mail_batches#create"
+      post "mail/personal-mailbox/authorization", to: "mail_personal_mailboxes#authorization"
+      delete "mail/personal-mailbox", to: "mail_personal_mailboxes#destroy"
       get  "mail/recipients", to: "mail#recipients"
       get  "mail/messages/:id", to: "mail_messages#show"
       get  "mail/attachments/:id", to: "mail_attachments#show"

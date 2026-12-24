@@ -22,7 +22,7 @@ module Api
       # POST {conversation_id | mailbox_id + subject, to, cc, body, files, then, waiting_until, seen_message_id}
       def create
         conversation = params[:conversation_id].present? ? space.conversations.find(params[:conversation_id]) : nil
-        mailbox = conversation&.mailbox || space.mailboxes.find(params.require(:mailbox_id))
+        mailbox = conversation&.mailbox || space.open_mailboxes.find(params.require(:mailbox_id))
         raise Refused, "mailbox_inactive" unless mailbox.active?
 
         delivery = mailbox.deliveries.new(
@@ -62,7 +62,7 @@ module Api
       private
 
       def set_delivery
-        @delivery = MailDelivery.where(mailbox_id: space.mailboxes.unscope(:order).select(:id)).find(params[:id])
+        @delivery = MailDelivery.where(mailbox_id: space.open_mailboxes.select(:id)).find(params[:id])
       end
 
       def resource(delivery) = MailDeliveryResource.new(delivery, viewer: Current.user).as_json
