@@ -24,6 +24,12 @@ class Participant < ApplicationRecord
   has_many :experience_relays, dependent: :destroy
   # 2026-10-24 — les emails écrits aux participant·es : reçus, ou décochée à l'envoi.
   has_many :training_message_recipients, dependent: :delete_all
+  # Purge de la corbeille (Sentry TERRANOVA-2026-17) : le journal d'envoi et les
+  # présences n'ont pas de sens sans l'inscription. Une cotisation, elle, reste à
+  # son membre et perd seulement le lien.
+  has_many :academy_email_deliveries, dependent: :delete_all
+  has_many :attendances, dependent: :delete_all
+  has_many :membership_fees, dependent: :nullify
   # Phase 6b.2 — packs sélectionnés par le participant à son inscription (recettes).
   has_many :registration_packs, dependent: :destroy
   has_many :training_packs, through: :registration_packs
@@ -36,6 +42,17 @@ class Participant < ApplicationRecord
   has_many :pack_companions, class_name: "Participant",
            foreign_key: :companion_of_participant_id, inverse_of: :companion_of_participant,
            dependent: :nullify
+
+  # Une inscription qui a une HISTOIRE : de l'argent reçu ou rendu, une
+  # transaction chez Stripe, ou une présence notée. La purge automatique ne la
+  # prend jamais (`Recording#purge_kept_reason`) : la détruire emporterait ses
+  # `Payment`.
+  scope :with_history, -> {
+    where(id: Payment.where(status: %w[paid refunded]).or(Payment.where.not(stripe_payment_intent_id: nil))
+                     .where.not(participant_id: nil).select(:participant_id))
+      .or(where(id: Attendance.where(present: true).select(:participant_id)))
+  }
+  def purgeable? = !self.class.with_history.exists?(id)
 
   def paid_cents = payments.where(status: "paid").sum(:amount_cents)
   def pending_cents = payments.where(status: "pending").sum(:amount_cents)

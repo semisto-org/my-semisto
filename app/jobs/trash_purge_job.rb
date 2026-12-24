@@ -19,6 +19,9 @@
 # isolée : un échec est RAPPORTÉ (`Rails.error`, donc Sentry, avec le type et
 # l'id de l'élément) puis sauté, et la passe continue. On ne chasse pas les
 # autres FK fautives une à une : c'est Sentry qui les nommera.
+#
+# CE QUI NE PART JAMAIS TOUT SEUL : un contact inscrit, une inscription payée, une
+# séance tenue. `Recording#purge_kept_reason` le décide, et les écrans le disent.
 class TrashPurgeJob < ApplicationJob
   queue_as :default
 
@@ -27,7 +30,7 @@ class TrashPurgeJob < ApplicationJob
   def perform
     Recording.where(status: "trashed").where(trashed_at: ...RETENTION.ago).find_each do |recording|
       next unless Recording.exists?(recording.id)
-      next unless recordable_purgeable?(recording)
+      next if recording.purge_kept_reason
 
       detruire(recording)
     end
@@ -53,15 +56,6 @@ class TrashPurgeJob < ApplicationJob
 
       detruire(project)
     end
-  end
-
-  # #1381 (ISC-1471) — un recordable qui sait dire qu'il NE DOIT PAS partir
-  # (`Contact#purgeable?` : un contact inscrit à une formation) reste à la
-  # corbeille, comme un projet comptable. Les autres n'ont pas d'avis : ils
-  # partent.
-  def recordable_purgeable?(recording)
-    recordable = recording.recordable
-    !recordable.respond_to?(:purgeable?) || recordable.purgeable?
   end
 
   # #1381 (ISC-1472) — détruire UN élément, sans que son échec emporte la

@@ -40,13 +40,13 @@ export function CorbeilleDuProjetPage() {
         <Liste
           projet={d.projet}
           elements={d.elements}
-          intro={`Ce qui est jeté reste ici ${d.retention_jours} jours, puis il est supprimé pour de bon. D'ici là, tout se restaure.`}
+          intro={`Ce qui est jeté reste ici ${d.retention_jours} jours, puis il est supprimé pour de bon${d.elements.some((e) => e.kept) ? ", sauf ce qui est marqué «\u00a0conservé\u00a0»" : ""}. D'ici là, tout se restaure.`}
           vide="La corbeille est vide."
           videAide="Ce que tu mets à la corbeille depuis ce projet apparaît ici."
           tronque={d.tronque}
           ligne={(e) => {
             const j = e as ElementJete;
-            return { sous: j.kind, date: j.trashed_at ? { prefixe: "jeté le", iso: j.trashed_at } : null, decale: false };
+            return { sous: j.kind, date: j.trashed_at ? { prefixe: "jeté le", iso: j.trashed_at } : null, decale: false, garde: j.kept };
           }}
           testId="trash"
         />
@@ -82,6 +82,7 @@ export function ElementsArchivesDuProjetPage() {
               sous: a.avec_parent ? `${a.kind}, archivé avec « ${a.avec_parent} »` : a.kind,
               date: a.archived_at ? { prefixe: "archivé le", iso: a.archived_at } : null,
               decale: !!a.avec_parent,
+              garde: null,
             };
           }}
           testId="archived"
@@ -152,7 +153,7 @@ function Cadre({
   );
 }
 
-type Ligne = { sous: string; date: { prefixe: string; iso: string } | null; decale: boolean };
+type Ligne = { sous: string; date: { prefixe: string; iso: string } | null; decale: boolean; garde: string | null };
 
 function Liste({
   projet,
@@ -230,9 +231,9 @@ function Liste({
               <li
                 key={e.id}
                 data-testid={l.decale ? `${testId}-child` : `${testId}-item`}
-                className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 pr-4 ${l.decale ? "pl-10" : "pl-4"}`}
+                className={`flex items-center justify-between gap-x-3 py-3 pr-4 ${l.decale ? "pl-10" : "pl-4"}`}
               >
-                <div className="flex min-w-0 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold text-encre [overflow-wrap:anywhere]">{e.title}</span>
                   <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">
                     {l.sous}
@@ -243,16 +244,17 @@ function Liste({
                       </>
                     )}
                   </span>
+                  {l.garde && <span className="text-sm font-bold text-ton-attention [overflow-wrap:anywhere]">{l.garde}</span>}
                 </div>
                 {l.decale ? (
-                  <span className="text-sm text-texte-discret">Revient avec son parent</span>
+                  <span className="max-w-32 shrink-0 text-right text-sm text-texte-discret">Revient avec son parent</span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => restaurerUn(e)}
                     aria-disabled={restaurer.isPending || undefined}
                     aria-label={`Restaurer ${e.title}`}
-                    className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
+                    className={`${bouton} shrink-0 bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
                   >
                     Restaurer
                   </button>

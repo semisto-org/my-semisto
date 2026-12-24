@@ -1537,7 +1537,7 @@ class OpenapiGenerator
       "/my/projects/{project_id}/trash" => { "get" => {
         "summary" => "The trash of a project (v1 projects#trash), for members of the project, all-access projects and hub admins (404 otherwise). " \
                      "projet {id, name, hub_id}; retention_jours (the automatic purge delay); elements, most recently trashed first: " \
-                     "id, title (a comment is named by its excerpt), kind, trashed_at; tronque. Restore with POST /recordings/{id}/restore. " \
+                     "id, title (a comment is named by its excerpt), kind, trashed_at, kept (why the purge will never take it, e.g. a paid registration, else null); tronque. Restore with POST /recordings/{id}/restore. " \
                      "There is no permanent deletion here, as in v1: the purge is automatic.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },

@@ -1330,7 +1330,15 @@ class Project < ApplicationRecord
   # porte de la compta reste donc À LA CORBEILLE indéfiniment, restaurable, et
   # l'Adminland le DIT plutôt que de le purger en silence. Sa suppression
   # définitive est une décision comptable, pas une tâche de fond.
-  def purgeable? = expenses.none? && expense_allocations.none? && revenues.none? && revenue_allocations.none?
+  #
+  # Même chose pour une session dont des inscriptions ont été payées ou des séances
+  # tenues : la purge du projet les détruirait en cascade, avec leurs paiements.
+  def purgeable?
+    expenses.none? && expense_allocations.none? && revenues.none? && revenue_allocations.none? &&
+      [ Participant, ScheduleEntry ].none? { |type|
+        recordings.where(recordable_type: type.name, recordable_id: type.with_history.select(:id)).exists?
+      }
+  end
 
   # #809 — instancier un modèle REJOUE son contenu. Jusqu'ici, seuls les to-dos
   # étaient clonés : un modèle « Formation » qui portait son message d'accueil,

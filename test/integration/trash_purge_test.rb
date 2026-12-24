@@ -276,14 +276,131 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/hub/reglages/trash"
     assert_response :success
     items = JSON.parse(response.body).dig("hub_settings_trash", "items")
-    assert_equal "conservé : lié à 2 inscriptions Academy", I18n.t("ui.hub_trash_contact_kept", count: 2)
-    assert_equal "conservé : lié à 1 inscription Academy", I18n.t("ui.hub_trash_contact_kept", count: 1)
+    assert_equal "Conservé : lié à 2 inscriptions Academy", I18n.t("ui.hub_trash_contact_kept", count: 2)
+    assert_equal "Conservé : lié à 1 inscription Academy", I18n.t("ui.hub_trash_contact_kept", count: 1)
     ids = { inscrit.recording.id => I18n.t("ui.hub_trash_contact_kept", count: 2), libre.recording.id => nil }
     ids.each do |id, attendu|
       ligne = items.find { |e| e["id"] == id }
       assert ligne, "le contact ##{id} est à la corbeille du hub"
       attendu.nil? ? assert_nil(ligne["kept"], "contact ##{id}") : assert_equal(attendu, ligne["kept"], "contact ##{id}")
     end
+  end
+
+  # ── Sentry TERRANOVA-2026-17 : inscriptions et séances Academy ──────────────
+  #
+  # Chaque nuit depuis le 2026-09-25, trois inscriptions et une séance jetées
+  # faisaient échouer leur purge : `academy_email_deliveries` et `attendances` les
+  # référençaient sans qu'aucun `dependent:` le dise. Ce qui n'a pas d'histoire part
+  # désormais ; ce qui en a une (paiement, présence, retour) reste, et l'écran le dit.
+
+  def inscription(prenom:)
+    @liste ||= Recording.compose!(bucket: @project, creator: @user, recordable: ParticipantList.new, title: "Inscrit·es")
+    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple")
+    Recording.compose!(bucket: @project, creator: @user, parent: @liste, title: prenom,
+                       recordable: Participant.new(contact: contact))
+  end
+
+  def seance
+    @calendrier ||= Recording.compose!(bucket: @project, creator: @user, recordable: Schedule.new, title: "Calendrier")
+    Recording.compose!(bucket: @project, creator: @user, parent: @calendrier, title: "Taille",
+                       recordable: ScheduleEntry.new(starts_at: 60.days.ago, ends_at: 60.days.ago + 2.hours))
+  end
+
+  def jeter!(recording)
+    recording.trash!
+    recording.update!(trashed_at: 31.days.ago)
+  end
+
+  def purger_sans_erreur!
+    assert_empty capture_error_reports(StandardError) { TrashPurgeJob.perform_now }
+  end
+
+  test "une inscription jamais payée part avec son journal d'emails, sans emporter la cotisation" do
+    r = inscription(prenom: "Ana")
+    seance_tenue = seance
+    AcademyEmailDelivery.create!(participant: r.recordable, kind: "confirmation", sent_at: Time.current)
+    Payment.create!(participant: r.recordable, amount_cents: 100_00, status: "pending", kind: "deposit")
+    Attendance.create!(schedule_entry: seance_tenue.recordable, participant: r.recordable, present: false)
+    adhesion = MemberEnrollment.create!(member: Member.create!(email: "ana@exemple.org", name: "Ana Exemple", locale: "fr"),
+                                        hub: @hub, status: "active", joined_on: Date.current)
+    cotisation = adhesion.membership_fees.create!(hub: @hub, participant: r.recordable, source: "offered_activity", status: "paid",
+                                                  starts_on: Date.current, ends_on: 1.year.from_now, amount_cents: 0)
+    jeter!(r)
+
+    purger_sans_erreur!
+
+    assert_nil cotisation.reload.participant_id
+    assert_not Recording.exists?(r.id)
+    assert_not Participant.exists?(r.recordable_id)
+    assert_empty AcademyEmailDelivery.where(participant_id: r.recordable_id)
+  end
+
+  test "une inscription payée, remboursée, connue de Stripe ou présente n'est jamais purgée" do
+    payee, remboursee, stripe, presente = %w[Bea Cléo Dan Eve].map { inscription(prenom: _1) }
+    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    Payment.create!(participant: remboursee.recordable, amount_cents: 100_00, status: "refunded", kind: "deposit")
+    Payment.create!(participant: stripe.recordable, amount_cents: 100_00, status: "pending", kind: "deposit",
+                    stripe_payment_intent_id: "pi_exemple")
+    Attendance.create!(schedule_entry: seance.recordable, participant: presente.recordable, present: true)
+    gardees = [ payee, remboursee, stripe, presente ]
+    gardees.each { jeter!(_1) }
+
+    assert_no_difference [ -> { Payment.count }, -> { Attendance.count } ] do
+      purger_sans_erreur!
+    end
+    gardees.each do |r|
+      assert_equal "trashed", r.reload.status
+      assert_equal I18n.t("ui.trash_registration_kept"), r.purge_kept_reason
+    end
+  end
+
+  test "la liste ou le projet jetés ne purgent pas une inscription payée par cascade" do
+    payee = inscription(prenom: "Bea")
+    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    jeter!(@liste)
+    purger_sans_erreur!
+    assert Recording.exists?(@liste.id)
+    assert_equal I18n.t("ui.trash_registration_list_kept"), @liste.reload.purge_kept_reason
+
+    @liste.restore!
+    @project.trash!
+    @project.update!(trashed_at: 40.days.ago)
+    purger_sans_erreur!
+    assert Project.exists?(@project.id)
+    assert Participant.exists?(payee.recordable_id)
+  end
+
+  test "une séance tenue reste, une séance sans présence part" do
+    tenue = seance
+    vide = seance
+    personne = inscription(prenom: "Ana").recordable
+    Attendance.create!(schedule_entry: tenue.recordable, participant: personne, present: true)
+    Attendance.create!(schedule_entry: vide.recordable, participant: personne, present: false)
+    mail = AcademyEmailDelivery.create!(participant: personne, schedule_entry: vide.recordable, kind: "confirmation", sent_at: Time.current)
+    [ tenue, vide ].each { jeter!(_1) }
+
+    purger_sans_erreur!
+
+    assert Recording.exists?(tenue.id)
+    assert_equal I18n.t("ui.trash_session_kept"), tenue.reload.purge_kept_reason
+    assert_not Recording.exists?(vide.id)
+    assert_nil mail.reload.schedule_entry_id
+
+    jeter!(@calendrier)
+    purger_sans_erreur!
+    assert Recording.exists?(@calendrier.id)
+  end
+
+  test "la corbeille du projet dit ce qui est conservé, et pourquoi" do
+    payee = inscription(prenom: "Bea")
+    libre = inscription(prenom: "Ana")
+    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    [ payee, libre ].each { jeter!(_1) }
+
+    get "/api/v1/my/projects/#{@project.id}/trash"
+    assert_response :success
+    gardes = JSON.parse(response.body).dig("project_trash", "elements").to_h { [ _1["id"], _1["kept"] ] }
+    assert_equal({ payee.id => I18n.t("ui.trash_registration_kept"), libre.id => nil }, gardes)
   end
 
   test "le job est au battement quotidien" do

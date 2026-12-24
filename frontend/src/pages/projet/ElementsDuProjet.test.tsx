@@ -75,8 +75,8 @@ describe("Corbeille du projet", () => {
       retention_jours: 30,
       tronque: false,
       elements: [
-        { id: 11, title: "Plan de plantation", kind: "Message", trashed_at: "2026-12-01T10:00:00Z" },
-        { id: 12, title: "Première version", kind: "Commentaire sur « Taille »", trashed_at: "2026-11-28T10:00:00Z" },
+        { id: 11, title: "Plan de plantation", kind: "Message", trashed_at: "2026-12-01T10:00:00Z", kept: null },
+        { id: 12, title: "Première version", kind: "Commentaire sur « Taille »", trashed_at: "2026-11-28T10:00:00Z", kept: "Conservé : paiement ou présence enregistrés" },
       ],
     },
   };
@@ -87,6 +87,7 @@ describe("Corbeille du projet", () => {
     expect(await screen.findByText("Plan de plantation")).toBeTruthy();
     expect(screen.getByText(/reste ici 30 jours/)).toBeTruthy();
     expect(screen.getByText(/Commentaire sur « Taille »/)).toBeTruthy();
+    expect(screen.getAllByText(/^Conservé : /)).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /supprimer|vider/i })).toBeNull();
   });
 

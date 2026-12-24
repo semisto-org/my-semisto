@@ -43,7 +43,8 @@ class CorbeilleDuProjet
       retention_jours: TrashPurgeJob::RETENTION.in_days.to_i,
       tronque: lignes.size > LIMITE,
       elements: lignes.first(LIMITE).map do |r|
-        { id: r.id, title: titre_jete(r), kind: genre_jete(r), trashed_at: r.trashed_at&.iso8601 }
+        { id: r.id, title: titre_jete(r), kind: genre_jete(r), trashed_at: r.trashed_at&.iso8601,
+          kept: r.purge_kept_reason }
       end
     }
   end

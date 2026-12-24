@@ -1489,8 +1489,13 @@ fr:
     hub_trash_project_kept: gardé (comptabilité)
     # #1381 — un contact inscrit à une formation n'est jamais purgé.
     hub_trash_contact_kept:
-      one: "conservé : lié à %{count} inscription Academy"
-      other: "conservé : lié à %{count} inscriptions Academy"
+      one: "Conservé : lié à %{count} inscription Academy"
+      other: "Conservé : lié à %{count} inscriptions Academy"
+    trash_registration_kept: "Conservé : paiement ou présence enregistrés"
+    trash_registration_list_kept: "Conservé : contient des inscriptions payées ou des présences"
+    trash_session_kept: "Conservé : présences ou retours enregistrés"
+    trash_calendar_kept: "Conservé : contient des séances avec présences ou retours"
+    trash_kept: "Conservé : la purge ne le prendra pas"
     retirer_ce_projet_du_reseau_nova: Retirer ce projet du réseau Nova ?
     exposer_les_donnees_de_ce_projet_a_nova_pour_les: Exposer les données de ce projet
       à Nova pour les autres hubs ?
