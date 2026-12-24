@@ -343,9 +343,16 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Les réponses types",
+        points: [
+          "L'icône à côté du trombone, dans une réponse ou un nouvel email, propose les textes que l'équipe réutilise dans cette boîte. Le prénom se remplit tout seul.",
+          "Tu viens d'écrire un texte qui resservira ? « Garder mon texte comme réponse type », dans le même menu. Le crayon la corrige, pour tout le monde.",
+        ],
+      },
+      {
         title: "Nova t'aide",
         points: [
-          "« Rédiger avec Nova », dans la réponse, prépare un brouillon à partir de la conversation et de l'agenda de l'Academy. Si tu as écrit quelques notes, elle part de là. Tu relis, tu corriges et tu envoies : elle n'envoie jamais.",
+          "« Rédiger avec Nova », dans la réponse, prépare un brouillon à partir de la conversation, des réponses types et de l'agenda de l'Academy. Si tu as écrit quelques notes, elle part de là. Tu relis, tu corriges et tu envoies : elle n'envoie jamais.",
           "Dans un commentaire, écris @Nova pour un résumé, un brouillon ou une recherche : « @Nova a-t-on déjà répondu à cette commune ? »",
           "Elle lit les boîtes partagées, jamais les boîtes personnelles, et ne range ni ne modifie rien.",
         ],

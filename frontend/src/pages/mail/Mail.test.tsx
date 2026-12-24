@@ -2,9 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailConversation, MailDelivery, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
+import type { MailComment, MailConversation, MailDelivery, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { readAddresses, readDraft, readNote } from "./draft";
+import { emptied, fillIn, firstNameOf } from "./firstName";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
 import { pathOf, readPlace } from "./paths";
 
@@ -40,8 +41,8 @@ const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, templates = [], refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   let prepared = nova;
@@ -66,6 +67,11 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     if (call.url === "/mail/newsletters") return json({ newsletters: [{ id: 70, name: letter().name, issues: 8 }, { id: 71, name: "Permaculture sans frontières", issues: 3 }] });
     if (call.url === "/mail/newsletters/70/unsubscribe") return json({ left: ["Wallonie"], pages: [{ mailbox: "Academy", url: "https://lettres.exemple.org/adieu" }] });
     if (call.url === "/mail/newsletters/70") return json({ restored: 8 });
+    if (/\/templates(\/\d+)?$/.test(call.url)) {
+      if (call.method === "GET") return json({ templates });
+      if (call.method === "DELETE") { templates = []; return Promise.resolve(new Response(null, { status: 204 })); }
+      return json({ template: { id: 61, ...call.body } }, 201);
+    }
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
@@ -142,6 +148,48 @@ describe("Mail", () => {
     expect(text.value).toBe("Mon texte");
     fireEvent.click(screen.getByRole("button", { name: "Remplacer mon texte" }));
     expect(text.value).toBe("Le sien\nCamille");
+  });
+
+  it("reuses a text of the mailbox, with the first name filled in", async () => {
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], files: [], body: "\n\nCamille", at: Date.now() }));
+    open("/mail/conversations/10", { templates: [{ id: 60, name: "Tarifs", body: "Voici nos tarifs." }, { id: 61, name: "Visite de terrain", body: "Bonjour {prénom},\n\nPassons te voir." }] });
+    const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
+    const search = await screen.findByRole("textbox", { name: "Chercher une réponse type" });
+    fireEvent.change(search, { target: { value: "téRRain" } });
+    expect(screen.queryByRole("button", { name: /^Tarifs/ })).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(text.value).toBe("Bonjour Hélène,\n\nPassons te voir.\n\nCamille");
+    expect(text).toHaveFocus();
+    expect(text.selectionStart).toBe("Bonjour Hélène,\n\nPassons te voir.".length);
+  });
+
+  it("keeps what one has just written for the next time, without the name nor the signature", async () => {
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], files: [], body: "Bonjour Hélène,\n\nVoici.\n\nCamille", at: Date.now() }));
+    const { writes } = open("/mail/conversations/10");
+    await screen.findByRole("textbox", { name: "Ton message" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Garder mon texte comme réponse type" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Nouvelle réponse type" }));
+    expect(sheet.getByRole("textbox", { name: "Texte" })).toHaveValue("Bonjour {prénom},\n\nVoici.");
+    fireEvent.click(sheet.getByRole("button", { name: "Enregistrer" }));
+    expect(sheet.getByText("Donne-lui un nom.")).toBeInTheDocument();
+    fireEvent.change(sheet.getByRole("textbox", { name: "Nom" }), { target: { value: "Réponse" } });
+    fireEvent.click(sheet.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Réponse type enregistrée")).toBeInTheDocument();
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/mailboxes/3/templates", method: "POST", body: { name: "Réponse", body: "Bonjour {prénom},\n\nVoici." } });
+    expect(screen.queryByRole("dialog", { name: "Nouvelle réponse type" })).toBeNull();
+  });
+
+  it("corrects a reused text, or takes it away after asking", async () => {
+    const { writes } = open("/mail/conversations/10", { templates: [{ id: 60, name: "Tarifs", body: "Voici nos tarifs." }] });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier Tarifs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Supprimer cette réponse type ?" })).getByRole("button", { name: "Supprimer" }));
+    expect(await screen.findByText("Réponse type supprimée")).toBeInTheDocument();
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/templates/60", method: "DELETE" });
   });
 
   it("says when Nova could not, and offers to try again", async () => {
@@ -633,6 +681,17 @@ describe("Mail, dates, sizes and addresses", () => {
     expect(["2026-12-23T15:42:00Z", "2026-12-12T09:00:00Z", "2024-03-12T09:00:00Z"].map((d) => longDate(d, now))).toEqual(["aujourd'hui, 16:42", "12 décembre, 10:00", "12 mars 2024, 10:00"]);
     expect(dayIn(10, now)).toBe("2027-01-02");
     expect([1_200_000, 45_300, 12, null].map(fileSize)).toEqual(["1,2 Mo", "45 Ko", "12 octets", ""]);
+  });
+
+  it("greets a person by their first name, and nobody else", () => {
+    const named = (name: string | null) => firstNameOf({ name, email: "x@exemple.org" });
+    expect(["Hélène Marchal", "MARCHAL Hélène", "Marchal, Hélène", "Jean-Luc Roy", "HELENE MARCHAL", "Odile"].map(named)).toEqual(["Hélène", "Hélène", "Hélène", "Jean-Luc", "Helene", "Odile"]);
+    expect(["École du Vieux Tilleul", "Commune de Valmont", "La Ferme", "info", "helene@exemple.org", "", null].map(named)).toEqual([null, null, null, null, null, null, null]);
+    const [helene, marc] = [{ name: "Hélène Marchal", email: "h@exemple.org" }, { name: "Marc", email: "m@exemple.org" }];
+    expect(fillIn("Bonjour {prénom}, {Prenom} !", [helene])).toBe("Bonjour Hélène, Hélène !");
+    expect(fillIn("Bonjour {prénom},", [helene, marc])).toBe("Bonjour,");
+    expect(fillIn("Bonjour {prénom},", [])).toBe("Bonjour {prénom},");
+    expect(emptied("Bonjour Marc, Marcel arrive.", [marc])).toBe("Bonjour {prénom}, Marcel arrive.");
   });
 
   it("reads every address it writes", () => {

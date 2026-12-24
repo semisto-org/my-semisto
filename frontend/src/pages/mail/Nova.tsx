@@ -10,6 +10,7 @@ const SOURCES: Record<MailNovaDraft["sources"][number], string> = {
   academy: "agenda de l'Academy",
   exchanges: "échanges précédents",
   comments: "commentaires de l'équipe",
+  templates: "réponses types",
   knowledge: "savoirs de l'équipe",
 };
 

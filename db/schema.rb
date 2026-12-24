@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1677,6 +1677,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_050000) do
     t.datetime "read_at", null: false
     t.index ["mail_conversation_id", "user_id"], name: "index_mail_reads_on_mail_conversation_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_mail_reads_on_user_id"
+  end
+
+  create_table "mail_templates", force: :cascade do |t|
+    t.bigint "mailbox_id", null: false
+    t.string "name", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["mailbox_id"], name: "index_mail_templates_on_mailbox_id"
   end
 
   create_table "mail_transfers", force: :cascade do |t|
@@ -4999,6 +5008,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_050000) do
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_reads", "users", on_delete: :cascade
+  add_foreign_key "mail_templates", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_transfers", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_transfers", "mailboxes", column: "from_mailbox_id", on_delete: :cascade
   add_foreign_key "mail_transfers", "mailboxes", column: "to_mailbox_id", on_delete: :cascade

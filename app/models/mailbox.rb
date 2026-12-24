@@ -24,6 +24,7 @@ class Mailbox < ApplicationRecord
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_many :conversations, class_name: "MailConversation", dependent: :delete_all
   has_many :messages, class_name: "MailMessage", dependent: :delete_all
+  has_many :templates, class_name: "MailTemplate", dependent: :delete_all
 
   normalizes :email_address, with: ->(value) { value.to_s.strip.downcase }
   normalizes :name, with: ->(value) { value.to_s.squish }

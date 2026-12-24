@@ -62,7 +62,7 @@ module MailNova
         "Quand tu cites un échange trouvé, donne la personne, l'objet et la date.",
         "Si on te demande un brouillon, écris-le dans `draft` et dis dans `answer`, en une phrase, qu'il attend dans « Répondre ».\n#{Drafting::HOW}",
         "Tu ne peux ni envoyer, ni classer, ni modifier quoi que ce soit : si on te le demande, dis-le simplement.",
-        Reading.new(@conversation), Agenda.new(@hub), *found, ("Ne cherche plus : réponds avec ce que tu as." if last) ].compact.join("\n\n")
+        Reading.new(@conversation), Templates.of(@conversation.mailbox), Agenda.new(@hub), *found, ("Ne cherche plus : réponds avec ce que tu as." if last) ].compact.join("\n\n")
     end
   end
 end
