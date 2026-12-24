@@ -3393,6 +3393,8 @@ end
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
       get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
       get "my/meetings/:id/meet_presence", to: "my_meetings#meet_presence", constraints: { id: /\d+/ }
+      get  "my/meetings/:id/contacts", to: "my_meeting_contacts#index", constraints: { id: /\d+/ }
+      post "my/meetings/:id/contacts/:contact_id/attach", to: "my_meeting_contacts#attach", constraints: { id: /\d+/, contact_id: /\d+/ }
       # v2 : le menu de la fiche d'événement (v1 `schedule_entries/_menu` et `shared/_recording_management`) :
       # les projets où l'événement peut aller et le déplacement.
       get   "my/meetings/:id/move_targets",    to: "my_meetings#move_targets",    constraints: { id: /\d+/ }

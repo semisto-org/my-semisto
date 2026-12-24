@@ -8,6 +8,8 @@ class ContactInteraction < ApplicationRecord
   belongs_to :contact
   belongs_to :author, class_name: "User", optional: true
   belongs_to :contact_request, optional: true
+  # Attached from a meeting where the contact was cited (`MeetingContacts`).
+  belongs_to :schedule_entry, optional: true
   has_rich_text :body
 
   validates :kind, inclusion: { in: KINDS }

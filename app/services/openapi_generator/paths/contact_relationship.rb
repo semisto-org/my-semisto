@@ -52,6 +52,17 @@ class OpenapiGenerator
           "/my/contacts/{id}/tasks/{task_id}/done" => { "post" => {
             "summary" => "Check it, where it lives. Returns {task #{TASK}}. #{WRITE} #{LENS}",
             "parameters" => [ ID, path_id("task_id") ]
+          } },
+          "/my/meetings/{id}/contacts" => { "get" => {
+            "summary" => "The hub's contacts cited in a meeting (its minutes, the description and shared note of each point), by full name, accents and case aside; the hub's own members left out. " \
+                         "{meeting_contacts [{id, name, kind (person, organisation), url, excerpt (the sentence where they are named), attached (already on their card)}]}. " \
+                         "Needs the meeting (scope `projecto`) and the #{LENS}",
+            "parameters" => [ ID ]
+          } },
+          "/my/meetings/{id}/contacts/{contact_id}/attach" => { "post" => {
+            "summary" => "Attach the meeting to that contact's card: an interaction of kind meeting on the meeting's day, with the sentence and a link back. Once per meeting and contact. " \
+                         "201 {meeting_contact}. 422 not_cited. #{WRITE} Needs the meeting (scope `projecto`) and the #{LENS}",
+            "parameters" => [ ID, path_id("contact_id") ]
           } }
         }
       end
