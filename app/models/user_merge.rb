@@ -117,6 +117,10 @@ class UserMerge
     "interface_grants.granted_by_id"        => {},
     # Mail space: the box connected, the conversation in charge and the mail
     # written from the app all follow the surviving account.
+    # The CRM (2026-12-24): who noted an exchange, fixed a next action, follows a contact.
+    "contact_interactions.author_id"        => {},
+    "contact_tasks.author_id"               => {},
+    "contacts.referent_id"                  => {},
     "mailboxes.connected_by_id"             => {},
     "mailboxes.owner_id"                    => { dedupe: %w[hub_id] },
     "mail_conversations.assignee_id"        => {},
