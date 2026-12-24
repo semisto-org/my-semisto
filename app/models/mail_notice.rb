@@ -68,5 +68,6 @@ module MailNotice
   end
 
   def review_path(review) = "/app/mail/reviews/#{review.id}"
+  def draft_path(draft) = "/app/mail/drafts/#{draft.id}"
   def screen_path(conversation, comments: false) = "/app/mail/conversations/#{conversation.id}#{'#comments' if comments}"
 end

@@ -16,13 +16,7 @@ module Mailboxes
     end
 
     # The whole conversation, or nil when Gmail no longer has it.
-    def thread(id)
-      get("threads/#{id}", format: "full")
-    rescue ApiError => e
-      raise unless e.not_found?
-
-      nil
-    end
+    def thread(id) = found { get("threads/#{id}", format: "full") }
 
     def message(id) = get("messages/#{id}", format: "full")
 
@@ -65,6 +59,24 @@ module Mailboxes
       with_token { |token| Mailboxes.http.post_email("#{Config::UPLOAD_URL}/messages/send", message, { threadId: thread_id }.compact, bearer: token) }
     end
 
+    # { "drafts" => [{ "id", "message" => { "id", "threadId" } }], "nextPageToken" }
+    def drafts(page_token: nil, query: nil, limit: 100)
+      get("drafts", { maxResults: limit, pageToken: page_token, q: query }.compact)
+    end
+
+    # { "id", "message" }, or nil when Gmail no longer has it.
+    def draft(id, format: "full") = found { get("drafts/#{id}", format: format) }
+
+    # Another email in its place: the answer holds its new id.
+    def update_draft(id, message, thread_id: nil)
+      with_token do |token|
+        Mailboxes.http.post_email("#{Config::UPLOAD_URL}/drafts/#{id}", message, { message: { threadId: thread_id }.compact }, bearer: token, verb: :put)
+      end
+    end
+
+    # For good: Gmail has no trash for drafts.
+    def delete_draft(id) = found { with_token { |token| Mailboxes.http.delete("#{Config::API_URL}/drafts/#{id}", bearer: token) } }
+
     # The name Gmail shows on what this mailbox sends.
     def sender_name
       Array(get("settings/sendAs")["sendAs"]).find { |s| s["isPrimary"] }&.fetch("displayName", nil).presence
@@ -76,6 +88,14 @@ module Mailboxes
     end
 
     private
+
+    def found
+      yield
+    rescue ApiError => e
+      raise unless e.not_found?
+
+      nil
+    end
 
     def get(path, params = {})
       with_token { |token| Mailboxes.http.get("#{Config::API_URL}/#{path}", params, bearer: token) }

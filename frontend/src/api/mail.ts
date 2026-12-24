@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What waits to be read again and sent. */ drafts: MailDraft[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -80,6 +80,7 @@ export type MailDelivery = {
   conversation_id: number | null;
   /** Where it returns when it is taken back. */
   review: { id: number; turn: number } | null;
+  draft: { id: number; version: number } | null;
   to: MailAddress[];
   cc: MailAddress[];
   subject: string | null;
@@ -111,6 +112,25 @@ export type MailReview = {
   before: { to: MailAddress[]; cc: MailAddress[]; subject: string | null; body: string; files: string[] } | null;
   files: MailFile[];
 };
+/** An email left to be read again: by Claude for `author`, or in the mailbox's Gmail. */
+export type MailDraft = {
+  id: number;
+  source: "claude" | "gmail";
+  /** One more each time it changes, wherever that is. */
+  version: number;
+  /** Why it can only be finished in Gmail. */
+  gmail_only: "hidden_recipients" | "too_large" | null;
+  author: MailPerson | null;
+  at: string;
+  mailbox_id: number;
+  /** null: a new email. */
+  conversation_id: number | null;
+  to: MailAddress[];
+  cc: MailAddress[];
+  subject: string | null;
+  body: string;
+  files: MailFile[];
+};
 export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; /** null: someone's own mailbox. */ from: string | null; to: string | null };
 type Signed = { at: string; by: MailPerson | null };
 /** The letter an issue belongs to. */
@@ -129,7 +149,7 @@ export type MailNewsletter = {
 export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
+export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" | "drafts" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -141,6 +161,7 @@ type Opened = {
   comments: MailComment[];
   nova_draft: MailNovaDraft | null;
   review: MailReview | null;
+  drafts: MailDraft[];
   transfers: MailTransfer[];
   newsletter: MailNewsletter | null;
   /** Who wrote here and has no contact card. */
@@ -163,8 +184,8 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
   return useInfiniteQuery({
     queryKey: [KEY, "list", params.toString()],
-    // The reviews come with the overview.
-    enabled: view.kind !== "reviews" && (view.kind !== "search" || view.query !== ""),
+    // The reviews and the drafts come with the overview.
+    enabled: view.kind !== "reviews" && view.kind !== "drafts" && (view.kind !== "search" || view.query !== ""),
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) => api<Page>(`/mail/conversations?${params}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`, { signal }),
     getNextPageParam: (last) => last.next,
@@ -296,6 +317,8 @@ export type NewDelivery = {
   conversation_id?: number;
   seen_message_id?: number;
   review_id?: number;
+  draft_id?: number;
+  draft_version?: number;
   mailbox_id?: number;
   subject?: string;
   to: MailAddress[];
@@ -331,7 +354,7 @@ export const useMailReview = (id: number) =>
 export function useAskReview() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (email: Written & { conversation_id?: number; mailbox_id?: number; reviewer_id: number; note: string }) => api<OpenedReview>("/mail/reviews", { method: "POST", body: email }),
+    mutationFn: (email: Written & { conversation_id?: number; mailbox_id?: number; reviewer_id: number; note: string; draft_id?: number; draft_version?: number }) => api<OpenedReview>("/mail/reviews", { method: "POST", body: email }),
     onSuccess: (opened) => {
       client.setQueryData(reviewKey(opened.review.id), opened);
       if (opened.review.conversation_id !== null) client.setQueryData<Opened>(conversationKey(opened.review.conversation_id), (o) => o && { ...o, review: opened.review });
@@ -362,6 +385,29 @@ export function useReviewSeen() {
     onSuccess: ({ notifications_read }) => {
       if (notifications_read > 0) void Promise.all([client.invalidateQueries({ queryKey: ["my-notifications"] }), client.invalidateQueries({ queryKey: homeQueryKey })]);
     },
+  });
+}
+
+/** `version`: the one that is changed. */
+export function useSaveMailDraft() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...draft }: Written & { id: number; version: number; mailbox_id?: number }) => api<{ draft: MailDraft }>(`/mail/drafts/${id}`, { method: "PATCH", body: draft }).then((r) => r.draft),
+    onSuccess: (draft) => {
+      const put = (drafts: MailDraft[]) => drafts.map((d) => (d.id === draft.id ? draft : d));
+      client.setQueryData<MailOverview>([KEY, "overview"], (o) => o && { ...o, drafts: put(o.drafts) });
+      if (draft.conversation_id !== null) client.setQueryData<Opened>(conversationKey(draft.conversation_id), (o) => o && { ...o, drafts: put(o.drafts) });
+    },
+    onError: () => void refreshMail(client),
+  });
+}
+
+/** Thrown away, or with `restore` there again. */
+export function useDropMailDraft() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, restore }: { id: number; restore?: true }) => api(`/mail/drafts/${id}${restore ? "/restore" : ""}`, { method: restore ? "POST" : "DELETE" }),
+    onSettled: () => refreshMail(client),
   });
 }
 

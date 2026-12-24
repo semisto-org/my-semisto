@@ -1,16 +1,18 @@
-import type { Discussed, MailAddress, MailDelivery, MailFile, MailReview } from "../../api/mail";
+import type { Discussed, MailAddress, MailDelivery, MailDraft, MailFile, MailReview } from "../../api/mail";
 import type { FromNova } from "./Nova";
 
 // What someone is writing, kept in the browser: leaving the conversation, or a
 // flat battery, loses nothing. One draft per person and conversation, one for a
-// new email, and one per turn of an email being read. Forgotten after a month.
+// new email, and one per turn of an email being read. The drafts the server
+// keeps (`Drafts.tsx`) pass here until they have reached it. Forgotten after a month.
 
 export type Draft = { to: MailAddress[]; cc: MailAddress[]; body: string; files: MailFile[]; subject?: string; mailboxId?: number; nova?: FromNova };
 
 const KEPT = 30 * 24 * 3600 * 1000;
 /** What is written: an answer in a conversation, a new email, or an email being read. */
-export type DraftKey = number | null | `review-${number}.${number}`;
+export type DraftKey = number | null | `review-${number}.${number}` | `draft-${number}.${number}`;
 export const reviewDraftKey = ({ id, turn }: Pick<MailReview, "id" | "turn">): DraftKey => `review-${id}.${turn}`;
+export const keptDraftKey = ({ id, version }: Pick<MailDraft, "id" | "version">): DraftKey => `draft-${id}.${version}`;
 /** Where an email taken back is written again. */
 export const keyOfDelivery = (d: MailDelivery): DraftKey => (d.review ? reviewDraftKey(d.review) : d.conversation_id);
 
@@ -60,6 +62,14 @@ export const draftOf = (d: MailDelivery): Draft => ({ to: d.to, cc: d.cc, body: 
 
 /** An email being read, as its last writer left it. */
 export const draftOfReview = (r: MailReview): Draft => ({ to: r.to, cc: r.cc, body: r.body, files: r.files.filter((f) => f.signed_id), subject: r.subject ?? "", mailboxId: r.mailbox_id });
+
+/** A draft of the server. */
+export const draftOfKept = (d: MailDraft): Draft => ({ to: d.to, cc: d.cc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id });
+
+export const sameEmail = (a: Draft, b: Draft) => {
+  const part = (d: Draft) => JSON.stringify([d.to.map((p) => p.email), d.cc.map((p) => p.email), d.subject, d.body, d.mailboxId, d.files.map((f) => f.filename + f.byte_size)]);
+  return part(a) === part(b);
+};
 
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;".]+$/;
 

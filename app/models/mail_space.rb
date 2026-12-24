@@ -39,6 +39,12 @@ class MailSpace
     MailReview.where(mailbox_id: shared).or(MailReview.where(mail_conversation_id: MailConversation.visible.where(mailbox_id: shared).select(:id)))
   end
 
+  # Not those of a conversation that has gone to the trash.
+  def drafts
+    boxes = open_mailboxes.select(:id)
+    MailDraft.where(mailbox_id: boxes).or(MailDraft.where(mail_conversation_id: MailConversation.visible.where(mailbox_id: boxes).select(:id)))
+  end
+
   # The left column: the mailboxes and how much waits in each.
   def overview
     waiting = conversations.at_work.where(status: "to_handle")
@@ -56,13 +62,15 @@ class MailSpace
       stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id))),
       # What I give a colleague to read, or they give me.
       reviews: reviews.standing.of(@user).with_attached_files.includes(:author, :reviewer, :mailbox, mail_conversation: :mailbox).order(updated_at: :desc, id: :desc).map { |r| review(r) },
+      # What waits to be read again and sent.
+      drafts: drafts.standing.recent_first.map { |d| MailDraftResource.new(d).as_json },
       # What leaves later, whoever wrote it: it stands above what was sent.
       scheduled: deliveries(MailDelivery.waiting_for_their_hour.where(mailbox_id: open_mailboxes.select(:id)))
     }
   end
 
   def deliveries(scope)
-    scope.pending.with_attached_files.includes(:author, :mail_review).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
+    scope.pending.with_attached_files.includes(:author, :mail_review, :mail_draft).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
   end
 
   def review(review) = MailReviewResource.new(review, viewer: @user).as_json

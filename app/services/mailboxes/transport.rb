@@ -25,11 +25,13 @@ module Mailboxes
       run(request, bearer: bearer)
     end
 
+    def delete(url, bearer:) = run(Net::HTTP::Delete.new(URI(url)), bearer: bearer)
+
     # An email with its files is too long for JSON: it travels as it is, after
     # what Gmail needs to know about it.
-    def post_email(url, message, metadata, bearer:, params: {})
+    def post_email(url, message, metadata, bearer:, params: {}, verb: :post)
       boundary = "mail-#{SecureRandom.hex(16)}"
-      request = Net::HTTP::Post.new(URI("#{url}?#{{ uploadType: "multipart", **params }.to_query}"))
+      request = (verb == :put ? Net::HTTP::Put : Net::HTTP::Post).new(URI("#{url}?#{{ uploadType: "multipart", **params }.to_query}"))
       request["content-type"] = "multipart/related; boundary=#{boundary}"
       request.body = [ "--#{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n#{metadata.to_json}\r\n",
                        "--#{boundary}\r\nContent-Type: message/rfc822\r\n\r\n", message, "\r\n--#{boundary}--\r\n" ].map(&:b).join

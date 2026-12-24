@@ -9,16 +9,18 @@ module Api
       before_action { render_error("impersonation_refused", :forbidden) if impersonating? }
       before_action :set_delivery, except: :create
 
-      # POST {conversation_id | mailbox_id + subject, to, cc, body, files, then, waiting_until, send_at, seen_message_id, review_id}
+      # POST {conversation_id | mailbox_id + subject, to, cc, body, files, then, waiting_until, send_at, seen_message_id, review_id, draft_id + draft_version}
       def create
         review = params[:review_id].present? ? space.reviews.find(params[:review_id]) : nil
-        conversation = review ? review.mail_conversation : (space.conversations.find(params[:conversation_id]) if params[:conversation_id].present?)
+        draft = review ? nil : written_draft
+        kept = review || draft
+        conversation = kept&.mail_conversation || (space.conversations.find(params[:conversation_id]) if params[:conversation_id].present? && kept.nil?)
         mailbox = (review || conversation)&.mailbox || space.open_mailboxes.find(params.require(:mailbox_id))
         raise Refused, "mailbox_inactive" unless mailbox.active?
 
-        written = email(review)
+        written = email(kept)
         delivery = mailbox.deliveries.new(
-          **written.except(:subject, :files), mail_conversation: conversation, mail_review: review, author: Current.user,
+          **written.except(:subject, :files), mail_conversation: conversation, mail_review: review, mail_draft: draft, author: Current.user,
           subject: conversation ? conversation.reply_subject : written[:subject], then_status: params[:then] == "waiting" ? "waiting" : "done",
           waiting_until: reminder, send_at: MailDelivery::UNDO.from_now
         )
@@ -32,6 +34,9 @@ module Api
 
             # Taken back, it is there as it was sent.
             review.update!(written)
+          elsif draft
+            take!(draft)
+            draft.update!(written.merge(version: draft.version + 1, mailbox: conversation ? nil : mailbox))
           end
           delivery.last_seen = conversation&.latest_message
           delivery.save!

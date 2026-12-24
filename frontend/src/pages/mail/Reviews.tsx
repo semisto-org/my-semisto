@@ -89,7 +89,7 @@ export function ReviewList({ overview, openId }: { overview: MailOverview; /** Â
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
         <h2 className="m-0 truncate text-h2 font-black leading-tight text-encre @max-[44rem]/mail:pl-1">Relectures</h2>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mail-list">{list}</div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain @max-[44rem]/mail:pb-20" data-testid="mail-list">{list}</div>
     </>
   );
 }
