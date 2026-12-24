@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_240000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -674,8 +674,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_240000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "contact_request_id"
+    t.bigint "schedule_entry_id"
     t.index ["author_id"], name: "index_contact_interactions_on_author_id"
     t.index ["contact_id", "occurred_at"], name: "index_contact_interactions_on_contact_id_and_occurred_at"
+    t.index ["contact_id", "schedule_entry_id"], name: "index_contact_interactions_on_contact_id_and_schedule_entry_id", unique: true, where: "(schedule_entry_id IS NOT NULL)"
     t.index ["contact_id"], name: "index_contact_interactions_on_contact_id"
     t.index ["contact_request_id"], name: "index_contact_interactions_on_contact_request_id"
   end
@@ -5107,6 +5109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_240000) do
   add_foreign_key "contact_emails", "contacts", on_delete: :cascade
   add_foreign_key "contact_interactions", "contact_requests", on_delete: :nullify
   add_foreign_key "contact_interactions", "contacts", on_delete: :cascade
+  add_foreign_key "contact_interactions", "schedule_entries", on_delete: :nullify
   add_foreign_key "contact_interactions", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "contact_links", "contacts", column: "organisation_contact_id"
   add_foreign_key "contact_links", "contacts", column: "person_contact_id"
