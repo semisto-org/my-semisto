@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMailConversation, useMailMessage, useMailPresence, useMailReadMark, type MailAttachment, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
+import { useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -11,13 +11,14 @@ import { CommentBox, Comments } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { keepDraft, draftOf, readDraft, readNote } from "./draft";
-import { addressName, fileSize, longDate, shortDate, subjectOf } from "./format";
+import { addressName, subjectOf } from "./format";
 import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
-import { MessageBody } from "./MessageBody";
+import { Message } from "./Message";
+import { FileQuestion, Issue, NewsletterButton } from "./Newsletters";
 import { PendingMail } from "./Outbox";
 import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
-export function Conversation({ id, overview, back, onChange, onTransfer, onLeave, onSent }: {
+type Props = {
   id: number;
   overview: MailOverview;
   back: { to: string; label: string };
@@ -25,8 +26,20 @@ export function Conversation({ id, overview, back, onChange, onTransfer, onLeave
   onTransfer: (conversation: MailConversation, to: TransferTo) => void;
   /** Marked unread: one leaves it, or it would be read again at once. */
   onLeave: () => void;
+  /** It has joined the newsletters. */
+  onFiled: () => void;
   onSent: (delivery: MailDelivery) => void;
-}) {
+};
+
+// An issue of a newsletter is read and commented; nobody has to deal with it.
+export function Conversation(props: Props) {
+  const opened = useMailConversation(props.id).data;
+  const called = useLocation().hash === "#comments";
+  if (!opened?.newsletter) return <Thread {...props} />;
+  return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onLeave={props.onLeave} />;
+}
+
+function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent }: Props) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -97,12 +110,16 @@ export function Conversation({ id, overview, back, onChange, onTransfer, onLeave
     root.current?.querySelector<HTMLElement>("[data-comment-button]")?.focus({ preventScroll: true });
   }, [added]);
 
+  const [filing, setFiling] = useState(false);
+  const received = messages.some((m) => !m.outgoing) && !conversation?.moving;
+
   const actions = (compact: boolean) =>
     conversation && (
       <>
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
         <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
-        <MoreActions compact={compact} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
+        {!compact && received && <NewsletterButton onOpen={() => setFiling(true)} />}
+        <MoreActions compact={compact} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
 
@@ -177,6 +194,7 @@ export function Conversation({ id, overview, back, onChange, onTransfer, onLeave
                 onComment={() => setMode("comment")}
               />
             )}
+            {filing && <FileQuestion conversation={conversation} onClose={() => setFiling(false)} onFiled={onFiled} />}
           </>
         )}
       </div>
@@ -230,87 +248,5 @@ function Presences({ people }: { people: MailPresence[] }) {
         </span>
       )}
     </p>
-  );
-}
-
-function Message({ message, mailbox }: { message: MailMessage; mailbox: { name: string; email_address: string } }) {
-  const [asked, setAsked] = useState(false);
-  const older = useMailMessage(message.id, asked && !message.body);
-  const body = message.body ?? older.data?.body ?? null;
-  const name = message.author?.name ?? (message.outgoing ? message.from.name || mailbox.name : addressName(message.from));
-  const others = (list: MailMessage["to"]) => list.filter((a) => a.email !== mailbox.email_address);
-  const to = others(message.to);
-  const cc = others(message.cc);
-
-  if (!body) {
-    return (
-      <article data-message={message.id} className="flex-none">
-        <button
-          type="button"
-          onClick={() => setAsked(true)}
-          aria-busy={older.isFetching || undefined}
-          className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2.5 rounded-champ px-2 py-1 @min-[44rem]/mail:gap-3 text-left hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune"
-        >
-          <Avatar name={name} size={36} outline={false} />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate text-corps font-bold">{name}</span>
-              <span className="flex-none text-secondaire text-texte-discret">{shortDate(message.at)}</span>
-            </span>
-            <span className="block truncate text-secondaire text-texte-discret">{older.isError ? "Impossible de charger cet email. Réessaie." : older.isFetching ? "Chargement…" : message.excerpt}</span>
-          </span>
-        </button>
-      </article>
-    );
-  }
-
-  return (
-    <article data-message={message.id} className="flex flex-none flex-col gap-2.5 @min-[44rem]/mail:grid @min-[44rem]/mail:grid-cols-[36px_minmax(0,1fr)] @min-[44rem]/mail:gap-x-3 @min-[44rem]/mail:gap-y-2">
-      <header className="contents">
-        <div className="flex min-w-0 items-center gap-2.5 @min-[44rem]/mail:contents">
-          <span className="flex-none @min-[44rem]/mail:row-span-2"><Avatar name={name} size={36} outline={false} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <strong className="font-black text-corps">{name}</strong>
-              {!message.outgoing && message.from.name && <span className="hidden min-w-0 truncate text-secondaire text-texte-discret @min-[44rem]/mail:inline">{message.from.email}</span>}
-              <span className="hidden flex-1 @min-[44rem]/mail:block" />
-              <span className="basis-full text-secondaire text-texte-discret @min-[44rem]/mail:basis-auto">{longDate(message.at)}</span>
-            </div>
-            {(to.length > 0 || cc.length > 0) && (
-              <p className="m-0 mt-0.5 truncate text-secondaire text-texte-discret" title={[...to, ...cc].map((a) => a.email).join(", ")}>
-                {to.length > 0 && `À ${to.map(addressName).join(", ")}`}
-                {to.length > 0 && cc.length > 0 && " · "}
-                {cc.length > 0 && `Cc ${cc.map(addressName).join(", ")}`}
-              </p>
-            )}
-          </div>
-        </div>
-      </header>
-      <div className="min-w-0 @min-[44rem]/mail:col-start-2">
-        <MessageBody body={body} title={`Email de ${name}`} />
-        {message.attachments.length > 0 && (
-          <ul aria-label="Pièces jointes" className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
-            {message.attachments.map((a) => <Attachment key={a.id} file={a} />)}
-          </ul>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function Attachment({ file }: { file: MailAttachment }) {
-  return (
-    <li className="max-w-full">
-      <a
-        href={file.url}
-        target="_blank"
-        rel="noopener"
-        className="inline-flex h-11 max-w-full items-center gap-2 rounded-[10px] border border-encre/14 bg-white px-3 text-secondaire font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-[34px]"
-      >
-        <Icon name="trombone" size={15} />
-        <span className="min-w-0 truncate">{file.filename}</span>{" "}
-        <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
-      </a>
-    </li>
   );
 }

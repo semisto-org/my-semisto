@@ -8,7 +8,8 @@ module Api
 
       def index
         view = MailSpace::VIEWS.include?(params[:view]) ? params[:view] : "mine"
-        render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], query: params[:q], before: params[:before])
+        render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], query: params[:q], before: params[:before],
+                                commented: ActiveModel::Type::Boolean.new.cast(params[:commented]), newsletter_id: params[:newsletter_id])
       end
 
       def show
@@ -16,7 +17,7 @@ module Api
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
                        deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation),
-                       transfers: space.transfers(@conversation),
+                       transfers: space.transfers(@conversation), newsletter: space.newsletter(@conversation),
                        messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
       end
 

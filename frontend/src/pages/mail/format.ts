@@ -12,6 +12,15 @@ export function shortDate(iso: string, now = new Date()): string {
   return sameYear(iso, now) ? day(iso, { day: "numeric", month: "short" }) : day(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
+/** Among the newsletters: « Aujourd'hui », « Hier », « 21 déc. », « 12/03/2024 ». */
+export const listDay = (iso: string, now = new Date()) => (jourDe(iso) === jourDe(now) ? "Aujourd'hui" : shortDate(iso, now));
+
+/** « 24 décembre », « 24 décembre 2025 ». */
+export const longDay = (iso: string, now = new Date()) => day(iso, { day: "numeric", month: "long", ...(sameYear(iso, now) ? {} : { year: "numeric" }) });
+
+/** « janvier », « janvier 2025 ». */
+export const sinceMonth = (iso: string, now = new Date()) => day(iso, { month: "long", ...(sameYear(iso, now) ? {} : { year: "numeric" }) });
+
 /** On an email: « aujourd'hui, 16:42 », « hier, 16:42 », « 12 décembre, 16:42 ». */
 export function longDate(iso: string, now = new Date()): string {
   const gap = ecartEnJours(jourDe(iso), jourDe(now));

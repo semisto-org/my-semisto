@@ -8,9 +8,10 @@ import { useDrop, type Selection } from "./Selection";
 
 // The mailboxes: a column on a wide screen, a row of pills elsewhere.
 
-const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "unassigned" }[] = [
+const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "unassigned" | "newsletters"; unit?: string }[] = [
   { view: { kind: "mine" }, label: "À moi", icon: "espaceMembre", count: "mine" },
   { view: { kind: "unassigned" }, label: "À attribuer", icon: "inboxTray", count: "unassigned" },
+  { view: { kind: "newsletters" }, label: "Newsletters", icon: "newsletter", count: "newsletters", unit: "non lues" },
   { view: { kind: "sent" }, label: "Envoyés", icon: "plane" },
 ];
 
@@ -27,7 +28,7 @@ export function MailColumn({ overview, view, selection }: { overview: MailOvervi
     <>
       <ul className="m-0 flex list-none flex-col gap-px p-0">
         {FIXED.map((f) => (
-          <NavRow key={f.label} to={f.view} current={sameView(f.view, view)} lead={<Icon name={f.icon} size={17} />} label={f.label} count={f.count ? overview.counts[f.count] : 0} />
+          <NavRow key={f.label} to={f.view} current={sameView(f.view, view)} lead={<Icon name={f.icon} size={17} />} label={f.label} count={f.count ? overview.counts[f.count] : 0} unit={f.unit} />
         ))}
       </ul>
       {overview.mailboxes.length > 0 && (
@@ -56,7 +57,7 @@ export function MailColumn({ overview, view, selection }: { overview: MailOvervi
 // Only what comes from another mailbox can be put down on this one.
 const dropOn = (m: MailboxEntry, { dragged, move }: Selection) => (m.status === "active" && dragged?.some((c) => c.mailbox.id !== m.id) ? () => move(dragged, { mailbox: m }) : undefined);
 
-function NavRow({ to, current, lead, label, count, trouble, onDrop }: { to: MailView; current: boolean; lead: ReactNode; label: string; count: number; trouble?: string; onDrop?: () => void }) {
+function NavRow({ to, current, lead, label, count, unit = "à traiter", trouble, onDrop }: { to: MailView; current: boolean; lead: ReactNode; label: string; count: number; unit?: string; trouble?: string; onDrop?: () => void }) {
   const { over, zone } = useDrop(!!onDrop, () => onDrop?.());
   return (
     <li {...zone}>
@@ -71,7 +72,7 @@ function NavRow({ to, current, lead, label, count, trouble, onDrop }: { to: Mail
         {count > 0 && (
           <span className="text-secondaire font-bold text-encre-douce">
             {count}
-            <span className="sr-only"> à traiter</span>
+            <span className="sr-only"> {unit}</span>
           </span>
         )}
       </Link>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1561,7 +1561,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
     t.datetime "last_outbound_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "mail_newsletter_id"
+    t.bigint "issue_of_id"
+    t.boolean "filed_in_gmail", default: false, null: false
     t.index ["assignee_id"], name: "index_mail_conversations_on_assignee_id"
+    t.index ["issue_of_id"], name: "index_mail_conversations_on_issue_of_id"
+    t.index ["mail_newsletter_id"], name: "index_mail_conversations_on_mail_newsletter_id"
     t.index ["mailbox_id", "gmail_thread_id"], name: "index_mail_conversations_on_mailbox_id_and_gmail_thread_id", unique: true
     t.index ["mailbox_id", "last_outbound_at"], name: "index_mail_conversations_on_mailbox_id_and_last_outbound_at"
     t.index ["mailbox_id", "status", "last_message_at"], name: "idx_on_mailbox_id_status_last_message_at_015b146ea0"
@@ -1614,10 +1619,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
     t.tsvector "search_vector"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "unsubscribe"
     t.index ["author_id"], name: "index_mail_messages_on_author_id"
+    t.index ["from_email"], name: "index_mail_messages_on_from_email"
+    t.index ["list_id"], name: "index_mail_messages_on_list_id", where: "(list_id IS NOT NULL)"
     t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
     t.index ["mailbox_id", "gmail_id"], name: "index_mail_messages_on_mailbox_id_and_gmail_id", unique: true
     t.index ["search_vector"], name: "index_mail_messages_on_search_vector", using: :gin
+  end
+
+  create_table "mail_newsletters", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "author_id"
+    t.bigint "unsubscribed_by_id"
+    t.datetime "unsubscribed_at"
+    t.string "name", null: false
+    t.string "list_id"
+    t.string "sender_email"
+    t.boolean "lists_only", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_newsletters_on_author_id"
+    t.index ["hub_id", "list_id"], name: "index_mail_newsletters_on_hub_id_and_list_id", unique: true
+    t.index ["hub_id", "sender_email"], name: "index_mail_newsletters_on_hub_id_and_sender_email", unique: true
+    t.index ["hub_id"], name: "index_mail_newsletters_on_hub_id"
+    t.index ["unsubscribed_by_id"], name: "index_mail_newsletters_on_unsubscribed_by_id"
   end
 
   create_table "mail_presences", force: :cascade do |t|
@@ -1678,6 +1704,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
     t.integer "import_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "newsletters_label_id"
     t.index ["connected_by_id"], name: "index_mailboxes_on_connected_by_id"
     t.index ["email_address"], name: "index_mailboxes_on_email_address", unique: true
     t.index ["hub_id"], name: "index_mailboxes_on_hub_id"
@@ -4933,6 +4960,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
   add_foreign_key "mail_attachments", "mail_messages", on_delete: :cascade
   add_foreign_key "mail_comments", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_comments", "users", column: "creator_id", on_delete: :nullify
+  add_foreign_key "mail_conversations", "mail_conversations", column: "issue_of_id", on_delete: :nullify
+  add_foreign_key "mail_conversations", "mail_newsletters", on_delete: :nullify
   add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
@@ -4942,6 +4971,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_020000) do
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_newsletters", "hubs", on_delete: :cascade
+  add_foreign_key "mail_newsletters", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_newsletters", "users", column: "unsubscribed_by_id", on_delete: :nullify
   add_foreign_key "mail_presences", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade

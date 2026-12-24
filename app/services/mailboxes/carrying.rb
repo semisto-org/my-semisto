@@ -29,7 +29,8 @@ module Mailboxes
       ThreadSync.new(@mailbox, gmail: @target).call(@thread_id, sent: sent_ids(emails))
       emails.each { |email| clear(email) if stands?(@transfer.carried[email.gmail_id], arrived) }
       # The team may have changed its mind on the way.
-      MailInboxJob.perform_later(@conversation) if @conversation.reload.in_inbox == @conversation.done?
+      MailInboxJob.perform_later(@conversation) if @conversation.reload.misplaced?
+      MailFilingJob.perform_later(@mailbox) if @conversation.newsletter
     end
 
     private
@@ -65,7 +66,7 @@ module Mailboxes
     def labels(email)
       return [] if outgoing?(email)
 
-      inbox = @transfer.moving? ? !@conversation.done? : email.in_inbox?
+      inbox = @transfer.moving? ? @conversation.belongs_in_inbox? : email.in_inbox?
       [ ("INBOX" if inbox), ("UNREAD" if email.labels.include?("UNREAD")) ].compact
     end
 
@@ -85,7 +86,7 @@ module Mailboxes
         @conversation.absorb!(twin) if twin
         places = @transfer.carried.select { |_, id| ids.include?(id) }.to_a.uniq(&:last).to_h
         mine.each { |gmail_id, row| places[gmail_id] ? row.update!(mailbox: @mailbox, gmail_id: places[gmail_id]) : row.destroy! }
-        @conversation.update!(gmail_thread_id: @thread_id, in_inbox: arrived.any?(&:in_inbox?))
+        @conversation.update!(gmail_thread_id: @thread_id, in_inbox: arrived.any?(&:in_inbox?), filed_in_gmail: false)
         @transfer.update!(status: "done")
       end
     end

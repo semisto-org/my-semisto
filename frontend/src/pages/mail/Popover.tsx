@@ -74,15 +74,15 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   );
 }
 
-// In the browser's top layer: nothing on the page covers or clips it.
-function Sheet({ label, id, panel, onClose, children }: { label: string; id: string; panel: RefObject<HTMLElement | null>; onClose: () => void; children: ReactNode }) {
+/** In the browser's top layer: nothing on the page covers or clips it. */
+export function Sheet({ label, id, panel, width = "md:w-[410px]", onClose, children }: { label: string; id?: string; panel?: RefObject<HTMLElement | null>; width?: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closing = useRef(onClose);
   closing.current = onClose;
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    panel.current = dialog;
+    if (panel) panel.current = dialog;
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     const cancel = (e: Event) => {
@@ -90,7 +90,11 @@ function Sheet({ label, id, panel, onClose, children }: { label: string; id: str
       closing.current();
     };
     dialog.addEventListener("cancel", cancel);
-    return () => dialog.removeEventListener("cancel", cancel);
+    return () => {
+      dialog.removeEventListener("cancel", cancel);
+      // The focus returns to what had it.
+      if (dialog.open && typeof dialog.close === "function") dialog.close();
+    };
   }, [panel]);
   return (
     <dialog
@@ -98,7 +102,7 @@ function Sheet({ label, id, panel, onClose, children }: { label: string; id: str
       id={id}
       aria-label={label}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-none w-full max-w-none overflow-visible rounded-t-carte bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 text-left text-encre shadow-modal backdrop:bg-encre/30 md:m-auto md:w-[410px] md:rounded-carte md:p-2"
+      className={`m-0 mt-auto max-h-none w-full max-w-none overflow-visible rounded-t-carte bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 text-left text-encre shadow-modal backdrop:bg-encre/30 md:m-auto md:rounded-carte md:p-2 ${width}`}
     >
       <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-full bg-encre/15 md:hidden" />
       {children}

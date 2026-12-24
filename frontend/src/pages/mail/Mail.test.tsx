@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailConversation, MailDelivery, MailMessage, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
+import type { MailComment, MailConversation, MailDelivery, MailMessage, MailNewsletter, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
@@ -15,14 +15,14 @@ const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
   id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
-  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, ...o,
+  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [],
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], people: [camille, lucas], stopped: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], people: [camille, lucas], stopped: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
@@ -32,10 +32,15 @@ const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
 
 const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id, body: `Commentaire ${id}`, at: "2026-12-23T16:00:00Z", edited: false, mine: false, author: lucas, ...o });
 
+const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
+  id: 70, name: "Réseau des haies vives", issues: 8, since: "2026-01-12T08:00:00Z", received_in: ["Wallonie", "Academy"], filed: { at: "2026-12-23T16:00:00Z", by: camille },
+  unsubscribe: [{ mailbox: "Wallonie", way: "automatic", url: null }, { mailbox: "Academy", way: "page", url: "https://lettres.exemple.org/adieu" }], unsubscribed: null, ...o,
+});
+
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -43,7 +48,14 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter });
+    if (/^\/mail\/conversations\/\d+\/newsletter$/.test(call.url)) {
+      if (refusal) return json({ error: { code: refusal } }, 422);
+      return json({ newsletter: call.method === "POST" ? { id: 70, name: letter().name, issues: 8 } : { name: letter().name, by: "list", sender: "lettre@haies.exemple.org", issues: 8, mailboxes: [{ name: "Wallonie", issues: 6 }, { name: "Academy", issues: 2 }] } });
+    }
+    if (call.url === "/mail/newsletters") return json({ newsletters: [{ id: 70, name: letter().name, issues: 8 }, { id: 71, name: "Permaculture sans frontières", issues: 3 }] });
+    if (call.url === "/mail/newsletters/70/unsubscribe") return json({ left: ["Wallonie"], pages: [{ mailbox: "Academy", url: "https://lettres.exemple.org/adieu" }] });
+    if (call.url === "/mail/newsletters/70") return json({ restored: 8 });
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
@@ -142,6 +154,67 @@ describe("Mail", () => {
     fireEvent.click(panel.getByRole("button", { name: "Transférer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/batch", body: { conversation_ids: [10], undo_transfer: true, assignee_id: 1 } }));
+  });
+
+  it("files a newsletter with the issues already received, then opens the conversation that follows", async () => {
+    const { writes, router } = open("/mail/conversations/10");
+    fireEvent.click(await screen.findByRole("button", { name: "Ranger dans les newsletters" }));
+    expect(await screen.findByRole("heading", { name: "Ranger «\u00a0Réseau des haies vives\u00a0» dans les newsletters ?" })).toBeInTheDocument();
+    expect(await screen.findByText("6 dans Wallonie et 2 dans Academy, dont celui-ci.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ranger" }));
+    await waitFor(() => expect(at(router)).toBe("/mail/conversations/11"));
+    expect(writes().filter((c) => c.url.endsWith("/newsletter"))).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/newsletters/70", method: "DELETE" }));
+  });
+
+  it("says why an email cannot be filed among the newsletters", async () => {
+    open("/mail/conversations/10", { refusal: "ours" });
+    fireEvent.click(await screen.findByRole("button", { name: "Ranger dans les newsletters" }));
+    expect(await screen.findByText(/ce n'est pas une newsletter/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ranger" })).not.toBeInTheDocument();
+  });
+
+  it("lists the newsletters, with their own filters and nothing to assign", async () => {
+    const { calls, router } = open("/mail/newsletters", { rows: [conversation(10, { newsletter: 70, comments_count: 3 })] });
+    expect(await screen.findByText("3 commentaires")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sélectionner" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Statut" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Commentées" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("commented=1"))).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Expéditeur" }));
+    fireEvent.click(await screen.findByRole("option", { name: /Permaculture sans frontières/ }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("newsletter_id=71") && c.url.includes("commented=1"))).toBe(true));
+    expect(at(router)).toContain("/mail/newsletters");
+  });
+
+  it("an issue is read, commented, and nobody has to deal with it", async () => {
+    const { writes } = open("/mail/newsletters/conversations/10", { opened: { newsletter: 70 }, newsletter: letter(), comments: [comment(500)] });
+    expect(await screen.findByText("Commentaire 500")).toBeInTheDocument();
+    expect(screen.getByText(/reçue dans Wallonie et Academy/)).toBeInTheDocument();
+    expect(screen.getByText("8 numéros reçus depuis janvier")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Traité" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Ajouter une idée" }), { target: { value: "Pour notre prochaine lettre" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/comments", body: { body: "Pour notre prochaine lettre" } }));
+  });
+
+  it("leaves a mailing list where it can, and gives the page where it cannot", async () => {
+    const { writes } = open("/mail/newsletters/conversations/10", { opened: { newsletter: 70 }, newsletter: letter() });
+    fireEvent.click(await screen.findByRole("button", { name: "Désabonner Semisto" }));
+    expect(screen.getByRole("link", { name: "Ouvrir la page pour Academy" })).toHaveAttribute("href", "https://lettres.exemple.org/adieu");
+    expect(writes().some((c) => c.url.includes("unsubscribe"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Désabonner" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/newsletters/70/unsubscribe", method: "POST" }));
+    expect(await screen.findByText("C'est demandé.")).toBeInTheDocument();
+  });
+
+  it("puts a newsletter back in the mailboxes", async () => {
+    const { writes, router } = open("/mail/newsletters/conversations/10", { opened: { newsletter: 70 }, newsletter: letter() });
+    fireEvent.click(await screen.findByRole("button", { name: "Ce n'est pas une newsletter" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remettre" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/newsletters/70", method: "DELETE" }));
+    await waitFor(() => expect(at(router)).toBe("/mail/newsletters"));
   });
 
   it("ticks several conversations and does the same to all", async () => {

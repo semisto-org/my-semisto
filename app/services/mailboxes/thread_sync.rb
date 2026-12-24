@@ -11,7 +11,7 @@ module Mailboxes
   #   • put back in the inbox in Gmail     → « À traiter »
   #   • moved to trash or spam             → out of the lists
   # Only a CHANGE counts: a conversation done here whose email is still in the
-  # inbox stays done.
+  # inbox stays done. An issue of a newsletter is filed as soon as it arrives.
   class ThreadSync
     # At first sight, only what is recent and still in the inbox waits for someone.
     FRESH = 30.days
@@ -60,6 +60,7 @@ module Mailboxes
         conversation
       end
       MailNotice.tell(conversation, kind: "mail_message", to: conversation.assignee) if arrived
+      settle_newsletter(conversation)
       conversation
     rescue ActiveRecord::RecordNotUnique
       # The import and the sync met on the same new thread: the other one won.
@@ -81,19 +82,46 @@ module Mailboxes
 
       visible = parsed.reject(&:hidden?).sort_by(&:sent_at)
       if visible.empty?
+        @pair = conversation.newsletter unless conversation.hidden
         conversation.update!(hidden: true, in_inbox: false)
         return false
       end
 
       in_inbox = visible.any?(&:in_inbox?)
       news = fresh.reject(&:hidden?).sort_by(&:sent_at)
-      status = first_sight ? first_status(visible, in_inbox) : next_status(conversation, news, in_inbox)
-      conversation.assign_attributes(summary(conversation, visible).merge(hidden: false, in_inbox: in_inbox))
+      newsletter = newsletter_of(conversation, visible, news)
+      @pair = newsletter if newsletter && (news.any? || conversation.hidden)
+      status = if first_sight then first_status(visible, in_inbox)
+      elsif newsletter.nil? then next_status(conversation, news, in_inbox)
+      end
+      conversation.assign_attributes(summary(conversation, visible).merge(hidden: false, in_inbox: in_inbox, newsletter: newsletter))
+      conversation.issue_of = nil if newsletter.nil?
       if status && status != conversation.status
         conversation.assign_attributes(status: status, waiting_until: nil)
       end
       conversation.save!
-      !first_sight && in_inbox && news.any? && !news.last.outgoing? && conversation.assignee.present?
+      !first_sight && in_inbox && newsletter.nil? && news.any? && !news.last.outgoing? && conversation.assignee.present?
+    end
+
+    # The letter this conversation is an issue of. It comes back among the others
+    # as soon as someone writes something else in it.
+    def newsletter_of(conversation, visible, news)
+      received = ->(emails) { emails.reject(&:outgoing?) }
+      takes = ->(newsletter, emails) { emails.all? { |m| newsletter.takes?(list_id: m.list_id, sender: m.from.email) } }
+      return conversation.newsletter.then { |n| n if takes.(n, received.(news)) } if conversation.newsletter
+
+      letters = received.(visible)
+      return nil if letters.empty? || letters.size < visible.size
+
+      MailNewsletter.recognise(@mailbox.hub_id, list_id: letters.last.list_id, sender: letters.last.from.email)&.then { |n| n if takes.(n, letters) }
+    end
+
+    # Gmail follows, and an issue already received elsewhere is shown once.
+    def settle_newsletter(conversation)
+      @pair&.pair!(subject: conversation.subject)
+      @pair = nil
+      filed = conversation.mail_newsletter_id.present?
+      MailFilingJob.perform_later(@mailbox) if !conversation.hidden && (filed ? !conversation.filed_in_gmail || conversation.in_inbox : conversation.filed_in_gmail)
     end
 
     def first_status(visible, in_inbox)
@@ -136,7 +164,7 @@ module Mailboxes
       text = parsed.text
       message = conversation.messages.create!(
         mailbox: @mailbox, gmail_id: parsed.gmail_id, message_id_header: parsed.message_id&.truncate(998), references_header: parsed.references,
-        list_id: parsed.list_id, from_name: parsed.from.name&.truncate(255), from_email: parsed.from.email&.truncate(255),
+        list_id: parsed.list_id, unsubscribe: parsed.unsubscribe, from_name: parsed.from.name&.truncate(255), from_email: parsed.from.email&.truncate(255),
         reply_to_email: parsed.reply_to&.email&.truncate(255), to_people: parsed.to.map(&:to_h), cc_people: parsed.cc.map(&:to_h),
         subject: parsed.subject&.truncate(998), body_text: text, body_html: parsed.html, outgoing: parsed.outgoing?, hidden: parsed.hidden?,
         sent_at: parsed.sent_at,

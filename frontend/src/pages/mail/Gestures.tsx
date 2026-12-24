@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { MailChange, MailConversation, MailPerson } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
@@ -37,30 +37,36 @@ export function AssignButton({ conversation, me, people, onChange }: { conversat
   );
 }
 
-type Choice = { id: number | null; label: string; name: string | null };
-
 export function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; /** undefined: several conversations, given to different people. */ assignee: MailPerson | null | undefined; onPick: (id: number | null) => void }) {
+  const mine = people.find((p) => p.id === me);
+  const face = (name: string) => <Avatar name={name} size={24} outline={false} />;
+  const choices: Choice[] = [
+    ...(mine && assignee?.id !== me ? [{ id: me, label: "Je m'en occupe", words: mine.name, lead: face(mine.name), className: "font-bold" }] : []),
+    ...people.filter((p) => p.id !== me && p.id !== assignee?.id).map((p) => ({ id: p.id, label: p.name, lead: face(p.name) })),
+    ...(assignee === null ? [] : [{ id: null, label: assignee ? "Ne plus l'attribuer" : "Ne plus les attribuer", lead: <NoOne />, className: "text-texte-discret" }]),
+  ];
+  return <SearchList label="Personnes" search="Chercher une personne" none="Personne de ce nom" choices={choices} onPick={onPick} />;
+}
+
+export const NoOne = () => <span aria-hidden="true" className="inline-flex w-6 justify-center"><Icon name="fermer" size={15} /></span>;
+
+export type Choice = { id: number | null; label: string; /** Found by them too. */ words?: string; lead: ReactNode; hint?: string; className?: string };
+
+/** What one picks by typing a few letters: people, newsletters. */
+export function SearchList({ label, search, none, choices, onPick }: { label: string; search: string; none: string; choices: Choice[]; onPick: (id: number | null) => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();
-  const choices = useMemo<Choice[]>(() => {
-    const mine = people.find((p) => p.id === me);
-    const all: Choice[] = [
-      ...(mine && assignee?.id !== me ? [{ id: me, label: "Je m'en occupe", name: mine.name }] : []),
-      ...people.filter((p) => p.id !== me && p.id !== assignee?.id).map((p) => ({ id: p.id, label: p.name, name: p.name })),
-      ...(assignee === null ? [] : [{ id: null, label: assignee ? "Ne plus l'attribuer" : "Ne plus les attribuer", name: null }]),
-    ];
-    const words = flat(query.trim());
-    return words ? all.filter((c) => flat(`${c.label} ${c.name ?? ""}`).includes(words)) : all;
-  }, [people, me, assignee, query]);
+  const words = flat(query.trim());
+  const shown = words ? choices.filter((c) => flat(`${c.label} ${c.words ?? ""}`).includes(words)) : choices;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setActive((a) => Math.min(Math.max(a + (e.key === "ArrowDown" ? 1 : -1), 0), choices.length - 1));
+      setActive((a) => Math.min(Math.max(a + (e.key === "ArrowDown" ? 1 : -1), 0), shown.length - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const choice = choices[active];
+      const choice = shown[active];
       if (choice) onPick(choice.id);
     }
   };
@@ -68,24 +74,24 @@ export function PeopleList({ me, people, assignee, onPick }: { me: number; peopl
   return (
     <>
       <label className="relative mb-1.5 flex items-center">
-        <span className="sr-only">Chercher une personne</span>
+        <span className="sr-only">{search}</span>
         <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={15} /></span>
         <input
           type="text"
           role="combobox"
           aria-expanded="true"
           aria-controls={`${id}-list`}
-          aria-activedescendant={choices[active] ? `${id}-${active}` : undefined}
+          aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
           autoComplete="off"
           value={query}
-          placeholder="Chercher une personne"
+          placeholder={search}
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
           className="h-11 w-full rounded-[10px] border border-encre/14 bg-white pl-9 pr-3 text-base text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-prune md:h-9 md:text-courant"
         />
       </label>
-      <ul id={`${id}-list`} role="listbox" aria-label="Personnes" className="m-0 max-h-72 list-none overflow-y-auto p-0">
-        {choices.map((c, i) => (
+      <ul id={`${id}-list`} role="listbox" aria-label={label} className="m-0 max-h-72 list-none overflow-y-auto p-0">
+        {shown.map((c, i) => (
           <li
             key={c.id ?? "none"}
             id={`${id}-${i}`}
@@ -94,13 +100,14 @@ export function PeopleList({ me, people, assignee, onPick }: { me: number; peopl
             onPointerDown={(e) => e.preventDefault()}
             onMouseEnter={() => setActive(i)}
             onClick={() => onPick(c.id)}
-            className={`${popoverItem} cursor-pointer ${i === active ? "bg-survol-liste" : ""} ${c.id === me ? "font-bold" : ""} ${c.id === null ? "text-texte-discret" : ""}`}
+            className={`${popoverItem} cursor-pointer ${i === active ? "bg-survol-liste" : ""} ${c.className ?? ""}`}
           >
-            {c.name ? <Avatar name={c.name} size={24} outline={false} /> : <span aria-hidden="true" className="inline-flex w-6 justify-center"><Icon name="fermer" size={15} /></span>}
+            {c.lead}
             <span className="min-w-0 flex-1 truncate">{c.label}</span>
+            {c.hint && <span className="flex-none text-libelle text-texte-discret">{c.hint}</span>}
           </li>
         ))}
-        {choices.length === 0 && <li className="flex min-h-10 items-center px-2.5 text-courant text-texte-discret">Personne de ce nom</li>}
+        {shown.length === 0 && <li className="flex min-h-10 items-center px-2.5 text-courant text-texte-discret">{none}</li>}
       </ul>
     </>
   );
@@ -190,14 +197,22 @@ export function WaitingChoices({ waiting, onPick }: { waiting: boolean; onPick: 
   );
 }
 
-export function MoreActions({ onUnread, compact }: { onUnread: () => void; compact: boolean }) {
+export function MoreActions({ onUnread, onFile, compact }: { onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
   return (
-    <Popover label="Autres actions" className={compact ? round : square} width="w-56" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
+    <Popover label="Autres actions" className={compact ? round : square} width="w-64" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
       {(close) => (
-        <button type="button" className={popoverItem} onClick={() => { close(); onUnread(); }}>
-          <Icon name="mail" size={16} />
-          Marquer comme non lue
-        </button>
+        <>
+          <button type="button" className={popoverItem} onClick={() => { close(); onUnread(); }}>
+            <Icon name="mail" size={16} />
+            Marquer comme non lue
+          </button>
+          {onFile && (
+            <button type="button" className={popoverItem} onClick={() => { close(); onFile(); }}>
+              <Icon name="newsletter" size={16} />
+              Ranger dans les newsletters
+            </button>
+          )}
+        </>
       )}
     </Popover>
   );

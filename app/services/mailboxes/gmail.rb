@@ -35,6 +35,17 @@ module Mailboxes
       post("threads/#{id}/modify", inbox ? { addLabelIds: [ "INBOX" ] } : { removeLabelIds: [ "INBOX" ] })
     end
 
+    # Up to a thousand emails at once.
+    def modify_messages(ids, add: [], remove: [])
+      post("messages/batchModify", { ids: ids, addLabelIds: add, removeLabelIds: remove }.compact_blank)
+    end
+
+    def label_id(name) = Array(get("labels")["labels"]).find { |l| l["name"].casecmp?(name) }&.fetch("id")
+    def create_label(name) = post("labels", { name: name, labelListVisibility: "labelShow", messageListVisibility: "show" }).fetch("id")
+
+    # A few headers of an email, without what it says.
+    def headers(id, names) = get("messages/#{id}", format: "metadata", metadataHeaders: names)
+
     # An email exactly as it was received, files included.
     def raw(id) = MessageParser.decode(get("messages/#{id}", format: "raw")["raw"])
 

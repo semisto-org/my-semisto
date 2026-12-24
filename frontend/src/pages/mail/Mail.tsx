@@ -140,6 +140,11 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
     );
   };
 
+  // The view one looks at only holds work: what follows opens instead.
+  const onFiled = () => {
+    if (conversationId !== null && hasStatus(view)) navigate(pathOf(view, status, alone() ? null : next(conversationId)));
+  };
+
   const onSent = (delivery: MailDelivery) => {
     setSent(delivery);
     const id = delivery.conversation_id;
@@ -181,7 +186,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 
   return (
     <>
-      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 @min-[60rem]/mail:w-[352px] ${conversationId === null && !writing ? "flex" : "hidden"}`}>
+      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 ${view.kind === "newsletters" ? "@min-[60rem]/mail:w-[312px]" : "@min-[60rem]/mail:w-[352px]"} ${conversationId === null && !writing ? "flex" : "hidden"}`}>
         <ConversationList title={title} view={view} status={status} list={list} openId={conversationId} overview={overview} leaving={leaving} selection={selection} onTakeBack={onTakeBack} />
       </section>
       <section aria-label={writing ? "Écrire" : "Conversation"} className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${conversationId === null && !writing ? "hidden" : "flex"}`}>
@@ -190,9 +195,9 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
         ) : writing ? (
           <Composer key={takenBack} overview={overview} onSent={onSent} onClose={() => navigate("/mail")} />
         ) : conversationId === null ? (
-          <Quiet icon="mail" title="Choisis une conversation" />
+          <Quiet icon="mail" title={view.kind === "newsletters" ? "Choisis une newsletter" : "Choisis une conversation"} />
         ) : (
-          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onSent={onSent} />
+          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} />
         )}
       </section>
       {sent && <UndoSend key={sent.id} delivery={sent} onTakeBack={onTakeBack} onGone={onGone} />}
@@ -204,6 +209,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 function belongsTo({ mailbox, assignee }: MailConversation, view: MailView, me: number): boolean {
   if (view.kind === "mailbox") return mailbox.id === view.mailboxId;
   if (view.kind === "unassigned") return assignee === null;
+  if (view.kind === "newsletters") return true;
   return view.kind !== "mine" || assignee?.id === me;
 }
 

@@ -19,7 +19,7 @@ const BODY_MAX = 5000;
 
 const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-function refusal(e: unknown): string {
+export function refusal(e: unknown): string {
   return e instanceof ApiError && e.code === "impersonation_refused" ? "On ne commente pas au nom de quelqu'un d'autre." : "Ça n'a pas marché. Réessaie.";
 }
 
@@ -39,7 +39,8 @@ export function Comments({ conversationId, comments, correspondent, overview }: 
   );
 }
 
-function Comment({ comment: c, conversationId, overview }: { comment: MailComment; conversationId: number; overview: MailOverview }) {
+/** `plain`: beside a newsletter, where nobody answers anyone, away from the yellow. */
+export function Comment({ comment: c, conversationId, overview, plain = false }: { comment: MailComment; conversationId: number; overview: MailOverview; plain?: boolean }) {
   const [doing, setDoing] = useState<"edit" | "remove" | null>(null);
   const edit = useEditMailComment(conversationId);
   const remove = useRemoveMailComment(conversationId);
@@ -60,7 +61,7 @@ function Comment({ comment: c, conversationId, overview }: { comment: MailCommen
 
   return (
     <li ref={row} data-comment={c.id} className="group flex scroll-mb-7 items-start gap-2.5">
-      <Avatar name={c.author?.name ?? "Ancien membre"} size={24} outline={false} />
+      <Avatar name={c.author?.name ?? "Ancien membre"} size={plain ? 28 : 24} outline={false} />
       <div className="min-w-0 flex-1">
         <p className="m-0 text-courant leading-6 text-encre">
           <strong className="font-black">{c.author?.short_name ?? "Ancien membre"}</strong>{" "}
@@ -68,7 +69,7 @@ function Comment({ comment: c, conversationId, overview }: { comment: MailCommen
         </p>
         {doing === "edit" ? (
           <div className="mt-1 flex flex-col gap-2">
-            <div className="rounded-champ border border-ton-attention/40 bg-white px-3 py-1.5">
+            <div className={`rounded-champ border bg-white px-3 py-1.5 ${plain ? "border-filet-champ" : "border-ton-attention/40"}`}>
               <CommentField label="Modifier ton commentaire" value={text} onChange={setText} overview={overview} onSubmit={save} onEscape={stop} />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -88,7 +89,7 @@ function Comment({ comment: c, conversationId, overview }: { comment: MailCommen
       </div>
       {c.mine && doing === null && (
         <span className="-my-2.5 -mr-2.5 flex-none transition-opacity @min-[44rem]/mail:my-[-3px] @min-[44rem]/mail:mr-0 [@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-          <Popover label="Modifier ou supprimer" width="w-48" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ton-attention hover:bg-ton-attention/10 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px]" trigger={<Icon name="points" size={16} />}>
+          <Popover label="Modifier ou supprimer" width="w-48" className={`inline-flex h-11 w-11 items-center justify-center rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${plain ? "text-prune hover:bg-tuile-lavande" : "text-ton-attention hover:bg-ton-attention/10"}`} trigger={<Icon name="points" size={16} />}>
             {(close) => (
               <>
                 <button type="button" className={popoverItem} onClick={() => { close(); setText(c.body); setDoing("edit"); }}><Icon name="crayon" size={16} />Modifier</button>
@@ -182,7 +183,7 @@ export function CommentBox({ conversationId, overview, onAnswer, onClose, onAdde
 const CALLING = /(?:^|[\s(])@([\p{L}\d'-]*)$/u;
 const SUGGESTIONS_MAX = 5;
 
-function CommentField({ label, placeholder, value, onChange, overview, onSubmit, onEscape }: {
+export function CommentField({ label, placeholder, value, onChange, overview, onSubmit, onEscape, plain = false }: {
   label: string;
   placeholder?: string;
   value: string;
@@ -190,6 +191,8 @@ function CommentField({ label, placeholder, value, onChange, overview, onSubmit,
   overview: MailOverview;
   onSubmit: () => void;
   onEscape?: () => void;
+  /** Always there, one line high, without taking the focus. */
+  plain?: boolean;
 }): ReactNode {
   const field = useRef<HTMLTextAreaElement>(null);
   const list = useId();
@@ -203,9 +206,10 @@ function CommentField({ label, placeholder, value, onChange, overview, onSubmit,
 
   useEffect(() => {
     const el = field.current;
+    if (plain) return;
     el?.focus({ preventScroll: true });
     el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
+  }, [plain]);
 
   useLayoutEffect(() => {
     const el = field.current;
@@ -286,7 +290,7 @@ function CommentField({ label, placeholder, value, onChange, overview, onSubmit,
       )}
       <textarea
         ref={field}
-        rows={2}
+        rows={plain ? 1 : 2}
         aria-label={label}
         role="combobox"
         aria-autocomplete="list"
@@ -300,7 +304,7 @@ function CommentField({ label, placeholder, value, onChange, overview, onSubmit,
         onSelect={look}
         onBlur={() => setAsked(null)}
         onKeyDown={onKeyDown}
-        className="block max-h-48 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-normal text-encre placeholder:text-ton-attention/80 focus:outline-none @min-[44rem]/mail:text-courant"
+        className={`block max-h-48 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-normal text-encre focus:outline-none @min-[44rem]/mail:text-courant ${plain ? "placeholder:text-texte-discret" : "placeholder:text-ton-attention/80"}`}
       />
     </div>
   );

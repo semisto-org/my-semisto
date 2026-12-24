@@ -6,6 +6,10 @@ class MailConversation < ApplicationRecord
 
   belongs_to :mailbox
   belongs_to :assignee, class_name: "User", optional: true
+  # An issue of a letter: no status nor assignee shows as long as it is filed there.
+  belongs_to :newsletter, class_name: "MailNewsletter", foreign_key: :mail_newsletter_id, optional: true, inverse_of: :conversations
+  belongs_to :issue_of, class_name: "MailConversation", optional: true
+  has_many :twins, class_name: "MailConversation", foreign_key: :issue_of_id, dependent: :nullify, inverse_of: :issue_of
   has_many :messages, class_name: "MailMessage", dependent: :delete_all
   has_many :reads, class_name: "MailRead", dependent: :delete_all
   has_many :presences, class_name: "MailPresence", dependent: :delete_all
@@ -17,18 +21,25 @@ class MailConversation < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   scope :visible, -> { where(hidden: false) }
-  scope :due, ->(today) { where(status: "waiting", waiting_until: ..today) }
+  scope :at_work, -> { where(mail_newsletter_id: nil) }
+  # Received in two mailboxes, an issue counts once.
+  scope :issues, -> { where.not(mail_newsletter_id: nil).where(issue_of_id: nil) }
+  scope :due, ->(today) { at_work.where(status: "waiting", waiting_until: ..today) }
 
   STATUSES.each { |value| define_method(:"#{value}?") { status == value } }
 
   # Its emails are travelling to another mailbox: nobody answers meanwhile.
   def moving? = gmail_thread_id.nil?
 
+  # Gmail's inbox holds what waits for the team, and nothing else.
+  def misplaced? = in_inbox != belongs_in_inbox?
+  def belongs_in_inbox? = !done? && mail_newsletter_id.nil?
+
   # Someone decides. « Traité » also archives the thread in Gmail, and taking a
   # conversation back out of « Traité » returns it to the inbox there.
   def change_status!(value, waiting_until: nil)
     update!(status: value, waiting_until: value == "waiting" ? waiting_until : nil)
-    MailInboxJob.perform_later(self) if mailbox.active? && !moving? && in_inbox == done?
+    MailInboxJob.perform_later(self) if mailbox.active? && !moving? && misplaced?
   end
 
   # The day chosen for a waiting conversation has come: back to « À traiter »,

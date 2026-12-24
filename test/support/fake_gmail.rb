@@ -66,6 +66,7 @@ class FakeGmail
     when "settings/sendAs" then { "sendAs" => [ { "sendAsEmail" => address, "displayName" => sender_name.to_s, "isPrimary" => true } ] }
     when "profile" then { "emailAddress" => address, "historyId" => @log.size.to_s, "threadsTotal" => thread_ids.size }
     when "threads" then list(params)
+    when "labels" then { "labels" => label_names.map { |id, name| { "id" => id, "name" => name } } }
     when "history" then history(params)
     when %r{\Athreads/(.+)\z}
       found = thread_messages($1)
@@ -85,6 +86,19 @@ class FakeGmail
     path = url.delete_prefix("#{API}/")
     @posts << [ path, body ]
     case path
+    when "labels"
+      label_names["L#{label_names.size + 1}"] = body[:name]
+      { "id" => "L#{label_names.size}" }
+    when "messages/batchModify"
+      raise Mailboxes::ApiError.new("400 Invalid label", code: "invalidArgument", http_status: 400) unless (Array(body[:addLabelIds]) - %w[INBOX] - label_names.keys).empty?
+
+      (body[:ids] & @messages.keys).each do |id|
+        gone = Array(body[:removeLabelIds]) & labels(id)
+        added = Array(body[:addLabelIds]) - labels(id)
+        remove_labels(id, *gone) if gone.any?
+        add_labels(id, *added) if added.any?
+      end
+      {}
     when %r{\Athreads/(.+)/modify\z}
       found = thread_messages($1)
       not_found if found.empty?
@@ -116,6 +130,7 @@ class FakeGmail
   end
 
   def sent = @sent || []
+  def label_names = @label_names ||= {}
   def inserted = @inserted || []
   # What each next `insert` answers: an error, or nil when it goes well.
   attr_accessor :insert_errors
