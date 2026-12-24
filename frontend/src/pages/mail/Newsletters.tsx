@@ -309,7 +309,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
       <h3 className="m-0 text-h3-carte font-black text-encre">Ce qui nous inspire</h3>
       {comments.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
-          {comments.map((c) => <Comment key={c.id} comment={c} conversationId={id} overview={overview} plain />)}
+          {comments.map((c) => <Comment key={c.id} comment={c} place={id} overview={overview} plain />)}
         </ul>
       )}
     </section>

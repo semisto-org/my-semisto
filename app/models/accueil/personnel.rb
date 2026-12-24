@@ -263,10 +263,10 @@ module Accueil
 
     def mentions_non_lues
       mentions_a_lire.order(created_at: :desc).limit(MENTIONS_MAX)
-                  .preload(:actor, :recording, :mail_conversation)
+                  .preload(:actor, :recording, :mail_conversation, :mail_review)
                   .map do |n|
         { id: n.id, actor: n.actor&.full_name, recording_id: n.recording_id,
-          mail_conversation_id: n.mail_conversation_id, title: n.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
+          mail_conversation_id: n.mail_conversation_id, mail_review_id: n.mail_review_id, title: n.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
       end
     end
 

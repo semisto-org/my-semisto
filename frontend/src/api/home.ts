@@ -20,6 +20,7 @@ export type HomeMention = {
   actor: string | null;
   recording_id: number | null;
   mail_conversation_id?: number | null;
+  mail_review_id?: number | null;
   title: string | null;
   created_at: string;
   hub_id: number;

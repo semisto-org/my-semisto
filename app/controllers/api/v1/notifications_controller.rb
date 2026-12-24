@@ -9,7 +9,7 @@ module Api
       def index
         scope = Notification.where(recipient: Current.user).in_hub(Current.hub).with_mail_of(Current.user, mail: current_api_token.carries?(:mail)).recent
         scope = scope.unread if params[:unread] == "1"
-        notifications = scope.offset(params[:offset].to_i).limit(LIMIT).includes(:actor, :recording, :mail_conversation)
+        notifications = scope.offset(params[:offset].to_i).limit(LIMIT).includes(:actor, :recording, :mail_conversation, :mail_review)
         render json: { notifications: notifications.map { |n| serialize(n) } }
       end
 
@@ -50,7 +50,8 @@ module Api
           actor: notification.actor&.full_name, # #1063 (ISC-968 c)
           recording_id: notification.recording_id,
           mail_conversation_id: notification.mail_conversation_id,
-          title: current_api_token.carries?(:mail) || notification.mail_conversation_id.nil? ? notification.title : nil,
+          mail_review_id: notification.mail_review_id,
+          title: current_api_token.carries?(:mail) || !notification.email? ? notification.title : nil,
           project: notification.recording&.bucket&.name,
           read: notification.read?,
           created_at: notification.created_at

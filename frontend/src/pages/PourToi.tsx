@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { marquerLu, useMarquerLu, usePourToi, type LigneNotif, type PourToi } from "../api/myNotifications";
 import { ilYa } from "../lib/dates";
-import { openMailConversation, ouvrirRecording } from "../lib/v1";
+import { openMailConversation, openMailReview, ouvrirRecording } from "../lib/v1";
 
 // « Pour toi » : two blocks, every hub together, no tabs and no hub filter.
 //   · « À toi de jouer » : waiting on a gesture. The line stays until « Fait »
@@ -157,7 +157,7 @@ function qui(l: LigneNotif) {
 const phraseComplete = (l: LigneNotif) => [qui(l), l.phrase].filter(Boolean).join(" ");
 
 function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | null; surOuvrir?: () => void; children?: ReactNode }) {
-  const adresse = l.recording_id ? ouvrirRecording(l.recording_id) : l.mail_conversation_id ? openMailConversation(l.mail_conversation_id, l.kind) : null;
+  const adresse = l.recording_id ? ouvrirRecording(l.recording_id) : l.mail_conversation_id ? openMailConversation(l.mail_conversation_id, l.kind) : l.mail_review_id ? openMailReview(l.mail_review_id) : null;
   const texte = (
     <>
       <span className="font-bold">{phraseComplete(l)}</span>

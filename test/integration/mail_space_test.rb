@@ -76,7 +76,7 @@ class MailSpaceTest < ActionDispatch::IntegrationTest
     assert_equal [ "Sujet c", "Sujet b", "Sujet a" ], list(view: "mailbox", mailbox_id: @mailbox.id).map { |c| c["subject"] }
     assert_equal [ "Envoyé" ], list(view: "sent").map { |c| c["subject"] }
     mail = read("")["mail"]
-    assert_equal({ "mine" => 1, "unassigned" => 1, "newsletters" => 0 }, mail["counts"])
+    assert_equal({ "mine" => 1, "unassigned" => 1, "newsletters" => 0, "reviews" => 0 }, mail["counts"])
     assert_equal 3, mail["mailboxes"].first["to_handle"]
     assert_equal [ @me.id, @colleague.id ].sort, mail["people"].map { |p| p["id"] }.sort
 

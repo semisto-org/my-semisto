@@ -8,6 +8,7 @@ export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
 export const ouvrirMessageGarde = (id: number) => `/ouvrir/message_garde/${id}`;
 // A conversation of the Mail space, in the hub of its mailbox.
 export const openMailConversation = (id: number, kind: string) => `/ouvrir/mail/${id}${kind === "mention" || kind === "comment" ? "?to=comments" : ""}`;
+export const openMailReview = (id: number) => `/ouvrir/mail-review/${id}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
 // La page v1 du gabarit d'un type d'activité : elle reste servie quand ses notes portent un élément
 // que l'éditeur React ne sait pas garder (vidéo, cadre intégré), pour qu'on puisse encore les modifier.

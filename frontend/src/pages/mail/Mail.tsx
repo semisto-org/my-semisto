@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailOverview, type MailView } from "../../api/mail";
+import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailOverview, type MailReview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { googleRefusal } from "../../mail/google";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -10,11 +10,12 @@ import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { ConversationList } from "./ConversationList";
-import { draftOf, keepDraft } from "./draft";
+import { draftOf, keepDraft, keyOfDelivery } from "./draft";
 import type { Change } from "./Gestures";
 import { MailColumn, MailPills, viewTitle } from "./MailNav";
 import { UndoSend } from "./Outbox";
 import { hasStatus, NEW_EMAIL, pathOf, readPlace, type MailPlace } from "./paths";
+import { ReviewList, ReviewScreen } from "./Reviews";
 import { SelectionPane, useSelection, type Selection } from "./Selection";
 import { transferProblem, type TransferTo } from "./Transfer";
 
@@ -52,7 +53,7 @@ function MailScreen() {
     setParams((p) => { p.delete("refused"); p.delete("connected"); return p; }, { replace: true });
   }, [refused, connected, setParams, toast]);
 
-  const reading = place.conversationId !== null || place.writing;
+  const reading = place.conversationId !== null || place.reviewId !== null || place.writing;
   const navigate = useNavigate();
   const selection = useSelection(pathOf(place.view, place.status), (ids) => {
     if (place.conversationId !== null && ids.includes(place.conversationId) && place.view.kind === "mailbox") navigate(pathOf(place.view, place.status));
@@ -91,7 +92,8 @@ function MailScreen() {
 }
 
 function Desk({ place, overview, selection }: { place: MailPlace; overview: MailOverview; selection: Selection }) {
-  const { view, status, conversationId, writing } = place;
+  const { view, status, conversationId, reviewId, writing } = place;
+  const nothing = conversationId === null && reviewId === null && !writing;
   const navigate = useNavigate();
   const toast = useToast();
   const list = useMailConversations(view, status);
@@ -168,12 +170,21 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
     navigate(pathOf(view, status, alone() ? null : then));
   };
 
+  // The card that takes its place says who has it now.
+  const onPassed = (review: MailReview) => {
+    if (writing) navigate(pathOf({ kind: "reviews" }, undefined, null, review.id));
+  };
+  const onDropped = () => {
+    toast("Email supprimé", undefined, "mail");
+    if (reviewId !== null) navigate(pathOf(view));
+  };
+
   const onTakeBack = (delivery: MailDelivery) => {
     setSent(null);
     setLeaving((l) => l.filter((id) => id !== delivery.conversation_id));
-    keepDraft(overview.me, delivery.conversation_id, draftOf(delivery));
+    keepDraft(overview.me, keyOfDelivery(delivery), draftOf(delivery));
     setTakenBack((n) => n + 1);
-    navigate(delivery.conversation_id === null ? NEW_EMAIL : pathOf(view, status, delivery.conversation_id));
+    navigate(delivery.conversation_id === null ? (delivery.review ? pathOf({ kind: "reviews" }, undefined, null, delivery.review.id) : NEW_EMAIL) : pathOf(view, status, delivery.conversation_id));
   };
 
   // It has left: a few seconds later the server has filed it.
@@ -199,18 +210,20 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 
   return (
     <>
-      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 ${view.kind === "newsletters" ? "@min-[60rem]/mail:w-[312px]" : "@min-[60rem]/mail:w-[352px]"} ${conversationId === null && !writing ? "flex" : "hidden"}`}>
-        <ConversationList title={title} view={view} status={status} list={list} openId={conversationId} overview={overview} leaving={leaving} selection={selection} onTakeBack={onTakeBack} />
+      <section ref={listPane} aria-label={title} className={`min-h-0 flex-1 flex-col @min-[44rem]/mail:flex @min-[44rem]/mail:w-[304px] @min-[44rem]/mail:flex-none @min-[44rem]/mail:border-r @min-[44rem]/mail:border-encre/10 ${view.kind === "newsletters" ? "@min-[60rem]/mail:w-[312px]" : "@min-[60rem]/mail:w-[352px]"} ${nothing ? "flex" : "hidden"}`}>
+        {view.kind === "reviews" ? <ReviewList overview={overview} openId={reviewId !== null ? `review-${reviewId}` : conversationId === null ? null : String(conversationId)} /> : <ConversationList title={title} view={view} status={status} list={list} openId={conversationId} overview={overview} leaving={leaving} selection={selection} onTakeBack={onTakeBack} />}
       </section>
-      <section aria-label={writing ? "Écrire" : "Conversation"} className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${conversationId === null && !writing ? "hidden" : "flex"}`}>
+      <section aria-label={writing ? "Écrire" : "Conversation"} className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${nothing ? "hidden" : "flex"}`}>
         {selection.chosen !== null && !writing ? (
           <SelectionPane selection={selection} overview={overview} status={hasStatus(view) ? status : null} />
         ) : writing ? (
-          <Composer key={takenBack} overview={overview} onSent={onSent} onClose={() => navigate("/mail")} />
+          <Composer key={takenBack} overview={overview} onSent={onSent} onPassed={onPassed} onClose={() => navigate("/mail")} />
+        ) : reviewId !== null ? (
+          <ReviewScreen key={`${reviewId}-${takenBack}`} id={reviewId} overview={overview} back={{ to: pathOf(view), label: title }} onSent={onSent} onPassed={onPassed} onDropped={onDropped} />
         ) : conversationId === null ? (
-          <Quiet icon="mail" title={view.kind === "newsletters" ? "Choisis une newsletter" : "Choisis une conversation"} />
+          <Quiet icon="mail" title={view.kind === "newsletters" ? "Choisis une newsletter" : view.kind === "reviews" ? "Choisis un email" : "Choisis une conversation"} />
         ) : (
-          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} />
+          <Conversation key={`${conversationId}-${takenBack}`} id={conversationId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} onPassed={onPassed} onDropped={onDropped} />
         )}
       </section>
       {sent && <UndoSend key={sent.id} delivery={sent} onTakeBack={onTakeBack} onGone={onGone} />}
@@ -222,7 +235,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 function belongsTo({ mailbox, assignee }: MailConversation, view: MailView, me: number): boolean {
   if (view.kind === "mailbox") return mailbox.id === view.mailboxId;
   if (view.kind === "unassigned") return assignee === null;
-  if (view.kind === "newsletters") return true;
+  if (view.kind === "newsletters" || view.kind === "reviews") return true;
   return view.kind !== "mine" || assignee?.id === me;
 }
 
@@ -268,7 +281,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
         </div>
         {canWrite && <WriteButton className="hidden @min-[60rem]/mail:inline-flex" />}
       </div>
-      {canWrite && !selecting && !place.writing && place.conversationId === null && (
+      {canWrite && !selecting && !place.writing && place.conversationId === null && place.reviewId === null && (
         <Link to={NEW_EMAIL} aria-label="Nouvel email" className="absolute bottom-3.5 right-3 z-10 inline-flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-encre text-bourgeon shadow-toast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:hidden">
           <Icon name="compose" size={22} />
         </Link>

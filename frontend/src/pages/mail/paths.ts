@@ -4,9 +4,10 @@ import type { MailStatus, MailView } from "../../api/mail";
 // (`?status=`), the search (`?q=`, `?mailbox=`) and the open conversation.
 //   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…&mailbox=3
 //   · /mail/newsletters?commented=1&newsletter=4
+//   · /mail/reviews · /mail/reviews/7 (a new email being read)
 //   and any of them followed by /conversations/12, or /mail/new to write an email
 
-export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; writing: boolean };
+export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; /** A new email being read. */ reviewId: number | null; writing: boolean };
 
 export const NEW_EMAIL = "/mail/new";
 
@@ -24,15 +25,15 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
     mailboxId !== null ? { kind: "mailbox", mailboxId }
     : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim(), mailboxId: positive(params.get("mailbox") ?? undefined) ?? undefined }
     : name === "newsletters" ? { kind: "newsletters", commented: params.get("commented") === "1", newsletterId: positive(params.get("newsletter") ?? undefined) ?? undefined }
-    : name === "unassigned" || name === "sent" ? { kind: name }
+    : name === "unassigned" || name === "sent" || name === "reviews" ? { kind: name }
     : { kind: "mine" };
-  return { view, status, conversationId, writing: name === "new" };
+  return { view, status, conversationId, reviewId: name === "reviews" ? positive(id) : null, writing: name === "new" };
 }
 
 /** Whether a view is split by status: only those where someone has work to do. */
 export const hasStatus = (view: MailView) => view.kind === "mine" || view.kind === "unassigned" || view.kind === "mailbox";
 
-export function pathOf(view: MailView, status: MailStatus = "to_handle", conversationId: number | null = null): string {
+export function pathOf(view: MailView, status: MailStatus = "to_handle", conversationId: number | null = null, reviewId: number | null = null): string {
   const base = view.kind === "mine" ? "/mail" : view.kind === "mailbox" ? `/mail/mailboxes/${view.mailboxId}` : `/mail/${view.kind}`;
   const params = new URLSearchParams();
   if (hasStatus(view) && status !== "to_handle") params.set("status", status);
@@ -41,7 +42,7 @@ export function pathOf(view: MailView, status: MailStatus = "to_handle", convers
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter", String(view.newsletterId));
   const query = params.toString();
-  return `${base}${conversationId === null ? "" : `/conversations/${conversationId}`}${query ? `?${query}` : ""}`;
+  return `${base}${reviewId === null ? "" : `/${reviewId}`}${conversationId === null ? "" : `/conversations/${conversationId}`}${query ? `?${query}` : ""}`;
 }
 
 /** The filters of the newsletters aside. */

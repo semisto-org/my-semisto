@@ -187,7 +187,7 @@ function Ligne({ l, dansGroupe, children }: { l: LigneHistorique; dansGroupe: bo
     <li className="relative flex flex-wrap items-start gap-2 border-t border-encre/10 px-4 py-3 first:border-t-0 sm:flex-nowrap" data-testid="historique-ligne">
       <div className="min-w-0 flex-1">
         <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.lue ? "text-encre-douce" : "text-encre"}`}>
-          {l.recording_id || l.mail_conversation_id ? (
+          {l.recording_id || l.mail_conversation_id || l.mail_review_id ? (
             // `/ouvrir/notification/:id` marque la ligne lue puis mène à ce dont elle parle.
             <a href={ouvrirMention(l.id)} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
               <span>{texte}</span>

@@ -23,6 +23,8 @@ class MailDelivery < ApplicationRecord
   belongs_to :mail_conversation, optional: true
   belongs_to :author, class_name: "User", optional: true
   belongs_to :last_seen, class_name: "MailMessage", optional: true
+  # The review it comes out of.
+  belongs_to :mail_review, optional: true
   has_many_attached :files
 
   validates :body_text, presence: true
@@ -44,12 +46,15 @@ class MailDelivery < ApplicationRecord
     MailDeliveryJob.set(wait_until: send_at).perform_later(self)
   end
 
+  # Who follows what comes back: whoever wrote it, even when a colleague sent it.
+  def in_charge = mail_review&.author || author
+
   # Until then the conversation waits, with whoever answers it.
   def schedule!(at)
     update!(status: "scheduled", programmed: true, send_at: at)
     return if mail_conversation.nil?
 
-    mail_conversation.update!(assignee: author) if mail_conversation.assignee.nil? && !mail_conversation.personal?
+    mail_conversation.update!(assignee: in_charge) if mail_conversation.assignee.nil? && !mail_conversation.personal?
     mail_conversation.change_status!("waiting")
     mail_conversation.read_by!(author) if author
   end
