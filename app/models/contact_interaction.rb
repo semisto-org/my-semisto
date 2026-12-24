@@ -14,6 +14,8 @@ class ContactInteraction < ApplicationRecord
   validates :occurred_at, presence: true
   validate :body_present
 
+  after_save_commit -> { contact_request&.first_contact!(occurred_at) unless kind == "note" }, if: :contact_request_id?
+
   scope :chronological, -> { order(occurred_at: :desc, id: :desc) }
 
   # Those called by « @name » among the people who may read the card. The author

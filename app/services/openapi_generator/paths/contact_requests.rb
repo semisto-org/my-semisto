@@ -25,6 +25,12 @@ class OpenapiGenerator
             },
             "post" => { "summary" => "Open a request. Body: {contact_id, #{FIELDS}}; the owner is the caller unless owner_id is given. 201 {contact_request #{DETAIL}}. 422 contact_missing, invalid. #{WRITE} #{LENS}" }
           },
+          "/my/contact-requests/dashboard" => { "get" => {
+            "summary" => "The figures of a year, by the day requests came in: {contact_dashboard {year, years, poles, totals {received, won, lost, dropped, open, " \
+                         "won_rate (won among the decided, %), median_days_to_first_contact, waiting_first_contact, amount_won_cents}, months [{month, received, won, lost, dropped, open}], " \
+                         "by_pole [{pole, ...totals}], origins [{value, label, count}], loss_reasons [{reason, count}]}}. Design Labs requests are counted in Terranova. #{LENS}",
+            "parameters" => [ query("year", "default: this year"), query("pole_id", "one pole") ]
+          } },
           "/my/contact-requests/follow-ups" => { "get" => {
             "summary" => "« À relancer »: the offers sent without news for 14 days, or whose postponed day has come, longest first: " \
                          "{contact_follow_ups {mine, all, rows [#{ROW}], postpone_days}}. Nothing is sent to the client. #{LENS}",

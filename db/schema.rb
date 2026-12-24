@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -744,6 +744,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_220000) do
     t.string "loss_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "first_contact_at"
     t.index ["contact_id"], name: "index_contact_requests_on_contact_id"
     t.index ["creator_id"], name: "index_contact_requests_on_creator_id"
     t.index ["hub_id", "status"], name: "index_contact_requests_on_hub_id_and_status"
