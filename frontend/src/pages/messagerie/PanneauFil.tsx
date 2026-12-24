@@ -462,7 +462,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
                 <BoutonEnvoyer
                   inactif={ecrire.isPending || attente || (!texteDe(html) && pj.signedIds.length === 0 && !note.signedId)}
                   envoi={ecrire.isPending}
-                  aide={tactile ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne."}
+                  aide={tactile ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}
                 />
               </>
             )}
@@ -477,7 +477,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
             <span className="min-w-0 [overflow-wrap:anywhere]">{c.lieu === "canal" ? `Envoyer aussi dans # ${c.nom}` : "Envoyer aussi dans la conversation"}</span>
           </label>
           <p id={`aide-fil-${racine}`} className="sr-only">
-            {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
+            {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}
           </p>
         </form>
       )}

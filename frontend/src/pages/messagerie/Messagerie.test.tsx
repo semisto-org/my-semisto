@@ -309,7 +309,7 @@ describe("Messagerie", () => {
     await screen.findByText("On plante samedi ?");
     expect(screen.queryByText(/restent dans l'ancienne version/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveAccessibleDescription(
-      "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
+      "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste ; \u2191 dans un champ vide modifie ton dernier message. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
     );
   });
 

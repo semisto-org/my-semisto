@@ -350,6 +350,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     return trouve && zone.current?.contains(trouve) ? trouve : null;
   };
 
+  const dansUneListe = () => {
+    const sel = document.getSelection();
+    return Boolean(sel && sel.rangeCount > 0 && autour(sel.getRangeAt(0), "li"));
+  };
+
   // ── Les outils d'une note : cases à cocher, surlignage, tableaux ────────
   const basculerCase = (li: HTMLElement) => {
     li.setAttribute("aria-checked", li.getAttribute("aria-checked") === "true" ? "false" : "true");
@@ -464,6 +469,33 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     }
   };
 
+  // Turning a written line into a list, Chrome rebuilds its text node and sends
+  // the caret back to the start of the line. The text itself does not change, so
+  // the caret is found again by the number of characters before it. Null when the
+  // caret does not follow a character (an empty line): Chrome keeps that one.
+  const caracteresAvantCurseur = () => {
+    const sel = document.getSelection();
+    const z = zone.current;
+    if (!z || !sel?.isCollapsed || sel.anchorNode?.nodeType !== Node.TEXT_NODE || sel.anchorOffset === 0 || !z.contains(sel.anchorNode)) return null;
+    const r = document.createRange();
+    r.setStart(z, 0);
+    r.setEnd(sel.anchorNode, sel.anchorOffset);
+    return r.toString().length;
+  };
+  const poserCurseurApres = (caracteres: number) => {
+    if (!zone.current) return;
+    const textes = document.createTreeWalker(zone.current, NodeFilter.SHOW_TEXT);
+    let reste = caracteres;
+    while (textes.nextNode()) {
+      const noeud = textes.currentNode as Text;
+      if (reste <= noeud.length) {
+        document.getSelection()?.collapse(noeud, reste);
+        return;
+      }
+      reste -= noeud.length;
+    }
+  };
+
   const appliquer = (c: Commande) => {
     restaurer();
     // A title (or quote) asked for inside a list item: Chrome would wrap the
@@ -475,7 +507,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       const liste = el?.closest("li")?.closest("ul, ol");
       if (liste && zone.current?.contains(liste)) commander(liste.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList");
     }
+    const place = /^insert(Un)?orderedList$/i.test(c.cmd) ? caracteresAvantCurseur() : null;
     commander(c.cmd, c.valeur);
+    if (place !== null) poserCurseurApres(place);
     signaler();
   };
 
@@ -683,7 +717,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     // Comme `chat_composer_controller.js` : Maj ou Alt + Entrée passent à la
     // ligne, une composition IME garde Entrée ; au doigt, Entrée passe à la
     // ligne ; Ctrl/Cmd + Entrée envoie toujours, partout.
-    if (e.key === "Enter" && e.altKey && !e.nativeEvent.isComposing) {
+    // Where Enter sends, Shift + Enter inside a list adds an item (as in Slack),
+    // and leaves the list from an empty one: nothing else could add an item.
+    const nouvelElement = Boolean(onEntree) && e.shiftKey && !e.metaKey && !e.ctrlKey && dansUneListe();
+    if (e.key === "Enter" && (e.altKey || nouvelElement) && !e.nativeEvent.isComposing) {
       // Le navigateur ne fait rien d'Alt + Entrée dans un contentEditable.
       e.preventDefault();
       commander("insertParagraph");

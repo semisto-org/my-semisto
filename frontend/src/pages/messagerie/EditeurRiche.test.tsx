@@ -277,6 +277,46 @@ describe("EditeurRiche", () => {
     expect(onEntree).not.toHaveBeenCalled();
   });
 
+  it("dans une liste, Maj + Entrée ajoute un élément ; ailleurs elle passe à la ligne, et Entrée envoie toujours", () => {
+    const exec = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    const onEntree = vi.fn();
+    const { champ } = monter({ onEntree });
+    for (const liste of ["<ul><li>Pommier</li></ul>", "<ol><li>Pommier</li></ol>"]) {
+      exec.mockClear();
+      taperAuCurseur(champ, liste);
+      expect(fireEvent.keyDown(champ, { key: "Enter", shiftKey: true })).toBe(false);
+      expect(exec).toHaveBeenCalledWith("insertParagraph", false, undefined);
+    }
+    expect(onEntree).not.toHaveBeenCalled();
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(onEntree).toHaveBeenCalledTimes(1);
+    exec.mockClear();
+    taperAuCurseur(champ, "<p>Pommier</p>");
+    expect(fireEvent.keyDown(champ, { key: "Enter", shiftKey: true })).toBe(true);
+    expect(exec).not.toHaveBeenCalled();
+  });
+
+  it("mettre une ligne déjà écrite en liste garde le curseur où l'on écrivait", async () => {
+    // Chrome rebuilds the text node, caret at the start of the line.
+    const exec = vi.fn((cmd: string) => {
+      if (cmd !== "insertUnorderedList") return true;
+      champ.innerHTML = "<p>Verger</p><ul><li>Pommier</li></ul>";
+      document.getSelection()!.collapse(champ.querySelector("li")!.firstChild, 0);
+      return true;
+    });
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    const { champ } = monter();
+    taperAuCurseur(champ, "<p>Verger</p><p>Pommier</p>");
+    // `selectionchange` is queued: the editor then remembers the caret.
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
+    fireEvent.click(screen.getByRole("button", { name: "Liste à puces" }));
+    expect(exec).toHaveBeenCalledWith("insertUnorderedList", false, undefined);
+    expect(document.getSelection()!.anchorNode).toBe(champ.querySelector("li")!.firstChild);
+    expect(document.getSelection()!.anchorOffset).toBe("Pommier".length);
+  });
+
   it("sans place au-dessus, la liste s'ouvre en dessous du champ", () => {
     vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetTop: 0, height: 600, width: 320 }));
     const { champ } = monter();
