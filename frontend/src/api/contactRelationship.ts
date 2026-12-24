@@ -22,7 +22,20 @@ export type FeedInteraction = {
 export type FeedEmail = { id: string; type: "email"; at: string | null; title: string | null; snippet: string | null; mailbox: string | null; messages: number; url: string; automatic: true };
 export type FeedRegistration = { id: string; type: "registration"; at: string; title: string; url: string; from: string | null; status: string; automatic: true };
 export type FeedCreated = { id: string; type: "created"; at: string; automatic: true };
-export type FeedItem = FeedInteraction | FeedEmail | FeedRegistration | FeedCreated;
+export type FeedRequest = {
+  id: string;
+  type: "request";
+  at: string;
+  request_id: number;
+  title: string;
+  status: string;
+  status_label: string;
+  pole: { id: number; key: string | null; label: string } | null;
+  owner: RelationshipPerson | null;
+  url: string;
+  automatic: true;
+};
+export type FeedItem = FeedInteraction | FeedEmail | FeedRegistration | FeedRequest | FeedCreated;
 
 export type NextAction = {
   id: number;

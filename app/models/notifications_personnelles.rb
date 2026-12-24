@@ -19,7 +19,7 @@
 # porté par la notification (`in_hub`, nil compris, comme la v1) ; on ne lit
 # jamais que les notifications de la personne, et que celles de ses hubs.
 class NotificationsPersonnelles
-  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics meeting_tasks mail_message mail_reminder mail_unsent mail_review mail_reviewed].freeze
+  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics meeting_tasks mail_message mail_reminder mail_unsent mail_review mail_reviewed follow_up].freeze
   ECARTEES = %w[boost reminder chat created updated].freeze
   FRAICHEUR = 7.days
   LIGNES_MAX = 50

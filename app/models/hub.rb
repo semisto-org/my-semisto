@@ -116,6 +116,7 @@ class Hub < ApplicationRecord
   has_many :projects, dependent: :destroy
   has_many :hub_exports, dependent: :destroy # #813 — les archives d'export du hub
   has_many :contacts, dependent: :destroy
+  has_many :contact_requests, dependent: :destroy # CRM lot 2 (2026-12-24)
   has_many :tags, dependent: :destroy # ISC-35 (étiquettes CRM scopées hub)
   has_many :ping_conversations, dependent: :destroy
   has_many :folders, dependent: :destroy

@@ -175,6 +175,10 @@ function Gestes({ d }: { d: FicheContactCrm }) {
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        <Lien url={`/app/contacts/requests?${new URLSearchParams({ new: "1", contact: String(d.contact.id), name: d.contact.nom })}`} className={`${bouton} border border-encre/20 text-encre`} data-testid="nouvelle-demande">
+          <Icon name="drapeau" size={15} />
+          Nouvelle demande
+        </Lien>
         <Lien url={d.liens.modifier} className={`${bouton} border border-encre/20 text-encre`}>
           Modifier
         </Lien>

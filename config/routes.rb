@@ -3306,6 +3306,15 @@ end
       get "my/contacts/fusion", to: "my_contacts#comparaison"
       post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
+      get "my/contact-requests", to: "my_contact_requests#index"
+      get "my/contact-requests/follow-ups", to: "my_contact_requests#follow_ups"
+      post "my/contact-requests", to: "my_contact_requests#create"
+      get "my/contact-requests/:id", to: "my_contact_requests#show", constraints: { id: /\d+/ }
+      patch "my/contact-requests/:id", to: "my_contact_requests#update", constraints: { id: /\d+/ }
+      post "my/contact-requests/:id/interest", to: "my_contact_requests#interest", constraints: { id: /\d+/ }
+      post "my/contact-requests/:id/take", to: "my_contact_requests#take", constraints: { id: /\d+/ }
+      post "my/contact-requests/:id/follow-up", to: "my_contact_requests#follow_up", constraints: { id: /\d+/ }
+      post "my/contact-requests/:id/postpone", to: "my_contact_requests#postpone", constraints: { id: /\d+/ }
       get "my/contacts/:id/relationship", to: "my_contact_relationships#show", constraints: { id: /\d+/ }
       post "my/contacts/:id/interactions", to: "my_contact_relationships#create_interaction", constraints: { id: /\d+/ }
       patch "my/contacts/:id/interactions/:interaction_id", to: "my_contact_relationships#update_interaction", constraints: { id: /\d+/, interaction_id: /\d+/ }

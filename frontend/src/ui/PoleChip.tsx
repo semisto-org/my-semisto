@@ -19,7 +19,7 @@ export function poleFromKey(key: string | null | undefined): Pole {
 export function PoleChip({ pole, label }: { pole: Pole; label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold"
+      className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold"
       style={{
         background: `var(--color-pole-${pole}-teinte)`,
         color: `var(--color-pole-${pole}-texte)`,

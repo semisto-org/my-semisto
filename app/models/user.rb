@@ -325,7 +325,7 @@ class User < ApplicationRecord
   # prévenue quand même, exactement comme pour une assignation. Le
   # RÉTABLISSEMENT, lui, n'y est pas : « finalement on maintient » est une bonne
   # nouvelle qui peut attendre le fil, pas une interruption.
-  DIRECT_NOTIFICATION_KINDS = %w[mention assignment cancelled mail_review mail_reviewed].freeze
+  DIRECT_NOTIFICATION_KINDS = %w[mention assignment cancelled mail_review mail_reviewed follow_up].freeze
 
   # #26 — Account & Settings. Locales the UI offers; the picker (and the
   # validation) are both keyed off this single list.

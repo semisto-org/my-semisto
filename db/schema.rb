@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -673,9 +673,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
     t.datetime "occurred_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "contact_request_id"
     t.index ["author_id"], name: "index_contact_interactions_on_author_id"
     t.index ["contact_id", "occurred_at"], name: "index_contact_interactions_on_contact_id_and_occurred_at"
     t.index ["contact_id"], name: "index_contact_interactions_on_contact_id"
+    t.index ["contact_request_id"], name: "index_contact_interactions_on_contact_request_id"
   end
 
   create_table "contact_links", force: :cascade do |t|
@@ -687,6 +689,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
     t.index ["organisation_contact_id"], name: "index_contact_links_on_organisation_contact_id"
     t.index ["person_contact_id", "organisation_contact_id"], name: "index_contact_links_on_pair", unique: true
     t.index ["person_contact_id"], name: "index_contact_links_on_person_contact_id"
+  end
+
+  create_table "contact_request_interests", force: :cascade do |t|
+    t.bigint "contact_request_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_request_id", "user_id"], name: "index_contact_request_interests_unique", unique: true
+    t.index ["contact_request_id"], name: "index_contact_request_interests_on_contact_request_id"
+    t.index ["user_id"], name: "index_contact_request_interests_on_user_id"
+  end
+
+  create_table "contact_requests", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "pole_id"
+    t.bigint "owner_id"
+    t.bigint "creator_id"
+    t.string "title", null: false
+    t.string "origin", default: "other", null: false
+    t.string "status", default: "new", null: false
+    t.integer "amount_cents"
+    t.datetime "offer_sent_at"
+    t.datetime "news_at"
+    t.date "follow_up_on"
+    t.datetime "reminded_at"
+    t.datetime "closed_at"
+    t.string "loss_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_contact_requests_on_contact_id"
+    t.index ["creator_id"], name: "index_contact_requests_on_creator_id"
+    t.index ["hub_id", "status"], name: "index_contact_requests_on_hub_id_and_status"
+    t.index ["hub_id"], name: "index_contact_requests_on_hub_id"
+    t.index ["owner_id"], name: "index_contact_requests_on_owner_id"
+    t.index ["pole_id"], name: "index_contact_requests_on_pole_id"
   end
 
   create_table "contact_tags", force: :cascade do |t|
@@ -5013,10 +5051,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
   add_foreign_key "concept_backgrounds", "concepts"
   add_foreign_key "concepts", "concept_backgrounds", column: "default_background_id", on_delete: :nullify
   add_foreign_key "contact_emails", "contacts", on_delete: :cascade
+  add_foreign_key "contact_interactions", "contact_requests", on_delete: :nullify
   add_foreign_key "contact_interactions", "contacts", on_delete: :cascade
   add_foreign_key "contact_interactions", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "contact_links", "contacts", column: "organisation_contact_id"
   add_foreign_key "contact_links", "contacts", column: "person_contact_id"
+  add_foreign_key "contact_request_interests", "contact_requests", on_delete: :cascade
+  add_foreign_key "contact_request_interests", "users", on_delete: :cascade
+  add_foreign_key "contact_requests", "contacts", on_delete: :cascade
+  add_foreign_key "contact_requests", "hubs", on_delete: :cascade
+  add_foreign_key "contact_requests", "poles", on_delete: :nullify
+  add_foreign_key "contact_requests", "users", column: "creator_id", on_delete: :nullify
+  add_foreign_key "contact_requests", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "contact_tags", "contacts"
   add_foreign_key "contact_tags", "tags"
   add_foreign_key "contact_tasks", "contacts", on_delete: :cascade

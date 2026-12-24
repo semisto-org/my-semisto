@@ -27,7 +27,7 @@ class ContactRelationshipResource
       me: @user.id,
       organisations: organisations,
       tasks: tasks,
-      feed: (interactions + emails + registrations + [ created ]).compact.sort_by { |i| [ i[:at] ? -Time.iso8601(i[:at]).to_f : 0, i[:id].to_s ] },
+      feed: (interactions + emails + registrations + requests + [ created ]).compact.sort_by { |i| [ i[:at] ? -Time.iso8601(i[:at]).to_f : 0, i[:id].to_s ] },
       kinds: ContactInteraction::KINDS,
       sources: { mail: !@mail_space.nil?, academy: !@academy_projects.nil? }
     }
@@ -95,6 +95,15 @@ class ContactRelationshipResource
       { id: "registration-#{pa.recording.id}", type: "registration", kind: "registration", at: pa.recording.created_at.iso8601, automatic: true,
         title: pa.project.name, url: AcademyActivitiesResource.lien_session(pa.project), from: pa.project.academy_first_day&.iso8601,
         status: I18n.t("academio.people.history.status.#{pa.status}", default: pa.status).upcase_first }
+    end
+  end
+
+  # CRM lot 2: the requests they made, at the day they came in.
+  def requests
+    @contact.contact_requests.includes(:pole, :owner).map do |r|
+      { id: "request-#{r.id}", type: "request", kind: "request", at: r.created_at.iso8601, automatic: true, request_id: r.id, title: r.title,
+        status: r.status, status_label: I18n.t("contact_requests.statuses.#{r.status}"), pole: ContactRequestResource.pole(r.pole),
+        owner: r.owner && person(r.owner), url: "/app/contacts/requests?request=#{r.id}" }
     end
   end
 
