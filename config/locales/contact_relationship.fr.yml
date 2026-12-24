@@ -41,3 +41,5 @@ fr:
       follow_up: "À relancer :"
     sans_sujet:
       follow_up: "À relancer :"
+  contact_lists:
+    proposed_html: "<p>Proposé·e pour « %{title} » : %{contact}. Rien n'a été envoyé.</p>"

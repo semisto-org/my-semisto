@@ -36,6 +36,7 @@ class Contact < ApplicationRecord
   has_many :interactions, class_name: "ContactInteraction", dependent: :destroy
   has_many :contact_tasks, dependent: :destroy
   has_many :contact_requests, dependent: :destroy
+  has_many :contact_list_entries, dependent: :delete_all
 
   has_many :participants # Academy ; les Participant sont réassignés à la fusion (#29)
 
@@ -804,6 +805,9 @@ class Contact < ApplicationRecord
     ContactInteraction.where(contact_id: loser.id).update_all(contact_id: id)
     ContactTask.where(contact_id: loser.id).update_all(contact_id: id)
     ContactRequest.where(contact_id: loser.id).update_all(contact_id: id)
+    taken = ContactListEntry.where(contact_id: id).pluck(:contact_list_id)
+    ContactListEntry.where(contact_id: loser.id, contact_list_id: taken).delete_all
+    ContactListEntry.where(contact_id: loser.id).update_all(contact_id: id)
     self.referent_id ||= loser.referent_id
   end
 

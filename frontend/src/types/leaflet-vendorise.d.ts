@@ -41,7 +41,7 @@ declare module "*/vendor/javascript/leaflet.js" {
   export function tileLayer(url: string, options?: { attribution?: string; maxZoom?: number }): Layer;
   export function layerGroup(): LayerGroup;
   export function divIcon(options: { className?: string; html?: string; iconSize?: [number, number]; iconAnchor?: [number, number] }): unknown;
-  export function marker(at: LatLngTuple, options?: { icon?: unknown; keyboard?: boolean; title?: string; riseOnHover?: boolean }): Marker;
+  export function marker(at: LatLngTuple, options?: { icon?: unknown; keyboard?: boolean; title?: string; riseOnHover?: boolean; zIndexOffset?: number }): Marker;
   export function latLngBounds(points: LatLngTuple[]): LatLngBounds;
   export const control: { zoom(options?: { position?: string; zoomInTitle?: string; zoomOutTitle?: string }): Layer };
 }
