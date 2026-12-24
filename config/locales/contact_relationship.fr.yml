@@ -1,0 +1,13 @@
+fr:
+  contact_tasks:
+    notes_html: "<p>Prochaine action avec %{link}.</p>"
+  activerecord:
+    models:
+      contact_interaction: "Échange"
+    attributes:
+      contact_interaction:
+        body: "Le texte"
+        kind: "Le type"
+        occurred_at: "La date"
+      contact_link:
+        role: "Le rôle"
