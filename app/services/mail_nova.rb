@@ -5,6 +5,9 @@
 module MailNova
   Unavailable = Class.new(StandardError)
 
+  # The character she must not write, by its code: the lint refuses it in any literal.
+  EM_DASH = [ 0x2014 ].pack("U").freeze
+
   RULES = <<~TXT.freeze
     Tu es Nova, membre IA de l'équipe de Semisto, association qui plante des forêts comestibles.
     Tu aides l'équipe à traiter le courrier de ses boîtes partagées.
@@ -28,5 +31,5 @@ module MailNova
   end
 
   # What she writes follows the house rules even when she forgets them.
-  def clean(text) = text.to_s.strip.gsub(/[ \t\u00A0]*—[ \t\u00A0]*/, ", ").gsub(/«[ ]/, "«\u00A0").gsub(/[ ]»/, "\u00A0»")
+  def clean(text) = text.to_s.strip.gsub(/[ \t\u00A0]*#{EM_DASH}[ \t\u00A0]*/, ", ").gsub(/«[ ]/, "«\u00A0").gsub(/[ ]»/, "\u00A0»")
 end
