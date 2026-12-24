@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import { useMeetingType, type MeetingTypeDetail } from "../../api/meetings";
+import { Chip } from "../../ui/Chip";
 import { carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, dateLabel, LoadState, UsefulLinks } from "./Common";
 
@@ -88,16 +89,24 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
         <h2 id="type-decisions" className="m-0 text-xl font-extrabold text-encre">
           Registre des décisions
         </h2>
-        <p className="m-0 mt-1 text-sm text-texte-discret">Les sections « Décisions » des comptes rendus, bout à bout, extraites telles quelles, jamais résumées.</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">
+          Consignées en séance ou écrites dans un compte rendu, chacune une seule fois.{" "}
+          <Link to={`/decisions?type=${t.id}`} className={`font-bold text-prune underline ${focus}`}>
+            Chercher et modifier
+          </Link>
+        </p>
         {t.decisions.length === 0 ? (
           <p className="m-0 mt-2 italic text-texte-discret">Aucune décision consignée pour l'instant.</p>
         ) : (
           <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0" data-testid="meeting-type-decisions">
             {t.decisions.map((d, i) => (
-              <li key={`${d.recording_id}-${i}`} className="rounded-xl bg-fond-vide px-4 py-3">
-                <p className="m-0 whitespace-pre-line break-words text-encre">{d.decision}</p>
-                <p className="m-0 mt-1 text-sm text-texte-discret">
-                  <Link to={`/meetings/${d.recording_id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
+              <li key={`${d.recording_id}-${i}`} className="rounded-xl bg-fond-vide px-4 pb-1 pt-3 md:pb-3">
+                <p className="m-0 whitespace-pre-line break-words text-encre">
+                  {d.decision}
+                  {d.superseded && <Chip tone="warning" className="ml-2">Remplacée</Chip>}
+                </p>
+                <p className="m-0 text-sm text-texte-discret md:mt-1">
+                  <Link to={`/meetings/${d.recording_id}`} className={`inline-flex min-h-11 items-center underline md:min-h-0 ${focus}`}>
                     {d.edition_title}
                     {d.starts_at ? `, ${dateLabel(d.starts_at)}` : ""}
                   </Link>

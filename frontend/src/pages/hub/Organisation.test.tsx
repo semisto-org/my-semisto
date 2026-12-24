@@ -65,13 +65,13 @@ const TYPES: ReglagesTypesReunion = {
   ...CADRE,
   types: [
     {
-      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, reunions: 2, page: "/app/meetings/types/4",
+      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, rappel_taches: false, reunions: 2, page: "/app/meetings/types/4",
       liens: [
         { id: 11, libelle: "Dossier", url: "/projects", interne: true },
         { id: 12, libelle: "Visio", url: "https://visio.exemple.org/semisto", interne: false },
       ],
     },
-    { id: 5, nom: "Pépinière", description: "", appel_sujets: false, rappel_organisateurs: false, reunions: 0, page: "/app/meetings/types/5", liens: [] },
+    { id: 5, nom: "Pépinière", description: "", appel_sujets: false, rappel_organisateurs: false, rappel_taches: false, reunions: 0, page: "/app/meetings/types/5", liens: [] },
   ],
 };
 
@@ -360,7 +360,7 @@ describe("Réglages du hub : Types de réunion", () => {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },
           201,
-          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", appel_sujets: false, rappel_organisateurs: true, reunions: 0, page: "/app/meetings/types/6", liens: [] }),
+          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", appel_sujets: false, rappel_organisateurs: true, rappel_taches: false, reunions: 0, page: "/app/meetings/types/6", liens: [] }),
         ],
         "DELETE /api/v1/meeting_types/4": [{}, 204, (e) => e.types.splice(0, 1)],
       },
@@ -377,7 +377,7 @@ describe("Réglages du hub : Types de réunion", () => {
     fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter le type" }));
     await attendreFocus("heading", { level: 3, name: "Conseil" });
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({
-      meeting_type: { name: "Conseil", description: "", topics_call_enabled: false, organizer_reminder_enabled: true },
+      meeting_type: { name: "Conseil", description: "", topics_call_enabled: false, organizer_reminder_enabled: true, tasks_reminder_enabled: false },
     });
 
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Supprimer le type Semisto Day" }));

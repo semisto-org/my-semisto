@@ -233,6 +233,9 @@ export function Agenda() {
             {vue === "semaine" ? plage(debut, fin) : vue === "annee" ? ancre.slice(0, 4) : moisAnnee(ancre)}
           </h1>
           <div data-page-actions="" className="flex flex-wrap items-center gap-2">
+            <Link to="/decisions" className={`${boutonBlanc} no-underline`}>
+              Décisions
+            </Link>
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
               Types de réunions
             </Link>

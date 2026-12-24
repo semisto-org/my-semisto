@@ -139,6 +139,7 @@ import { FormulaireInscription } from "../pages/events/FormulaireInscription";
 import { InscriptionsEvenement } from "../pages/events/Inscriptions";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
+import { Decisions } from "../pages/Decisions";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
@@ -274,6 +275,7 @@ export const routes = [
       { path: "styleguide/*", element: <Navigate to="/design-system" replace /> },
       { path: "notes", element: <Navigate to="/" replace /> },
       { path: "agenda", element: <Agenda /> },
+      { path: "decisions", element: <Decisions /> },
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
       { path: "meetings/:id", element: <Meeting /> },

@@ -639,11 +639,15 @@ class ScheduleEntry < ApplicationRecord
     meeting_siblings(viewer).where("schedule_entries.starts_at < ?", starts_at).order(starts_at: :desc).first
   end
 
+  # Toutes les éditions d'avant, pour les tâches qui traînent depuis plus d'une
+  # réunion (`MeetingBacklog`).
+  def earlier_meetings(viewer) = meeting_siblings(viewer).where("schedule_entries.starts_at < ?", starts_at)
+
   def next_meeting(viewer)
     meeting_siblings(viewer).where("schedule_entries.starts_at > ?", starts_at).order(starts_at: :asc).first
   end
 
-  private def meeting_siblings(viewer)
+  def meeting_siblings(viewer)
     return ScheduleEntry.none unless meeting_type_id && starts_at
     # ISC-1257 (#1255) — les ÉDITIONS VOISINES dépendent du `meeting_type`, qui
     # n'a plus de sens hors mode réunion : ni de ce côté-ci (on ne montre pas de
@@ -930,7 +934,11 @@ class ScheduleEntry < ApplicationRecord
   has_many :meeting_actions, -> { order(:position, :id) }, dependent: :destroy
   # Les décisions consignées pendant la séance (Michael, 2026-12-17) : de
   # l'événement, pas d'un point. Elles nourrissent le compte rendu et le registre.
-  has_many :meeting_decisions, -> { order(:position, :id) }, dependent: :destroy
+  # Une ligne « ce n'est pas une décision » (`dismissed_at`) n'en est pas une :
+  # seul le lecteur du registre (`MeetingDecisionReader`) la connaît. Elle part
+  # avec l'événement par la clé étrangère.
+  has_many :meeting_decisions, -> { kept.order(:position, :id) }, dependent: :destroy
+  has_many :register_decisions, -> { order(:position, :id) }, class_name: "MeetingDecision", inverse_of: :schedule_entry
 
   # ── Présence en direct + présents réels (ISC-819/820, T3 Réunions) ──────────
   # « Présent » = un battement du canal de présence plus frais que le délai de

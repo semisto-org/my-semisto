@@ -26,7 +26,7 @@ const secondaire = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 // Edit, remove and details wait behind the row on a device with a mouse; touch keeps them in sight.
 const discret = `${petit} md:pointer-fine:opacity-0 md:pointer-fine:group-hover/tache:opacity-100 md:pointer-fine:group-focus-within/tache:opacity-100`;
 
-const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done";
+const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done" || a.state === "abandoned";
 
 type Mode = { id: number; kind: "edit" | "file" | "remove" | "detail" } | null;
 
@@ -219,6 +219,7 @@ function Facts({ a }: { a: MeetingAction }) {
   let etat: ReactNode = "À trier";
   if (a.state === "done_inline") etat = "Réglé en séance";
   else if (a.state === "todo_done") etat = "Faite";
+  else if (a.state === "abandoned") etat = "Abandonnée";
   else if (a.todo)
     etat = a.todo.url ? (
       <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${lien}`}>

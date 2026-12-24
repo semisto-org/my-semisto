@@ -168,6 +168,7 @@ class HubReglagesVue
       types: types.map do |t|
         { id: t.id, nom: t.name, description: t.description.to_s,
           appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
+          rappel_taches: t.tasks_reminder_enabled,
           reunions: reunions[t.id].to_i, page: "/app/meetings/types/#{t.id}",
           liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(hote) } } }
       end

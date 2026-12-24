@@ -59,6 +59,9 @@ production:
   meeting_topics_calls: # ISC-827 — appel à sujets J-7 aux participants d'une réunion typée
     class: MeetingTopicsCallJob
     schedule: every day at 8am
+  meeting_tasks_reminders: # 2026-12-24 — les tâches encore ouvertes, 3 jours avant une réunion du même type
+    class: MeetingTasksReminderJob
+    schedule: every day at 8am
   academy_lifecycle_emails: # Academio — rappel J-7 / relance solde / feedback
     class: AcademyLifecycleEmailsJob
     schedule: every day at 8am
@@ -167,6 +170,9 @@ development:
     schedule: every day at 8am
   meeting_topics_calls: # ISC-827 — appel à sujets J-7 aux participants d'une réunion typée
     class: MeetingTopicsCallJob
+    schedule: every day at 8am
+  meeting_tasks_reminders: # 2026-12-24 — les tâches encore ouvertes, 3 jours avant une réunion du même type
+    class: MeetingTasksReminderJob
     schedule: every day at 8am
   academy_lifecycle_emails:
     class: AcademyLifecycleEmailsJob
