@@ -68,6 +68,25 @@ class AcademyMailerTest < ActionMailer::TestCase
     ENV.delete("STRIPE_PUBLISHABLE_KEY")
   end
 
+  test "tout est payé : l'e-mail le dit et ne réclame plus rien" do
+    @participant.update!(form_data: { "payment_method" => "card" })
+    @participant.payments.create!(amount_cents: 9000, kind: "full", status: "paid", paid_at: Time.current)
+    mail = AcademyMailer.registration_confirmation(@participant)
+    [ mail.text_part.decoded, CGI.unescapeHTML(mail.html_part.decoded) ].each do |corps|
+      assert_match(/Payé : 90/, corps)
+      assert_match "tu n'as plus rien à régler", corps
+      assert_no_match(/Reste à régler|Montant total|pas abouti|Ouvrir ma page de paiement/, corps)
+    end
+  end
+
+  test "acompte payé : l'e-mail distingue ce qui est payé du solde" do
+    @participant.payments.create!(amount_cents: 3000, kind: "deposit", status: "paid", paid_at: Time.current)
+    corps = AcademyMailer.registration_confirmation(@participant).text_part.decoded
+    assert_match(/Déjà payé : 30/, corps)
+    assert_match(/Solde restant : 60/, corps)
+    assert_no_match(/plus rien à régler/, corps)
+  end
+
   test "sans Stripe, on garde « on te recontacte »" do
     @participant.payments.create!(amount_cents: 9000, kind: "full", status: "pending")
     assert_match "On te recontacte", AcademyMailer.registration_confirmation(@participant).text_part.decoded
