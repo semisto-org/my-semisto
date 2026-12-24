@@ -21,6 +21,7 @@ import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
 import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { ChoixCherche } from "./ChoixCherche";
+import { PlannedCostQuestion } from "./PlannedCostQuestion";
 
 // Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
 // Nouvelle dépense, Modifier, Dupliquer (la copie part des champs qui se
@@ -145,7 +146,9 @@ function Champs({
         payment_date: v.payment_date ?? "",
         reimbursed: v.reimbursed,
         lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
-        allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
+        allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, budget_line_id, budget_line_settled, _destroy }) => ({
+          id: aid ?? undefined, project_id, amount_euros, note, budget_line_id: budget_line_id ?? "", budget_line_settled: budget_line_settled ?? true, _destroy: _destroy || undefined,
+        })),
       };
       if (v.notes_editable !== false && v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
       if (documents.length) corps.documents = documents;
@@ -162,6 +165,7 @@ function Champs({
         }
       }
       client.invalidateQueries({ queryKey: ["administratif"] });
+      client.invalidateQueries({ queryKey: ["academy"] });
       onEnregistree(fiche, id === null, rapprochement);
     } catch (err) {
       setEnvoi(false);
@@ -372,7 +376,7 @@ function Champs({
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
             <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
-              <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
+              <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet, budget_line_id: undefined, budget_line_settled: undefined })} />
               <label className={etiquette}>
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
@@ -380,6 +384,16 @@ function Champs({
               <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerVentilation(i))} className={`${secondaire} self-end`}>
                 Retirer<span className="sr-only">{a.projet ? ` le projet « ${a.projet} »` : " ce projet"}</span>
               </button>
+              {a.project_id && (
+                <PlannedCostQuestion
+                  key={a.project_id}
+                  allocation={a}
+                  expenseId={id}
+                  supplier={{ id: v.supplier_contact_id, name: v.supplier || v.supplier_contact }}
+                  isNew={!a.id || a.budget_line_id === undefined}
+                  onChange={(change) => changerVentilation(i, change)}
+                />
+              )}
             </div>
           ),
         )}

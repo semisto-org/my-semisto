@@ -246,7 +246,7 @@ function useBeside(root: React.RefObject<HTMLElement | null>) {
   return beside;
 }
 
-export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onLeave }: {
+export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onForward, onLeave }: {
   conversation: MailConversation;
   newsletter: MailNewsletter;
   messages: MailMessage[];
@@ -257,6 +257,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
   overview: MailOverview;
   back: { to: string; label: string };
   onTransfer: (to: TransferTo) => void;
+  onForward?: (messageId: number) => void;
   onLeave: () => void;
 }) {
   const { id } = conversation;
@@ -297,6 +298,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
       {(close) => (
         <>
           <button type="button" className={popoverItem} onClick={() => { close(); mark({ id, read: false }); onLeave(); }}><Icon name="mail" size={16} />Marquer comme non lue</button>
+          {onForward && latest && <button type="button" className={popoverItem} onClick={() => { close(); onForward(latest.id); }}><Icon name="forward" size={16} />Faire suivre</button>}
           <button type="button" className={popoverItem} onClick={() => { close(); setAsking("unfile"); }}><Icon name="undo" size={16} />Ce n'est pas une newsletter</button>
           {canLeave && <button type="button" className={popoverItem} onClick={() => { close(); setAsking("leave"); }}><Icon name="fermer" size={16} />Désabonner Semisto</button>}
         </>

@@ -30,7 +30,7 @@ export type Pack = {
 };
 
 // Le calcul du prix (`PriceEstimate#as_json`) : les entrées, puis les résultats du serveur.
-export type LigneCout = { kind: string; label: string; per: "session" | "participant"; quantity: string; unit_cents: number };
+export type LigneCout = { id?: string; kind: string; label: string; per: "session" | "participant"; quantity: string; unit_cents: number };
 export type Estimation = {
   lines: LigneCout[];
   participants: number | null;
@@ -101,7 +101,8 @@ export type ChampsCalcul = {
   participants: string;
   margin_percent: string;
   practiced_price_euros: string;
-  lines: { kind: string; per: string; label: string; quantity: string; unit_euros: string }[];
+  // `id` : la dépense prévue du Budget garde ses détails et ses vraies dépenses.
+  lines: { id?: string; kind: string; per: string; label: string; quantity: string; unit_euros: string }[];
 };
 
 export type ChampsPack = { name: string; price_euros: string; deposit_euros: string; items?: Record<string, number> };

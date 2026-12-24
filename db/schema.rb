@@ -718,6 +718,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.index ["hub_id"], name: "index_contact_lists_on_hub_id"
   end
 
+  create_table "contact_nova_summaries", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.bigint "asker_id"
+    t.string "status", default: "working", null: false
+    t.text "body"
+    t.datetime "read_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asker_id"], name: "index_contact_nova_summaries_on_asker_id"
+    t.index ["contact_id"], name: "index_contact_nova_summaries_on_contact_id", unique: true
+  end
+
   create_table "contact_request_interests", force: :cascade do |t|
     t.bigint "contact_request_id", null: false
     t.bigint "user_id", null: false
@@ -746,6 +758,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.string "loss_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "first_contact_at"
     t.index ["contact_id"], name: "index_contact_requests_on_contact_id"
     t.index ["creator_id"], name: "index_contact_requests_on_creator_id"
     t.index ["hub_id", "status"], name: "index_contact_requests_on_hub_id_and_status"
@@ -984,6 +997,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.string "note", default: "", null: false
     t.bigint "project_id", null: false
     t.datetime "updated_at", null: false
+    t.string "budget_line_id"
+    t.boolean "budget_line_settled", default: true, null: false
     t.index ["expense_id"], name: "index_expense_allocations_on_expense_id"
     t.index ["project_id"], name: "index_expense_allocations_on_project_id"
   end
@@ -1702,7 +1717,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.bigint "mail_review_id"
     t.bigint "mail_draft_id"
     t.jsonb "bcc_people", default: [], null: false
+    t.bigint "forwards_id"
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
+    t.index ["forwards_id"], name: "index_mail_deliveries_on_forwards_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
     t.index ["mail_draft_id"], name: "index_mail_deliveries_on_mail_draft_id"
@@ -1761,7 +1778,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.datetime "updated_at", null: false
     t.jsonb "unsubscribe"
     t.jsonb "bcc_people", default: [], null: false
+    t.bigint "forwards_id"
     t.index ["author_id"], name: "index_mail_messages_on_author_id"
+    t.index ["forwards_id"], name: "index_mail_messages_on_forwards_id"
     t.index ["from_email"], name: "index_mail_messages_on_from_email"
     t.index ["list_id"], name: "index_mail_messages_on_list_id", where: "(list_id IS NOT NULL)"
     t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
@@ -1840,6 +1859,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
     t.index ["mailbox_id"], name: "index_mail_reviews_on_mailbox_id"
     t.index ["reviewer_id"], name: "index_mail_reviews_on_reviewer_id"
     t.check_constraint "num_nonnulls(mail_conversation_id, mailbox_id) = 1", name: "mail_reviews_one_place"
+  end
+
+  create_table "mail_signatures", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hub_id", "user_id"], name: "index_mail_signatures_on_hub_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_mail_signatures_on_user_id"
   end
 
   create_table "mail_tasks", force: :cascade do |t|
@@ -5087,6 +5116,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
   add_foreign_key "contact_list_entries", "contact_lists", on_delete: :cascade
   add_foreign_key "contact_list_entries", "contacts", on_delete: :cascade
   add_foreign_key "contact_lists", "hubs", on_delete: :cascade
+  add_foreign_key "contact_nova_summaries", "contacts"
+  add_foreign_key "contact_nova_summaries", "users", column: "asker_id", on_delete: :nullify
   add_foreign_key "contact_request_interests", "contact_requests", on_delete: :cascade
   add_foreign_key "contact_request_interests", "users", on_delete: :cascade
   add_foreign_key "contact_requests", "contacts", on_delete: :cascade
@@ -5232,6 +5263,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
   add_foreign_key "mail_drafts", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_drafts", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_messages", "mail_messages", column: "forwards_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_newsletters", "hubs", on_delete: :cascade
@@ -5248,6 +5280,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_250000) do
   add_foreign_key "mail_reviews", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_reviews", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_reviews", "users", column: "reviewer_id", on_delete: :nullify
+  add_foreign_key "mail_signatures", "hubs"
+  add_foreign_key "mail_signatures", "users"
   add_foreign_key "mail_tasks", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_tasks", "personal_reminders", on_delete: :cascade
   add_foreign_key "mail_tasks", "recordings", on_delete: :cascade

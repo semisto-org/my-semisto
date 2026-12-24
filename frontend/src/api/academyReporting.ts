@@ -43,6 +43,8 @@ export type BilanActivite = {
   pot_commun: { cents: number; cloture: boolean } | null;
 };
 
+// `statut`, `attendu`, `remises`, `reste` et `en_attente` sont TVA comprise (ce que
+// les personnes doivent et paient) ; recettes, dépenses et soldes sont hors TVA.
 export type FinancesAcademy = {
   onglets: Onglet[];
   sous_onglets: Onglet[];

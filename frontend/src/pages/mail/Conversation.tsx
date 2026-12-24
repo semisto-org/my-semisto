@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
+import { useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
@@ -21,6 +21,7 @@ import { CorrespondentDrawer, NewContactDrawer, type Sender } from "./People";
 import { nameOf } from "./ReviewParts";
 import { ReviewCard } from "./Reviews";
 import { NewTaskDrawer, TaskLine } from "./Tasks";
+import { canForward, ForwardLine } from "./Forward";
 import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
 type Props = {
@@ -38,6 +39,7 @@ type Props = {
   onPassed: (review: MailReview) => void;
   onDropped: () => void;
   onDropDraft: (draft: MailDraft) => void;
+  onForward: (messageId: number) => void;
   /** The draft one comes for. */
   draftId?: number | null;
 };
@@ -47,10 +49,10 @@ export function Conversation(props: Props) {
   const opened = useMailConversation(props.id).data;
   const called = useLocation().hash === "#comments";
   if (!opened?.newsletter) return <Thread {...props} />;
-  return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onLeave={props.onLeave} />;
+  return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onForward={canForward(opened.conversation, props.overview) ? props.onForward : undefined} onLeave={props.onLeave} />;
 }
 
-function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped, onDropDraft, draftId = null }: Props) {
+function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped, onDropDraft, onForward, draftId = null }: Props) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -63,6 +65,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const presences = opened.data?.presences ?? [];
   const comments = opened.data?.comments ?? [];
   const transfers = opened.data?.transfers ?? [];
+  const forwards = opened.data?.forwards ?? [];
   const tasks = opened.data?.tasks ?? [];
   // An answer or a comment already begun is there when one comes back.
   const [mode, setMode] = useState<"answer" | "comment" | null>(() => (draftId !== null || readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
@@ -79,7 +82,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const personal = !!conversation?.mailbox.personal;
   const [writing, setWriting] = useState(false);
   useMailPresence(id, answering && writing);
-  const canAnswer = everyMailbox(overview).find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !conversation?.moving;
+  const canAnswer = !!conversation && canForward(conversation, overview);
   // While one leaves, no other is begun; what a colleague is writing stays open.
   const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
   // An answer a colleague reads before it leaves: open for the one whose turn it is.
@@ -169,7 +172,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
         <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
         {!compact && received && <NewsletterButton onOpen={() => setFiling(true)} />}
-        <MoreActions compact={compact} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
+        <MoreActions compact={compact} onForward={canAnswer && latest ? () => onForward(latest) : undefined} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
 
@@ -214,10 +217,12 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                       message={m}
                       mailbox={conversation.mailbox}
                       onSender={(sender) => setPerson({ sender, creating: false })}
+                      onForward={canAnswer ? () => onForward(m.id) : undefined}
                       onCreateContact={strangers.includes(m.from.email?.toLowerCase() ?? "") ? (sender) => setPerson({ sender, creating: true }) : undefined}
                     />
                     {said.length > 0 && <Comments place={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
                     {moved.map((t) => <TransferLine key={t.id} transfer={t} />)}
+                    {after(forwards, messages, i).map((f) => <ForwardLine key={f.id} forward={f} messages={messages} />)}
                     {after(tasks, messages, i).map((t) => <TaskLine key={t.id} task={t} me={overview.me} />)}
                   </Fragment>
                 );

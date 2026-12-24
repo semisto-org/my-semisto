@@ -27,7 +27,8 @@ class ExpenseResource
   # miroir déprécié (1re ventilation) pour les clients existants.
   attribute :allocations do |expense|
     expense.allocations.map do |a|
-      { id: a.id, project_id: a.project_id, amount_cents: a.amount_cents, note: a.note }
+      { id: a.id, project_id: a.project_id, amount_cents: a.amount_cents, note: a.note,
+        budget_line_id: a.budget_line_id, budget_line_settled: a.budget_line_settled }
     end
   end
 

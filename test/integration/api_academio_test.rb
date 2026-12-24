@@ -63,7 +63,8 @@ class ApiAcademioTest < ActionDispatch::IntegrationTest
       "l'API doit servir EXACTEMENT le rapport — pas un second calcul"
     assert_equal({ "inscriptions_cents" => 10_000, "pending_cents" => 5_000,
                    "other_revenue_cents" => 20_000, "expenses_cents" => 5_000,
-                   "net_cents" => 25_000, "expected_cents" => 30_000,
+                   "net_cents" => 25_000, "expected_cents" => 30_000, "inscriptions_excl_vat_cents" => 10_000,
+                   "other_revenue_excl_vat_cents" => 20_000, "vat_rate" => 0.0,
                    "outstanding_cents" => 20_000, "discounts_cents" => 0,
                    # Hors règle de contribution (aucune règle posée) : pas de pot commun.
                    "contribution" => nil }, finances)

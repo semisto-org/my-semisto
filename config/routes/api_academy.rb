@@ -132,4 +132,6 @@ resources :projects, only: [] do
       post :apply
     end
   end
+  # 2026-12-24 : the planned costs of a session, from its « Budget » tab.
+  resources :budget_lines, only: %i[create update destroy], controller: "projects/budget_lines"
 end

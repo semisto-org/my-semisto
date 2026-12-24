@@ -353,6 +353,7 @@ module Api
         # une exclusion DÉLIBÉRÉE, pas un oubli du mandat d'autonomie.
         "VoicePrint"              => "empreinte vocale (biométrie scellée au hub, D16) — jamais exposée : elle s'enrôle par l'attribution des voix, le vecteur ne sort pas",
         "ContactList"             => "a network list (CRM): read by GET /my/contact-lists and /my/contact-lists/{id}, written by POST/PATCH/DELETE /my/contact-lists",
+        "ContactNovaSummary"      => "« Où en est-on » written by Nova on a contact (CRM): POST and GET /my/contacts/{id}/nova-summary",
         "ContactListEntry"        => "a contact in a network list (CRM): written by /my/contact-lists/{id}/entries, read in the list",
         "ContactRequest"          => "a request that came in (CRM): read by GET /my/contact-requests and /my/contact-requests/{id}, written by POST/PATCH /my/contact-requests",
         "ContactRequestInterest"  => "« Ça m'intéresse » on a request (CRM): written by POST /my/contact-requests/{id}/interest, read in the request",
@@ -419,6 +420,7 @@ module Api
         "MailNovaDraft"    => "the answer Nova prepares: asked by POST /mail/conversations/{id}/nova-draft, screen only, read inside the conversation",
         "MailTask"         => "a task created from an email: written by POST /mail/conversations/{id}/tasks, read inside the conversation",
         "MailTemplate"     => "a text a mailbox reuses: GET and POST /mail/mailboxes/{mailbox_id}/templates, PATCH and DELETE /mail/templates/{id}",
+        "MailSignature"    => "what a person signs their emails with: GET and PATCH /mail/signature, theirs only; the team reads it with /mail",
         "MailTransfer"     => "a conversation changing mailbox: written by POST /mail/conversations/{id}/transfer, read inside the conversation",
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",

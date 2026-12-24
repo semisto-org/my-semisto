@@ -1,0 +1,38 @@
+# Le budget d'une session Academy (2026-12-24).
+fr:
+  session_budget:
+    tab: "Budget"
+    day_format: "%-d %B"
+    revenue:
+      places:
+        one: "1 place à %{price} TVAC"
+        other: "%{count} places à %{price} TVAC"
+      incl_vat: "%{amount} TVA comprise"
+      other: "%{amount} d'autres recettes"
+      none: "Aucune inscription pour l'instant"
+    detail:
+      per_participant:
+        zero: "%{price} par inscrit·e"
+        one: "%{price} × 1 inscrit·e"
+        other: "%{price} × %{count} inscrit·es"
+      over: "%{amount} de plus que prévu"
+      under: "%{amount} de moins que prévu"
+      as_planned: "Comme prévu"
+      added_on: "Ajoutée le %{date}"
+      announced: "Annoncée dans les Finances"
+      unplanned: "Arrivée sans avoir été prévue"
+    units:
+      trainer:
+        one: "jour"
+        other: "jours"
+      mileage: "km"
+      lodging:
+        one: "nuit"
+        other: "nuits"
+    errors:
+      label: "Indique de quoi il s'agit."
+      per: "Choisis si ça se paie une fois ou par participant·e."
+      quantity: "Indique une quantité, par exemple 2 ou 1,5."
+      unit_euros: "Indique un montant en euros, par exemple 150 ou 12,50."
+      due_on: "Indique une date valide."
+    treasury_name: "%{label} (%{session})"

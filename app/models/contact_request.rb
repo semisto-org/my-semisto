@@ -95,9 +95,21 @@ class ContactRequest < ApplicationRecord
     !interest
   end
 
+  # The first call, meeting, email or visit: the clock of « délai avant le premier contact ».
+  def first_contact!(at)
+    return if at.blank? || (first_contact_at && first_contact_at <= at)
+
+    update_column(:first_contact_at, [ at, created_at ].compact.max)
+  end
+
+  def days_to_first_contact
+    first_contact_at && ((first_contact_at - created_at) / 1.day).floor.clamp(0..)
+  end
+
   private
 
   def date_the_steps
+    self.first_contact_at ||= Time.current if status_changed? && status != "new"
     if status_changed? && status == "offer_sent"
       self.offer_sent_at ||= Time.current
       self.news_at = Time.current

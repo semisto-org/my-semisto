@@ -180,6 +180,7 @@ class Hub < ApplicationRecord
   has_many :groups, dependent: :destroy
   has_many :mailboxes, -> { shared }, dependent: :destroy # ISC-204, the shared mailboxes of the Mail space
   has_many :personal_mailboxes, -> { personal }, class_name: "Mailbox", dependent: :destroy, inverse_of: :hub # each opened by its owner alone (MailSpace)
+  has_many :mail_signatures, dependent: :delete_all # what each one signs their emails with
   has_many :nova_usage_events, dependent: :destroy # ISC-105 (Nova cost accounting)
 
   # ── Fiscalité (ISC-222, volet TVA — 2026-07-06) ────────────────────────────

@@ -28,8 +28,8 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Où en est l'argent
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" />
-          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible." />
+          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" aide="Payé par les participant·es, TVA comprise." />
+          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible, TVA comprise." />
           <Tuile
             libelle="En retard"
             valeur={euros(statut.en_retard_cents)}
@@ -49,9 +49,9 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Bilan du hub
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="totaux">
-          <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-encre" />
-          <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
-          <Tuile libelle="Solde net" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
+          <Tuile libelle="Recettes, hors TVA" valeur={euros(totaux.recettes_cents)} teinte="text-encre" />
+          <Tuile libelle="Dépenses, hors TVA" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
+          <Tuile libelle="Solde net, hors TVA" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
         </dl>
       </section>
 
@@ -105,7 +105,7 @@ function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
         <p className="m-0 text-2xl font-black tabular-nums text-ton-attention">{euros(f.totaux.reste_a_encaisser_cents)}</p>
       </div>
       <p className="m-0 text-[15px] text-encre-douce">
-        {euros(f.totaux.attendu_cents)} engagés par les inscriptions, {euros(f.totaux.inscriptions_cents)} encaissés.
+        {euros(f.totaux.attendu_cents)} engagés par les inscriptions, {euros(f.statut.encaisse_cents)} encaissés, TVA comprise.
       </p>
       <ul className="m-0 flex list-none flex-col overflow-hidden rounded-2xl bg-white p-0">
         {f.reste_a_encaisser.map((r) => (
@@ -228,7 +228,7 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
                 </div>
                 <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-encre")}>
                   {euros(r.inscriptions_cents)}
-                  {r.en_attente_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(r.en_attente_cents)} en attente</span>}
+                  {r.en_attente_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(r.en_attente_cents)} TVAC en attente</span>}
                 </Montant>
                 <Montant libelle="Autres recettes" className={teinteMontant(r.autres_recettes_cents, "text-encre")}>
                   {euros(r.autres_recettes_cents)}
@@ -257,7 +257,7 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
         </ul>
       </div>
       <p className="m-0 text-sm text-texte-discret">
-        Recettes = inscriptions encaissées + recettes de l'Administratif rattachées à l'activité. Dépenses = dépenses de l'Administratif rattachées.
+        Recettes = inscriptions encaissées + recettes de l'Administratif rattachées à l'activité. Dépenses = dépenses de l'Administratif rattachées. Tous ces montants sont hors TVA.
       </p>
     </section>
   );

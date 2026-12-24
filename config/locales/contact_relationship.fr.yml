@@ -20,6 +20,9 @@ fr:
         amount_cents: "Le montant"
         loss_reason: "La raison"
   contact_requests:
+    dashboard:
+      dropped: "Sans suite, sans raison notée"
+      no_reason: "Perdue, sans raison notée"
     follow_up_push: "À relancer : %{title}"
     statuses:
       new: "Nouvelle"

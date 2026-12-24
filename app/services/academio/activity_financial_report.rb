@@ -18,10 +18,16 @@ module Academio
   #   • recettes d'inscriptions = paiements `paid` des participants dont le
   #     recording est ACTIF dans l'activité (tous statuts d'inscription : un
   #     désistement qui a payé a bien fait entrer de l'argent) ;
+  #   • LE SOLDE NET SE CALCULE HORS TVA DES DEUX CÔTÉS (2026-12-24, Michael) :
+  #     les dépenses sont HT, les recettes le deviennent (`*_excl_vat_cents`). Les
+  #     inscriptions sont des prix TVAC, ramenés au taux de la session ; une
+  #     session à 0 % (les anciennes) garde son montant. L'encaissé, l'attendu et
+  #     le reste à encaisser restent TVAC : c'est ce que les gens paient ;
   #   • autres recettes = `Revenue` du hub rattachées au projet, en TTC, SAUF
   #     les recettes d'inscriptions (`registration_income`) — déjà en inscriptions ;
   #   • dépenses = `ExpenseAllocation` par projet, montant HT AFFECTÉ — une
-  #     dépense partagée ne pèse que sa part ;
+  #     dépense partagée ne pèse que sa part. Une dépense PRÉVUE (`planned`) n'est
+  #     pas encore dépensée : elle se lit dans le budget, jamais ici ;
   #   • attendu = `ExpectedRevenue` (tarifs + packs des inscrits) ;
   #   • reste à encaisser = attendu − encaissé, JAMAIS négatif : un trop-perçu
   #     n'est pas un reste à encaisser, c'est un autre problème ;
@@ -36,7 +42,7 @@ module Academio
   # lentille n'en demande aucun.
   class ActivityFinancialReport
     attr_reader :activity, :inscriptions_cents, :pending_cents, :other_revenue_cents,
-                :expenses_cents, :expected_cents, :discounts_cents
+                :other_revenue_excl_vat_cents, :expenses_cents, :expected_cents, :discounts_cents
 
     # Les rapports de plusieurs activités du même hub, en une passe.
     def self.for_activities(hub, activities)
@@ -45,16 +51,19 @@ module Academio
       paid     = payments_by_activity(ids, "paid")
       pending  = payments_by_activity(ids, "pending")
       other    = Hash.new(0)
-      revenue_allocations(hub, ids).each { |a| other[a.project_id] += a.amount_incl_vat_cents }
-      expenses = ExpenseAllocation.joins(:expense)
-                                  .where(expenses: { hub_id: hub.id }, project_id: ids)
-                                  .group(:project_id).sum(:amount_cents)
+      other_ht = Hash.new(0)
+      revenue_allocations(hub, ids).each do |a|
+        other[a.project_id] += a.amount_incl_vat_cents
+        other_ht[a.project_id] += a.amount_cents.to_i
+      end
+      expenses = expense_allocations(hub, ids).group(:project_id).sum(:amount_cents)
       expected = ExpectedRevenue.new(hub, ids).by_activity
       discounts = discounts_by_activity(ids)
 
       reports = activities.map do |a|
         new(a, inscriptions_cents: paid[a.id].to_i, pending_cents: pending[a.id].to_i,
-               other_revenue_cents: other[a.id].to_i, expenses_cents: expenses[a.id].to_i,
+               other_revenue_cents: other[a.id].to_i, other_revenue_excl_vat_cents: other_ht[a.id].to_i,
+               expenses_cents: expenses[a.id].to_i,
                expected_cents: expected[a.id].to_i, discounts_cents: discounts[a.id].to_i)
       end
       # La contribution au pot commun (2026-10-07), lue sur le MÊME net que
@@ -89,11 +98,12 @@ module Academio
     private_class_method :payments_by_activity
 
     def initialize(activity, inscriptions_cents:, pending_cents:, other_revenue_cents:,
-                   expenses_cents:, expected_cents:, discounts_cents: 0)
+                   other_revenue_excl_vat_cents:, expenses_cents:, expected_cents:, discounts_cents: 0)
       @activity = activity
       @inscriptions_cents  = inscriptions_cents
       @pending_cents       = pending_cents
       @other_revenue_cents = other_revenue_cents
+      @other_revenue_excl_vat_cents = other_revenue_excl_vat_cents
       @expenses_cents      = expenses_cents
       @expected_cents      = expected_cents
       @discounts_cents     = discounts_cents
@@ -101,7 +111,17 @@ module Academio
 
     def hub = @activity.hub
 
-    def net_cents = inscriptions_cents + other_revenue_cents - expenses_cents
+    # Le taux ENREGISTRÉ sur la session, sans repli : une ancienne session à 0 %
+    # n'a pas facturé de TVA (même lecture que `Experience::Statement`).
+    def vat_rate = activity.vat_rate.to_d
+
+    # Un montant TVAC payé pour une inscription, ramené hors TVA.
+    def excl_vat(cents) = VatSplit.from_gross(cents, vat_rate).first
+
+    def inscriptions_excl_vat_cents = excl_vat(inscriptions_cents)
+    def revenue_excl_vat_cents = inscriptions_excl_vat_cents + other_revenue_excl_vat_cents
+
+    def net_cents = revenue_excl_vat_cents - expenses_cents
 
     # LA CONTRIBUTION AU POT COMMUN (2026-10-07) — `PoleContribution` : hors
     # règle, ouverte (estimation) ou clôturée (figée).
@@ -125,7 +145,10 @@ module Academio
     def to_h
       {
         inscriptions_cents: inscriptions_cents, pending_cents: pending_cents,
-        other_revenue_cents: other_revenue_cents, expenses_cents: expenses_cents,
+        other_revenue_cents: other_revenue_cents,
+        inscriptions_excl_vat_cents: inscriptions_excl_vat_cents,
+        other_revenue_excl_vat_cents: other_revenue_excl_vat_cents,
+        vat_rate: vat_rate.to_f, expenses_cents: expenses_cents,
         net_cents: net_cents, expected_cents: expected_cents,
         outstanding_cents: outstanding_cents, discounts_cents: discounts_cents,
         contribution: contribution.to_h
@@ -155,7 +178,7 @@ module Academio
 
     # LES AUTRES RECETTES rattachées à l'activité (subsides, ventes, refacturations),
     # par VENTILATION comme les dépenses : une recette partagée entre deux projets
-    # ne pèse ici que sa part (TTC au prorata du HT affecté).
+    # ne pèse ici que sa part hors TVA, comme dans le total.
     def revenue_rows
       @revenue_rows ||= self.class.revenue_allocations(hub, [ @activity.id ])
                             .order(Arel.sql("COALESCE(revenues.received_at, revenues.date) DESC NULLS LAST, revenues.id DESC")).to_a
@@ -176,10 +199,16 @@ module Academio
     # le total de la pièce. Une facture de 600 € partagée entre trois formations
     # ne pèse ici que ses 200 € — et la vue le dit (« part de 600,00 € »).
     def expense_rows
-      @expense_rows ||= ExpenseAllocation.joins(:expense)
-                                         .where(expenses: { hub_id: hub.id }, project_id: @activity.id)
+      @expense_rows ||= self.class.expense_allocations(hub, @activity.id)
                                          .order(Arel.sql("expenses.invoice_date DESC NULLS LAST, expenses.id DESC"))
                                          .preload(expense: :allocations).to_a
+    end
+
+    # Les parts de dépenses RÉELLES de ces projets : tout sauf les dépenses prévues.
+    def self.expense_allocations(hub, project_ids)
+      ExpenseAllocation.joins(:expense)
+                       .where(expenses: { hub_id: hub.id }, project_id: project_ids)
+                       .where.not(expenses: { status: "planned" })
     end
 
     private

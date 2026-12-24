@@ -23,6 +23,9 @@ class AcademySessionFinancesResource
           anything: report.anything?,
           summary: {
             collected_cents: report.inscriptions_cents, pending_cents: report.pending_cents,
+            # Hors TVA, comme les dépenses : ce que compare le solde net.
+            collected_excl_vat_cents: report.inscriptions_excl_vat_cents,
+            other_revenue_excl_vat_cents: report.other_revenue_excl_vat_cents, vat_rate: report.vat_rate.to_f,
             other_revenue_cents: report.other_revenue_cents, expenses_cents: report.expenses_cents,
             net_cents: report.net_cents, expected_cents: report.expected_cents,
             outstanding_cents: report.outstanding_cents, discounts_cents: report.discounts_cents
@@ -110,7 +113,7 @@ class AcademySessionFinancesResource
 
     def revenue(allocation)
       rev = allocation.revenue
-      { id: allocation.id, name: rev.name, date: (rev.received_at || rev.date)&.to_date&.iso8601, amount_cents: allocation.amount_incl_vat_cents }
+      { id: allocation.id, name: rev.name, date: (rev.received_at || rev.date)&.to_date&.iso8601, amount_cents: allocation.amount_cents.to_i }
     end
 
     # Une dépense partagée entre plusieurs projets ne pèse que sa part, et la
