@@ -282,6 +282,7 @@ class UserMerge
   # les deux Users. Mêmes conventions que MOVES.
   MEMBER_MOVES = {
     "nursery_orders.member_id"          => {},
+    "nursery_plant_lists.contact_member_id" => {},
     "plant_comments.member_id"          => {},
     "plant_palette_entries.added_by_id" => {},
     "plant_palette_shares.member_id"    => { dedupe: %w[palette_id] },

@@ -421,6 +421,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     Api::V1::MyNotebookRequestsController
     Api::V1::MyNotebookWorkshopController
     Api::V1::MyNotebooksController
+    Api::V1::MyNurseryController
     Api::V1::MyProfileController
     Api::V1::MySemosCharterController
     Api::V1::MySemosController
@@ -536,6 +537,8 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     api/v1/my_notebooks#index
     api/v1/my_notebooks#show
     api/v1/my_notebooks#thank
+    api/v1/my_nursery#create_request
+    api/v1/my_nursery#show
     api/v1/my_profile#heroes
     api/v1/my_profile#internship
     api/v1/my_profile#remove_avatar

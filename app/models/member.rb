@@ -237,6 +237,10 @@ class Member < ApplicationRecord
   # cotisation échue (décision n°2) : l'adhésion suffit, en ordre ou pas.
   def asbl_member? = member_enrollments.exists?
 
+  # A paid (or offered) membership covers today in at least one hub: what the
+  # « Pépinière » page asks for, stricter than `asbl_member?` (Michael, 2026-12-24).
+  def membership_in_order? = member_enrollments.any?(&:in_good_standing?)
+
   # 2026-10-28 — L'INVITATION À REJOINDRE L'ANNUAIRE. L'annuaire est un opt-in
   # (ISC-213) : un membre de l'ASBL qui n'y figure pas est invité à s'y ajouter,
   # depuis l'accueil et l'annuaire. « Plus tard » la fait taire un mois ; elle

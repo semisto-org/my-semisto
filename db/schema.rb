@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_113747) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -2560,6 +2560,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_113747) do
     t.index ["hub_id"], name: "index_nursery_orders_on_hub_id"
     t.index ["member_id"], name: "index_nursery_orders_on_member_id"
     t.index ["pickup_site_id"], name: "index_nursery_orders_on_pickup_site_id"
+  end
+
+  create_table "nursery_plant_lists", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.string "name", null: false
+    t.date "published_on", null: false
+    t.string "contact_email", null: false
+    t.bigint "contact_member_id"
+    t.jsonb "sections", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_member_id"], name: "index_nursery_plant_lists_on_contact_member_id"
+    t.index ["hub_id"], name: "index_nursery_plant_lists_on_hub_id"
   end
 
   create_table "nursery_sites", force: :cascade do |t|
@@ -5168,6 +5181,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_113747) do
   add_foreign_key "nursery_orders", "hubs"
   add_foreign_key "nursery_orders", "members"
   add_foreign_key "nursery_orders", "nursery_sites", column: "pickup_site_id"
+  add_foreign_key "nursery_plant_lists", "hubs"
+  add_foreign_key "nursery_plant_lists", "members", column: "contact_member_id", on_delete: :nullify
   add_foreign_key "nursery_sites", "hubs"
   add_foreign_key "nursery_stock_batches", "nursery_containers", column: "container_id"
   add_foreign_key "nursery_stock_batches", "nursery_sites", column: "site_id"

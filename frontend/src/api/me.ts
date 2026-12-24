@@ -24,6 +24,8 @@ export type Me = {
   espace_membre: boolean;
   // Membre de l'association : les entrées « Annuaire » et « Marketplace » du menu.
   asbl_member?: boolean;
+  // Cotisation payée (ou offerte) aujourd'hui : l'entrée « Pépinière » du menu.
+  membership_in_order?: boolean;
   // Membre actif du hub courant : les entrées Agenda, Projets, Bibliothèque, Tâches, Playbook et Outils du menu.
   active_member?: boolean;
   // L'entrée « Espace formateur » (v1 `academy_trainer_only`) : j'anime une activité Academy.
