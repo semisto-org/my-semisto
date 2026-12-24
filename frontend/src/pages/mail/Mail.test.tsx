@@ -10,6 +10,7 @@ import { emptied, fillIn, firstNameOf } from "./firstName";
 import { dayIn, fileSize, leavingTime, longDate, shortDate } from "./format";
 import { mornings } from "./Later";
 import { pathOf, readPlace } from "./paths";
+import { bodyOf, paste, write } from "./testing";
 
 const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org", personal: false };
 const academy = { id: 4, name: "Academy", color: "red" as const, email_address: "formations@exemple.org", personal: false };
@@ -164,7 +165,7 @@ describe("Mail", () => {
   });
 
   describe("drafts", () => {
-    const field = () => screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    const field = () => screen.findByRole("textbox", { name: "Ton message" });
     const patches = (writes: () => Call[]) => writes().filter((c) => c.method === "PATCH");
 
     it("lists what Claude prepared for me before what lies in the shared mailboxes", async () => {
@@ -178,15 +179,15 @@ describe("Mail", () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const { writes, router } = open("/mail/drafts/12", { space: overview({ drafts: [kept()] }) });
       const text = await field();
-      expect(text.value).toBe("Bonjour Odile,\n\nOn passe mardi.\n\nCamille");
+      expect(bodyOf(text)).toBe("Bonjour Odile,\n\nOn passe mardi.\n\nCamille");
       expect(screen.getByText("Claude a préparé ce brouillon pour toi")).toBeInTheDocument();
-      fireEvent.change(text, { target: { value: "Bonjour Odile,\n\nOn passe jeudi." } });
+      write(text, "Bonjour Odile,\n\nOn passe jeudi.");
       await act(() => vi.advanceTimersByTimeAsync(1500));
       expect(await screen.findByText("Enregistré")).toBeInTheDocument();
       expect(patches(writes)).toHaveLength(1);
       expect(patches(writes)[0]).toMatchObject({ url: "/mail/drafts/12", body: { version: 1, body: "Bonjour Odile,\n\nOn passe jeudi.", subject: "Visite du verger" } });
       // Not saved yet when one sends it: it is first.
-      fireEvent.change(text, { target: { value: "Bonjour Odile,\n\nOn passe vendredi." } });
+      write(text, "Bonjour Odile,\n\nOn passe vendredi.");
       fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
       await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries", body: { draft_id: 12, draft_version: 3, body: "Bonjour Odile,\n\nOn passe vendredi.", mailbox_id: 3 } }));
       await waitFor(() => expect(at(router)).toBe("/mail/drafts"));
@@ -209,10 +210,10 @@ describe("Mail", () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const { writes } = open("/mail/drafts/12", { space: overview({ drafts: [kept()] }), conflict: kept({ version: 2, body: "Écrit ailleurs" }) });
       const text = await field();
-      fireEvent.change(text, { target: { value: "Écrit ici" } });
+      write(text, "Écrit ici");
       await act(() => vi.advanceTimersByTimeAsync(1500));
       expect(await screen.findByText("Ce brouillon a changé ailleurs pendant que tu écrivais.")).toBeInTheDocument();
-      expect(text.value).toBe("Écrit ici");
+      expect(bodyOf(text)).toBe("Écrit ici");
       fireEvent.click(screen.getByRole("button", { name: "Garder la mienne" }));
       await waitFor(() => expect(patches(writes).at(-1)!.body).toMatchObject({ version: 2, body: "Écrit ici" }));
       expect(screen.queryByText(/a changé ailleurs/)).toBeNull();
@@ -221,7 +222,7 @@ describe("Mail", () => {
 
     it("opens an answer in its conversation, from the list or from there", async () => {
       open("/mail/drafts/12", { space: overview({ drafts: [kept({ conversation_id: 10, subject: "Re: Sujet 10" })] }) });
-      expect((await field()).value).toContain("On passe mardi.");
+      expect(bodyOf(await field())).toContain("On passe mardi.");
       expect(screen.getByRole("heading", { name: "Sujet 10" })).toBeInTheDocument();
       cleanup();
       const { writes } = open("/mail/conversations/10", { space: overview({ drafts: [kept({ conversation_id: 10 })] }) });
@@ -246,17 +247,17 @@ describe("Mail", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { writes } = open("/mail/conversations/10", { space: overview({ nova: NOVA }) });
     fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
-    const text = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
-    fireEvent.change(text, { target: { value: "dire oui" } });
+    const text = screen.getByRole("textbox", { name: "Ton message" });
+    write(text, "dire oui");
     fireEvent.click(screen.getByRole("button", { name: "Rédiger avec Nova" }));
     expect(await screen.findByText("Nova prépare un brouillon…")).toBeInTheDocument();
     expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/nova-draft", method: "POST", body: { notes: "dire oui" } });
     await act(() => vi.advanceTimersByTimeAsync(3500));
-    await waitFor(() => expect(text.value).toBe("Bonjour Hélène,\n\nVoici.\n\nÀ bientôt,\nCamille"));
+    await waitFor(() => expect(bodyOf(text)).toBe("Bonjour Hélène,\n\nVoici.\n\nÀ bientôt,\nCamille"));
     expect(screen.getByText(/à relire/)).toHaveTextContent("Brouillon de Nova, à relire. Source : agenda de l'Academy");
     expect(readDraft(1, 10)?.nova).toEqual({ id: 41, sources: ["academy"] });
     fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
-    expect(text.value).toBe("\n\nCamille");
+    expect(bodyOf(text)).toBe("\n\nCamille");
     await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/nova-draft", method: "DELETE" }));
     expect(await screen.findByRole("button", { name: "Rédiger avec Nova" })).toBeInTheDocument();
     vi.useRealTimers();
@@ -265,24 +266,25 @@ describe("Mail", () => {
   it("never replaces what one is writing with Nova's draft without asking", async () => {
     window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], bcc: [], files: [], body: "Mon texte", at: Date.now() }));
     open("/mail/conversations/10", { space: overview({ nova: NOVA }), nova: { id: 40, status: "ready", body: "Le sien", sources: [] } });
-    const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
-    expect(text.value).toBe("Mon texte");
+    const text = await screen.findByRole("textbox", { name: "Ton message" });
+    expect(bodyOf(text)).toBe("Mon texte");
     fireEvent.click(screen.getByRole("button", { name: "Remplacer mon texte" }));
-    expect(text.value).toBe("Le sien\nCamille");
+    expect(bodyOf(text)).toBe("Le sien\nCamille");
   });
 
   it("reuses a text of the mailbox, with the first name filled in", async () => {
     window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], bcc: [], files: [], body: "\n\nCamille", at: Date.now() }));
     open("/mail/conversations/10", { templates: [{ id: 60, name: "Tarifs", body: "Voici nos tarifs." }, { id: 61, name: "Visite de terrain", body: "Bonjour {prénom},\n\nPassons te voir." }] });
-    const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    const text = await screen.findByRole("textbox", { name: "Ton message" });
     fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
     const search = await screen.findByRole("textbox", { name: "Chercher une réponse type" });
     fireEvent.change(search, { target: { value: "téRRain" } });
     expect(screen.queryByRole("button", { name: /^Tarifs/ })).toBeNull();
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(text.value).toBe("Bonjour Hélène,\n\nPassons te voir.\n\nCamille");
+    expect(bodyOf(text)).toBe("Bonjour Hélène,\n\nPassons te voir.\n\nCamille");
     expect(text).toHaveFocus();
-    expect(text.selectionStart).toBe("Bonjour Hélène,\n\nPassons te voir.".length);
+    const caret = document.getSelection()!;
+    expect([caret.anchorNode!.textContent, caret.anchorOffset]).toEqual(["Passons te voir.", "Passons te voir.".length]);
   });
 
   it("keeps what one has just written for the next time, without the name nor the signature", async () => {
@@ -292,7 +294,7 @@ describe("Mail", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
     fireEvent.click(await screen.findByRole("button", { name: "Garder mon texte comme réponse type" }));
     const sheet = within(screen.getByRole("dialog", { name: "Nouvelle réponse type" }));
-    expect(sheet.getByRole("textbox", { name: "Texte" })).toHaveValue("Bonjour {prénom},\n\nVoici.");
+    expect(bodyOf(sheet.getByRole("textbox", { name: "Texte" }))).toBe("Bonjour {prénom},\n\nVoici.");
     fireEvent.click(sheet.getByRole("button", { name: "Enregistrer" }));
     expect(sheet.getByText("Donne-lui un nom.")).toBeInTheDocument();
     fireEvent.change(sheet.getByRole("textbox", { name: "Nom" }), { target: { value: "Réponse" } });
@@ -651,12 +653,91 @@ describe("Mail", () => {
     expect(at(router)).toBe("/mail/search?q=devis");
   });
 
+  describe("formatting", () => {
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const editor = async (body: string) => {
+      window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], bcc: [], files: [], body, at: Date.now() }));
+      const opened = open("/mail/conversations/10", { templates: [{ id: 60, name: "Bottes", body: "Prends :\n- des **bottes**\n- un pull" }] });
+      return { ...opened, text: await screen.findByRole("textbox", { name: "Ton message" }) };
+    };
+    const kept = () => readDraft(1, 10)?.body;
+    const all = (text: Element) => fireEvent.keyDown(text, { key: "a", ctrlKey: true });
+
+    it("bold and italic, with the buttons or the keyboard, and back", async () => {
+      const { text, writes } = await editor("À mardi 2*3");
+      all(text);
+      press("Gras");
+      expect(text.querySelector("strong")).toHaveTextContent("À mardi 2*3");
+      expect(screen.getByRole("button", { name: "Gras" })).toHaveAttribute("aria-pressed", "true");
+      expect(kept()).toBe("**À mardi 2\\*3**");
+      fireEvent.keyDown(text, { key: "i", ctrlKey: true });
+      expect(kept()).toBe("***À mardi 2\\*3***");
+      press("Gras");
+      expect(kept()).toBe("*À mardi 2\\*3*");
+      fireEvent.keyDown(text, { key: "z", ctrlKey: true });
+      expect(kept()).toBe("***À mardi 2\\*3***");
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+      await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries", body: { body: "***À mardi 2\\*3***" } }));
+    });
+
+    it("lists: made of lines, changed for the other kind, one level further, undone", async () => {
+      const { text } = await editor("un\ndeux");
+      all(text);
+      press("Liste à puces");
+      expect(within(text).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["un", "deux"]);
+      expect(kept()).toBe("- un\n- deux");
+      press("Liste numérotée");
+      expect(kept()).toBe("1. un\n2. deux");
+      expect(screen.getByRole("button", { name: "Liste numérotée" })).toHaveAttribute("aria-pressed", "true");
+      press("Liste numérotée");
+      expect(kept()).toBe("un\ndeux");
+    });
+
+    it("opens a formatted draft without touching it, and Tab moves an item", async () => {
+      const { text } = await editor("Voici **tout** :\n\n- un\n- deux");
+      expect(kept()).toBe("Voici **tout** :\n\n- un\n- deux");
+      expect(text.querySelector("strong")).toHaveTextContent("tout");
+      fireEvent.keyDown(text, { key: "Tab" });
+      expect(kept()).toBe("Voici **tout** :\n\n- un\n   - deux");
+      fireEvent.keyDown(text, { key: "Tab", shiftKey: true });
+      fireEvent.keyDown(text, { key: "Enter" });
+      fireEvent.keyDown(text, { key: "Enter" });
+      expect(kept()).toBe("Voici **tout** :\n\n- un\n- deux\n");
+    });
+
+    it("pastes what it can keep: bold, lists, and the address of a link", async () => {
+      const { text } = await editor("ici");
+      write(text, "", `<p style="color:red">Le <b>plan</b> est <a href="https://exemple.org/plan">là</a></p><ul><li>un</li><li>deux</li></ul>`);
+      expect(kept()).toBe("Le **plan** est là (https://exemple.org/plan)\n- un\n- deux");
+      write(text, "Bonjour,\n\n1. un\n2. **deux**");
+      expect(kept()).toBe("Bonjour,\n\n1. un\n2. **deux**");
+      paste(text, " et trois");
+      expect(kept()).toBe("Bonjour,\n\n1. un\n2. **deux** et trois");
+    });
+
+    it("a reused text comes with its lists, above the signature or after what is written", async () => {
+      const reuse = async () => {
+        fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
+        const found = await screen.findByRole("button", { name: /^Bottes/ });
+        expect(found).toHaveTextContent("Prends : • des bottes • un pull");
+        fireEvent.click(found);
+      };
+      await editor("\n\nCamille");
+      await reuse();
+      expect(kept()).toBe("Prends :\n- des **bottes**\n- un pull\n\nCamille");
+      cleanup();
+      await editor("Bonjour Hélène,\n\nCamille");
+      await reuse();
+      expect(kept()).toBe("Bonjour Hélène,\n\nPrends :\n- des **bottes**\n- un pull\n\nCamille");
+    });
+  });
+
   describe("writing", () => {
     const answer = async (text: string) => {
       fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
       const field = screen.getByRole("textbox", { name: "Ton message" });
-      expect(field).toHaveValue("\n\nCamille");
-      fireEvent.change(field, { target: { value: text } });
+      expect(bodyOf(field)).toBe("\n\nCamille");
+      write(field, text);
     };
     const posted = (calls: Call[]) => calls.find((c) => c.url === "/mail/deliveries")?.body;
 
@@ -687,7 +768,7 @@ describe("Mail", () => {
 
       fireEvent.click(screen.getByRole("button", { name: /^Annuler/ }));
       await waitFor(() => expect(at(router)).toBe("/mail/conversations/10"));
-      expect(await screen.findByRole("textbox", { name: "Ton message" })).toHaveValue("Bonjour repris");
+      expect(bodyOf(await screen.findByRole("textbox", { name: "Ton message" }))).toBe("Bonjour repris");
       expect(calls.some((c) => c.url === "/mail/deliveries/900" && c.method === "DELETE")).toBe(true);
     });
 
@@ -704,7 +785,7 @@ describe("Mail", () => {
       await answer("Bonjour");
       fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
       expect(await screen.findByText("Un nouveau message vient d'arriver. Lis-le avant d'envoyer.")).toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: "Ton message" })).toHaveValue("Bonjour");
+      expect(bodyOf(screen.getByRole("textbox", { name: "Ton message" }))).toBe("Bonjour");
     });
 
     it("does not send an empty answer, and finds a draft again", async () => {
@@ -713,10 +794,10 @@ describe("Mail", () => {
       fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
       expect(screen.getByText("Écris ton message d'abord.")).toBeInTheDocument();
       expect(posted(calls)).toBeUndefined();
-      fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Commencé" } });
+      write(screen.getByRole("textbox", { name: "Ton message" }), "Commencé");
       fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
       fireEvent.click(screen.getAllByRole("button", { name: "Reprendre ton brouillon" })[0]!);
-      expect(screen.getByRole("textbox", { name: "Ton message" })).toHaveValue("Commencé");
+      expect(bodyOf(screen.getByRole("textbox", { name: "Ton message" }))).toBe("Commencé");
     });
 
     it("writes a new email to someone we know", async () => {
@@ -724,7 +805,7 @@ describe("Mail", () => {
       fireEvent.change(await screen.findByRole("combobox", { name: "À" }), { target: { value: "odi" } });
       fireEvent.click(await screen.findByRole("option", { name: /Odile Garnier/ }));
       fireEvent.change(screen.getByRole("textbox", { name: "Objet" }), { target: { value: "Greffons" } });
-      fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Bonjour Odile" } });
+      write(screen.getByRole("textbox", { name: "Ton message" }), "Bonjour Odile");
       fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
       await waitFor(() => expect(posted(calls)).toMatchObject({ mailbox_id: 3, subject: "Greffons", to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], body: "Bonjour Odile" }));
       await waitFor(() => expect(at(router)).toBe("/mail"));
@@ -745,7 +826,7 @@ describe("Mail", () => {
       cleanup();
       window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], bcc: [], body: "Commencé", files: [], at: Date.now() }));
       open("/mail/conversations/10", { deliveries: [delivery({ mine: false, author: lucas })] });
-      expect(await screen.findByRole("textbox", { name: "Ton message" })).toHaveValue("Commencé");
+      expect(bodyOf(await screen.findByRole("textbox", { name: "Ton message" }))).toBe("Commencé");
     });
 
     it("shows a new email that did not leave above the list", async () => {
@@ -819,7 +900,7 @@ describe("Mail", () => {
   it("leaves later: the conversation goes, the hour is said, and one can change one's mind", async () => {
     const { writes, router } = open("/mail/conversations/10");
     fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
-    fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Bonjour Hélène" } });
+    write(screen.getByRole("textbox", { name: "Ton message" }), "Bonjour Hélène");
     fireEvent.click(screen.getAllByRole("button", { name: "Envoyer plus tard" })[0]!);
     fireEvent.click(await screen.findByRole("button", { name: "Choisir le moment" }));
     fireEvent.change(screen.getByLabelText("Jour"), { target: { value: "2020-01-01" } });
@@ -948,12 +1029,12 @@ describe("Mail", () => {
   });
 
   describe("an email a colleague reads before it leaves", () => {
-    const written = () => screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    const written = () => screen.findByRole("textbox", { name: "Ton message" });
 
     it("is given to someone, with a word, and shows as being read", async () => {
       const { writes } = open("/mail/conversations/10");
       fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
-      fireEvent.change(await written(), { target: { value: "On passe mardi.\n\nCamille" } });
+      write(await written(), "On passe mardi.\n\nCamille");
       fireEvent.click(screen.getByRole("button", { name: "Faire relire" }));
       fireEvent.change(screen.getByRole("textbox", { name: "Un mot pour Lucas" }), { target: { value: " Le ton te va ? " } });
       fireEvent.click(screen.getByRole("button", { name: "Demander la relecture" }));
@@ -963,14 +1044,14 @@ describe("Mail", () => {
       // Its author waits, or takes it back.
       expect(screen.queryByRole("button", { name: /^Répondre/ })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Reprendre le texte" }));
-      expect((await written()).value).toBe("On passe mardi.\n\nCamille");
+      expect(bodyOf(await written())).toBe("On passe mardi.\n\nCamille");
     });
 
     it("asks who reads it when several can, and remembers the last one", async () => {
       const odile = { id: 5, name: "Odile Garnier", short_name: "Odile" };
       open("/mail/conversations/10", { space: overview({ people: [camille, lucas, odile] }) });
       fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
-      fireEvent.change(await written(), { target: { value: "Oui.\n\nCamille" } });
+      write(await written(), "Oui.\n\nCamille");
       fireEvent.click(screen.getByRole("button", { name: "Faire relire" }));
       expect(screen.queryByText("Camille Lambert")).toBeNull();
       fireEvent.click(screen.getByText("Odile Garnier"));
@@ -987,7 +1068,7 @@ describe("Mail", () => {
       expect(screen.getByRole("textbox", { name: "Objet" })).toHaveValue("Visite du verger");
       expect(screen.getByRole("region", { name: "Relire" })).toHaveTextContent("Lucas te demande de relire cet email.« Le ton te va ? »");
       expect(screen.queryByRole("button", { name: "Faire relire" })).toBeNull();
-      fireEvent.change(text, { target: { value: text.value.replace("mardi", "jeudi") } });
+      write(text, bodyOf(text).replace("mardi", "jeudi"));
       fireEvent.click(screen.getByRole("button", { name: "C'est bon" }));
       expect(await screen.findByRole("article", { name: "Relu, Lucas peut l'envoyer" })).toBeInTheDocument();
       expect(writes().find((c) => c.url === "/mail/reviews/7/approve")!.body).toMatchObject({ body: "Bonjour Odile,\n\nOn passe jeudi.\n\nLucas", subject: "Visite du verger" });
@@ -1010,7 +1091,7 @@ describe("Mail", () => {
       expect(changes.querySelector("del")).toHaveTextContent("mardi.");
       expect(changes.querySelector("ins")).toHaveTextContent("jeudi.");
       fireEvent.click(screen.getByRole("button", { name: "Revenir au texte" }));
-      expect((await written()).value).toContain("jeudi");
+      expect(bodyOf(await written())).toContain("jeudi");
       fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
       fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
       await waitFor(() => expect(at(router)).toBe("/mail/reviews"));

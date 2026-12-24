@@ -8,6 +8,11 @@ const PATHS = {
   // « Newsletters »: a newspaper; taken back: an arrow that turns round.
   newsletter: "M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2 2 2 0 0 1-2-2M7 8.5h6M7 12h6M7 15.5h6",
   undo: "M5 4.5v5h5M5.4 9.5a7.5 7.5 0 1 1-.9 4.5",
+  // Formatting: bold, italic, bulleted and numbered lists.
+  bold: "M7.5 5h5.25a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z",
+  italic: "M10.5 5H17M7 19h6.5M14 5l-4 14",
+  bullets: "M10 6.5h10M10 12h10M10 17.5h10M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01",
+  numbers: "M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4 5.5l1.5-1V9M3.9 15.6c.2-.8.8-1.1 1.5-1.1.8 0 1.4.5 1.4 1.2 0 1-1.6 1.6-2.9 3.3h3",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.
@@ -118,6 +123,15 @@ const PATHS = {
   trombone: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7",
   repondre: "M10 8 5 12.5l5 4.5M5.5 12.5H15a4 4 0 0 1 4 4V18",
   fermer: "M6 6l12 12M18 6 6 18",
+  // How a payment came in: phone (Bancontact), card, bank (transfer), note
+  // (cash), receipt (other), group (paid by someone else's pack), gift.
+  payBancontact: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+  payCard: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M7 15h4",
+  payTransfer: "M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18",
+  payCash: "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01",
+  payOther: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  payPack: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14.5a6 6 0 0 1 3 5.5",
+  payGift: "M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9S7 9 7 6.5 11 4.5 12 9c1-4.5 5-5 5-2.5S12 9 12 9z",
   // Corbeille : remettre un élément à sa place (flèche qui revient).
   restaurer: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7",
 } as const;

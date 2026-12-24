@@ -9,7 +9,7 @@ module MailNova
 
     HOW = <<~TXT.freeze
       Le brouillon répond au dernier email reçu, dans la langue de la personne, en la tutoyant ou en la vouvoyant comme elle le fait.
-      Il commence par la salutation et finit par la formule de politesse, SANS signature ni prénom : l'app l'ajoute. Pas d'objet. Texte simple, sans mise en forme.
+      Il commence par la salutation et finit par la formule de politesse, SANS signature ni prénom : l'app l'ajoute. Pas d'objet. Texte simple ; une liste à tirets (« - ») ou un mot en gras (**mot**) seulement quand la réponse y gagne, jamais de titres.
       Court : une réponse directe à ce qui est demandé. Quand une information manque, laisse un trou visible entre crochets, par exemple [date à confirmer].
       Ne révèle rien d'interne : ni commentaires de l'équipe, ni échanges avec d'autres personnes, ni chiffres qui ne sont pas publics.
     TXT

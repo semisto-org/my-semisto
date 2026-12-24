@@ -4,7 +4,8 @@ import type { MailAddress } from "../../api/mail";
 // person it goes to. When it cannot be told, the word leaves without a trace.
 
 export const FIRST_NAME = "{prénom}";
-const PLACE = /[ \u00a0]?\{pr[ée]nom\}/gi;
+// With the stars that make it bold or italic (`markup.ts`).
+const PLACE = /[ \u00a0]?(\*{0,3})\{pr[ée]nom\}(\*{0,3})/gi;
 
 // A school, a town or a service signs its emails too: « Bonjour École, » is worse than « Bonjour, ».
 const NOT_SOMEONE = new Set(
@@ -32,7 +33,7 @@ export function firstNameOf(address: MailAddress | undefined): string | null {
 export function fillIn(text: string, to: MailAddress[]): string {
   if (!to.length) return text;
   const name = to.length === 1 ? firstNameOf(to[0]) : null;
-  return text.replace(PLACE, (place) => (name ? place.replace(/\{.*\}/, name) : ""));
+  return text.replace(PLACE, (place: string, open: string, close: string) => (name ? place.replace(/\{.*\}/, name) : open === close ? "" : open + close));
 }
 
 /** What someone wrote to one person, ready for the next ones. */

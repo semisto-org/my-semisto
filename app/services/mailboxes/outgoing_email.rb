@@ -63,13 +63,15 @@ module Mailboxes
       ::Mail::Address.new(email).tap { |a| a.display_name = self.class.clean_name(name) if name.present? }.format
     end
 
-    def text = [ @delivery.body_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}" ].compact.join("\n\n")
+    def text = [ body.to_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}" ].compact.join("\n\n")
 
     def html
       quote = quoted && "<br><div class=\"gmail_quote\"><div>#{h(intro)}</div>" \
                         "<blockquote class=\"gmail_quote\" style=\"margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex\">#{rich(quoted)}</blockquote></div>"
-      "<div>#{rich(@delivery.body_text)}</div>#{quote}"
+      "<div dir=\"ltr\">#{body.to_html}</div>#{quote}"
     end
+
+    def body = @body ||= Markup.new(@delivery.body_text)
 
     # Only the email being answered, without the history it carried itself.
     def quoted = @quoted ||= answered && TextBody.new(answered.body_text).text.presence
@@ -79,10 +81,8 @@ module Mailboxes
         "#{answered.from_name.presence || answered.from_email} a écrit :"
     end
 
-    LINK = %r{https?://[^\s<]+[^\s<.,;:!?)\]'"]}
-
     def rich(text)
-      h(text).gsub(LINK) { |url| %(<a href="#{url}">#{url}</a>) }.gsub(/\r?\n/, "<br>\n")
+      h(text).gsub(Markup::LINK) { |url| %(<a href="#{url}">#{url}</a>) }.gsub(/\r?\n/, "<br>\n")
     end
 
     def h(text) = ERB::Util.html_escape(text).to_str

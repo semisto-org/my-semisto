@@ -24,6 +24,13 @@ class Payment < ApplicationRecord
   # prélever les mensualités suivantes. Une carte reste une carte ; Bancontact
   # laisse un mandat SEPA sur le compte de la personne.
   SAVABLE_METHODS = %w[bancontact card].freeze
+  # How the money came in (2026-12-24), shown as an icon on the registrations
+  # list. Written by Checkout (the method chosen there), by the person who
+  # records a payment, by the bank reconciliation, the automatic debits and the
+  # gift vouchers. Null on older payments: `method_key` then reads what it can.
+  PAYMENT_METHODS = (CHECKOUT_METHODS + %w[sepa_debit cash gift_voucher other]).freeze
+  # What one can say when recording a payment by hand, in the order of the screen.
+  ENTRY_METHODS = %w[transfer cash bancontact other].freeze
 
   # Epic #355 (P3) — ce que paie ce Payment : l'inscription d'un Participant (Academy)
   # ou une MembershipFee (cotisation ASBL) — ou, le temps d'être réglée, une
@@ -63,6 +70,7 @@ class Payment < ApplicationRecord
   has_secure_token :pay_token
 
   validates :status, inclusion: { in: STATUSES }
+  validates :payment_method, inclusion: { in: PAYMENT_METHODS }, allow_nil: true
   # Un encaissement d'inscription a un montant et un genre connus : zéro ou un
   # genre inventé faussaient « reste à payer » et le libellé de la ligne, quel que
   # soit le chemin (écran v1, écran v2, API). Contrôlé à la CRÉATION et pour les
@@ -98,6 +106,17 @@ class Payment < ApplicationRecord
   # Passé par Stripe = un PaymentIntent connu (Checkout, Payment Element, ou préservé
   # à l'import legacy — M4). C'est lui qui rend un remboursement possible d'ici.
   def stripe? = stripe_payment_intent_id.present?
+
+  # The method to show. Payments made before the column existed: through Stripe,
+  # the method chosen on the registration form (else simply « online »); by hand,
+  # nobody noted it (« other »).
+  def method_key
+    return payment_method if payment_method.present?
+    return "other" unless stripe?
+
+    chosen = participant&.form_data.to_h["payment_method"].to_s
+    CHECKOUT_METHODS.include?(chosen) ? chosen : "online"
+  end
 
   # Payable en ligne = en attente, avec un montant strictement positif — et pas
   # pour une inscription annulée (Semisto Experience annulée à J-5, par exemple :
@@ -228,7 +247,7 @@ class Payment < ApplicationRecord
     end
 
     session = Stripe::Checkout::Session.create(params)
-    update!(stripe_checkout_session_id: session.id)
+    update!(stripe_checkout_session_id: session.id, payment_method: method)
     session
   end
   private :ouvrir_checkout!
@@ -261,7 +280,11 @@ class Payment < ApplicationRecord
   # trop-perçu qui en naît se voit sur l'écran de la session (`trop_percu_cents`).
   # Un paiement remboursé ne redevient jamais payé : un webhook rejoué
   # compterait deux fois l'argent déjà rendu.
-  def mark_paid!(payment_intent_id: nil, by_hand: false)
+  #
+  # `payment_method` says how the money came in when the caller knows it. Marked
+  # by hand without saying so, the method of an earlier Checkout attempt is
+  # forgotten: the money did not come through it.
+  def mark_paid!(payment_intent_id: nil, by_hand: false, payment_method: nil)
     marque = false
     with_lock do
       raise CancelledPayment if by_hand && cancelled?
@@ -272,6 +295,7 @@ class Payment < ApplicationRecord
       end
 
       update!(status: "paid", paid_at: Time.current,
+        payment_method: payment_method || (by_hand ? nil : self.payment_method),
         stripe_payment_intent_id: payment_intent_id.presence || stripe_payment_intent_id)
       marque = true
     end

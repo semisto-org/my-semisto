@@ -364,6 +364,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         title: "Répondre et écrire",
         points: [
           "L'email part de l'adresse de la boîte, signé de ton prénom. « Envoyer et traiter » range la conversation, « Envoyer et attendre » la met en attente d'une réponse.",
+          "Sous le texte : gras, italique, liste à puces, liste numérotée. Ou au clavier : ⌘ B, ⌘ I, « - » ou « 1. » en début de ligne. Dans une liste, Tab décale d'un niveau.",
           "« Cci », à côté de « Cc », met en copie cachée : les autres destinataires ne voient pas ces adresses, l'équipe oui.",
           "Tu as 10 secondes pour annuler un envoi. Un email commencé reste en brouillon sur cet appareil.",
           "Le calendrier à côté du trombone programme l'envoi. Jusque-là, l'email reste dans la conversation et dans « Envoyés », où tu peux le modifier. Si quelqu'un écrit avant l'heure, il ne part pas et tu reçois une notification.",

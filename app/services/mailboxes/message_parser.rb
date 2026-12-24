@@ -16,10 +16,8 @@ module Mailboxes
     end
 
     # `fetch_body` reads a body too long to travel with the message (attachment id → bytes).
-    # `links`: a text drawn from the formatted body keeps the address of its links.
-    def initialize(payload, fetch_body: nil, links: false)
+    def initialize(payload, fetch_body: nil)
       @payload = payload
-      @links = links
       @fetch_body = fetch_body
       @texts = []
       @htmls = []
@@ -179,7 +177,6 @@ module Mailboxes
 
       doc = Nokogiri::HTML5.fragment(html)
       doc.css("style, script, head, title").remove
-      doc.css("a[href]").each { |a| a.add_child(" (#{a["href"]})") if a["href"].match?(/\Ahttps?:/i) && a.text.squish != a["href"] } if @links
       doc.css("br").each { |node| node.replace("\n") }
       doc.css("p, div, tr, li, h1, h2, h3, h4, blockquote").each { |node| node.add_child("\n") }
       doc.text.gsub(/[ \t\u00a0]+/, " ").gsub(/ *\n */, "\n").gsub(/\n{3,}/, "\n\n").strip

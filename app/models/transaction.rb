@@ -183,7 +183,7 @@ class Transaction < ApplicationRecord
         # Une cotisation va tout entière au fonctionnement de l'ASBL (Michael, 2026-10-21).
         contribution_cents: membership_fee ? payment.amount_cents : 0
       )
-      payment.mark_paid!
+      payment.mark_paid!(payment_method: "transfer")
       reconcile_with!(revenue)
     end
     revenue

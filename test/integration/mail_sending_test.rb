@@ -83,6 +83,17 @@ class MailSendingTest < ActionDispatch::IntegrationTest
     refute_includes after["reply"].to_json, "odile@"
   end
 
+  test "bold, italic and lists arrive as such, and leave no star in the plain text" do
+    write :post, "/deliveries", mailbox_id: @mailbox.id, to: [ { name: "Odile", email: "odile@exemple.org" } ], subject: "Visite", body: "Prends **ceci** :\n- des *bottes*\n- 2 \\* 1 bêche", files: []
+    assert_response :created
+    leave
+    email = @gmail.sent.sole
+    assert_equal "Prends ceci :\n- des bottes\n- 2 * 1 bêche", email.text_part.decoded.force_encoding("UTF-8").delete("\r")
+    html = email.html_part.decoded.force_encoding("UTF-8")
+    assert_includes html, "<div>Prends <b>ceci</b> :</div>"
+    assert_match %r{<ul style="[^"]+"><li>des <i>bottes</i></li><li>2 \* 1 bêche</li></ul>}, html
+  end
+
   test "hidden recipients alone are enough, nobody is not" do
     write :post, "/deliveries", mailbox_id: @mailbox.id, to: [], bcc: [ { name: "Odile", email: "odile@exemple.org" } ], subject: "Portes ouvertes", body: "Bienvenue", files: []
     assert_response :created

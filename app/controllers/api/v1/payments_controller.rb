@@ -36,6 +36,9 @@ module Api
         # La transition passe par `mark_paid!`, comme le webhook Stripe.
         recu = params[:status].to_s == "paid"
         return render_error("invalid_status", :unprocessable_content) unless params[:status].blank? || %w[pending paid].include?(params[:status].to_s)
+        # How the money came in, for a payment already received only.
+        method = params[:payment_method].presence
+        return render_error("invalid_payment_method", :unprocessable_content) if method && !(recu && Payment::ENTRY_METHODS.include?(method))
 
         # Un paiement « en attente » est un lien de paiement de plus : la garde
         # du solde (`Participant#balance_payment_blocker`) vaut ici aussi, SOUS
@@ -53,7 +56,7 @@ module Api
             amount_cents: params.require(:amount_cents),
             reference: params[:reference],
             status: "pending"
-          ).tap { |p| p.mark_paid! if recu }
+          ).tap { |p| p.mark_paid!(payment_method: method) if recu }
         end
         return if performed?
 
@@ -145,6 +148,7 @@ module Api
         {
           id: payment.id, kind: payment.kind, status: payment.status,
           amount_cents: payment.amount_cents, reference: payment.reference,
+          payment_method: payment.payment_method,
           paid_at: payment.paid_at, participant_id: payment.participant_id,
           # Ce qui dit si un remboursement peut partir d'ici, et ce qu'il est devenu.
           stripe_payment_intent_id: payment.stripe_payment_intent_id,
