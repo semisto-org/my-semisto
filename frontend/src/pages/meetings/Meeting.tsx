@@ -13,6 +13,7 @@ import { MeetingAgenda } from "./MeetingAgenda";
 import { RunningSince } from "./MeetingClock";
 import { MeetingHeld } from "./MeetingHeld";
 import { MeetingLastTime } from "./MeetingLastTime";
+import { MeetingTriage } from "./MeetingTriage";
 import { ResumeEnTete } from "./RecapSummary";
 import { EventMinutes, MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
@@ -309,7 +310,8 @@ function Page({ m }: { m: MeetingPage }) {
           </div>
           <div className="mt-12 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start" data-testid="meeting-below-fold">
             <div className="flex min-w-0 flex-col gap-6">
-              <MeetingLastTime m={m} feedback={feedback} />
+              <MeetingTriage m={m} feedback={feedback} />
+              <MeetingLastTime m={m} />
               <Carte testId="meeting-notes-card">
                 <MeetingNotes m={m} feedback={feedback} />
               </Carte>
@@ -361,8 +363,8 @@ function Entete({ m, moment, feedback }: { m: MeetingPage; moment: Moment; feedb
         : null;
   const faits = [m.when_label, lieu, gens].filter((x): x is string => Boolean(x));
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-2" data-testid="meeting-header">
-      <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3.5 md:gap-[18px] lg:mr-4">
+    <header className="flex flex-wrap items-start gap-x-3 gap-y-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-2" data-testid="meeting-header">
+      <div className="col-start-1 row-start-1 flex min-w-64 flex-1 items-start gap-3.5 sm:min-w-0 md:gap-[18px] lg:mr-4">
         {m.starts_at && <DateChip iso={m.starts_at} annule={moment === "cancelled"} />}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -402,11 +404,11 @@ function Entete({ m, moment, feedback }: { m: MeetingPage; moment: Moment; feedb
         </div>
       </div>
       {(m.previous || m.next) && (
-        <div className="col-span-2 row-start-2 flex pl-[62px] md:pl-[82px] lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:pl-0">
+        <div className="order-3 col-span-2 row-start-2 flex sm:order-none sm:pl-[62px] md:pl-[82px] lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:pl-0">
           <Editions m={m} />
         </div>
       )}
-      <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-end gap-2 lg:col-start-3">
+      <div className="order-2 col-start-2 row-start-1 flex flex-wrap items-center gap-2 sm:order-none sm:justify-end lg:col-start-3">
         <MeetingOrganisation m={m} feedback={feedback} />
       </div>
     </header>
@@ -669,7 +671,7 @@ function Principal({ m, moment, feedback }: { m: MeetingPage; moment: Moment; fe
           <MeetingTasks m={m} feedback={feedback} />
         </Carte>
         <Plis m={m} feedback={feedback} heures={heures} />
-        <MeetingLastTime m={m} feedback={feedback} />
+        <MeetingLastTime m={m} />
         {m.event.registrations?.form && <EventExtras m={m} feedback={feedback} />}
         <Description m={m} />
         {commentaires}
@@ -680,7 +682,8 @@ function Principal({ m, moment, feedback }: { m: MeetingPage; moment: Moment; fe
     return (
       <>
         <MeetingHeld m={m} feedback={feedback} />
-        <MeetingLastTime m={m} feedback={feedback} />
+        <MeetingTriage m={m} feedback={feedback} />
+        <MeetingLastTime m={m} />
         <div className="flex flex-col gap-8 rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce" data-testid="meeting-agenda-card">
           <MeetingAgenda m={m} feedback={feedback} />
           <MeetingProposals m={m} feedback={feedback} />

@@ -113,7 +113,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         title: "À quoi ça sert",
         points: [
           "Retrouver toutes les éditions passées et à venir d'une même réunion, avec leurs comptes rendus.",
-          "Suivre les tâches décidées d'une fois à l'autre et voir ce qui reste ouvert.",
+          "Suivre les tâches décidées d'une fois à l'autre : à l'ouverture d'une réunion, toutes celles qui sont encore ouvertes se trient en un geste (faite, garder, confier, abandonner).",
           "Préparer la prochaine édition en partant de la précédente.",
         ],
       },
@@ -122,6 +122,33 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       step(PAGE_TITLE, "Les réunions qui reviennent", "Chaque type rassemble les éditions d'une même réunion."),
       step(['main ul', "main ol"], "Les éditions", "Ouvre une édition pour lire son compte rendu ou préparer son ordre du jour."),
       step(PAGE_ACTIONS, "Agir", "Crée une nouvelle édition ou modifie le type."),
+    ],
+  },
+  {
+    id: "decisions",
+    title: "Les décisions",
+    matches: [/^\/decisions$/],
+    intro: "Le registre de ce que le collectif a décidé, toutes réunions confondues. Tu y vois les décisions des réunions auxquelles tu as accès.",
+    sections: [
+      {
+        title: "Retrouver une décision",
+        points: [
+          "Cherche un mot, ou filtre par pôle, par personne et par type de réunion.",
+          "« En vigueur » montre ce qui tient toujours ; « Remplacées » garde la mémoire de ce qui a changé.",
+        ],
+      },
+      {
+        title: "Tenir le registre à jour",
+        points: [
+          "Avec « Modifier », dis qui porte la décision, pour quel pôle, et laquelle la remplace si vous avez changé d'avis.",
+          "Une ligne du compte rendu s'est glissée là par erreur ? « Ce n'est pas une décision » la retire, sans toucher au compte rendu.",
+        ],
+      },
+    ],
+    tour: [
+      step(PAGE_TITLE, "Le registre", "Ce qui est consigné en séance et ce que disent les comptes rendus arrive ici tout seul."),
+      step(['[data-help="decision-filters"]'], "Chercher et filtrer", "Par mot, pôle, personne ou type de réunion."),
+      step(['[data-testid="decision-list"]'], "Réunion par réunion", "Les plus récentes d'abord. Le titre ouvre la réunion."),
     ],
   },
   {

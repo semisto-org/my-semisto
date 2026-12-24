@@ -11,7 +11,7 @@ import { refusal, type Feedback } from "../Common";
 // « Supprimer ». Quand une tâche s'ajoute, le tiroir sautille, son compteur
 // pétille et la nouvelle ligne glisse sur un éclat miel.
 
-const fait = (a: MeetingAction) => a.state === "todo_done" || a.state === "done_inline";
+const fait = (a: MeetingAction) => a.state === "todo_done" || a.state === "done_inline" || a.state === "abandoned";
 const icone = `grid h-8 w-8 place-items-center rounded-lg ${focus}`;
 
 export function Tiroir({

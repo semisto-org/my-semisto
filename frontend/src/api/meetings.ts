@@ -33,7 +33,8 @@ export type MeetingTypeDetail = MeetingTypeSummary & {
   total_actions: number;
   settled_actions: number;
   editions: MeetingEdition[];
-  decisions: { recording_id: number; edition_title: string; starts_at: string | null; decision: string }[];
+  // `superseded`: another decision has replaced it since.
+  decisions: { recording_id: number; edition_title: string; starts_at: string | null; decision: string; id?: number | null; superseded?: boolean }[];
 };
 
 export type Neighbour = { id: number; title: string; date_label: string | null; url: string };
@@ -81,7 +82,7 @@ export type MeetingAction = {
   assignees: string[];
   assignee_ids: number[];
   added_by: string | null;
-  state: "outstanding" | "todo_open" | "todo_done" | "done_inline";
+  state: "outstanding" | "todo_open" | "todo_done" | "done_inline" | "abandoned";
   carried: boolean;
   todo: { location: string | null; list_id: number | null; url: string | null; in_meeting_list?: boolean } | null;
   // Le détail de la tâche née : sa description et ses sous-tâches (null sans tâche).
@@ -123,6 +124,18 @@ export type LastTimeTally = {
   actions: { id: number; body: string; settled: boolean; state_label: string }[];
 };
 
+// A task still open from any earlier edition; `since`: where it was first noted.
+// `kept`: it already is among this meeting's tasks.
+export type OpenTask = {
+  id: number;
+  body: string;
+  kept: boolean;
+  owner_id: number | null;
+  assignees: string[];
+  since: { url: string; label: string };
+  age_label: string | null;
+};
+
 export type LastTime = {
   previous: { id: number; label: string; url: string };
   summary_paragraphs: string[];
@@ -130,7 +143,7 @@ export type LastTime = {
   total: number;
   tallies_title: string | null;
   tallies: LastTimeTally[];
-  outstanding: { id: number; body: string; owner: string | null; carried: boolean }[];
+  open_tasks: OpenTask[];
   can_carry: boolean;
 };
 
@@ -710,8 +723,16 @@ export const useWriteMinutes = (id: number) => useGesture(id, (minutes: string) 
 export const useAskNova = (id: number) => useGesture(id, (force: boolean) => api(`/recordings/${id}/minutes`, { method: "POST", body: force ? { force: true } : {} }));
 export const useShareMinutes = (id: number) => useGesture(id, () => api(`/recordings/${id}/minutes/share`, { method: "POST" }));
 
-// « La dernière fois »: carry one open task of the previous edition forward, or all of them.
-export const useCarry = (id: number) => useGesture(id, (actionId: number) => api(`/recordings/${id}/last_time/carry/${actionId}`, { method: "POST" }));
+// Sorting the tasks still open from the earlier editions: kept (and handed to
+// someone else on the way), all kept at once, done or dropped, and undone.
+export const useCarry = (id: number) =>
+  useGesture(id, ({ actionId, assigneeId }: { actionId: number; assigneeId?: number }) =>
+    api(`/recordings/${id}/last_time/carry/${actionId}`, { method: "POST", body: assigneeId ? { assignee_id: assigneeId } : undefined }),
+  );
+export const useSortTask = (id: number) =>
+  useGesture(id, ({ actionId, gesture, undo }: { actionId: number; gesture: "settle" | "abandon"; undo?: boolean }) =>
+    api(`/recordings/${id}/last_time/${gesture}/${actionId}`, { method: undo ? "DELETE" : "POST" }),
+  );
 export const useCarryAll = (id: number) =>
   useGesture(id, () => api<{ meeting_actions: unknown[] }>(`/recordings/${id}/last_time/carry_all`, { method: "POST" }));
 

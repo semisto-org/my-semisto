@@ -96,7 +96,7 @@ function FormType({
     refus.poser(null);
     envoyer({ ...v, name: v.name.trim(), description: v.description.trim() });
   };
-  const caseACocher = (cle: "topics_call_enabled" | "organizer_reminder_enabled", titre: string, aide: string) => (
+  const caseACocher = (cle: "topics_call_enabled" | "organizer_reminder_enabled" | "tasks_reminder_enabled", titre: string, aide: string) => (
     <div className="flex items-start gap-3">
       <input
         id={`${prefixe}-${cle}`}
@@ -170,6 +170,11 @@ function FormType({
           "Rappeler leur engagement aux organisateurs 5 jours avant",
           "5 jours avant chaque réunion de ce type, les organisateurs reçoivent un rappel avec l'état de l'ordre du jour et ce qui est resté ouvert la dernière fois.",
         )}
+        {caseACocher(
+          "tasks_reminder_enabled",
+          "Rappeler leurs tâches encore ouvertes 3 jours avant",
+          "3 jours avant chaque réunion de ce type, les personnes qui portent encore une tâche d'une réunion précédente reçoivent une notification.",
+        )}
       </fieldset>
       {refus.message}
       <div className="flex flex-wrap items-center gap-3">
@@ -186,7 +191,7 @@ function FormType({
   );
 }
 
-const VIDE: ChampsType = { name: "", description: "", topics_call_enabled: false, organizer_reminder_enabled: false };
+const VIDE: ChampsType = { name: "", description: "", topics_call_enabled: false, organizer_reminder_enabled: false, tasks_reminder_enabled: false };
 
 function AjouterType({ annoncer }: { annoncer: (t: string) => void }) {
   const creer = useCreerType();
@@ -282,6 +287,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
             <span>{reunions(type.reunions)}</span>
             {type.appel_sujets && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Appel à sujets</span>}
             {type.rappel_organisateurs && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel organisateurs</span>}
+            {type.rappel_taches && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel des tâches</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -338,7 +344,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
         <div className="rounded-xl bg-fond-vide p-3">
           <FormType
             prefixe={`type-${type.id}`}
-            depart={{ name: type.nom, description: type.description, topics_call_enabled: type.appel_sujets, organizer_reminder_enabled: type.rappel_organisateurs }}
+            depart={{ name: type.nom, description: type.description, topics_call_enabled: type.appel_sujets, organizer_reminder_enabled: type.rappel_organisateurs, tasks_reminder_enabled: type.rappel_taches }}
             libelle="Enregistrer"
             aideNom="Toutes les réunions de ce type suivent le nouveau nom."
             enCours={modifier.isPending}

@@ -2,7 +2,7 @@
 # every meeting this viewer sees, each once (`MeetingDecisionReader`), newest
 # first. Read only; writing goes through the decision of its meeting.
 class DecisionRegister
-  Item = Data.define(:entry, :record, :text, :subject, :outcome, :pole)
+  Item = Data.define(:entry, :record, :text, :subject, :outcome, :pole, :meeting_pole)
 
   attr_reader :hub, :viewer
 
@@ -16,7 +16,7 @@ class DecisionRegister
       MeetingDecisionReader.lines(entry).map do |line|
         subject, outcome = line.record ? [ line.record.subject, line.record.outcome ] : MeetingDecisionReader.split(line.text)
         Item.new(entry: entry, record: line.record, text: line.text, subject: subject, outcome: outcome,
-                 pole: line.record&.pole || pole_of(entry))
+                 pole: line.record&.pole || pole_of(entry), meeting_pole: pole_of(entry))
       end
     end
   end
