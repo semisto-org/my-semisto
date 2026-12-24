@@ -105,7 +105,7 @@ export type MailNewsletter = {
 export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string };
+export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -133,6 +133,7 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   const params = new URLSearchParams({ view: view.kind, status });
   if (view.kind === "mailbox") params.set("mailbox_id", String(view.mailboxId));
   if (view.kind === "search") params.set("q", view.query);
+  if (view.kind === "search" && view.mailboxId) params.set("mailbox_id", String(view.mailboxId));
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
   return useInfiniteQuery({
@@ -141,8 +142,9 @@ export function useMailConversations(view: MailView, status: MailStatus) {
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) => api<Page>(`/mail/conversations?${params}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`, { signal }),
     getNextPageParam: (last) => last.next,
-    // While someone types, the previous results stay until the new ones come.
-    placeholderData: view.kind === "search" ? keepPreviousData : undefined,
+    // While someone types, the previous results stay until the new ones come; not
+    // those of another mailbox.
+    placeholderData: view.kind === "search" ? (previous, query) => (new URLSearchParams(String(query?.queryKey[2])).get("mailbox_id") === params.get("mailbox_id") ? previous : undefined) : undefined,
   });
 }
 
