@@ -55,7 +55,8 @@ class MailSpace
       mailboxes: mailboxes.map { |m| entry(m, by_mailbox) },
       # nil: none yet, and `can_connect` says whether one may be connected.
       personal: { can_connect: @private && Mailboxes::Config.available?, mailbox: personal_mailbox&.then { |m| entry(m, by_mailbox) } },
-      people: people.map { |u| self.class.person(u) },
+      # Whoever corrects a colleague's email finds their signature under it.
+      people: signed_people,
       # Whom to call for a summary or a draft, nil when she is not set up.
       nova: MailNova.available? ? self.class.person(User.nova) : nil,
       # What I wrote and did not leave, wherever it was written.
@@ -166,6 +167,11 @@ class MailSpace
   end
 
   private
+
+  def signed_people
+    signatures = MailSignature.where(hub: @hub).pluck(:user_id, :body).to_h
+    people.map { |u| self.class.person(u).merge(signature: signatures[u.id]) }
+  end
 
   def entry(mailbox, to_handle)
     m = mailbox

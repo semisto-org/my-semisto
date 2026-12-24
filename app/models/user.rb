@@ -109,6 +109,7 @@ class User < ApplicationRecord
   # TOUS les chemins de création (invitation, promotion, seed) restent valides.
   before_validation :ensure_member, if: -> { kind == "human" && member_id.blank? && email_address.present? }
   validate :member_matches_kind
+  has_many :mail_signatures, dependent: :delete_all
   has_many :interface_grants, dependent: :destroy # ISC-202 (accès constellation)
   has_many :api_tokens, dependent: :destroy # ISC-371 (jetons personnels, Compte & réglages)
   has_many :email_aliases, class_name: "UserEmailAlias", dependent: :destroy # #549 (emails des comptes absorbés)

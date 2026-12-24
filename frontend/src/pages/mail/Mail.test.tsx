@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
+import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { compare } from "./diff";
 import { readAddresses, readDraft, readNote } from "./draft";
@@ -26,8 +26,9 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [], bcc: [],
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
+const unsigned = (p: MailPerson) => ({ ...p, signature: null });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0, reviews: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], scheduled: [], reviews: [], drafts: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0, reviews: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [unsigned(camille), unsigned(lucas)], nova: null, stopped: [], scheduled: [], reviews: [], drafts: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
@@ -79,6 +80,10 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     }
     if (call.url === "/mail/personal-mailbox/authorization") return new Promise(() => {});
     if (call.url === "/mail/personal-mailbox") return Promise.resolve(new Response(null, { status: 204 }));
+    if (call.url === "/mail/signature") {
+      if (call.method === "GET") return json({ signature: null, suggestion: "**Camille Lambert**\n0470 00 00 00" });
+      return json({ signature: call.body?.body || null });
+    }
     if (call.url === "/mail/newsletters") return json({ newsletters: [{ id: 70, name: letter().name, issues: 8 }, { id: 71, name: "Permaculture sans frontières", issues: 3 }] });
     if (call.url === "/mail/newsletters/70/unsubscribe") return json({ left: ["Wallonie"], pages: [{ mailbox: "Academy", url: "https://lettres.exemple.org/adieu" }] });
     if (call.url === "/mail/newsletters/70") return json({ restored: 8 });
@@ -302,6 +307,36 @@ describe("Mail", () => {
     expect(await screen.findByText("Réponse type enregistrée")).toBeInTheDocument();
     expect(writes().at(-1)).toMatchObject({ url: "/mail/mailboxes/3/templates", method: "POST", body: { name: "Réponse", body: "Bonjour {prénom},\n\nVoici." } });
     expect(screen.queryByRole("dialog", { name: "Nouvelle réponse type" })).toBeNull();
+  });
+
+  it("signs with the first name until a signature is written, from what is known", async () => {
+    const { writes } = open("/mail/conversations/10");
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    const text = await screen.findByRole("textbox", { name: "Ton message" });
+    expect(bodyOf(text)).toBe("\n\nCamille");
+    fireEvent.click(screen.getByRole("button", { name: "Compléter ma signature" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Ma signature" }));
+    expect(bodyOf(await sheet.findByRole("textbox", { name: "Texte de la signature" }))).toBe("Camille Lambert\n0470 00 00 00");
+    fireEvent.click(sheet.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ma signature" })).toBeNull());
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/signature", method: "PATCH", body: { body: "**Camille Lambert**\n0470 00 00 00" } });
+    expect(bodyOf(text)).toBe("\n\nCamille Lambert\n0470 00 00 00");
+    expect(await screen.findByRole("button", { name: "Modifier ma signature" })).toBeInTheDocument();
+    // Nothing was written: there is no draft, and nothing to send.
+    await waitFor(() => expect(window.localStorage.getItem("my-semisto:mail-draft:1:10")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+    expect(screen.getByText("Écris ton message d'abord.")).toBeInTheDocument();
+  });
+
+  it("puts a reused text above a whole signature, lists included", async () => {
+    const signature = "**Camille Lambert**\n- 0470 00 00 00\n- Semisto";
+    open("/mail/conversations/10", { space: overview({ people: [{ ...camille, signature }, unsigned(lucas)] }), templates: [{ id: 60, name: "Tarifs", body: "Bonjour,\n\nVoici nos tarifs." }] });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    const text = await screen.findByRole("textbox", { name: "Ton message" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
+    fireEvent.click(await screen.findByRole("button", { name: /^Tarifs/ }));
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("my-semisto:mail-draft:1:10")!)).toMatchObject({ body: `Bonjour,\n\nVoici nos tarifs.\n\n${signature}` }));
+    expect(text).toHaveFocus();
   });
 
   it("corrects a reused text, or takes it away after asking", async () => {
@@ -1099,7 +1134,7 @@ describe("Mail", () => {
 
     it("asks who reads it when several can, and remembers the last one", async () => {
       const odile = { id: 5, name: "Odile Garnier", short_name: "Odile" };
-      open("/mail/conversations/10", { space: overview({ people: [camille, lucas, odile] }) });
+      open("/mail/conversations/10", { space: overview({ people: [camille, lucas, odile].map(unsigned) }) });
       fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
       write(await written(), "Oui.\n\nCamille");
       fireEvent.click(screen.getByRole("button", { name: "Faire relire" }));
