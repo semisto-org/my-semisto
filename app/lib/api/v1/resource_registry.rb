@@ -352,6 +352,8 @@ module Api
         # humaine d'une voix, et le vecteur ne sort jamais de la base. C'est
         # une exclusion DÉLIBÉRÉE, pas un oubli du mandat d'autonomie.
         "VoicePrint"              => "empreinte vocale (biométrie scellée au hub, D16) — jamais exposée : elle s'enrôle par l'attribution des voix, le vecteur ne sort pas",
+        "ContactList"             => "a network list (CRM): read by GET /my/contact-lists and /my/contact-lists/{id}, written by POST/PATCH/DELETE /my/contact-lists",
+        "ContactListEntry"        => "a contact in a network list (CRM): written by /my/contact-lists/{id}/entries, read in the list",
         "ContactRequest"          => "a request that came in (CRM): read by GET /my/contact-requests and /my/contact-requests/{id}, written by POST/PATCH /my/contact-requests",
         "ContactRequestInterest"  => "« Ça m'intéresse » on a request (CRM): written by POST /my/contact-requests/{id}/interest, read in the request",
         "ContactInteraction"      => "what was said with a contact (CRM): read by GET /my/contacts/{id}/relationship, written by POST/PATCH/DELETE /my/contacts/{id}/interactions",

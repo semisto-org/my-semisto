@@ -124,6 +124,30 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "contact-lists",
+    title: "Les listes réseau",
+    matches: [contacts("\\/lists(\\/\\d+)?")],
+    intro:
+      "Les entrepreneurs de jardin, propriétaires, porteurs de projet, pépinières, communes et relais du collectif, chacun avec son savoir-faire et sa commune sur la carte.",
+    sections: [
+      section(
+        "Trouver la bonne personne",
+        "Filtre par savoir-faire ou par province.",
+        "« Près de la demande » classe la liste du plus proche au plus loin de la personne qui demande.",
+        "« Ajouter à la demande » écrit son nom sur la fiche de la personne qui demande. Rien n'est envoyé à personne.",
+      ),
+      section(
+        "Ce que montre la carte",
+        "La commune de chacun, jamais son adresse. Une personne sans commune prend celle de son organisation.",
+        "Les admins du hub créent, renomment et colorent les listes, et choisissent leurs savoir-faire.",
+      ),
+    ],
+    tour: [
+      step(['[aria-label^="Membres"]'], "Les membres", "Clique une carte pour la voir sur la carte."),
+      step(['[data-testid="network-map"]'], "La carte", "Une épingle par commune, la demande en drapeau."),
+    ],
+  },
+  {
     id: "contact-form",
     title: "Remplir une fiche contact",
     matches: [contacts("\\/nouveau"), contacts("\\/\\d+\\/modifier")],

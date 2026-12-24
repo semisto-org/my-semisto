@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -689,6 +689,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
     t.index ["organisation_contact_id"], name: "index_contact_links_on_organisation_contact_id"
     t.index ["person_contact_id", "organisation_contact_id"], name: "index_contact_links_on_pair", unique: true
     t.index ["person_contact_id"], name: "index_contact_links_on_person_contact_id"
+  end
+
+  create_table "contact_list_entries", force: :cascade do |t|
+    t.bigint "contact_list_id", null: false
+    t.bigint "contact_id", null: false
+    t.string "skills", default: [], null: false, array: true
+    t.string "note", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_contact_list_entries_on_contact_id"
+    t.index ["contact_list_id", "contact_id"], name: "index_contact_list_entries_on_contact_list_id_and_contact_id", unique: true
+    t.index ["contact_list_id"], name: "index_contact_list_entries_on_contact_list_id"
+  end
+
+  create_table "contact_lists", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.string "name", null: false
+    t.string "description", default: "", null: false
+    t.string "color", default: "slate", null: false
+    t.string "skills", default: [], null: false, array: true
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hub_id", "name"], name: "index_contact_lists_on_hub_id_and_name", unique: true
+    t.index ["hub_id"], name: "index_contact_lists_on_hub_id"
   end
 
   create_table "contact_request_interests", force: :cascade do |t|
@@ -5056,6 +5081,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
   add_foreign_key "contact_interactions", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "contact_links", "contacts", column: "organisation_contact_id"
   add_foreign_key "contact_links", "contacts", column: "person_contact_id"
+  add_foreign_key "contact_list_entries", "contact_lists", on_delete: :cascade
+  add_foreign_key "contact_list_entries", "contacts", on_delete: :cascade
+  add_foreign_key "contact_lists", "hubs", on_delete: :cascade
   add_foreign_key "contact_request_interests", "contact_requests", on_delete: :cascade
   add_foreign_key "contact_request_interests", "users", on_delete: :cascade
   add_foreign_key "contact_requests", "contacts", on_delete: :cascade

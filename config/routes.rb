@@ -3306,6 +3306,15 @@ end
       get "my/contacts/fusion", to: "my_contacts#comparaison"
       post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
+      get "my/contact-lists", to: "my_contact_lists#index"
+      post "my/contact-lists", to: "my_contact_lists#create"
+      get "my/contact-lists/:id", to: "my_contact_lists#show", constraints: { id: /\d+/ }
+      patch "my/contact-lists/:id", to: "my_contact_lists#update", constraints: { id: /\d+/ }
+      delete "my/contact-lists/:id", to: "my_contact_lists#destroy", constraints: { id: /\d+/ }
+      post "my/contact-lists/:id/entries", to: "my_contact_lists#add_entry", constraints: { id: /\d+/ }
+      patch "my/contact-lists/:id/entries/:entry_id", to: "my_contact_lists#update_entry", constraints: { id: /\d+/, entry_id: /\d+/ }
+      delete "my/contact-lists/:id/entries/:entry_id", to: "my_contact_lists#remove_entry", constraints: { id: /\d+/, entry_id: /\d+/ }
+      post "my/contact-requests/:id/propose", to: "my_contact_lists#propose", constraints: { id: /\d+/ }
       get "my/contact-requests", to: "my_contact_requests#index"
       get "my/contact-requests/follow-ups", to: "my_contact_requests#follow_ups"
       post "my/contact-requests", to: "my_contact_requests#create"

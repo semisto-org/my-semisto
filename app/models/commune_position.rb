@@ -88,7 +88,9 @@ class CommunePosition < ApplicationRecord
   def self.geocode_pending!(pause: 0)
     a_jour = where.not(id: needing_geocode.select(:id)).pluck(:key).to_set
     essayees = Set.new
-    Member.where.not(city: [ nil, "" ]).distinct.pluck(:city).each do |city|
+    # The communes of the network map too (CRM lot 3): contacts in a list.
+    network = Contact.where(id: ContactListEntry.select(:contact_id)).where.not(city: "").distinct.pluck(:city)
+    (Member.where.not(city: [ nil, "" ]).distinct.pluck(:city) + network).uniq.each do |city|
       key = key_for_city(city)
       next if key.nil? || a_jour.include?(key) || essayees.include?(key)
 
