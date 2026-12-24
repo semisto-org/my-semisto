@@ -170,7 +170,7 @@ function LeaveQuestion({ newsletter: n, onClose }: { newsletter: MailNewsletter;
 
 type NewslettersView = Extract<MailView, { kind: "newsletters" }>;
 const PILL = "inline-flex h-9 flex-none items-center gap-1 whitespace-nowrap rounded-full border px-3 @min-[60rem]/mail:px-2.5 text-secondaire font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-8";
-const pill = (on: boolean) => `${PILL} ${on ? "border-encre bg-encre text-white" : "border-encre/14 bg-white text-encre hover:bg-canevas"}`;
+export const pill = (on: boolean) => `${PILL} ${on ? "border-encre bg-encre text-white" : "border-encre/14 bg-white text-encre hover:bg-canevas"}`;
 
 export function NewsletterFilters({ view, onSender }: { view: NewslettersView; onSender: (id: number | null) => void }) {
   const letters = useMailNewsletters(true).data ?? [];

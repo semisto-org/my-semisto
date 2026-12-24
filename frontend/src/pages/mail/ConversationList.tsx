@@ -1,17 +1,20 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
-import { everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView } from "../../api/mail";
+import { everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView, type MailboxEntry } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { leavingTime, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
+import { SearchList } from "./Gestures";
 import { ScheduledMails, StoppedMails } from "./Outbox";
-import { IssueRow, NewsletterFilters } from "./Newsletters";
+import { IssueRow, NewsletterFilters, pill } from "./Newsletters";
+import { Dot } from "./MailNav";
 import { PersonalMenu, ReconnectPersonal } from "./PersonalMailbox";
 import { hasStatus, pathOf } from "./paths";
+import { Popover } from "./Popover";
 import { CheckMark, SelectionBar, useDragRows, type Selection } from "./Selection";
 
 const STATUSES: [MailStatus, string][] = [["to_handle", "À traiter"], ["waiting", "En attente"], ["done", "Traité"]];
@@ -29,6 +32,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   const mailbox = view.kind === "mailbox" ? everyMailbox(overview).find((m) => m.id === view.mailboxId) : undefined;
   const importing = mailbox ? mailbox.importing : everyMailbox(overview).some((m) => m.importing);
   const unasked = view.kind === "search" && !view.query;
+  const results = view.kind === "search" && !unasked && everyMailbox(overview).length > 1 ? view : null;
   const selecting = selection.chosen !== null;
   // On a phone, the title gives its place to the three statuses.
   const beside = hasStatus(view) && !selecting;
@@ -42,7 +46,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
-        <div className={`${mailbox || letters ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
+        <div className={`${mailbox || letters || results ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
           <div className="flex items-center gap-2">
             <h2 className={`m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre ${beside ? "sr-only @min-[44rem]/mail:not-sr-only" : "@max-[44rem]/mail:pl-1"}`}>{title}</h2>
             {beside ? <div className="hidden gap-1 @min-[44rem]/mail:flex">{chooser}{menu}</div> : chooser}
@@ -55,6 +59,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           )}
         </div>
         {letters && <NewsletterFilters view={letters} onSender={(id) => navigate(pathOf({ ...letters, newsletterId: id ?? undefined }))} />}
+        {results && <MailboxFilter mailboxes={everyMailbox(overview)} chosen={results.mailboxId} onPick={(id) => navigate(pathOf({ ...results, mailboxId: id ?? undefined }), { replace: true })} />}
         {hasStatus(view) && (
           <div className={`items-center gap-2 ${selecting ? "hidden @min-[44rem]/mail:flex" : "flex"}`}>
           <nav aria-label="Statut" className="flex min-w-0 flex-1 rounded-full border border-encre/14 bg-white p-[3px]">
@@ -89,7 +94,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           <>
           {view.kind === "sent" && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
           <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">
-            {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? "Aucun email trouvé." : view.kind === "sent" ? "Aucun email envoyé." : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
+            {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? (view.mailboxId ? "Aucun email trouvé dans cette boîte." : "Aucun email trouvé.") : view.kind === "sent" ? "Aucun email envoyé." : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
           </p>
           </>
         ) : (
@@ -131,6 +136,29 @@ export function ConversationList({ title, view, status, list, openId, overview, 
       {selecting && <SelectionBar selection={selection} overview={overview} status={hasStatus(view) ? status : null} />}
       {ghost}
     </>
+  );
+}
+
+// The results of a search, of one mailbox only.
+function MailboxFilter({ mailboxes, chosen, onPick }: { mailboxes: MailboxEntry[]; chosen: number | undefined; onPick: (id: number | null) => void }) {
+  const mailbox = mailboxes.find((m) => m.id === chosen);
+  return (
+    <div className="flex min-w-0">
+      <Popover label={mailbox ? `Boîte : ${mailbox.name}` : "Toutes les boîtes"} align="left" width="w-72" className={`${pill(!!mailbox)} max-w-full`} trigger={<><span className="min-w-0 truncate">{mailbox?.name ?? "Toutes les boîtes"}</span><Icon name="chevronBas" size={13} /></>}>
+        {(close) => (
+          <SearchList
+            label="Boîtes"
+            search="Chercher une boîte"
+            none="Aucune boîte de ce nom"
+            choices={[
+              ...(mailbox ? [{ id: null, label: "Toutes les boîtes", lead: null, className: "font-bold" }] : []),
+              ...mailboxes.filter((m) => m !== mailbox).map((m) => ({ id: m.id, label: m.name, lead: <span className="inline-flex w-[17px] flex-none justify-center"><Dot mailbox={m} /></span> })),
+            ]}
+            onPick={(id) => { close(); onPick(id); }}
+          />
+        )}
+      </Popover>
+    </div>
   );
 }
 

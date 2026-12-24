@@ -1,8 +1,8 @@
 import type { MailStatus, MailView } from "../../api/mail";
 
 // Where one is in the Mail space, all in the address: the view, its status
-// (`?status=`), the search (`?q=`) and the open conversation.
-//   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…
+// (`?status=`), the search (`?q=`, `?mailbox=`) and the open conversation.
+//   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…&mailbox=3
 //   · /mail/newsletters?commented=1&newsletter=4
 //   and any of them followed by /conversations/12, or /mail/new to write an email
 
@@ -22,7 +22,7 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
   const mailboxId = name === "mailboxes" ? positive(id) : null;
   const view: MailView =
     mailboxId !== null ? { kind: "mailbox", mailboxId }
-    : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim() }
+    : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim(), mailboxId: positive(params.get("mailbox") ?? undefined) ?? undefined }
     : name === "newsletters" ? { kind: "newsletters", commented: params.get("commented") === "1", newsletterId: positive(params.get("newsletter") ?? undefined) ?? undefined }
     : name === "unassigned" || name === "sent" ? { kind: name }
     : { kind: "mine" };
@@ -37,6 +37,7 @@ export function pathOf(view: MailView, status: MailStatus = "to_handle", convers
   const params = new URLSearchParams();
   if (hasStatus(view) && status !== "to_handle") params.set("status", status);
   if (view.kind === "search" && view.query) params.set("q", view.query);
+  if (view.kind === "search" && view.mailboxId) params.set("mailbox", String(view.mailboxId));
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter", String(view.newsletterId));
   const query = params.toString();

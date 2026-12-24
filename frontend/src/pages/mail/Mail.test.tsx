@@ -526,6 +526,19 @@ describe("Mail", () => {
     expect(router.state.location.pathname).toBe("/mail/search");
   });
 
+  it("keeps the results of one mailbox, whatever is searched next", async () => {
+    const { calls, router } = open("/mail/search?q=plan", { space: overview({ mailboxes: [wallonie, academy].map((m) => ({ ...m, status: "active", to_handle: 0, importing: false })) }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Toutes les boîtes" }));
+    fireEvent.click(screen.getByRole("option", { name: "Academy" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("q=plan&mailbox_id=4"))).toBe(true));
+    expect(at(router)).toBe("/mail/search?q=plan&mailbox=4");
+    fireEvent.change(screen.getAllByRole("searchbox", { name: "Chercher un email" }).at(-1)!, { target: { value: "devis" } });
+    await waitFor(() => expect(at(router)).toBe("/mail/search?q=devis&mailbox=4"));
+    fireEvent.click(screen.getByRole("button", { name: "Boîte : Academy" }));
+    fireEvent.click(screen.getByRole("option", { name: "Toutes les boîtes" }));
+    expect(at(router)).toBe("/mail/search?q=devis");
+  });
+
   describe("writing", () => {
     const answer = async (text: string) => {
       fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
