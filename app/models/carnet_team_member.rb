@@ -48,7 +48,7 @@ class CarnetTeamMember < ApplicationRecord
 
   def self.admin_hub_ids(member)
     user = member&.user
-    user ? user.memberships.where(role: "admin").pluck(:hub_id) : []
+    user ? user.memberships.where(role: "admin").order(:id).pluck(:hub_id) : []
   end
 
   # Ce membre a-t-il ce rôle dans ce hub ?

@@ -82,7 +82,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     call(:post, "", @admin_user, mission: {
       title: "Accueillir les visites", description_html: "<p>Un mot d'accueil</p>", status: "open", category: "experience",
       duration_kind: "role", places: 2, hours_envelope: "6", location_kind: "on_site", location: "Jardins d'ici",
-      first_step: true, referent_id: @member.id,
+      first_step: true, referent_id: @member.id, hub_id: @hub.id,
       outcomes: [ { title: "Trois visites par mois", achieved: false } ],
       indicators: [ { name: "Visites", unit: "visites", target: "30", value: "0" } ]
     }, default_referent: true)
