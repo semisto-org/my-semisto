@@ -3237,6 +3237,8 @@ end
       post "mail/batch", to: "mail_batches#create"
       post "mail/personal-mailbox/authorization", to: "mail_personal_mailboxes#authorization"
       delete "mail/personal-mailbox", to: "mail_personal_mailboxes#destroy"
+      get   "mail/signature", to: "mail_signatures#show"
+      patch "mail/signature", to: "mail_signatures#update"
       get  "mail/recipients", to: "mail#recipients"
       get  "mail/correspondent", to: "mail_contacts#show"
       get  "mail/messages/:id/contact-draft", to: "mail_contacts#draft"
@@ -3252,6 +3254,7 @@ end
       patch  "mail/templates/:id", to: "mail_templates#update"
       delete "mail/templates/:id", to: "mail_templates#destroy"
       get  "mail/messages/:id", to: "mail_messages#show"
+      post "mail/messages/:id/files", to: "mail_messages#files"
       get  "mail/attachments/:id", to: "mail_attachments#show"
       scope "mail" do
         resources :mail_conversations, path: "conversations", only: %i[index show update] do

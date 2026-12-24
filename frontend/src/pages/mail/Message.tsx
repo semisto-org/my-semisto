@@ -17,9 +17,11 @@ type Props = {
   onSender?: (sender: Sender) => void;
   /** They have no contact card yet. */
   onCreateContact?: (sender: Sender) => void;
+  /** Carry it to someone else. */
+  onForward?: () => void;
 };
 
-export function Message({ message, mailbox, onSender, onCreateContact }: Props) {
+export function Message({ message, mailbox, onSender, onCreateContact, onForward }: Props) {
   const [asked, setAsked] = useState(false);
   const older = useMailMessage(message.id, asked && !message.body);
   const body = message.body ?? older.data?.body ?? null;
@@ -61,7 +63,7 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               {sender && onSender ? (
-                <button type="button" onClick={() => onSender(sender)} title="Qui m'écrit" className={`min-w-0 rounded text-left text-corps font-black text-encre hover:underline [overflow-wrap:anywhere] ${FOCUS}`}>{name}</button>
+                <button type="button" onClick={() => onSender(sender)} data-hint="Qui m'écrit" className={`min-w-0 rounded text-left text-corps font-black text-encre hover:underline [overflow-wrap:anywhere] ${FOCUS}`}>{name}</button>
               ) : (
                 <strong className="font-black text-corps">{name}</strong>
               )}
@@ -71,6 +73,11 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
               )}
               <span className="hidden flex-1 @min-[44rem]/mail:block" />
               <span className="basis-full text-secondaire text-texte-discret @min-[44rem]/mail:basis-auto">{longDate(message.at)}</span>
+              {onForward && (
+                <button type="button" onClick={onForward} aria-label={`Faire suivre l'email de ${name}`} data-hint="Faire suivre" className={`-my-1 hidden h-[29px] w-[29px] flex-none items-center justify-center self-center rounded-icone text-prune hover:bg-survol-liste @min-[44rem]/mail:inline-flex ${FOCUS}`}>
+                  <Icon name="forward" size={16} />
+                </button>
+              )}
             </div>
             {people.some(([, list]) => list.length > 0) && (
               <p className="m-0 mt-0.5 truncate text-secondaire text-texte-discret" title={[...to, ...cc, ...bcc].map((a) => a.email).join(", ")}>
@@ -78,6 +85,11 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
               </p>
             )}
           </div>
+          {onForward && (
+            <button type="button" onClick={onForward} aria-label={`Faire suivre l'email de ${name}`} data-hint="Faire suivre" className={`-mr-2.5 inline-flex h-11 w-11 flex-none items-center justify-center self-start rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:hidden ${FOCUS}`}>
+              <Icon name="forward" size={18} />
+            </button>
+          )}
         </div>
       </header>
       <div className="min-w-0 @min-[44rem]/mail:col-start-2">
@@ -115,7 +127,7 @@ function Attachment({ file, onFile }: { file: MailAttachment; onFile: () => void
         <span className="min-w-0 truncate">{file.filename}</span>{" "}
         <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
       </a>
-      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} title="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
+      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} data-hint="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
         <Icon name="dossier" size={16} />
       </button>
     </li>

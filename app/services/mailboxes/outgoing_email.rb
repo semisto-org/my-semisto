@@ -2,6 +2,11 @@ module Mailboxes
   # A delivery written as an email: who it comes from, the thread it belongs to,
   # the text and its formatted twin, what it answers, the files.
   class OutgoingEmail
+    # What every mail program can show in a text.
+    PICTURES = %w[image/png image/jpeg image/gif image/webp].freeze
+    Inline = Data.define(:filename, :content_type, :content_id, :bytes)
+    private_constant :Inline
+
     def self.clean_name(name) = name.to_s.delete("\r\n\"<>").squish.presence
 
     def initialize(delivery, sender_name: nil)
@@ -21,10 +26,10 @@ module Mailboxes
       hide(email)
       email.subject = @delivery.subject.to_s.squish
       thread(email)
-      if @delivery.files.any?
+      if attached.any?
         email.content_type = "multipart/mixed"
         email.add_part(both(::Mail::Part.new(content_type: "multipart/alternative")))
-        @delivery.files.each { |file| email.attachments[file.filename.to_s] = { mime_type: file.content_type, content: file.download } }
+        attached.each { |file| email.attachments[file.filename.to_s] = { mime_type: file.content_type, content: file.download } }
       else
         both(email)
       end
@@ -43,8 +48,41 @@ module Mailboxes
     def both(part)
       plain, formatted = text, html
       part.text_part = ::Mail::Part.new { content_type "text/plain; charset=UTF-8"; body plain }
-      part.html_part = ::Mail::Part.new { content_type "text/html; charset=UTF-8"; body formatted }
+      page = ::Mail::Part.new { content_type "text/html; charset=UTF-8"; body formatted }
+      return part.tap { part.html_part = page } if pictures.empty?
+
+      part.content_type = "multipart/alternative"
+      part.add_part(with_pictures(page))
       part
+    end
+
+    # The page and the pictures it shows, by their Content-ID.
+    def with_pictures(page)
+      ::Mail::Part.new(content_type: "multipart/related").tap do |related|
+        related.add_part(page)
+        pictures.each do |picture|
+          related.attachments.inline[picture.filename] = { mime_type: picture.content_type, content: picture.bytes }
+          related.attachments.last.content_id = "<#{picture.content_id}>"
+        end
+      end
+    end
+
+    def pictures = @pictures ||= placed.map { |file, id| Inline.new(file.filename.to_s, file.content_type, id, file.download) } + carried_pictures
+
+    # The files the text shows, each with its Content-ID.
+    def placed
+      @placed ||= @delivery.files.select { |f| PICTURES.include?(f.content_type) }.index_by { |f| f.filename.to_s }.slice(*body.pictures).values
+                           .to_h { |f| [ f, "#{Digest::SHA256.hexdigest(f.blob.key).first(24)}@picture" ] }
+    end
+
+    def attached = @delivery.files.reject { |f| placed.key?(f) }
+
+    # Those the forwarded email shows, and that Gmail still has.
+    def carried_pictures
+      return [] if forwarded.nil?
+
+      forwarded.pictures.values.select { |p| forwarded.body_html.to_s.include?("cid:#{p.content_id}") }
+               .filter_map { |p| AttachmentFile.new(p).read&.then { |bytes| Inline.new(p.filename, p.content_type, p.content_id, bytes) } }
     end
 
     # What makes every mail program put the answer in the right thread.
@@ -63,12 +101,35 @@ module Mailboxes
       ::Mail::Address.new(email).tap { |a| a.display_name = self.class.clean_name(name) if name.present? }.format
     end
 
-    def text = [ body.to_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}" ].compact.join("\n\n")
+    def text = [ body.to_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}", forwarded && "#{carried.join("\n")}\n\n#{forwarded.body_text}" ].compact.join("\n\n")
 
     def html
       quote = quoted && "<br><div class=\"gmail_quote\"><div>#{h(intro)}</div>" \
                         "<blockquote class=\"gmail_quote\" style=\"margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex\">#{rich(quoted)}</blockquote></div>"
-      "<div dir=\"ltr\">#{body.to_html}</div>#{quote}"
+      "<div dir=\"ltr\">#{body.to_html(placed.to_h { |file, id| [ file.filename.to_s, "cid:#{id}" ] })}</div>#{quote}#{forwarded && carried_page}"
+    end
+
+    # A draft never carries another email.
+    def forwarded = @delivery.try(:forwards)
+
+    # What says whose email it is, in the words mail programs know.
+    def carried
+      m = forwarded
+      written = ->(people) { people.map { |p| p["name"].present? ? "#{p["name"]} <#{p["email"]}>" : p["email"] }.join(", ") }
+      [
+        "---------- Message transféré ----------",
+        "De : #{written.([ { "name" => m.from_name, "email" => m.from_email } ])}",
+        "Date : #{I18n.l(m.sent_at.to_date, format: :long, locale: :fr)} à #{m.sent_at.strftime("%H:%M")}",
+        "Objet : #{m.subject}",
+        ("À : #{written.(m.to_people)}" if m.to_people.any?),
+        ("Cc : #{written.(m.cc_people)}" if m.cc_people.any?)
+      ].compact
+    end
+
+    def carried_page
+      known = pictures.map(&:content_id)
+      page = HtmlBody.new(forwarded.body_html, attachment_url: ->(id) { "cid:#{id}" if known.include?(id) }).to_forward if forwarded.body_html.present?
+      "<br><div class=\"gmail_quote\"><div dir=\"ltr\">#{carried.map { |line| h(line) }.join("<br>")}</div><br>#{page || rich(forwarded.body_text)}</div>"
     end
 
     def body = @body ||= Markup.new(@delivery.body_text)

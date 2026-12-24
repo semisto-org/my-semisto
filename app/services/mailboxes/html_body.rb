@@ -40,6 +40,18 @@ module Mailboxes
         "<style>#{styles}</style></head>#{body.to_html}</html>"
     end
 
+    # As it leaves again, in another email: its whole history unfolded. nil when nothing is left.
+    def to_forward
+      return nil if @doc.nil? || (body = @doc.at_css("body")).nil?
+
+      clean(@doc.root)
+      return nil if body.text.blank? && body.at_css("img").nil?
+
+      styles = @doc.css("style").map { |s| s.remove.text }.join("\n").gsub(%r{</?style}i, "")
+      body.name = "div"
+      "#{"<style>#{styles}</style>" if styles.present?}#{body.to_html}"
+    end
+
     private
 
     def clean(root)

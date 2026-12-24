@@ -39,7 +39,7 @@ const problemOf = (e: unknown) => PROBLEMS[e instanceof ApiError ? (e.code ?? ""
 
 export function NewsletterButton({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" aria-label="Ranger dans les newsletters" title="Ranger dans les newsletters" onClick={onOpen} className={`${square} ${FOCUS}`}>
+    <button type="button" aria-label="Ranger dans les newsletters" data-hint="Ranger dans les newsletters" onClick={onOpen} className={`${square} ${FOCUS}`}>
       <Icon name="newsletter" size={15} />
     </button>
   );
@@ -246,7 +246,7 @@ function useBeside(root: React.RefObject<HTMLElement | null>) {
   return beside;
 }
 
-export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onLeave }: {
+export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onForward, onLeave }: {
   conversation: MailConversation;
   newsletter: MailNewsletter;
   messages: MailMessage[];
@@ -257,6 +257,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
   overview: MailOverview;
   back: { to: string; label: string };
   onTransfer: (to: TransferTo) => void;
+  onForward?: (messageId: number) => void;
   onLeave: () => void;
 }) {
   const { id } = conversation;
@@ -297,6 +298,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
       {(close) => (
         <>
           <button type="button" className={popoverItem} onClick={() => { close(); mark({ id, read: false }); onLeave(); }}><Icon name="mail" size={16} />Marquer comme non lue</button>
+          {onForward && latest && <button type="button" className={popoverItem} onClick={() => { close(); onForward(latest.id); }}><Icon name="forward" size={16} />Faire suivre</button>}
           <button type="button" className={popoverItem} onClick={() => { close(); setAsking("unfile"); }}><Icon name="undo" size={16} />Ce n'est pas une newsletter</button>
           {canLeave && <button type="button" className={popoverItem} onClick={() => { close(); setAsking("leave"); }}><Icon name="fermer" size={16} />Désabonner Semisto</button>}
         </>
@@ -335,7 +337,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
             </div>
             <div className="hidden flex-none items-center gap-2.5 @min-[44rem]/mail:flex">
               <TransferButton conversation={conversation} overview={overview} onTransfer={onTransfer} compact={false} />
-              <button type="button" aria-label="Ce n'est pas une newsletter" title="Ce n'est pas une newsletter" onClick={() => setAsking("unfile")} className={`${square} ${FOCUS}`}><Icon name="undo" size={15} /></button>
+              <button type="button" aria-label="Ce n'est pas une newsletter" data-hint="Ce n'est pas une newsletter" onClick={() => setAsking("unfile")} className={`${square} ${FOCUS}`}><Icon name="undo" size={15} /></button>
               {more(false)}
             </div>
           </header>
@@ -400,7 +402,7 @@ function IdeaField({ conversationId, overview, className }: { conversationId: nu
       {add.error && <p role="alert" className="m-0 pb-1.5 text-secondaire font-bold text-alerte">{refusal(add.error)}</p>}
       <div className="flex min-h-11 items-end gap-2 rounded-2xl border border-filet-champ bg-white py-1 pl-3 pr-1 focus-within:border-prune focus-within:outline-1 focus-within:outline-prune">
         <div className="min-w-0 flex-1 self-center py-1"><CommentField label="Ajouter une idée" placeholder="Ajouter une idée" value={text} onChange={(t) => { add.reset(); setText(t); }} overview={overview} onSubmit={send} plain /></div>
-        <button type="button" aria-label="Ajouter" title="Ajouter" aria-disabled={add.isPending || !text.trim() || undefined} onClick={send} className={`inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-encre text-bourgeon hover:bg-encre-douce aria-disabled:cursor-default @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${FOCUS}`}>
+        <button type="button" aria-label="Ajouter" data-hint="Ajouter" aria-disabled={add.isPending || !text.trim() || undefined} onClick={send} className={`inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-encre text-bourgeon hover:bg-encre-douce aria-disabled:cursor-default @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${FOCUS}`}>
           <Icon name="flecheDroite" size={15} />
         </button>
       </div>

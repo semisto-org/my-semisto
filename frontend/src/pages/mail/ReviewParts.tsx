@@ -7,7 +7,7 @@ import { Icon } from "../../ui/Icon";
 import { compare } from "./diff";
 import { Inline } from "./FormattedText";
 import { SearchList } from "./Gestures";
-import { byWord } from "./markup";
+import { byWord, picturesIn } from "./markup";
 import { Popover } from "./Popover";
 
 // « Faire relire »: an email a colleague reads before it leaves. One person at a
@@ -132,13 +132,15 @@ export function ReviewBanner({ review: r, corrections, onCorrections, onDropped 
 /** What the reviewer changed, in the place of the text. */
 export function Corrections({ review: r }: { review: MailReview }) {
   if (!r.before) return null;
+  // Those the text shows are told with it.
+  const besides = (files: string[], body: string) => files.filter((f) => !picturesIn(body).includes(f)).join(", ");
   const names = (people: MailReview["to"]) => people.map((p) => p.email ?? "").join(", ");
   const parts: [string, string, string][] = [
     ["À", names(r.before.to), names(r.to)],
     ["Cc", names(r.before.cc), names(r.cc)],
     ["Cci", names(r.before.bcc), names(r.bcc)],
     ["Objet", r.before.subject ?? "", r.subject ?? ""],
-    ["Fichiers", r.before.files.join(", "), r.files.map((f) => f.filename).join(", ")],
+    ["Fichiers", besides(r.before.files, r.before.body), besides(r.files.map((f) => f.filename), r.body)],
     ["Texte", byWord(r.before.body), byWord(r.body)],
   ];
   return (

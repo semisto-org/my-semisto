@@ -210,6 +210,21 @@ class MailDraftsTest < ActionDispatch::IntegrationTest
     assert_match %r{<b>ceci</b>.*<ol [^>]+><li>des <i>bottes</i></li></ol>}m, Mailboxes::MessageParser.new(@gmail.message(@gmail.drafts[gmail_id])).html
   end
 
+  test "pictures pasted in Gmail come with the draft, each under its own name, and go back there" do
+    pasted = [ { filename: "image.png", type: "image/png", content_id: "ii_1" }, { filename: "image.png", type: "image/png", content_id: "ii_2" },
+               { filename: "logo.png", type: "image/png", content_id: "ii_3" }, { filename: "plan.pdf" } ]
+    gmail_id = @gmail.draft(to: "helene@ecole.exemple.org", subject: "Visite", text: "", attachments: pasted,
+                            html: %(<div>Avant :</div><div><img src="cid:ii_1" width="300"></div><div>Après : <img src="cid:ii_2"><br></div><blockquote type="cite"><img src="cid:ii_3"></blockquote>))
+    sync
+    draft = drafts.sole
+    assert_equal "Avant :\n![image.png](attached 300)\nAprès : ![image-2.png](attached)", draft["body"]
+    assert_equal %w[image.png image-2.png plan.pdf], draft["files"].pluck("filename")
+
+    write :patch, "/drafts/#{draft["id"]}", version: 1, body: "Seulement :\n![image-2.png](attached)", files: draft["files"].drop(1).pluck("signed_id")
+    perform_enqueued_jobs
+    assert_match(/Seulement.*<img src="cid:/m, Mailboxes::MessageParser.new(@gmail.message(@gmail.drafts[gmail_id])).html)
+  end
+
   test "sent or thrown away here, it leaves Gmail too" do
     @gmail.draft("a", to: "helene@ecole.exemple.org", subject: "Un", text: "Bonjour")
     @gmail.draft("b", to: "helene@ecole.exemple.org", subject: "Deux", text: "Bonjour")
