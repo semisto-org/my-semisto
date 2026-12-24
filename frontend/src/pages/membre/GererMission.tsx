@@ -251,7 +251,9 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           <Link to={`/projets/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" data-testid="mission-project-link">
             {projet.name}
           </Link>
-          <span className="block text-xs text-texte-discret">Les Heroes y pointent leurs heures en «{" "}Semos{" "}».</span>
+          <span className="block text-xs text-texte-discret">
+            Les Heroes y pointent leurs heures en «{" "}Semos{" "}». Seules leurs heures pendant la mission sont comptées ici.
+          </span>
         </p>
       ) : (
         <>

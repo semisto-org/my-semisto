@@ -19,6 +19,7 @@ class HeroesTogetherTest < ActionDispatch::IntegrationTest
     @mission = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2, project: @project, status: "open")
     @assignment = @mission.assignments.create!(member: @hero)
     @assignment.accept!
+    @assignment.update!(started_on: 3.months.ago.to_date)
   end
 
   teardown do

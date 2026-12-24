@@ -3,7 +3,7 @@
 #   month       — le mois jugé (le mois écoulé, vu depuis `on`) ;
 #   open?       — on vote du 1er au 7 ;
 #   candidates  — ceux qui ont semé ce mois-là sur une mission du hub : une
-#                 heure « Semos » sur le projet d'une mission, ou une nouvelle ;
+#                 heure d'une mission (`MissionContributions`), ou une nouvelle ;
 #   winners     — les plus nombreuses voix, ex aequo compris, lisibles dès le 8.
 class HeroOfTheMonth
   VOTE_DAYS = 1..7
@@ -25,12 +25,8 @@ class HeroOfTheMonth
       range = month..month.end_of_month
       missions = Mission.where(hub: hub)
       ids = MissionUpdate.where(mission: missions, created_at: range.first.beginning_of_day..range.last.end_of_day).pluck(:author_id)
-      project_ids = missions.where.not(project_id: nil).pluck(:project_id)
-      if project_ids.any?
-        sheet_ids = Recording.active.where(recordable_type: "Timesheet", bucket_id: project_ids).select(:recordable_id)
-        user_ids = Timesheet.where(id: sheet_ids, billable: false, worked_on: range).distinct.pluck(:user_id)
-        ids += User.where(id: user_ids).pluck(:member_id)
-      end
+      user_ids = MissionContributions.sheets_of(missions).where(worked_on: range).distinct.pluck(:user_id)
+      ids += User.where(id: user_ids).pluck(:member_id)
       Member.where(id: ids.compact.uniq).order(:name).to_a
     end
   end
