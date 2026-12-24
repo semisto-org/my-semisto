@@ -166,13 +166,13 @@ describe("Academy, Reporting › Finances", () => {
     const statut = await screen.findByTestId("statut");
     expect(within(statut).getByText("Encaissé").nextSibling).toHaveTextContent("14 250,00 €");
     expect(within(statut).getByText("Attendu").nextSibling).toHaveTextContent("6 800,00 €");
-    expect(within(statut).getByText("Pas encore exigible.")).toBeInTheDocument();
+    expect(within(statut).getByText("Pas encore exigible, TVA comprise.")).toBeInTheDocument();
     expect(within(statut).getByText("En retard").nextSibling).toHaveTextContent("725,00 €");
     expect(within(statut).getByText("1 personne à relancer")).toBeInTheDocument();
     const totaux = screen.getByTestId("totaux");
-    expect(within(totaux).getByText("Recettes").nextSibling).toHaveTextContent("14 550,00 €");
-    expect(within(totaux).getByText("Dépenses").nextSibling).toHaveTextContent("4 120,00 €");
-    expect(within(totaux).getByText("Solde net").nextSibling).toHaveTextContent("10 430,00 €");
+    expect(within(totaux).getByText("Recettes, hors TVA").nextSibling).toHaveTextContent("14 550,00 €");
+    expect(within(totaux).getByText("Dépenses, hors TVA").nextSibling).toHaveTextContent("4 120,00 €");
+    expect(within(totaux).getByText("Solde net, hors TVA").nextSibling).toHaveTextContent("10 430,00 €");
     expect(screen.getByTestId("pot-commun")).toHaveTextContent("Pot commun : rien de versé encore · 5 215,00 € estimés sur 1 bilan à clôturer");
     expect(screen.getByTestId("remises")).toHaveTextContent("Les codes promo ont retiré 50,00 € aux inscriptions (déjà déduits de l'attendu).");
   });
@@ -182,7 +182,7 @@ describe("Academy, Reporting › Finances", () => {
     renderPage("/academy/reporting/finances");
     const reste = await screen.findByTestId("reste");
     expect(within(reste).getByRole("heading", { level: 2, name: "Reste à encaisser" })).toBeInTheDocument();
-    expect(reste).toHaveTextContent("21 050,00 € engagés par les inscriptions, 14 250,00 € encaissés.");
+    expect(reste).toHaveTextContent("21 050,00 € engagés par les inscriptions, 14 250,00 € encaissés, TVA comprise.");
     const ligne = within(reste).getByTestId("reste-ligne");
     expect(ligne).toHaveAttribute("href", "/participant_lists/3");
     expect(ligne).toHaveTextContent("dont 725,00 € en retard (1 personne)");
@@ -197,7 +197,7 @@ describe("Academy, Reporting › Finances", () => {
     expect(types[1]).toHaveTextContent("Sans type");
     const [foret, visite] = screen.getAllByTestId("par-activite");
     expect(within(foret!).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/participant_lists/3");
-    expect(within(foret!).getByText("Inscriptions").nextSibling).toHaveTextContent("14 250,00 €+ 653,00 € en attente");
+    expect(within(foret!).getByText("Inscriptions").nextSibling).toHaveTextContent("14 250,00 €+ 653,00 € TVAC en attente");
     expect(within(foret!).getByText("Autres recettes").nextSibling).toHaveTextContent("300,00 €");
     expect(within(foret!).getByTestId("pot-commun-activite")).toHaveTextContent("Pot commun ≈environ 5 215,00 €");
     expect(within(visite!).queryByTestId("pot-commun-activite")).toBeNull();

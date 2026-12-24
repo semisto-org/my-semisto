@@ -9,7 +9,7 @@ class MailDelivery < ApplicationRecord
   # failed     not sent, or Google never said; `problem` tells which
   # cancelled  taken back
   STATUSES = %w[scheduled queued sending sent held failed cancelled].freeze
-  PROBLEMS = %w[not_sent unsure access_lost refused].freeze
+  PROBLEMS = %w[not_sent unsure access_lost refused original_gone].freeze
 
   UNDO = 10.seconds
   # Gmail takes 25 MB once encoded, which adds a third.
@@ -28,9 +28,11 @@ class MailDelivery < ApplicationRecord
   belongs_to :mail_review, optional: true
   # The draft it comes out of, there again when it is taken back.
   belongs_to :mail_draft, optional: true
+  # « Faire suivre »: the email it carries to someone else, in a conversation of its own.
+  belongs_to :forwards, class_name: "MailMessage", optional: true
   has_many_attached :files
 
-  validates :body_text, presence: true
+  validates :body_text, presence: true, unless: :forwards_id
   validates :status, inclusion: { in: STATUSES }
   validates :then_status, inclusion: { in: %w[done waiting] }
 

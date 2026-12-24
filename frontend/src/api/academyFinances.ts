@@ -45,6 +45,10 @@ export type PageFinances = {
     collected_cents: number;
     pending_cents: number;
     other_revenue_cents: number;
+    // Hors TVA, comme les dépenses : ce que compare le solde net. Le reste est TVA comprise.
+    collected_excl_vat_cents: number;
+    other_revenue_excl_vat_cents: number;
+    vat_rate: number;
     expenses_cents: number;
     net_cents: number;
     expected_cents: number;

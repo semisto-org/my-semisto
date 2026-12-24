@@ -13,10 +13,14 @@ const PATHS = {
   italic: "M10.5 5H17M7 19h6.5M14 5l-4 14",
   bullets: "M10 6.5h10M10 12h10M10 17.5h10M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01",
   numbers: "M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4 5.5l1.5-1V9M3.9 15.6c.2-.8.8-1.1 1.5-1.1.8 0 1.4.5 1.4 1.2 0 1-1.6 1.6-2.9 3.3h3",
+  // A picture: a frame, the sun, a hill.
+  image: "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16.5l4.5-4.5 4 4 2.5-2.5 5 4.5M15.5 9.25h.01",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.
   transfer: "M4 12h12.5M11.5 7l5 5-5 5M20 5v14",
+  // « Faire suivre » : the arrow of an answer, the other way.
+  forward: "M14.5 5.5l5.5 5-5.5 5M20 10.5h-9.5A6.5 6.5 0 0 0 4 17v1.5",
   check: "M5 12.5l4.5 4.5L19 7.5",
   // The CRM (2026-12-24): a call, a meeting of people, and a flag for what is asked.
   telephone: "M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 5 5.6 1.5 1.5 0 0 1 6.5 4z",

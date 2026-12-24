@@ -3197,6 +3197,7 @@ end
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
+      get "my/administratif/budget_lines", to: "my_administratif_choix#budget_lines"
       post "my/administratif/contacts", to: "my_administratif_choix#creer_contact"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
@@ -3237,6 +3238,8 @@ end
       post "mail/batch", to: "mail_batches#create"
       post "mail/personal-mailbox/authorization", to: "mail_personal_mailboxes#authorization"
       delete "mail/personal-mailbox", to: "mail_personal_mailboxes#destroy"
+      get   "mail/signature", to: "mail_signatures#show"
+      patch "mail/signature", to: "mail_signatures#update"
       get  "mail/recipients", to: "mail#recipients"
       get  "mail/correspondent", to: "mail_contacts#show"
       get  "mail/messages/:id/contact-draft", to: "mail_contacts#draft"
@@ -3252,6 +3255,7 @@ end
       patch  "mail/templates/:id", to: "mail_templates#update"
       delete "mail/templates/:id", to: "mail_templates#destroy"
       get  "mail/messages/:id", to: "mail_messages#show"
+      post "mail/messages/:id/files", to: "mail_messages#files"
       get  "mail/attachments/:id", to: "mail_attachments#show"
       scope "mail" do
         resources :mail_conversations, path: "conversations", only: %i[index show update] do
@@ -3317,6 +3321,7 @@ end
       post "my/contact-requests/:id/propose", to: "my_contact_lists#propose", constraints: { id: /\d+/ }
       get "my/contact-requests", to: "my_contact_requests#index"
       get "my/contact-requests/follow-ups", to: "my_contact_requests#follow_ups"
+      get "my/contact-requests/dashboard", to: "my_contact_requests#dashboard"
       post "my/contact-requests", to: "my_contact_requests#create"
       get "my/contact-requests/:id", to: "my_contact_requests#show", constraints: { id: /\d+/ }
       patch "my/contact-requests/:id", to: "my_contact_requests#update", constraints: { id: /\d+/ }
@@ -3386,6 +3391,7 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/budget", to: "my_academy_sessions#budget"
       # Weekly Academy 2026-12-16 — le parcours d'inscription (Plausible + inscriptions).
       get "my/academy/sessions/:id/funnel", to: "my_academy_sessions#funnel"
       get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"

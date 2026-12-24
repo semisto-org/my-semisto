@@ -2,6 +2,8 @@ module Academio
   # Bilan financier des activités de formation d'un hub : rentabilité PAR ACTIVITÉ et
   # PAR TYPE. Recettes = paiements d'inscription encaissés (Payment `paid`) + recettes
   # Administratio rattachées à l'activité ; dépenses = dépenses Administratio rattachées.
+  # Recettes et dépenses se comparent HORS TVA (2026-12-24) ; l'encaissé, l'attendu et le
+  # reste à encaisser restent TVA comprise : c'est ce que les participant·es paient.
   # Le pont Academio ↔ Administratio passe par `Expense/Revenue#project_id` (l'activité).
   class FinancialReport
     def initialize(hub)
@@ -30,6 +32,8 @@ module Academio
         {
           activity: r.activity, inscriptions_cents: r.inscriptions_cents,
           pending_cents: r.pending_cents, other_revenue_cents: r.other_revenue_cents,
+          inscriptions_excl_vat_cents: r.inscriptions_excl_vat_cents,
+          other_revenue_excl_vat_cents: r.other_revenue_excl_vat_cents,
           expenses_cents: r.expenses_cents, net_cents: r.net_cents,
           contribution: r.contribution
         }
@@ -53,6 +57,7 @@ module Academio
           type: type, count: rs.size,
           inscriptions_cents: rs.sum { |r| r[:inscriptions_cents] },
           other_revenue_cents: rs.sum { |r| r[:other_revenue_cents] },
+          revenue_excl_vat_cents: rs.sum { |r| r[:inscriptions_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
           expenses_cents: rs.sum { |r| r[:expenses_cents] },
           net_cents: rs.sum { |r| r[:net_cents] }
         }
@@ -63,6 +68,8 @@ module Academio
       {
         inscriptions_cents: rows.sum { |r| r[:inscriptions_cents] },
         other_revenue_cents: rows.sum { |r| r[:other_revenue_cents] },
+        inscriptions_excl_vat_cents: rows.sum { |r| r[:inscriptions_excl_vat_cents] },
+        revenue_excl_vat_cents: rows.sum { |r| r[:inscriptions_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
         expenses_cents: rows.sum { |r| r[:expenses_cents] },
         net_cents: rows.sum { |r| r[:net_cents] },
         expected_cents: reports.sum(&:expected_cents),

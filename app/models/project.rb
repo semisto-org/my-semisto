@@ -1132,9 +1132,11 @@ class Project < ApplicationRecord
   def price_estimate_view = PriceEstimate.for_session(self)
 
   def save_price_estimate!(attributes)
-    estimate = PriceEstimate.from(attributes, vat_rate: PriceEstimate.session_vat(self))
-    update!(price_estimate: estimate.to_h)
-    estimate
+    with_lock do
+      estimate = PriceEstimate.from(attributes, vat_rate: PriceEstimate.session_vat(self)).keep_details_of(price_estimate_view)
+      update!(price_estimate: estimate.to_h)
+      estimate
+    end
   end
 
   # Le prix TVAC arrondi devient le prix de base (le tarif que facture

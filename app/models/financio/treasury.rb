@@ -13,7 +13,7 @@
 #                + factures émises non encaissées, à leur échéance
 #                + recettes habituelles (moyenne mensuelle des 12 mois pleins)
 #                − factures reçues non payées, à leur échéance
-#                − dépenses prévues (statut `planned`), à leur date
+#                − dépenses prévues (statut `planned`, budgets des sessions), à leur date
 #                − charges courantes (moyenne mensuelle des 6 mois pleins)
 #
 # Les moyennes sont ANCRÉES sur le dernier mouvement bancaire, pas sur
@@ -34,6 +34,12 @@ module Financio
     Month = Struct.new(:month, :start_cents, :receivables_cents, :habitual_cents, :payables_cents,
                        :planned_cents, :running_cents, :end_cents, keyword_init: true)
     Item = Struct.new(:document, :amount_cents, :due_on, :days_late, keyword_init: true)
+    # Un coût prévu au budget d'une session Academy : pas une pièce, il n'en a que
+    # ce que l'écran lit. Il se retire dans le budget de la session, pas d'ici.
+    BudgetCost = Struct.new(:id, :name, :supplier, :requested_by, :requested_by_id, :status, keyword_init: true)
+    # Passé ce délai, un coût prévu dont la facture n'est jamais arrivée ne pèse
+    # plus sur les mois à venir.
+    BUDGET_GRACE = 60.days
 
     attr_reader :scope
 
@@ -178,7 +184,29 @@ module Financio
         due = expense.payment_date || expense.invoice_date || expense.created_at.to_date
         amount = expense.total_incl_vat_cents.to_i.nonzero? || expense.amount_excl_vat_cents.to_i
         Item.new(document: expense, amount_cents: amount, due_on: due, days_late: 0)
-      end.sort_by(&:due_on)
+      end.concat(session_budget_costs).sort_by(&:due_on)
+    end
+
+    # 2026-12-24 — les coûts datés du budget des sessions Academy, pour ce qui
+    # reste à venir, hors TVA (celle d'une facture pas encore reçue est inconnue).
+    # Une session n'a pas de structure : ses coûts comptent dans celle par défaut,
+    # comme une dépense saisie sans en choisir. Une session close ou annulée ne
+    # prévoit plus rien.
+    def session_budget_costs
+      return [] if scope.structure && scope.structure != Structure.default_for(scope.hub)
+
+      sessions = scope.hub.projects.active.where(kind: "academy", is_template: false)
+                      .where("projects.price_estimate::text LIKE ?", "%\"due_on\"%")
+                      .where.not(id: ContributionClosing.select(:project_id)).reject(&:academy_cancelled?)
+      sessions.flat_map do |session|
+        Academio::SessionBudget.new(session).dated_remaining.filter_map do |row|
+          next if row.due_on < today - BUDGET_GRACE
+
+          name = I18n.t("session_budget.treasury_name", label: row.label, session: session.name)
+          cost = BudgetCost.new(id: "budget-#{session.id}-#{row.id}", name: name, supplier: row.line.supplier, status: "budget")
+          Item.new(document: cost, amount_cents: row.remaining_cents, due_on: row.due_on, days_late: 0)
+        end
+      end
     end
 
     # « D'où vient ce chiffre ? » (CA du 2026-10-26) — le détail d'une case de

@@ -52,11 +52,14 @@ module Mailboxes
       email = MessageParser.new(payload, fetch_body: ->(part) { @gmail.attachment(payload["id"], part) })
       row ||= rows.new(gmail_draft_id: id, source: "gmail", version: 0)
       place(row, email)
-      files = email.attachments.reject(&:inline)
+      names = named(email.attachments)
+      text = written(email, names)
+      shown = Markup.new(text).pictures
+      files = names.select { |f, name| !f.inline || shown.include?(name) }.keys
       row.gmail_only = files.sum(&:byte_size) > MailDelivery::FILES_MAX ? "too_large" : nil
       row.assign_attributes(to_people: people(email.to), cc_people: people(email.cc), bcc_people: people(email.bcc),
-                            body_text: written(email), version: row.version + 1, gmail_version: row.version + 1, gmail_message_id: payload["id"])
-      row.files = row.gmail_only ? [] : files.filter_map { |f| attached(payload, f) }
+                            body_text: text, version: row.version + 1, gmail_version: row.version + 1, gmail_message_id: payload["id"])
+      row.files = row.gmail_only ? [] : files.filter_map { |f| attached(payload, f, names[f]) }
       row.save!
     rescue ActiveRecord::RecordNotUnique
       # Another run has just brought it.
@@ -68,12 +71,26 @@ module Mailboxes
       Rails.error.report(e, handled: true, context: { source: "mailboxes.drafts", mailbox: @mailbox.id })
     end
 
-    # Bold and lists come with it; the history underneath does not.
-    def written(email) = TextBody.new(email.html && MarkupFromHtml.new(email.html).to_s.presence || email.text).text
+    # Bold, lists and pictures come with it; the history underneath does not.
+    def written(email, names)
+      pictures = names.filter_map { |f, name| [ f.content_id, name ] if f.inline && OutgoingEmail::PICTURES.include?(f.content_type) }.to_h
+      TextBody.new(email.html && MarkupFromHtml.new(email.html, pictures: pictures).to_s.presence || email.text).text
+    end
 
-    def attached(payload, file)
+    # Pasted pictures are all called « image.png »: the text needs to tell them apart.
+    def named(files)
+      taken = Set.new
+      files.index_with do |file|
+        whole = ActiveStorage::Filename.new(file.filename).to_s
+        name, number = whole, 1
+        name = "#{File.basename(whole, ".*")}-#{number += 1}#{File.extname(whole)}" until taken.add?(name)
+        name
+      end
+    end
+
+    def attached(payload, file, name)
       bytes = MessageParser.file(payload["payload"], file.part_id) { |part| @gmail.attachment(payload["id"], part) }
-      { io: StringIO.new(bytes), filename: file.filename, content_type: file.content_type } if bytes
+      { io: StringIO.new(bytes), filename: name, content_type: file.content_type } if bytes
     end
 
     # An answer goes with its conversation, brought here first when we do not have it.

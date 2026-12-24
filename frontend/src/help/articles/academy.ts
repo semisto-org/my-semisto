@@ -51,6 +51,29 @@ const SESSION_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "academy-session-budget",
+    title: "Le budget d'une session",
+    matches: [session("budget")],
+    intro: "Ce qu'on prévoit de dépenser, ce qui l'est déjà, et le résultat à attendre, hors TVA.",
+    sections: [
+      section(
+        "Prévoir une dépense",
+        "« Ajouter une dépense prévue » note un coût avant qu'il existe. Il compte aussi dans le calcul du prix.",
+        "Avec une date, il entre dans la trésorerie prévue. Il n'entre jamais dans la comptabilité ni dans le bilan.",
+      ),
+      section(
+        "Quand la facture arrive",
+        "En la saisissant dans l'Administratif sur cette session, dis quelle dépense prévue elle paie : le réel remplace le prévu.",
+        "Une facture que rien n'annonçait apparaît comme « Pas prévue ».",
+      ),
+    ],
+    tour: [
+      step(['[data-testid="budget-figures"]'], "Où on va atterrir", "Les recettes, moins ce qui est dépensé et ce qui reste à venir."),
+      step(['[data-testid="budget-add"]'], "Noter ce qui va venir", "Une dépense prévue se corrige ensuite d'un clic sur sa ligne."),
+      SESSION_TABS,
+    ],
+  },
+  {
     id: "academy-session-finances",
     title: "Le bilan d'une session",
     matches: [session("finances")],
@@ -58,7 +81,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
     sections: [
       section(
         "Lire le bilan",
-        "Encaissé, autres recettes, dépenses et solde net : les quatre chiffres du haut résument tout.",
+        "Encaissé, autres recettes, dépenses et solde net : les quatre chiffres du haut résument tout, hors TVA.",
         "Dans les inscriptions, les impayés viennent en tête : ce sont les personnes à relancer.",
       ),
       section(

@@ -12,6 +12,15 @@ class ExpenseAllocation < ApplicationRecord
   scope_regime :hub, via: :expense # ISC-204 — hub atteint via la dépense
   belongs_to :project
 
+  # LE BUDGET D'UNE SESSION ACADEMY (2026-12-24) : `budget_line_id` est la dépense
+  # prévue que cette part remplace (une ligne de `projects.price_estimate`),
+  # `budget_line_settled` dit que plus rien n'est à venir pour elle. Vide : la
+  # dépense n'était pas prévue. Voir `Academio::SessionBudget`.
+  normalizes :budget_line_id, with: ->(id) { id.presence }
+  before_validation :forget_budget_line_of_another_project
+  validate :budget_line_in_project, if: -> { budget_line_id.present? && will_save_change_to_budget_line_id? }
+  after_save :keep_the_line_the_budget_rests_on, if: -> { budget_line_id.present? && saved_change_to_budget_line_id? }
+
   validates :amount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :project_in_expense_hub
 
@@ -26,6 +35,22 @@ class ExpenseAllocation < ApplicationRecord
   end
 
   private
+
+  # La part change de projet : la ligne était celle de l'ancien.
+  def forget_budget_line_of_another_project
+    self.budget_line_id = nil if persisted? && project_id_changed? && !budget_line_id_changed?
+  end
+
+  def budget_line_in_project
+    return if project&.academy? && project.price_estimate_view.lines.any? { |l| l.id == budget_line_id }
+    errors.add(:budget_line_id, :invalid)
+  end
+
+  # Une session qui suivait encore le modèle de son type garde sa propre copie :
+  # corriger le modèle ne doit pas délier la dépense de ce qu'elle a remplacé.
+  def keep_the_line_the_budget_rests_on
+    project.update!(price_estimate: project.price_estimate_view.to_h) if project.price_estimate.blank?
+  end
 
   # Isolation par hub (ISC-204) : pas de ventilation vers un projet d'un autre hub.
   def project_in_expense_hub

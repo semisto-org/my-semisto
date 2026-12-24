@@ -506,7 +506,7 @@ export type OptionsDepense = {
 
 export type LigneSaisie = { id?: number | null; label: string; amount_euros: string; vat_rate: string; _destroy?: boolean };
 // `projet` : le nom du projet choisi, pour le champ cherché (absent sur une ligne neuve).
-export type VentilationSaisie = { id?: number | null; project_id: string; projet?: string | null; amount_euros: string; note: string; _destroy?: boolean };
+export type VentilationSaisie = { id?: number | null; project_id: string; projet?: string | null; amount_euros: string; note: string; budget_line_id?: string | null; budget_line_settled?: boolean; _destroy?: boolean };
 
 export type ValeursDepense = {
   id: number | null;
@@ -925,6 +925,30 @@ export type GroupeOptions = { libelle: string | null; options: Option[] };
 
 export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
   return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+}
+
+// The planned costs still open of an Academy session, for an expense put on it
+// (« Cette dépense était-elle prévue ? »); empty for any other project.
+export type OpenBudgetLine = {
+  id: string;
+  label: string;
+  planned_cents: number;
+  real_cents: number;
+  remaining_cents: number;
+  supplier: string | null;
+  supplier_contact_id: number | null;
+};
+
+export function useOpenBudgetLines(projectId: string, expenseId: number | null) {
+  return useQuery({
+    queryKey: ["administratif", "budget-lines", projectId, expenseId],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ project_id: projectId });
+      if (expenseId) params.set("expense_id", String(expenseId));
+      return api<{ budget_lines: OpenBudgetLine[] }>(`/my/administratif/budget_lines?${params}`, { signal }).then((r) => r.budget_lines);
+    },
+    enabled: projectId !== "",
+  });
 }
 
 // Créer une organisation à la volée depuis un champ Client ou Fournisseur.

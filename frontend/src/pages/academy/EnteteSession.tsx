@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import type { OngletSession, PageSession } from "../../api/academySession";
 import { plage } from "../../lib/dates";
@@ -73,6 +73,13 @@ export function EnteteSession({
   children?: ReactNode;
 }) {
   const s = entete.session;
+  const tabs = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls: the page we are on must be visible in it. Horizontal only, never the page.
+  useLayoutEffect(() => {
+    const row = tabs.current;
+    const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && current) row.scrollLeft = Math.max(0, current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2);
+  }, [actif]);
   const salons = s.salons ?? [];
   const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
   return (
@@ -121,7 +128,7 @@ export function EnteteSession({
       {/* Sous md, les onglets défilent, avec un fondu au bord droit pour le dire ; à partir de md, ils passent à la ligne. */}
       <nav aria-label="Pages de la session" data-help="session-tabs" className="relative -mt-2 border-b border-encre/10">
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-8 bg-gradient-to-l from-[var(--color-canevas)] to-transparent md:hidden" />
-        <div className="flex items-end gap-x-5 overflow-x-auto pr-8 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-0">
+        <div ref={tabs} className="flex items-end gap-x-5 overflow-x-auto pr-8 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-0">
           {entete.onglets.map((o) => {
             const courant = o.cle === actif;
             return (

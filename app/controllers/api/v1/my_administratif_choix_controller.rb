@@ -22,6 +22,23 @@ module Api
         render json: { contact: { cle: contact.id.to_s, libelle: contact.display_name.to_s } }, status: :created
       end
 
+      # « Cette dépense était-elle prévue ? » (2026-12-24): the planned costs of an
+      # Academy session still open, for an expense put on it. `expense_id`: the one
+      # being edited, whose own share does not count; the line it already pays stays
+      # in the list. Any other project has nothing planned: an empty list.
+      def budget_lines
+        project = current_hub.projects.find(params[:project_id])
+        return render(json: { budget_lines: [] }) unless project.academy?
+
+        expense = current_hub.expenses.find_by(id: params[:expense_id]) if params[:expense_id].present?
+        kept = expense&.allocations&.filter_map { |a| a.budget_line_id if a.project_id == project.id }
+        rows = ::Academio::SessionBudget.new(project, except_expense: expense).open_lines(keep: kept)
+        render json: { budget_lines: rows.map { |r|
+          { id: r.id, label: r.label, planned_cents: r.planned_cents, real_cents: r.real_cents, remaining_cents: r.remaining_cents,
+            supplier: r.line.supplier, supplier_contact_id: r.line.supplier_contact_id }
+        } }
+      end
+
       def projets
         ventiles = params[:ventiles].presence_in(::Administratio::ChoixCherches::VENTILATIONS.keys)
         render json: { groupes: ::Administratio::ChoixCherches.projets(current_hub, params[:q], ventiles: ventiles) }

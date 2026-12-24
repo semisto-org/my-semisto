@@ -183,6 +183,7 @@ class AcademySessionResource
     ]
     answers = h.answers_count
     o << onglet(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/reponses", compte: answers) if answers
+    o << onglet(:budget, I18n.t("session_budget.tab"), "/app/academy/sessions/#{l.id}/budget")
     o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
     o
   end

@@ -12,7 +12,7 @@ module Api
         def show = render(json: { price_estimate: @activity.price_estimate_view })
 
         def update
-          @activity.save_price_estimate!(params.permit(:participants, :margin_percent, :practiced_price_euros, :practiced_price_incl_vat_cents, lines: %i[kind label per quantity unit_euros unit_cents]))
+          @activity.save_price_estimate!(params.permit(:participants, :margin_percent, :practiced_price_euros, :practiced_price_incl_vat_cents, lines: %i[id kind label per quantity unit_euros unit_cents]))
           render json: { price_estimate: @activity.reload.price_estimate_view }
         end
 
