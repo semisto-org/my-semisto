@@ -10,13 +10,13 @@ import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
 import { TextField } from "../../ui/Champs";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { Icon } from "../../ui/Icon";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { euros } from "../../ui/RatioHeures";
 import { Skeleton, useToast } from "../../ui/Retours";
 import { Tiroir } from "../../ui/Tiroir";
 import { Lien } from "../academy/annuaire/Cadre";
 import { MailboxPill } from "./ConversationList";
+import { DrawerFoot, DrawerHead } from "./Drawer";
 import { shortDate, subjectOf } from "./format";
 import { pathOf } from "./paths";
 
@@ -27,21 +27,6 @@ export type Sender = { email: string; name: string; messageId: number };
 
 const LINK = `font-bold text-prune underline underline-offset-2 hover:text-encre rounded ${FOCUS}`;
 const ROW = "-mx-2.5 flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-2 text-encre no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune";
-
-function DrawerHead({ titleId, title, avatar, children, onClose }: { titleId: string; title: string; avatar?: string; children?: ReactNode; onClose: () => void }) {
-  return (
-    <header className="flex flex-none items-center gap-3 border-b border-encre/10 px-4 py-4 md:px-7 md:py-5">
-      {avatar && <Avatar name={avatar} size={44} outline={false} />}
-      <div className="min-w-0 flex-1">
-        <h2 id={titleId} className="m-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere]">{title}</h2>
-        {children}
-      </div>
-      <button type="button" aria-label="Fermer" title="Fermer" onClick={onClose} className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border border-encre/14 bg-white text-encre hover:bg-canevas md:h-9 md:w-9 ${FOCUS}`}>
-        <Icon name="fermer" size={16} />
-      </button>
-    </header>
-  );
-}
 
 /** « Qui m'écrit ». */
 export function CorrespondentDrawer({ sender, conversationId, onCreate, onClose }: { sender: Sender; conversationId: number; onCreate: () => void; onClose: () => void }) {
@@ -257,10 +242,7 @@ function ContactForm({ draft, onChanged, onCancel, onSaved }: { draft: MailConta
         </div>
         {error && <p ref={failure} role="alert" className="m-0 mt-4 text-secondaire font-bold text-alerte">{error}</p>}
       </div>
-      <div className="flex flex-none items-center justify-end gap-2 border-t border-encre/10 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:px-7">
-        <Button className="max-md:h-11" onClick={onCancel}>Annuler</Button>
-        <Button type="submit" variant="primary" className="max-md:h-11" aria-disabled={busy || undefined}>{create.isPending ? "Un instant…" : "Créer le contact"}</Button>
-      </div>
+      <DrawerFoot label="Créer le contact" busy={busy} waiting={create.isPending} onCancel={onCancel} />
     </form>
   );
 }

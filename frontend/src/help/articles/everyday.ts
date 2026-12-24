@@ -397,6 +397,13 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Une tâche, un fichier à garder",
+        points: [
+          "Le menu ··· d'une conversation contient « Créer une tâche » : pour toi, dans les tâches du collectif ou dans un projet. La tâche garde le lien vers l'email, et la conversation montre la tâche.",
+          "Le dossier à côté d'une pièce jointe la copie dans la Bibliothèque ou dans les documents d'un projet. « Tout ranger » les copie ensemble.",
+        ],
+      },
+      {
         title: "En parler entre nous",
         points: [
           "« Commenter » ouvre un échange sur fond jaune, sous l'email. Seule l'équipe le voit.",

@@ -124,6 +124,7 @@ class UserMerge
     "mail_deliveries.author_id"             => {},
     "mail_comments.creator_id"              => {},
     "mail_transfers.author_id"              => {},
+    "mail_tasks.author_id"                  => {},
     "mail_nova_drafts.asker_id"             => {},
     "mail_newsletters.author_id"            => {},
     "mail_newsletters.unsubscribed_by_id"   => {},

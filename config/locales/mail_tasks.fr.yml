@@ -1,0 +1,4 @@
+fr:
+  mail_tasks:
+    no_subject: "Sans objet"
+    notes_html: "<p>Depuis l'email %{link} de %{who}.</p>"

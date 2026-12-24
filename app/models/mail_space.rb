@@ -82,6 +82,15 @@ class MailSpace
     end
   end
 
+  # What was created from it, that this person may open.
+  def tasks(conversation)
+    conversation.tasks.visible_to(@user, @hub).includes(:author, :personal_reminder, recording: %i[recordable bucket parent]).order(:id).map { |t| task(t) }
+  end
+
+  def task(made)
+    { id: made.id, title: made.title, done: made.done?, url: made.path, place: made.place, at: made.created_at.iso8601, author: made.author && self.class.person(made.author) }
+  end
+
   # The letters filed, for the filter: [{id, name, issues}].
   def newsletters
     issues = conversations.issues.group(:mail_newsletter_id).count
