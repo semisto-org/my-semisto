@@ -97,6 +97,7 @@ const ficheBruno = {
     initiales: "BE",
     organisation: false,
     email: "bruno@exemple.org",
+    autres_emails: [],
     telephone: "0470 00 00 00",
     tva: null,
     linkedin: null,

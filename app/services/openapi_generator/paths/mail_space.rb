@@ -58,7 +58,7 @@ class OpenapiGenerator
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
                                     "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
-                                    "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}})}. Only the last 3 come with their body. #{LENS}",
+                                    "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
                                       "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
@@ -96,6 +96,23 @@ class OpenapiGenerator
                                      "archived in Gmail under the label « Newsletters ». Returns {newsletter {id, name, issues}}. 422 not_received or ours, " \
                                      "409 being_moved. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
           },
+          "/mail/correspondent" => { "get" => {
+            "summary" => "Who writes to us: {correspondent {email, contact (null, or {id, name, organisation, emails, phone, place, related [{id, name}], tags}), can_create, " \
+                         "registrations [{id, name, url, from, to, status, due_cents}] (null without the Academy lens), projects [{id, name}] (the designs they hold; contact, can_create and " \
+                         "projects need the Contacts lens), exchanges {total, latest [#{ROW}]}}}. #{LENS}",
+            "parameters" => [ query("email", "their address"), query("except", "the conversation one is reading, left out of the exchanges") ]
+          } },
+          "/mail/messages/{id}/contact-draft" => { "get" => {
+            "summary" => "What an email says of its author, to begin a card: {contact_draft {email, first_name, last_name, organisation, phone, city, likely [{id, name, email}] (cards with the same name)}}. " \
+                         "Contacts lens too. #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/contacts" => { "post" => {
+            "summary" => "Create the card. Body: {first_name, last_name, email, organisation (found by its name, or created), phone, city}. Without a first or last name, the card is the organisation's. " \
+                         "201 {contact {id, name}}. 422 name_missing, invalid_email, email_taken. Contacts lens too. #{SCREEN} #{LENS}"
+          } },
+          "/mail/contacts/{id}/emails" => { "post" => {
+            "summary" => "Add an address to a card. Body: {email}. Returns {contact {id, name}}. 422 email_taken. Contacts lens too. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
           "/mail/mailboxes/{mailbox_id}/templates" => {
             "get" => { "summary" => "The texts this mailbox reuses, by name: {templates [{id, name, body ({prénom} stands for the first name of the person one writes to)}]}. #{LENS}",
                        "parameters" => [ MAILBOX_ID ] },

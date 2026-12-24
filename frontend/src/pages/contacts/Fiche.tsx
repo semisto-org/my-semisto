@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ancreDuCommentaire, lienVersUnCommentaire, useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useCommenterContactCrm, useFicheCrm, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
+import { useCommenterContactCrm, useFicheCrm, useRetirerEmailContact, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Icon } from "../../ui/Icon";
+import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
@@ -221,7 +223,7 @@ function Champ({ terme, children, testId }: { terme: string; children: ReactNode
 }
 
 export function Coordonnees({ c }: { c: FicheContactCrm["contact"] }) {
-  const champs = c.email || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
+  const champs = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
   if (!champs) return <p className="m-0 text-sm text-texte-discret">Aucune coordonnée.</p>;
   return (
     <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -230,6 +232,11 @@ export function Coordonnees({ c }: { c: FicheContactCrm["contact"] }) {
           <a href={`mailto:${c.email}`} className={`${lienTexte} break-all`}>
             {c.email}
           </a>
+        </Champ>
+      )}
+      {c.autres_emails.length > 0 && (
+        <Champ terme={c.autres_emails.length > 1 ? "Autres adresses" : "Autre adresse"}>
+          <AutresEmails contactId={c.id} emails={c.autres_emails} />
         </Champ>
       )}
       {c.telephone && (
@@ -260,6 +267,31 @@ export function Coordonnees({ c }: { c: FicheContactCrm["contact"] }) {
       {c.stage && <Champ terme="Stage">{c.stage}</Champ>}
       {c.adhesion_declinee && <Champ terme="Adhésion ASBL">{c.adhesion_declinee}</Champ>}
     </dl>
+  );
+}
+
+function AutresEmails({ contactId, emails }: { contactId: number; emails: FicheContactCrm["contact"]["autres_emails"] }) {
+  const [choisi, setChoisi] = useState<{ id: number; email: string } | null>(null);
+  const retirer = useRetirerEmailContact(contactId);
+  const fermer = () => { setChoisi(null); retirer.reset(); };
+  return (
+    <>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {emails.map((e) => (
+          <li key={e.id} className="flex items-center gap-1">
+            <a href={`mailto:${e.email}`} className={`${lienTexte} min-w-0 break-all`}>{e.email}</a>
+            <button type="button" aria-label={`Retirer ${e.email}`} title="Retirer" onClick={() => setChoisi(e)} className="-my-2.5 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune md:-my-1 md:h-7 md:w-7">
+              <Icon name="fermer" size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {choisi && (
+        <ModaleConfirmation titre="Retirer cette adresse ?" libelle={retirer.isPending ? "Un instant…" : "Retirer"} envoi={retirer.isPending} onAnnuler={fermer} onConfirmer={() => retirer.mutate(choisi.id, { onSuccess: fermer })}>
+          {retirer.isError ? <span role="alert">L'adresse n'a pas été retirée. Réessaie.</span> : `Les emails de ${choisi.email} ne seront plus reliés à cette fiche.`}
+        </ModaleConfirmation>
+      )}
+    </>
   );
 }
 

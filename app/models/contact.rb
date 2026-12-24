@@ -28,6 +28,7 @@ class Contact < ApplicationRecord
   # pas son contact sous elles.
   has_one :experience_trainer, dependent: :restrict_with_error
   has_many :tags, through: :contact_tags
+  has_many :other_emails, class_name: "ContactEmail", dependent: :destroy
 
   has_many :participants # Academy ; les Participant sont réassignés à la fusion (#29)
 
@@ -230,7 +231,8 @@ class Contact < ApplicationRecord
   scope :recherche, ->(query) {
     motif = "%#{sanitize_sql_like(query.to_s.strip)}%"
     where("contacts.organisation_name ILIKE :p OR contacts.first_name ILIKE :p " \
-          "OR contacts.last_name ILIKE :p OR contacts.email ILIKE :p", p: motif)
+          "OR contacts.last_name ILIKE :p OR contacts.email ILIKE :p " \
+          "OR EXISTS (SELECT 1 FROM contact_emails ce WHERE ce.contact_id = contacts.id AND ce.email ILIKE :p)", p: motif)
   }
 
   # Retour terrain du 2026-10-06 (Michael, pour Mohammad) — « une recherche
@@ -247,6 +249,7 @@ class Contact < ApplicationRecord
     OR unaccent(concat_ws(' ', contacts.last_name, contacts.first_name)) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.organisation_name, '')) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.email, '')) ILIKE unaccent(:p)
+    OR EXISTS (SELECT 1 FROM contact_emails ce WHERE ce.contact_id = contacts.id AND ce.email ILIKE :p)
     OR unaccent(COALESCE(contacts.phone, '')) ILIKE unaccent(:p)
     OR (:chiffres <> '' AND regexp_replace(COALESCE(contacts.phone, ''), '[^0-9]', '', 'g') LIKE :c)
     OR unaccent(COALESCE(contacts.region, '')) ILIKE unaccent(:p)
@@ -327,6 +330,12 @@ class Contact < ApplicationRecord
     tags << tag unless tags.include?(tag)
   end
 
+  # L'adresse principale de la fiche, ou l'une des autres (`ContactEmail`).
+  scope :portant_l_adresse, ->(email) {
+    adresse = email.to_s.strip.downcase
+    where("LOWER(contacts.email) = ?", adresse).or(where(id: ContactEmail.where(email: adresse).select(:contact_id)))
+  }
+
   # La personne du hub qui porte cette adresse — sur sa fiche, ou comme adresse
   # (principale ou secondaire) du membre lié. Chemin partagé des inscriptions.
   def self.personne_par_email(hub, email) = par_email(hub, email.to_s.strip.presence)
@@ -335,6 +344,7 @@ class Contact < ApplicationRecord
     return nil if email.blank?
 
     hub.contacts.people.where("LOWER(contacts.email) = ?", email.downcase).first ||
+      hub.contacts.people.portant_l_adresse(email).first ||
       par_adresse_du_membre(hub, email)
   end
   private_class_method :par_email
@@ -411,11 +421,10 @@ class Contact < ApplicationRecord
   # refuse explicitement d'unir deux `kind` différents (`Contact#merge_into!`,
   # `Legacy::ContactImporter`). Une unicité tous types confondus casserait cet
   # invariant-là pour en poser un autre.
-  def email_twin_in_hub
-    return nil if email.blank? || hub_id.blank?
+  def email_twin_in_hub(adresse = email)
+    return nil if adresse.blank? || hub_id.blank?
 
-    scope = Contact.where(hub_id: hub_id, kind: kind)
-                   .where("LOWER(contacts.email) = ?", email.to_s.strip.downcase)
+    scope = Contact.where(hub_id: hub_id, kind: kind).portant_l_adresse(adresse)
     scope = scope.where.not(id: id) if persisted?
     scope.first
   end
@@ -498,6 +507,7 @@ class Contact < ApplicationRecord
       reassign_participants!(other)
       reassign_contact_tags!(other)
       reassign_contact_links!(other)
+      reassign_other_emails!(other)
       reassign_transcript_speakers!(other)
       reassign_experience_trainer!(other)
       reassign_pieces!(other)
@@ -755,6 +765,14 @@ class Contact < ApplicationRecord
     existing_tag_ids = ContactTag.where(contact_id: id).pluck(:tag_id)
     ContactTag.where(contact_id: loser.id, tag_id: existing_tag_ids).delete_all
     ContactTag.where(contact_id: loser.id).update_all(contact_id: id)
+  end
+
+  # Ses autres adresses, sauf celles que le gagnant porte déjà.
+  def reassign_other_emails!(loser)
+    deja = other_emails.pluck(:email) + [ email.to_s.strip.downcase ]
+    loser.other_emails.where(email: deja).delete_all
+    loser.other_emails.update_all(contact_id: id)
+    loser.other_emails.reset
   end
 
   # ContactLink : DEUX FK (person_contact_id, organisation_contact_id), paire unique.

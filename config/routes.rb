@@ -3234,6 +3234,10 @@ end
       post "mail/personal-mailbox/authorization", to: "mail_personal_mailboxes#authorization"
       delete "mail/personal-mailbox", to: "mail_personal_mailboxes#destroy"
       get  "mail/recipients", to: "mail#recipients"
+      get  "mail/correspondent", to: "mail_contacts#show"
+      get  "mail/messages/:id/contact-draft", to: "mail_contacts#draft"
+      post "mail/contacts", to: "mail_contacts#create"
+      post "mail/contacts/:id/emails", to: "mail_contacts#add_email"
       get  "mail/mailboxes/:mailbox_id/templates", to: "mail_templates#index"
       post "mail/mailboxes/:mailbox_id/templates", to: "mail_templates#create"
       patch  "mail/templates/:id", to: "mail_templates#update"
@@ -3274,6 +3278,7 @@ end
       get "my/contacts/:id/modifier", to: "my_contacts#edit", constraints: { id: /\d+/ }
       patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/emails/:email_id", to: "my_contacts#remove_email", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
       # v2 (C3) : les doublons et la fusion de contacts.
       get "my/contacts/doublons", to: "my_contacts#doublons"

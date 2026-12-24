@@ -352,6 +352,7 @@ module Api
         # humaine d'une voix, et le vecteur ne sort jamais de la base. C'est
         # une exclusion DÉLIBÉRÉE, pas un oubli du mandat d'autonomie.
         "VoicePrint"              => "empreinte vocale (biométrie scellée au hub, D16) — jamais exposée : elle s'enrôle par l'attribution des voix, le vecteur ne sort pas",
+        "ContactEmail"            => "another address of a contact (CRM), read on its card, written by POST /mail/contacts/{id}/emails, removed by DELETE /my/contacts/{id}/emails/{email_id}",
         "ContactLink"             => "jointure personne×organisation (CRM)",
         "ContactTag"              => "jointure contact×tag (CRM)",
         "GroupMembership"         => "jointure groupe×utilisateur — écrite par /hub_settings/groups/{id}/members (lot, refus du modèle traduits)",

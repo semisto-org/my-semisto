@@ -2524,7 +2524,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
                        "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
-                       "telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
+                       "autres_emails [{id, email}], telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
                        "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
                        "commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
@@ -2553,6 +2553,10 @@ class OpenapiGenerator
         "summary" => "What the « Nouveau contact » form opens with (v1 /contacto/contacts/new). Requires contacto. contacts_formulaire {titre, retour, " \
                      "valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list}, etiquettes_du_hub, notes_html}.",
         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } } ]
+      } },
+      "/my/contacts/{id}/emails/{email_id}" => { "delete" => {
+        "summary" => "Remove another address of a contact (autres_emails on its card). The main one is edited with the card. Requires contacto; 404 for another hub. 204.",
+        "parameters" => %w[id email_id].map { |name| { "name" => name, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
       "/my/contacts/{id}/comments" => { "post" => {
         "summary" => "Comment on a contact's card, as the v1 « Commenter » (Recording#comment!, @mentions notified). Requires contacto; 404 for another hub. " \

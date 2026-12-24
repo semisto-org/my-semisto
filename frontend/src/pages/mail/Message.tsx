@@ -1,13 +1,24 @@
 import { useState } from "react";
 import { useMailMessage, type MailAttachment, type MailMessage } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
+import { FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { addressName, fileSize, longDate, shortDate } from "./format";
 import { MessageBody } from "./MessageBody";
+import type { Sender } from "./People";
 
 // One email of a conversation: who wrote it, to whom, what it says and its files.
 
-export function Message({ message, mailbox }: { message: MailMessage; mailbox: { name: string; email_address: string } }) {
+type Props = {
+  message: MailMessage;
+  mailbox: { name: string; email_address: string };
+  /** What we know of who wrote. */
+  onSender?: (sender: Sender) => void;
+  /** They have no contact card yet. */
+  onCreateContact?: (sender: Sender) => void;
+};
+
+export function Message({ message, mailbox, onSender, onCreateContact }: Props) {
   const [asked, setAsked] = useState(false);
   const older = useMailMessage(message.id, asked && !message.body);
   const body = message.body ?? older.data?.body ?? null;
@@ -15,6 +26,7 @@ export function Message({ message, mailbox }: { message: MailMessage; mailbox: {
   const others = (list: MailMessage["to"]) => list.filter((a) => a.email !== mailbox.email_address);
   const to = others(message.to);
   const cc = others(message.cc);
+  const sender = !message.outgoing && message.from.email ? { email: message.from.email, name, messageId: message.id } : null;
 
   if (!body) {
     return (
@@ -45,8 +57,15 @@ export function Message({ message, mailbox }: { message: MailMessage; mailbox: {
           <span className="flex-none @min-[44rem]/mail:row-span-2"><Avatar name={name} size={36} outline={false} /></span>
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <strong className="font-black text-corps">{name}</strong>
+              {sender && onSender ? (
+                <button type="button" onClick={() => onSender(sender)} title="Qui m'écrit" className={`min-w-0 rounded text-left text-corps font-black text-encre hover:underline [overflow-wrap:anywhere] ${FOCUS}`}>{name}</button>
+              ) : (
+                <strong className="font-black text-corps">{name}</strong>
+              )}
               {!message.outgoing && message.from.name && <span className="hidden min-w-0 truncate text-secondaire text-texte-discret @min-[44rem]/mail:inline">{message.from.email}</span>}
+              {sender && onCreateContact && (
+                <button type="button" onClick={() => onCreateContact(sender)} className={`relative flex-none rounded text-secondaire font-bold text-prune underline underline-offset-2 after:absolute after:-inset-2.5 hover:text-encre @min-[44rem]/mail:after:hidden ${FOCUS}`}>Créer le contact</button>
+              )}
               <span className="hidden flex-1 @min-[44rem]/mail:block" />
               <span className="basis-full text-secondaire text-texte-discret @min-[44rem]/mail:basis-auto">{longDate(message.at)}</span>
             </div>

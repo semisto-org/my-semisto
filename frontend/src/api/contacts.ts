@@ -81,6 +81,7 @@ export type FicheContactCrm = {
     initiales: string;
     organisation: boolean;
     email: string | null;
+    autres_emails: { id: number; email: string }[];
     telephone: string | null;
     tva: string | null;
     linkedin: string | null;
@@ -162,6 +163,14 @@ export function useSupprimerContactCrm(id: number) {
       client.removeQueries({ queryKey: ["contacts", "formulaire"] });
       return client.invalidateQueries({ queryKey: ["contacts", "liste"] });
     },
+  });
+}
+
+export function useRetirerEmailContact(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (emailId: number) => api(`/my/contacts/${id}/emails/${emailId}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ficheCrmKey(id) }),
   });
 }
 

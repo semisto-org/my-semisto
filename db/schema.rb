@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -655,6 +655,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_060000) do
     t.datetime "updated_at", null: false
     t.decimal "width_m", precision: 10, scale: 2
     t.index ["default_background_id"], name: "index_concepts_on_default_background_id"
+  end
+
+  create_table "contact_emails", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.string "email", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id", "email"], name: "index_contact_emails_on_contact_id_and_email", unique: true
+    t.index ["email"], name: "index_contact_emails_on_email"
   end
 
   create_table "contact_links", force: :cascade do |t|
@@ -4868,6 +4877,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_060000) do
   add_foreign_key "collab_updates", "collab_docs", on_delete: :cascade
   add_foreign_key "concept_backgrounds", "concepts"
   add_foreign_key "concepts", "concept_backgrounds", column: "default_background_id", on_delete: :nullify
+  add_foreign_key "contact_emails", "contacts", on_delete: :cascade
   add_foreign_key "contact_links", "contacts", column: "organisation_contact_id"
   add_foreign_key "contact_links", "contacts", column: "person_contact_id"
   add_foreign_key "contact_tags", "contacts"
