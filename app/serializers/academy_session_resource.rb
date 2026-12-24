@@ -78,6 +78,7 @@ class AcademySessionResource
       tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
       statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
       genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
+      payment_methods: Payment::ENTRY_METHODS.map { |m| { key: m, label: I18n.t("academio.payment_methods.#{m}") } },
       # The automatic reminders of a payment plan, as the v1 hint says them.
       plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS },
       # La boîte Academy en copie de l'échéancier et de ses rappels (`AcademyMailer::ACADEMY_INBOX`).
@@ -213,6 +214,8 @@ class AcademySessionResource
       telephone: contact.phone.presence,
       covoiturage: pa.carpooling? ? { cle: pa.carpooling, libelle: I18n.t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling), depart: pa.departure.presence } : nil,
       photos: pa.photo_consent ? true : false,
+      # Refused on the public form. Someone registered by hand was never asked.
+      photo_refused: pa.source == "form" && !pa.photo_consent,
       tarif: tarif_visible ? pa.participant_category&.label.presence : nil,
       promo: pa.promo_code && { code: pa.promo_code.code, remise_cents: pa.discount_cents.to_i, avant_cents: pa.gross_expected_cents },
       question: pa.registration_answer.present? ? pa.registration_question : nil,
@@ -226,9 +229,9 @@ class AcademySessionResource
         paye_cents: pa.paid_cents,
         du_cents: pa.expected_cents,
         lien_ouvert: lien_ouvert(pa),
-        # 2026-12-22 : le moyen choisi au formulaire, tant que l'argent manque
-        # (« Rien reçu · virement choisi » se lit sans ouvrir la fiche).
-        moyen: etat.in?(%i[unpaid partial]) ? moyen_choisi(pa) : nil,
+        # How the last payment came in, or the method chosen on the public form
+        # while nothing has been received (`received_on` is then null).
+        method: payment_method(pa),
         trop_percu_cents: trop_percu_cents(pa, etat)
       },
       echeancier: echeancier(pa.payment_plan)
@@ -261,9 +264,15 @@ class AcademySessionResource
     [ pa.paid_cents - pa.expected_cents, 0 ].max
   end
 
-  def self.moyen_choisi(pa)
-    m = pa.form_data.to_h["payment_method"].to_s.presence
-    m && I18n.t("academio.payment_choice.methods.#{m}", default: m)
+  # Read in memory (`payments` is preloaded): one icon per line of the list.
+  def self.payment_method(pa)
+    last = pa.payments.select { |p| p.paid? || p.refunded? }.max_by { |p| [ p.paid_at || p.created_at, p.id ] }
+    # Nothing received yet: the method of the last Checkout opened, else the one of the form.
+    opened = pa.payments.select { |p| p.status == "pending" && p.payment_method }.max_by(&:id) unless last
+    key = last ? last.method_key : opened&.payment_method || pa.form_data.to_h["payment_method"].to_s.presence
+    return nil unless key && I18n.exists?("academio.payment_methods.#{key}")
+
+    { key: key, label: I18n.t("academio.payment_methods.#{key}"), received_on: last && (last.paid_at || last.created_at).to_date.iso8601 }
   end
 
   # La règle de `AcademioHelper#participant_payment_state`, dans le même ordre.

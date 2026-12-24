@@ -63,6 +63,7 @@ class AcademioInstallmentDebitsTest < ActiveSupport::TestCase
 
     assert_nil @calls.sole.first[:off_session]
     assert_equal %w[sepa_debit], @calls.sole.first[:allowed_payment_method_types]
+    assert_equal "sepa_debit", @second.reload.payment.payment_method
     assert_equal "processing", @second.reload.debit_status
     assert_not @second.paid?
 

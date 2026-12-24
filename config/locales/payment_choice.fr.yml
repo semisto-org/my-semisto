@@ -12,3 +12,13 @@ fr:
         full: "Totalité"
         deposit: "Acompte"
         installments: "En plusieurs fois"
+    # 2026-12-24: how a payment came in, short, beside its icon.
+    payment_methods:
+      transfer: "Virement"
+      card: "Carte"
+      bancontact: "Bancontact"
+      sepa_debit: "Domiciliation"
+      cash: "Espèces"
+      gift_voucher: "Bon cadeau"
+      online: "En ligne"
+      other: "Autre"

@@ -102,6 +102,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     l = lire["inscriptions"].first
     assert_equal({ "cle" => "offering", "libelle" => "Propose une place", "depart" => "Namur" }, l["covoiturage"])
     assert l["photos"]
+    assert_not l["photo_refused"]
     assert_equal "fatou@exemple.org", l["email"]
     assert_equal({ "code" => "AMIS10", "remise_cents" => 3_000, "avant_cents" => 30_000 }, l["promo"])
     assert_equal [ "Ton jardin ?", "Un verger" ], l.values_at("question", "reponse")
@@ -110,6 +111,11 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal [ "paid", "upcoming" ], l.dig("echeancier", "echeances").map { |e| e["etat"] }
     assert_equal 17_000, l.dig("echeancier", "reste_cents")
     assert_match %r{\A/app/academy/sessions/\d+/registrations/\d+\z}, l["fiche"]
+
+    fatou.recordable.update!(photo_consent: false)
+    assert_not lire["inscriptions"].first["photo_refused"], "saisie à la main : la question n'a pas été posée"
+    fatou.recordable.update!(source: "form")
+    assert lire["inscriptions"].first["photo_refused"]
 
     enfant = tarif!(@liste, "Enfant", 5_000)
     inscrire!("Gaston", "registered", tarif: enfant)
@@ -211,13 +217,39 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
-  # 2026-12-22 : « Rien reçu » disait-il un virement attendu ou un bug ? La ligne dit le moyen choisi.
-  test "la ligne d'une inscription sans paiement dit le moyen choisi au formulaire, plus rien une fois soldée" do
+  # 2026-12-24 : une icône selon le mode de paiement, avant comme après l'argent reçu.
+  test "la ligne dit comment l'argent est arrivé, ou le moyen choisi au formulaire tant que rien n'est reçu" do
     attendu = inscrire!("Laure", "registered", form_data: { "payment_method" => "transfer" })
-    solde = inscrire!("Marc", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
-    lignes = lire["inscriptions"].index_by { |l| l["id"] }
-    assert_equal "Virement bancaire", lignes[attendu.id].dig("paiement", "moyen")
-    assert_nil lignes[solde.id].dig("paiement", "moyen")
+    en_ligne = inscrire!("Marc", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
+    en_ligne.recordable.payments.sole.update!(stripe_payment_intent_id: "pi_test")
+    a_la_main = inscrire!("Nora", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
+    especes = inscrire!("Omar", "registered", paye: 30_000)
+    especes.recordable.payments.sole.update!(payment_method: "cash")
+    rien = inscrire!("Paul", "registered")
+
+    methode = lire["inscriptions"].to_h { |l| [ l["id"], l.dig("paiement", "method") ] }
+    assert_equal({ "key" => "transfer", "label" => "Virement", "received_on" => nil }, methode[attendu.id])
+    assert_equal({ "key" => "card", "label" => "Carte", "received_on" => Date.current.iso8601 }, methode[en_ligne.id])
+    assert_equal "other", methode[a_la_main.id]["key"], "saisi à la main avant la colonne : on ne sait pas"
+    assert_equal "Espèces", methode[especes.id]["label"]
+    assert_nil methode[rien.id]
+  end
+
+  test "encaisser dit comment l'argent est arrivé ; un moyen inconnu, ou sur un paiement en attente, est refusé" do
+    rec = inscrire!("Quentin", "registered")
+    envoi = { participant_id: rec.recordable_id, amount_cents: 12_000, kind: "deposit", status: "paid" }
+    post "/api/v1/payments", headers: ORIGINE, params: envoi.merge(payment_method: "cash")
+    assert_response :created
+    assert_equal "cash", JSON.parse(response.body).dig("payment", "payment_method")
+    assert_equal "cash", rec.recordable.payments.sole.payment_method
+
+    assert_no_difference -> { Payment.count } do
+      [ { payment_method: "cheque" }, { payment_method: "gift_voucher" }, { payment_method: "cash", status: "pending" } ].each do |faux|
+        post "/api/v1/payments", headers: ORIGINE, params: envoi.merge(faux)
+        assert_response :unprocessable_content
+        assert_equal "invalid_payment_method", JSON.parse(response.body).dig("error", "code")
+      end
+    end
   end
 
   test "le formulaire de la page : tarifs, statuts et genres de paiement, libellés v1" do
@@ -226,6 +258,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal %w[registered confirmed waitlist cancelled], f["statuts"].map { |x| x["cle"] }
     assert_equal "Confirmé", f["statuts"][1]["libelle"]
     assert_equal [ "Acompte", "Solde", "Total" ], f["genres_paiement"].map { |x| x["libelle"] }
+    assert_equal %w[transfer cash bancontact other], f["payment_methods"].map { |x| x["key"] }
   end
 
   test "inscrire quelqu'un depuis l'écran, puis changer son statut sur la ligne" do
