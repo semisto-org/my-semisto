@@ -21,10 +21,12 @@ class AcademyFinancesResource
       en_retard_cents: s[:late_cents], en_retard_personnes: s[:late_count] }
   end
 
+  # Recettes, dépenses et solde : hors TVA. Attendu, remises, reste à encaisser :
+  # TVA comprise, ce que les participant·es paient.
   attribute :totaux do |r|
     t = r.totals
-    { recettes_cents: t[:inscriptions_cents] + t[:other_revenue_cents],
-      inscriptions_cents: t[:inscriptions_cents],
+    { recettes_cents: t[:revenue_excl_vat_cents],
+      inscriptions_cents: t[:inscriptions_excl_vat_cents],
       depenses_cents: t[:expenses_cents],
       solde_cents: t[:net_cents],
       attendu_cents: t[:expected_cents],
@@ -64,7 +66,7 @@ class AcademyFinancesResource
       type = g[:type]
       { type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
         activites: g[:count],
-        recettes_cents: g[:inscriptions_cents] + g[:other_revenue_cents],
+        recettes_cents: g[:revenue_excl_vat_cents],
         depenses_cents: g[:expenses_cents],
         solde_cents: g[:net_cents] }
     end
@@ -77,9 +79,9 @@ class AcademyFinancesResource
       c = row[:contribution]
       AcademyFinancesResource.activite(row[:activity]).merge(
         type: row[:activity].training_type&.name,
-        inscriptions_cents: row[:inscriptions_cents],
+        inscriptions_cents: row[:inscriptions_excl_vat_cents],
         en_attente_cents: row[:pending_cents],
-        autres_recettes_cents: row[:other_revenue_cents],
+        autres_recettes_cents: row[:other_revenue_excl_vat_cents],
         depenses_cents: row[:expenses_cents],
         solde_cents: row[:net_cents],
         pot_commun: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil)

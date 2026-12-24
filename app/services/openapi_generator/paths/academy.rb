@@ -539,6 +539,16 @@ class OpenapiGenerator
             "post" => { "summary" => "Apply the calculated price: the rounded price incl. VAT becomes the base price of the session (its first tariff) and the session VAT rate becomes the estimate's — Project#apply_price_estimate!. 422 price_estimate_incomplete when the estimate gives no price (no cost or no target participants).",
                         "parameters" => [ project ] }
           },
+          "/projects/{project_id}/budget_lines" => {
+            "post" => { "summary" => "Add a planned cost to the session's budget: a line of its price calculator, with an optional category, supplier and date. A session that still follows its type's cost model gets its own copy. 201 budget_line; 422 invalid {messages, fields}; 403 read_only_project.",
+                        "parameters" => [ project ] + budget_line_fields }
+          },
+          "/projects/{project_id}/budget_lines/{id}" => {
+            "patch" => { "summary" => "Correct a planned cost: only the fields sent change. 422 invalid {messages, fields}; 404 when the line is gone.",
+                         "parameters" => [ project, line_id ] + budget_line_fields },
+            "delete" => { "summary" => "Remove a planned cost. The real expenses that pointed at it stay in Administratif and become unplanned. 204.",
+                          "parameters" => [ project, line_id ] }
+          },
           "/projects/{project_id}/training/apply_template" => {
             "post" => { "summary" => "Pre-fill the training from its type's template (facilitators, default tariffs and packs) — Project#apply_template!, additive and idempotent. `applied` says whether anything changed.",
                         "parameters" => [ project ] }
@@ -546,7 +556,16 @@ class OpenapiGenerator
         }
       end
 
-      private_class_method :param, :id_param, :referentials, :training_tool, :participants, :training_settings
+      def self.line_id = id_param("id").merge("schema" => { "type" => "string" }, "description" => "Id of the line, as GET /my/academy/sessions/{id}/budget gives it.")
+
+      def self.budget_line_fields
+        [ param("label"), param("per", enum: PriceEstimate::PER), param("quantity", description: "Decimal comma accepted."),
+          param("unit_euros", description: "Euros excluding VAT, per unit; more than 0."), param("category"), param("supplier", description: "Free text."),
+          param("supplier_contact_id", type: "integer", description: "Contact of the hub (administratio only, ignored otherwise)."),
+          param("due_on", description: "YYYY-MM-DD; the forecast treasury counts the cost at that date.") ]
+      end
+
+      private_class_method :line_id, :budget_line_fields, :param, :id_param, :referentials, :training_tool, :participants, :training_settings
     end
   end
 end

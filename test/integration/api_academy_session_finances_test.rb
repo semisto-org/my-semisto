@@ -55,11 +55,22 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   def cloturer(figures) = post("/api/v1/participant_lists/#{@list.id}/finance_closing", headers: ORIGIN, params: { figures: figures }, as: :json)
   def body = JSON.parse(response.body)
 
+  # 2026-12-24: receipts and expenses are compared excluding VAT.
+  test "at 21 %, the net and the common pot rest on receipts excluding VAT" do
+    @activity.update!(vat_rate: 21)
+    connecte!(@member)
+    f = lire
+    assert_equal [ 80_000, 66_116, 10_000, 66_116 + 10_000 - 20_000 ], f["summary"].values_at("collected_cents", "collected_excl_vat_cents", "other_revenue_excl_vat_cents", "net_cents")
+    assert_equal 28_058, f.dig("contribution", "pole", "common_pot_cents")
+    assert_equal 40_000, f["summary"]["outstanding_cents"], "what people still owe stays VAT included"
+  end
+
   test "a member without any grant reads the same figures as the report, tables included" do
     connecte!(@member)
     f = lire
     report = Academio::ActivityFinancialReport.for(@activity)
-    assert_equal({ "collected_cents" => 80_000, "pending_cents" => 0, "other_revenue_cents" => 10_000, "expenses_cents" => 20_000,
+    assert_equal({ "collected_cents" => 80_000, "pending_cents" => 0, "other_revenue_cents" => 10_000,
+                   "collected_excl_vat_cents" => 80_000, "other_revenue_excl_vat_cents" => 10_000, "vat_rate" => 0.0, "expenses_cents" => 20_000,
                    "net_cents" => 70_000, "expected_cents" => 120_000, "outstanding_cents" => 40_000, "discounts_cents" => 0 }, f["summary"])
     assert_equal report.net_cents, f.dig("summary", "net_cents")
     assert_equal [ "Bruno EXEMPLE", "Ada EXEMPLE" ], f["registrations"].map { |r| r["name"] }, "unpaid first, as v1"

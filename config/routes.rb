@@ -3197,6 +3197,7 @@ end
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
+      get "my/administratif/budget_lines", to: "my_administratif_choix#budget_lines"
       post "my/administratif/contacts", to: "my_administratif_choix#creer_contact"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
@@ -3384,6 +3385,7 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/budget", to: "my_academy_sessions#budget"
       # Weekly Academy 2026-12-16 — le parcours d'inscription (Plausible + inscriptions).
       get "my/academy/sessions/:id/funnel", to: "my_academy_sessions#funnel"
       get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"

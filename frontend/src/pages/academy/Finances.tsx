@@ -81,7 +81,7 @@ function Bilan({ page }: { page: PageFinances }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h2 className="m-0 text-2xl font-extrabold text-encre">Bilan de la formation</h2>
-        <p className="m-0 text-texte-discret">Ce qui est rentré, ce qui reste dû, ce qui a été dépensé, pour cette formation seulement.</p>
+        <p className="m-0 text-texte-discret">Ce qui est rentré, ce qui reste dû, ce qui a été dépensé, pour cette formation seulement. Recettes, dépenses et solde sont hors TVA.</p>
       </div>
       <p role="status" className="sr-only" data-testid="bilan-annonce">
         {annonce}
@@ -100,10 +100,11 @@ function Bilan({ page }: { page: PageFinances }) {
       ) : (
         <>
           <dl className="m-0 grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-encre/7 sm:grid-cols-2 lg:grid-cols-4" data-testid="bilan-resume">
-            <Chiffre libelle="Encaissé" montant={s.collected_cents}>
-              {s.pending_cents > 0 && <span className="text-sm text-ton-attention">+ {euros(s.pending_cents)} en attente</span>}
+            <Chiffre libelle="Encaissé" montant={s.collected_excl_vat_cents}>
+              {s.collected_cents !== s.collected_excl_vat_cents && <span className="block text-sm text-texte-discret">{euros(s.collected_cents)} TVA comprise</span>}
+              {s.pending_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(s.pending_cents)} TVAC en attente</span>}
             </Chiffre>
-            <Chiffre libelle="Autres recettes" montant={s.other_revenue_cents} />
+            <Chiffre libelle="Autres recettes" montant={s.other_revenue_excl_vat_cents} />
             <Chiffre libelle="Dépenses" montant={s.expenses_cents} />
             <Chiffre libelle="Solde net" montant={s.net_cents} teinte={teinteSolde(s.net_cents)} />
           </dl>
@@ -129,7 +130,7 @@ function Bilan({ page }: { page: PageFinances }) {
                 </p>
               )}
               <p className="m-0 basis-full text-sm text-texte-discret">
-                {euros(s.expected_cents)} engagés par les inscriptions, {euros(s.collected_cents)} encaissés.
+                {euros(s.expected_cents)} engagés par les inscriptions, {euros(s.collected_cents)} encaissés, TVA comprise.
               </p>
             </section>
           )}
@@ -137,7 +138,7 @@ function Bilan({ page }: { page: PageFinances }) {
           <Tableau titre="Inscriptions" id="bilan-inscriptions" nombre={page.registrations.length} vide="Aucune inscription payante pour l'instant.">
             {page.registrations.length > 0 && (
               <table className="min-w-full border-collapse text-[15px]">
-                <caption className="sr-only">Inscriptions, les impayés en tête</caption>
+                <caption className="sr-only">Inscriptions, TVA comprise, les impayés en tête</caption>
                 <thead>
                   <tr className="border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                     <th scope="col" className={`${cellule} sticky left-0 z-10 bg-fond-vide`}>
@@ -191,7 +192,7 @@ function Bilan({ page }: { page: PageFinances }) {
           <Tableau titre="Autres recettes" id="bilan-recettes" nombre={page.revenues.length} vide="Aucune autre recette rattachée à cette formation.">
             {page.revenues.length > 0 && (
               <table className="min-w-full border-collapse text-[15px]">
-                <caption className="sr-only">Autres recettes, toutes taxes comprises</caption>
+                <caption className="sr-only">Autres recettes, la part hors TVA affectée à cette formation</caption>
                 <thead>
                   <tr className="border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                     <th scope="col" className={cellule}>
@@ -260,7 +261,7 @@ function Bilan({ page }: { page: PageFinances }) {
           </Tableau>
 
           <p className="m-0 text-sm text-texte-discret">
-            Recettes : inscriptions encaissées et recettes de l'Administratif rattachées à cette formation. Dépenses : la part affectée de chaque dépense de l'Administratif. Les montants se
+            Recettes, dépenses et solde sont hors TVA ; ce que les participant·es doivent et paient (Attendu, Encaissé et Reste par personne) est TVA comprise. Recettes : inscriptions encaissées et recettes de l'Administratif rattachées à cette formation. Dépenses : la part affectée de chaque dépense de l'Administratif. Les montants se
             saisissent dans l'Administratif.
           </p>
         </>

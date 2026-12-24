@@ -52,7 +52,7 @@ module Experience
 
     def revenue_cents = (revenue_incl_vat_cents / (1 + vat_rate / 100)).round.to_i
 
-    def trainer_expenses = Expense.where(experience_trainer_id: proposal.experience_trainer_id, project_id: activity.id)
+    def trainer_expenses = Expense.where(experience_trainer_id: proposal.experience_trainer_id, project_id: activity.id).where.not(status: "planned")
     def expenses_cents = @expenses_cents ||= trainer_expenses.sum(:total_incl_vat_cents)
 
     def reimbursed_cents

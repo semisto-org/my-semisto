@@ -130,7 +130,7 @@ module Api
             :structure_id, :pole_id, :project_id, :category, :paid_by, :reimbursed, :notes, :external_ref, :eu_vat_rate, :supply_nature,
             pole_ids: [],
             lines_attributes: %i[id label amount_excl_vat_cents total_incl_vat_cents amount_euros vat_rate _destroy],
-            allocations_attributes: %i[id project_id amount_cents amount_euros note _destroy]
+            allocations_attributes: %i[id project_id amount_cents amount_euros note budget_line_id budget_line_settled _destroy]
           )
         end
       end

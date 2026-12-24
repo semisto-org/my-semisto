@@ -69,6 +69,15 @@ module Api
                                                                 writable: list.bucket.writable_by?(Current.user))
       end
 
+      # The « Budget » tab (2026-12-24): planned costs, real ones, and the result
+      # expected at the end. Same guard as « Bilan ». Read only; the planned costs
+      # are written through /projects/:id/budget_lines.
+      def budget
+        list = session_list!
+        render json: AcademySessionBudgetResource.call(::Academio::PageSession.new(list), ::Academio::SessionBudget.new(list.bucket),
+                                                       user: Current.user, hub: current_hub, writable: list.bucket.writable_by?(Current.user))
+      end
+
       # Weekly Academy 2026-12-16 — le parcours d'inscription de la session :
       # visiteurs de sa page semisto.org et de son formulaire (Plausible),
       # inscriptions (My Semisto), sources. Même garde que l'onglet « Inscrit·es ».

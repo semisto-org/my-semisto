@@ -36,7 +36,7 @@ const PAGE: PageFinances = {
   },
   anything: true,
   summary: {
-    collected_cents: 80000, pending_cents: 0, other_revenue_cents: 10000, expenses_cents: 20000, net_cents: 70000,
+    collected_cents: 96800, collected_excl_vat_cents: 80000, pending_cents: 0, other_revenue_cents: 12100, other_revenue_excl_vat_cents: 10000, vat_rate: 21, expenses_cents: 20000, net_cents: 70000,
     expected_cents: 120000, outstanding_cents: 40000, discounts_cents: 0,
   },
   contribution: POLE,
@@ -105,7 +105,7 @@ describe("Academy, le Bilan d'une session", () => {
     stub();
     renderPage();
     const resume = await screen.findByTestId("bilan-resume");
-    expect(resume).toHaveTextContent(/Encaissé\s*800\s€/);
+    expect(resume).toHaveTextContent(/Encaissé\s*800\s€\s*968\s€ TVA comprise/);
     expect(resume).toHaveTextContent(/Autres recettes\s*100\s€/);
     expect(resume).toHaveTextContent(/Dépenses\s*200\s€/);
     expect(resume).toHaveTextContent(/Solde net\s*700\s€/);
