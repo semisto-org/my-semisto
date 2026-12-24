@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# À qui s'adresse un message de la section « Messages » du collectif : tous les
+# À qui s'adresse un message de la section « Discussions » du collectif : tous les
 # membres actifs (aucun groupe), ou les membres d'un ou plusieurs groupes du
 # hub (`MessageGroupGrant`). L'auteur le lit toujours.
 #

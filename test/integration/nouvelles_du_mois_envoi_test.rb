@@ -114,7 +114,7 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     assert_includes html, %(href="https://semisto.org")
   end
 
-  test "déménager les nouvelles du QG vers la section Messages ne renvoie pas d'e-mail" do
+  test "déménager les nouvelles du QG vers la section Discussions ne renvoie pas d'e-mail" do
     nouvelle = perform_enqueued_jobs { publier(@nouvelles) }
     autre = publier(@annonce, titre: "Autre chose")
     ActionMailer::Base.deliveries.clear

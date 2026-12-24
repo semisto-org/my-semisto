@@ -10,7 +10,7 @@ import { useAnnonceDArrivee } from "../projet/annonceDArrivee";
 import { GestesDeLElement } from "../projet/GestesDeLElement";
 import { Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "../projet/FilDuRecording";
 
-// La page d'un message de la section « Messages » du collectif : la page d'un
+// La page d'un message de la section « Discussions » du collectif : la page d'un
 // message de projet, hors projet. « Lu par » se lit par tous. Un message réservé à
 // des groupes le dit en tête, en clair. Modifier : l'auteur ou un admin du hub ;
 // épingler : les admins ; archiver : qui peut modifier.
@@ -68,7 +68,7 @@ export function MessageDuCollectif() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to="/messages" className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
           <span aria-hidden="true">←</span>
-          Messages
+          Discussions
         </Link>
       </nav>
 
@@ -84,7 +84,7 @@ export function MessageDuCollectif() {
           <p className="m-0 text-encre-douce">
             Ce message est introuvable, ou il est réservé à des groupes dont tu ne fais pas partie.{" "}
             <Link to="/messages" className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
-              Voir les messages
+              Voir les discussions
             </Link>
           </p>
         </>

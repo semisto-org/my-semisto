@@ -247,7 +247,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   },
   {
     id: "collective-messages",
-    title: "Les messages du collectif",
+    title: "Les discussions du collectif",
     matches: [/^\/messages$/],
     intro: "Les messages adressés à tout le collectif : annonces, nouvelles, propositions, questions. Ils restent, à l'inverse de la Messagerie qui défile.",
     sections: [

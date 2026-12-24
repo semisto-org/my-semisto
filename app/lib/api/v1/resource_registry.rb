@@ -454,7 +454,7 @@ module Api
         # PATCH /my/library/folders/:id (group_ids).
         "Library"         => "seau Bibliothèque du hub : contenu via /my/library, pas de ressource Library propre",
         "VaultGroupGrant" => "restriction de dossier Bibliothèque à un groupe, écrite via group_ids sur /my/library/folders/:id",
-        "MessageGroupGrant" => "restriction d'un message des Messages du collectif à un groupe, écrite via group_ids sur POST/PATCH /my/hub_messages",
+        "MessageGroupGrant" => "restriction d'un message des Discussions du collectif à un groupe, écrite via group_ids sur POST/PATCH /my/hub_messages",
         "Group"        => "groupe de personnes (config du hub) — /hub_settings/groups (admins) ; lié aux projets par /projects/{id}/groups",
         "Pole"         => "pôle du hub (config) — lu par GET /poles, écrit par /hub_settings/poles (admins) ; jamais supprimé, désactivé",
         # ISC-1600 — le portefeuille, le relevé et l'accord à la charte se lisent

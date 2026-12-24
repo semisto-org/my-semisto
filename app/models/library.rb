@@ -11,7 +11,7 @@ class Library < ApplicationRecord
   belongs_to :root_recording, class_name: "Recording", optional: true
   # « Tâches » du collectif : le todoset hors projet, à côté des dossiers.
   belongs_to :todoset_recording, class_name: "Recording", optional: true
-  # « Messages » du collectif : le tableau de messages hors projet.
+  # « Discussions » du collectif : le tableau de messages hors projet.
   belongs_to :message_board_recording, class_name: "Recording", optional: true
   has_many :message_categories, as: :bucket, dependent: :destroy
   has_many :recordings, as: :bucket, dependent: :destroy
@@ -60,7 +60,7 @@ class Library < ApplicationRecord
     end
   end
 
-  # Le tableau de la section « Messages » : les messages qui n'appartiennent à
+  # Le tableau de la section « Discussions » : les messages qui n'appartiennent à
   # aucun projet. Créé au premier passage, comme le todoset.
   def ensure_message_board!(creator)
     return message_board_recording if message_board_recording&.recordable_type == "MessageBoard"
@@ -73,7 +73,7 @@ class Library < ApplicationRecord
         bucket: self,
         creator: creator,
         recordable: MessageBoard.new,
-        title: I18n.t("messages_du_collectif.titre", default: "Messages")
+        title: MessagesDuCollectif.titre
       )
       update!(message_board_recording: board)
       board

@@ -56,7 +56,7 @@ module Api
 
         def scoped = MessageCategory.where(bucket: @board.bucket)
 
-        # Dans un projet, tout membre qui écrit. Dans la section « Messages » du
+        # Dans un projet, tout membre qui écrit. Dans la section « Discussions » du
         # collectif (la Bibliothèque), les admins du hub seulement (2026-12-15).
         def exiger_gestion_des_categories!
           exiger_ecriture!(@board.bucket)

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# v2 : la section « Messages » du collectif, hors projet. Comme la
+# v2 : la section « Discussions » du collectif, hors projet. Comme la
 # Bibliothèque et les Tâches, elle vit dans le seau `Library` du hub et
 # s'ouvre à tous les membres actifs ; tout membre actif y publie.
 #
@@ -31,8 +31,12 @@ class MessagesDuCollectif
 
   def self.admin?(user, hub) = hub.memberships.find_by(user: user)&.admin? || false
 
+  # Le nom de la section, lu dans les traductions et jamais dans le titre du tableau :
+  # celui-ci est figé à sa création, un tableau d'avant s'appelle encore « Messages ».
+  def self.titre = I18n.t("messages_du_collectif.titre", default: "Discussions")
+
   def self.projet_json(library, user)
-    { id: library.id, name: I18n.t("messages_du_collectif.titre", default: "Messages"), hub_id: library.hub_id,
+    { id: library.id, name: titre, hub_id: library.hub_id,
       archived: false, writable: library.writable_by?(user), collectif: true }
   end
 
@@ -53,7 +57,7 @@ class MessagesDuCollectif
   def as_json(*)
     {
       projet: self.class.projet_json(library, user),
-      tableau: { id: tableau.id, title: tableau.title },
+      tableau: { id: tableau.id, title: self.class.titre },
       admin: self.class.admin?(user, hub),
       archives: @archives,
       categories: self.class.categories(library).map { |c| { id: c.id, label: c.label } },

@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { CategorieMessage, MessageDuTableau } from "./projectMessages";
 import type { CategorieProposee, MessageDuProjet } from "./projectMessage";
 
-// La section « Messages » du collectif, hors projet (app/models/messages_du_collectif.rb,
+// La section « Discussions » du collectif, hors projet (app/models/messages_du_collectif.rb,
 // message_du_collectif.rb, MyHubMessagesController). Tout membre actif la lit et y
 // publie ; un message peut être restreint à des groupes. Publier prévient toujours
 // toute l'audience : ni choix « prévenir », ni brouillon, ni note vocale.

@@ -85,7 +85,7 @@ const RUBRIQUES: Record<string, string> = {
   marketplace: "Marketplace",
   meetings: "Réunion",
   messagerie: "Messagerie",
-  messages: "Messages",
+  messages: "Discussions",
   outils: "Outils",
   projets: "Projet",
   rapports: "Reporting",

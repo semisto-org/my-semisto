@@ -4,7 +4,7 @@ const SHELL_TOUR: TourStep[] = [
   {
     target: ["[data-rail]", '[data-help="mobile-nav"]'],
     title: "Les grandes sections",
-    text: "Chaque icône ouvre une section : Accueil, Agenda, Projets, Bibliothèque, Tâches, Messages… Survole-la pour lire son nom. Certaines (Academy, Administratif, Contacts) n'apparaissent que si ta fonction dans le hub les ouvre.",
+    text: "Chaque icône ouvre une section : Accueil, Agenda, Projets, Bibliothèque, Tâches, Discussions… Survole-la pour lire son nom. Certaines (Academy, Administratif, Contacts) n'apparaissent que si ta fonction dans le hub les ouvre.",
   },
   {
     target: ['[data-rail] [aria-controls="recherche-spotlight"]'],

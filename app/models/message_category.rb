@@ -7,7 +7,7 @@
 # nouveau projet : 📢 Annonce · ✨ Pour info · ❤️ Des nouvelles · 💡 Proposition ·
 # 👋 Question. Rendues en FR d'après le design, jamais l'anglais verbatim.
 class MessageCategory < ApplicationRecord
-  # Un projet, ou la Bibliothèque du hub (la section « Messages » du collectif).
+  # Un projet, ou la Bibliothèque du hub (la section « Discussions » du collectif).
   belongs_to :bucket, polymorphic: true
   has_many :messages, dependent: :nullify
 
