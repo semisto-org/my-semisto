@@ -157,6 +157,7 @@ const PROBLEMS: Record<string, string> = {
   gone: "Cette conversation n'est plus ici.",
   mailbox_inactive: "Cette boîte n'est plus connectée.",
   personal_mailbox: "Un email de ta boîte personnelle ne s'attribue pas. Transfère-le d'abord vers une boîte partagée.",
+  in_review: "Une réponse est en relecture : elle doit partir ou être abandonnée avant de revenir dans une boîte personnelle.",
   impersonation_refused: "On ne transfère pas au nom de quelqu'un d'autre.",
 };
 export const transferProblem = (code: string | undefined) => PROBLEMS[code ?? ""] ?? "Le transfert n'a pas marché. Réessaie.";

@@ -56,6 +56,9 @@ module NotificationsHelper
     "mail_message"                => [ "discussion", :notif, "message" ],
     "mail_reminder"               => [ "toi",        :dash, "calendar" ],
     "mail_unsent"                 => [ "toi",        :dash, "calendar" ],
+    "mail_review"                 => [ "toi",        :notif, "assignment" ],
+    "mail_reviewed"               => [ "toi",        :dash, "check-square" ],
+    "mail_review_sent"            => [ "discussion", :notif, "message" ],
     "checkin"                     => [ "toi",        :nav,  "questionnaire" ],
     # ── Tâches ──────────────────────────────────────────────────────────────
     "todo_added"                  => [ "taches",     :nav,  "todoset" ],

@@ -15,6 +15,7 @@ class MailConversation < ApplicationRecord
   has_many :presences, class_name: "MailPresence", dependent: :delete_all
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_one :scheduled_delivery, -> { waiting_for_their_hour }, class_name: "MailDelivery", dependent: nil, inverse_of: false
+  has_one :review, class_name: "MailReview", dependent: :destroy
   has_many :comments, class_name: "MailComment", dependent: :delete_all
   has_many :notifications, dependent: :delete_all
   has_one :nova_draft, class_name: "MailNovaDraft", dependent: :delete
@@ -71,6 +72,7 @@ class MailConversation < ApplicationRecord
   def make_private!
     update!(assignee: nil, newsletter: nil, issue_of: nil)
     twins.update_all(issue_of_id: nil)
+    review&.destroy!
     notifications.where.not(recipient: mailbox.owner).delete_all
   end
 
@@ -92,6 +94,7 @@ class MailConversation < ApplicationRecord
   def absorb!(other)
     [ other.comments, other.deliveries, other.transfers ].each { |rows| rows.update_all(mail_conversation_id: id) }
     self.assignee ||= other.assignee
+    other.review&.update!(mail_conversation: self) if review.nil?
     other.messages.delete_all
     other.reload.destroy!
   end

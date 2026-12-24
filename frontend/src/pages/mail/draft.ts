@@ -1,18 +1,24 @@
-import type { MailAddress, MailDelivery, MailFile } from "../../api/mail";
+import type { Discussed, MailAddress, MailDelivery, MailFile, MailReview } from "../../api/mail";
 import type { FromNova } from "./Nova";
 
 // What someone is writing, kept in the browser: leaving the conversation, or a
-// flat battery, loses nothing. One draft per person and conversation, and one
-// for a new email. Forgotten after a month.
+// flat battery, loses nothing. One draft per person and conversation, one for a
+// new email, and one per turn of an email being read. Forgotten after a month.
 
 export type Draft = { to: MailAddress[]; cc: MailAddress[]; body: string; files: MailFile[]; subject?: string; mailboxId?: number; nova?: FromNova };
 
 const KEPT = 30 * 24 * 3600 * 1000;
-const keyOf = (me: number, conversationId: number | null) => `my-semisto:mail-draft:${me}:${conversationId ?? "new"}`;
+/** What is written: an answer in a conversation, a new email, or an email being read. */
+export type DraftKey = number | null | `review-${number}.${number}`;
+export const reviewDraftKey = ({ id, turn }: Pick<MailReview, "id" | "turn">): DraftKey => `review-${id}.${turn}`;
+/** Where an email taken back is written again. */
+export const keyOfDelivery = (d: MailDelivery): DraftKey => (d.review ? reviewDraftKey(d.review) : d.conversation_id);
 
-export function readDraft(me: number, conversationId: number | null): Draft | null {
+const keyOf = (me: number, written: DraftKey) => `my-semisto:mail-draft:${me}:${written ?? "new"}`;
+
+export function readDraft(me: number, written: DraftKey): Draft | null {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(keyOf(me, conversationId)) ?? "null") as (Draft & { at: number }) | null;
+    const raw = JSON.parse(window.localStorage.getItem(keyOf(me, written)) ?? "null") as (Draft & { at: number }) | null;
     if (!raw || typeof raw.body !== "string" || !Array.isArray(raw.to) || !Array.isArray(raw.cc) || !Array.isArray(raw.files) || Date.now() - raw.at > KEPT) return null;
     return raw;
   } catch {
@@ -20,30 +26,30 @@ export function readDraft(me: number, conversationId: number | null): Draft | nu
   }
 }
 
-export function keepDraft(me: number, conversationId: number | null, draft: Draft | null) {
+export function keepDraft(me: number, written: DraftKey, draft: Draft | null) {
   try {
-    if (draft) window.localStorage.setItem(keyOf(me, conversationId), JSON.stringify({ ...draft, at: Date.now() }));
-    else window.localStorage.removeItem(keyOf(me, conversationId));
+    if (draft) window.localStorage.setItem(keyOf(me, written), JSON.stringify({ ...draft, at: Date.now() }));
+    else window.localStorage.removeItem(keyOf(me, written));
   } catch {
     // Private browsing or a full storage: the text stays on the screen.
   }
 }
 
 /** The comment one is writing, kept in the same way. */
-const noteKey = (me: number, conversationId: number) => `my-semisto:mail-comment:${me}:${conversationId}`;
+const noteKey = (me: number, place: Discussed) => `my-semisto:mail-comment:${me}:${place}`;
 
-export function readNote(me: number, conversationId: number): string {
+export function readNote(me: number, place: Discussed): string {
   try {
-    return window.localStorage.getItem(noteKey(me, conversationId)) ?? "";
+    return window.localStorage.getItem(noteKey(me, place)) ?? "";
   } catch {
     return "";
   }
 }
 
-export function keepNote(me: number, conversationId: number, text: string) {
+export function keepNote(me: number, place: Discussed, text: string) {
   try {
-    if (text.trim()) window.localStorage.setItem(noteKey(me, conversationId), text);
-    else window.localStorage.removeItem(noteKey(me, conversationId));
+    if (text.trim()) window.localStorage.setItem(noteKey(me, place), text);
+    else window.localStorage.removeItem(noteKey(me, place));
   } catch {
     // Private browsing or a full storage: the text stays on the screen.
   }
@@ -51,6 +57,9 @@ export function keepNote(me: number, conversationId: number, text: string) {
 
 /** An email taken back, ready to be written again. */
 export const draftOf = (d: MailDelivery): Draft => ({ to: d.to, cc: d.cc, body: d.body, files: d.files.filter((f) => f.signed_id), subject: d.subject ?? "", mailboxId: d.mailbox_id });
+
+/** An email being read, as its last writer left it. */
+export const draftOfReview = (r: MailReview): Draft => ({ to: r.to, cc: r.cc, body: r.body, files: r.files.filter((f) => f.signed_id), subject: r.subject ?? "", mailboxId: r.mailbox_id });
 
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;".]+$/;
 

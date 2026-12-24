@@ -24,6 +24,7 @@ class OuvrirController < ApplicationController
     when "brouillon" then ouvrir_brouillon
     when "message_garde" then ouvrir_message_garde
     when "mail" then open_mail_conversation
+    when "mail-review" then open_mail_review
     else head :not_found
     end
   end
@@ -112,6 +113,15 @@ class OuvrirController < ApplicationController
     redirect_to MailNotice.screen_path(conversation, comments: comments)
   end
 
+  # A new email that a colleague reads before it leaves.
+  def open_mail_review(review = MailReview.find_by(id: params[:id]))
+    hub = review && hub_membre(review.mailbox.hub_id)
+    return head :not_found unless hub && Current.user.granted?("mail", hub: hub)
+
+    session[:hub_id] = hub.id
+    redirect_to review.mail_conversation ? MailNotice.screen_path(review.mail_conversation) : MailNotice.review_path(review)
+  end
+
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
   # (jamais sur un préchargement), puis mène à ce dont elle parle.
   def ouvrir_notification
@@ -120,6 +130,7 @@ class OuvrirController < ApplicationController
 
     notification.mark_read! unless requete_speculative?
     return open_mail_conversation(notification.mail_conversation, comments: notification.kind.in?(MailNotice::SAID)) if notification.mail_conversation
+    return open_mail_review(notification.mail_review) if notification.mail_review
 
     recording = notification.recording
     hub = recording && hub_qui_montre(recording)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1541,15 +1541,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   end
 
   create_table "mail_comments", force: :cascade do |t|
-    t.bigint "mail_conversation_id", null: false
+    t.bigint "mail_conversation_id"
     t.bigint "creator_id"
     t.text "body", null: false
     t.datetime "edited_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "thinking_since"
+    t.bigint "mail_review_id"
     t.index ["creator_id"], name: "index_mail_comments_on_creator_id"
     t.index ["mail_conversation_id"], name: "index_mail_comments_on_mail_conversation_id"
+    t.index ["mail_review_id"], name: "index_mail_comments_on_mail_review_id"
+    t.check_constraint "num_nonnulls(mail_conversation_id, mail_review_id) = 1", name: "mail_comments_one_place"
   end
 
   create_table "mail_conversations", force: :cascade do |t|
@@ -1602,9 +1605,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "programmed", default: false, null: false
+    t.bigint "mail_review_id"
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
+    t.index ["mail_review_id"], name: "index_mail_deliveries_on_mail_review_id"
     t.index ["mailbox_id", "status"], name: "index_mail_deliveries_on_mailbox_id_and_status"
     t.index ["send_at"], name: "index_mail_deliveries_on_scheduled", where: "((status)::text = 'scheduled'::text)"
   end
@@ -1688,6 +1693,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
     t.datetime "read_at", null: false
     t.index ["mail_conversation_id", "user_id"], name: "index_mail_reads_on_mail_conversation_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_mail_reads_on_user_id"
+  end
+
+  create_table "mail_reviews", force: :cascade do |t|
+    t.bigint "mail_conversation_id"
+    t.bigint "mailbox_id"
+    t.bigint "author_id"
+    t.bigint "reviewer_id"
+    t.string "status", default: "asked", null: false
+    t.integer "turn", default: 1, null: false
+    t.text "note"
+    t.jsonb "to_people", default: [], null: false
+    t.jsonb "cc_people", default: [], null: false
+    t.string "subject"
+    t.text "body_text", null: false
+    t.jsonb "before"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_reviews_on_author_id"
+    t.index ["mail_conversation_id"], name: "index_mail_reviews_on_mail_conversation_id", unique: true
+    t.index ["mailbox_id"], name: "index_mail_reviews_on_mailbox_id"
+    t.index ["reviewer_id"], name: "index_mail_reviews_on_reviewer_id"
+    t.check_constraint "num_nonnulls(mail_conversation_id, mailbox_id) = 1", name: "mail_reviews_one_place"
   end
 
   create_table "mail_tasks", force: :cascade do |t|
@@ -2413,9 +2440,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
     t.bigint "recording_id"
     t.datetime "updated_at", null: false
     t.bigint "mail_conversation_id"
+    t.bigint "mail_review_id"
     t.index ["actor_id"], name: "index_notifications_on_actor_id"
     t.index ["hub_id"], name: "index_notifications_on_hub_id"
     t.index ["mail_conversation_id"], name: "index_notifications_on_mail_conversation_id"
+    t.index ["mail_review_id"], name: "index_notifications_on_mail_review_id"
     t.index ["recipient_id", "read_at"], name: "index_notifications_on_recipient_id_and_read_at"
     t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
     t.index ["recording_id"], name: "index_notifications_on_recording_id"
@@ -5012,6 +5041,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   add_foreign_key "login_codes", "users", on_delete: :cascade
   add_foreign_key "mail_attachments", "mail_messages", on_delete: :cascade
   add_foreign_key "mail_comments", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_comments", "mail_reviews", on_delete: :cascade
   add_foreign_key "mail_comments", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "mail_conversations", "mail_conversations", column: "issue_of_id", on_delete: :nullify
   add_foreign_key "mail_conversations", "mail_newsletters", on_delete: :nullify
@@ -5019,6 +5049,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_deliveries", "mail_messages", column: "last_seen_id", on_delete: :nullify
+  add_foreign_key "mail_deliveries", "mail_reviews", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_deliveries", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
@@ -5034,6 +5065,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_reads", "users", on_delete: :cascade
+  add_foreign_key "mail_reviews", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_reviews", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_reviews", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_reviews", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "mail_tasks", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_tasks", "personal_reminders", on_delete: :cascade
   add_foreign_key "mail_tasks", "recordings", on_delete: :cascade
@@ -5143,6 +5178,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   add_foreign_key "notes", "users"
   add_foreign_key "notifications", "hubs"
   add_foreign_key "notifications", "mail_conversations", on_delete: :cascade
+  add_foreign_key "notifications", "mail_reviews", on_delete: :cascade
   add_foreign_key "notifications", "recordings"
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id"

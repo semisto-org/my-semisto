@@ -1,13 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { everyMailbox, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview } from "../../api/mail";
+import { everyMailbox, useAskReview, useReviewGesture, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
-import { keepDraft, readDraft, type Draft } from "./draft";
+import { draftOfReview, keepDraft, readDraft, reviewDraftKey, type Draft } from "./draft";
 import { emptied, fillIn } from "./firstName";
 import { addressName, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
@@ -16,10 +16,11 @@ import { LaterButton } from "./Later";
 import { NovaRow } from "./Nova";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
+import { Corrections, ReviewBanner, ReviewButton } from "./ReviewParts";
 import { TemplatesButton, TemplateSheet, type TemplateForm } from "./Templates";
 
-// Where one writes: an answer under a conversation, or a new email. On a phone
-// it takes the whole space. What is being written is kept (`draft.ts`) until it
+// Where one writes: an answer under a conversation, a new email, or an email a
+// colleague reads before it leaves. On a phone it takes the whole space. What is being written is kept (`draft.ts`) until it
 // has been sent.
 
 /** What Gmail accepts, `MailDelivery::FILES_MAX` on the server. */
@@ -36,6 +37,9 @@ const PROBLEMS: Record<string, string> = {
   empty_body: "Écris ton message d'abord.",
   too_large: "Les fichiers dépassent 18 Mo en tout.",
   mailbox_inactive: "Google a coupé l'accès à cette boîte. Un admin du hub peut la reconnecter.",
+  in_review: "Une réponse est déjà en relecture dans cette conversation.",
+  not_your_turn: "Ce n'est plus à toi d'écrire dans cet email.",
+  invalid_reviewer: "Cette personne n'a pas accès aux boîtes mail.",
   impersonation_refused: "On n'envoie pas d'email au nom de quelqu'un d'autre.",
 };
 
@@ -46,19 +50,28 @@ type Props = {
   onSent: (delivery: MailDelivery) => void;
   onClose: () => void;
   onWriting?: (writing: boolean) => void;
+  /** Someone else has it now: it was given to read, or read. */
+  onPassed: (review: MailReview) => void;
+  /** The one being read; `onComment` for a new email, `under` when comments show above it. */
+  review?: MailReview | null;
+  onComment?: () => void;
+  under?: boolean;
+  onDropped?: () => void;
   /** An answer; without it, a new email. */
   answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; nova: MailNovaDraft | null; onShowLatest: () => void; onComment?: () => void };
 };
 
-export function Composer({ overview, answer, onSent, onClose, onWriting }: Props) {
+export function Composer({ overview, answer, review = null, under = false, onSent, onClose, onWriting, onPassed, onComment, onDropped }: Props) {
   const me = overview.me;
-  const conversationId = answer?.conversationId ?? null;
-  const firstName = overview.people.find((p) => p.id === me)?.short_name ?? "";
+  const draftKey = review ? reviewDraftKey(review) : (answer?.conversationId ?? null);
+  // The one who reads it corrects it in the name of its author.
+  const reading = review?.status === "asked";
+  const firstName = (review?.author ?? overview.people.find((p) => p.id === me))?.short_name ?? "";
   const signature = `\n\n${firstName}`.trimEnd();
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
-  const blank = (): Draft => ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
+  const blank = (): Draft => review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
-  const [draft, setDraft] = useState<Draft>(() => readDraft(me, conversationId) ?? blank());
+  const [draft, setDraft] = useState<Draft>(() => readDraft(me, draftKey) ?? blank());
   const [seen, setSeen] = useState(answer?.latest?.id);
   const [people, setPeople] = useState(!answer);
   const [copy, setCopy] = useState(draft.cc.length > 0);
@@ -67,6 +80,10 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const [template, setTemplate] = useState<TemplateForm | null>(null);
   const hub = useMe().data?.current_hub?.id ?? null;
   const send = useSendMail();
+  const ask = useAskReview();
+  const pass = useReviewGesture(review ?? { id: 0, conversation_id: null });
+  const busy = send.isPending || ask.isPending || pass.isPending;
+  const [corrections, setCorrections] = useState(false);
   const root = useRef<HTMLElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -78,14 +95,14 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
-  const written = draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || !!draft.subject));
+  const written = review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || !!draft.subject));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
   const change = (part: Partial<Draft>) => {
     setProblem(null);
     setDraft((d) => ({ ...d, ...part }));
   };
 
-  useEffect(() => keepDraft(me, conversationId, written ? draft : null), [me, conversationId, draft, written]);
+  useEffect(() => keepDraft(me, draftKey, written ? draft : null), [me, draftKey, draft, written]);
   // The notice says it better than a refusal from before it came.
   const newsId = news?.id;
   useEffect(() => { if (newsId) setProblem(null); }, [newsId]);
@@ -97,7 +114,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
 
   // One starts at the top, above the signature.
   useEffect(() => {
-    if (!answer) return;
+    if (!answer || review) return;
     const at = draft.body === signature ? 0 : draft.body.length;
     text.current?.focus({ preventScroll: true });
     text.current?.setSelectionRange(at, at);
@@ -114,7 +131,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     el.focus({ preventScroll: true });
     el.setSelectionRange(caret.current, caret.current);
     caret.current = null;
-  }, [draft.body]);
+  }, [draft.body, corrections]);
 
   // At the caret; above the signature when nobody has written yet.
   const insert = (reused: string) => {
@@ -142,7 +159,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
           const ready: MailFile = { filename: file.name, byte_size: file.size, signed_id };
           // Closed meanwhile: the file joins the draft that was kept.
           if (open.current) setDraft((d) => ({ ...d, files: [...d.files, ready] }));
-          else keepDraft(me, conversationId, (latest.current = { ...latest.current, files: [...latest.current.files, ready] }));
+          else keepDraft(me, draftKey, (latest.current = { ...latest.current, files: [...latest.current.files, ready] }));
         } catch {
           setProblem("upload");
         } finally {
@@ -153,7 +170,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   };
 
   const leave = (then: "done" | "waiting", waiting_until: string | null = null, send_at: string | null = null) => {
-    if (send.isPending || uploads.length) return;
+    if (busy || uploads.length) return;
     if (news) return setProblem("newer_message");
     if (!draft.to.length) {
       setPeople(true);
@@ -162,22 +179,40 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
     send.mutateAsync(
       {
+        ...(review && { review_id: review.id }),
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
         to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
     ).then(
       (delivery) => {
-        keepDraft(me, conversationId, null);
+        keepDraft(me, draftKey, null);
         onSent(delivery);
       },
-      (e: unknown) => setProblem(e instanceof ApiError ? e.code : "unknown"),
+      refused,
     );
+  };
+  const refused = (e: unknown) => setProblem(e instanceof ApiError ? e.code : "unknown");
+
+  // To the colleague who reads it, or back to its author.
+  const passTo = (to: { reviewer: MailPerson; note: string } | "author") => {
+    if (busy || uploads.length) return;
+    if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
+    const email = { to: draft.to, cc: draft.cc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
+    const asked = to !== "author" && { ...email, reviewer_id: to.reviewer.id, note: to.note };
+    const passed = !asked ? pass.mutateAsync({ gesture: "approve", email })
+      : review ? pass.mutateAsync({ gesture: "ask", email: asked })
+      : ask.mutateAsync({ ...asked, ...(answer ? { conversation_id: answer.conversationId } : { mailbox_id: draft.mailboxId }) });
+    passed.then((opened) => {
+      keepDraft(me, draftKey, null);
+      if (opened) onPassed(opened.review);
+    }, refused);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      leave("done");
+      if (reading) passTo("author");
+      else leave("done");
     }
   };
 
@@ -201,7 +236,10 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const templatesButton = (side: "top" | "bottom", look: string) =>
     box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => insert(t.body)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const laterButton = (side: "top" | "bottom", look: string) => <LaterButton side={side} onPick={(at) => leave("done", null, at)} className={`inline-flex items-center justify-center text-prune ${look}`} />;
-  const title = answer ? "Répondre" : "Nouvel email";
+  const docked = !!answer;
+  const comment = answer?.onComment ?? onComment;
+  const tab = reading ? "Relire" : review ? "Écrire" : "Répondre";
+  const title = reading ? "Relire" : answer ? "Répondre" : review ? "Ton email" : "Nouvel email";
 
   return (
     <section
@@ -210,27 +248,29 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
       onKeyDown={onKeyDown}
       style={keyboard ? { bottom: keyboard } : undefined}
       className={`absolute inset-0 z-20 flex flex-col overflow-hidden rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:shadow-none ${
-        answer
+        docked
           ? "@min-[44rem]/mail:static @min-[44rem]/mail:mx-6 @min-[44rem]/mail:mb-5 @min-[44rem]/mail:max-h-[62%] @min-[44rem]/mail:flex-none @min-[44rem]/mail:overflow-visible @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-[1.5px] @min-[44rem]/mail:border-filet-champ"
-          : "@min-[44rem]/mail:static @min-[44rem]/mail:min-h-0 @min-[44rem]/mail:flex-1 @min-[44rem]/mail:rounded-none"
+          : `@min-[44rem]/mail:static @min-[44rem]/mail:min-h-0 @min-[44rem]/mail:flex-1 @min-[44rem]/mail:rounded-none ${under ? "@min-[44rem]/mail:border-t @min-[44rem]/mail:border-encre/10" : ""}`
       }`}
     >
-      <header className={`flex flex-none items-center gap-2 px-4 pt-2 ${answer ? "@min-[44rem]/mail:px-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-1 @min-[44rem]/mail:pt-[18px]"}`}>
-        <h2 className={`m-0 text-h2 font-black text-encre ${answer ? "@min-[44rem]/mail:hidden" : ""}`}>{title}</h2>
-        {answer && <WritingTabs current="answer" onSwitch={answer.onComment} />}
+      <header className={`flex flex-none items-center gap-2 px-4 pt-2 ${docked ? "@min-[44rem]/mail:px-2.5" : `@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-1 ${review ? "@min-[44rem]/mail:pt-3" : "@min-[44rem]/mail:pt-[18px]"}`}`}>
+        <h2 className={`m-0 text-h2 font-black text-encre ${docked || review ? "@min-[44rem]/mail:hidden" : ""}`}>{title}</h2>
+        {(docked || review) && <WritingTabs current="answer" answerLabel={tab} onSwitch={comment} />}
         <span className="min-w-0 flex-1 truncate text-right text-secondaire text-texte-discret"><span className="hidden @min-[44rem]/mail:inline">{answer ? `De ${from}` : ""}</span></span>
         <span className="-mr-2 flex-none @min-[44rem]/mail:hidden">{templatesButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
-        <span className="-ml-2 flex-none @min-[44rem]/mail:hidden">{laterButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
+        {!reading && <span className="-ml-2 flex-none @min-[44rem]/mail:hidden">{laterButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>}
         <button type="button" onClick={onClose} aria-label="Fermer" title={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
           <Icon name="fermer" size={16} />
         </button>
       </header>
       <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 ${answer ? "@min-[44rem]/mail:px-3.5" : "@min-[44rem]/mail:px-6"}`}>
         {answer && <p className="m-0 flex-none truncate text-secondaire text-texte-discret @min-[44rem]/mail:hidden">De {from}</p>}
+        {review && <ReviewBanner review={review} corrections={corrections} onCorrections={setCorrections} onDropped={() => { keepDraft(me, draftKey, null); onDropped?.(); }} />}
+        {corrections && review ? <Corrections review={review} /> : <>
         {people ? (
           <div className="relative z-10 flex-none">
-            {!answer && (
+            {!answer && !review && (
               <div className="flex min-h-11 items-center gap-2 border-b border-encre/8 py-1">
                 <span id={`${ids}-from`} className="w-10 flex-none text-secondaire text-texte-discret">De</span>
                 <div className="min-w-0 flex-1 @min-[44rem]/mail:max-w-sm">
@@ -238,7 +278,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
                 </div>
               </div>
             )}
-            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !draft.to.length}>
+            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !draft.to.length}>
               {!copy && <button type="button" onClick={() => setCopy(true)} className={`min-h-8 flex-none rounded px-1 text-secondaire font-bold text-prune hover:text-encre ${FOCUS}`}>Cc</button>}
             </RecipientField>
             {copy && <RecipientField label="Cc" value={draft.cc} onChange={(cc) => change({ cc })} />}
@@ -255,7 +295,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
             <Icon name="chevronBas" size={13} />
           </button>
         )}
-        {answer && overview.nova && (
+        {answer && !review && overview.nova && (
           <NovaRow
             conversationId={answer.conversationId}
             prepared={answer.nova}
@@ -294,6 +334,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
             ))}
           </ul>
         )}
+        </>}
       </div>
       {news && (
         <div className={`mx-4 mb-1 mt-2 flex flex-none flex-wrap items-center gap-x-3 gap-y-1 rounded-champ bg-tuile-ble px-3 py-2 text-secondaire text-ton-attention ${answer ? "@min-[44rem]/mail:mx-3.5" : ""}`}>
@@ -305,17 +346,30 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
         {problem && (problem === "upload" ? "Un fichier n'est pas passé. Réessaie." : (PROBLEMS[problem] ?? "L'email n'est pas parti. Réessaie."))}
       </p>
       <footer className={`flex flex-none flex-wrap items-center gap-2 px-4 pb-3 pt-2.5 ${answer ? "@min-[44rem]/mail:pb-2.5 @min-[44rem]/mail:pl-3.5 @min-[44rem]/mail:pr-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5"}`}>
-        <Button variant="primary" aria-disabled={send.isPending || uploads.length > 0 || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : answer ? "Envoyer et traiter" : "Envoyer"}</Button>
+        {reading ? (
+          <>
+            <Button variant="primary" aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => passTo("author")}>{pass.isPending ? "Un instant…" : "C'est bon"}</Button>
+            <Button aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : "Envoyer"}</Button>
+          </>
+        ) : <>
+        <Button variant="primary" aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : answer ? "Envoyer et traiter" : "Envoyer"}</Button>
         <Popover label="Envoyer et attendre" side="top" align="right" className="inline-flex h-[38px] items-center whitespace-nowrap rounded-full border border-encre/15 bg-white px-[13px] text-secondaire font-bold text-encre hover:bg-canevas" trigger="Envoyer et attendre">
           {(close) => <WaitingChoices waiting={false} onPick={(c) => { close(); leave("waiting", c.waiting_until ?? null); }} />}
         </Popover>
+        {box && !box.personal && <ReviewButton overview={overview} busy={busy} onAsk={(reviewer, note) => passTo({ reviewer, note })} />}
+        </>}
         <span className="flex-1" />
         <span className="hidden flex-none @min-[44rem]/mail:block">{templatesButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>
         {attachButton("hidden h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas @min-[44rem]/mail:inline-flex")}
-        <span className="hidden flex-none @min-[44rem]/mail:block">{laterButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>
+        {!reading && <span className="hidden flex-none @min-[44rem]/mail:block">{laterButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>}
         <input ref={picker} type="file" multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files); }} />
       </footer>
       {template && box && <TemplateSheet mailbox={box} template={template} onClose={() => setTemplate(null)} />}
     </section>
   );
 }
+
+const sameEmail = (a: Draft, b: Draft) => {
+  const part = (d: Draft) => JSON.stringify([d.to.map((p) => p.email), d.cc.map((p) => p.email), d.subject, d.body, d.files.map((f) => f.signed_id)]);
+  return part(a) === part(b);
+};

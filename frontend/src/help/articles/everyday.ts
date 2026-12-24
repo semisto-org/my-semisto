@@ -344,6 +344,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Faire relire un email",
+        points: [
+          "« Faire relire », à côté d'« Envoyer », confie ton texte à un·e collègue, avec un mot si tu veux. Il l'attend dans « Relectures », avec une notification.",
+          "La personne qui relit corrige directement dans le texte. « C'est bon » te le rend : « Voir les corrections » montre ce qui a changé, et tu envoies. Elle peut aussi l'envoyer elle-même.",
+          "Une question sur le texte ? Commente l'email : seule l'équipe le voit. « Reprendre le texte » te le rend avant la fin de la relecture.",
+        ],
+      },
+      {
         title: "Les réponses types",
         points: [
           "L'icône à côté du trombone, dans une réponse ou un nouvel email, propose les textes que l'équipe réutilise dans cette boîte. Le prénom se remplit tout seul.",

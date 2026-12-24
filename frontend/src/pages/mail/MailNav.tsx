@@ -9,8 +9,9 @@ import { useDrop, type Selection } from "./Selection";
 
 // The mailboxes: a column on a wide screen, a row of pills elsewhere.
 
-const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "unassigned" | "newsletters"; unit?: string }[] = [
+const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "unassigned" | "newsletters" | "reviews"; unit?: string }[] = [
   { view: { kind: "mine" }, label: "À moi", icon: "espaceMembre", count: "mine" },
+  { view: { kind: "reviews" }, label: "Relectures", icon: "oeil", count: "reviews", unit: "pour toi" },
   { view: { kind: "unassigned" }, label: "À attribuer", icon: "inboxTray", count: "unassigned" },
   { view: { kind: "newsletters" }, label: "Newsletters", icon: "newsletter", count: "newsletters", unit: "non lues" },
   { view: { kind: "sent" }, label: "Envoyés", icon: "plane" },
@@ -18,6 +19,9 @@ const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "
 
 export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>
   view.kind === "search" ? "Résultats" : view.kind === "mailbox" ? (mailboxes.find((m) => m.id === view.mailboxId)?.name ?? "Boîte") : FIXED.find((f) => f.view.kind === view.kind)!.label;
+
+// « Relectures » is there while there is something in it.
+const shown = (overview: MailOverview, view: MailView) => FIXED.filter((f) => f.view.kind !== "reviews" || view.kind === "reviews" || overview.reviews.length > 0);
 
 const boxView = (m: MailboxEntry): MailView => ({ kind: "mailbox", mailboxId: m.id });
 const TROUBLE: Partial<Record<MailboxEntry["status"], string>> = { access_lost: "À reconnecter", disconnected: "Déconnectée" };
@@ -28,7 +32,7 @@ export function MailColumn({ overview, view, selection }: { overview: MailOvervi
   return (
     <>
       <ul className="m-0 flex list-none flex-col gap-px p-0">
-        {FIXED.map((f) => (
+        {shown(overview, view).map((f) => (
           <NavRow key={f.label} to={f.view} current={sameView(f.view, view)} lead={<Icon name={f.icon} size={17} />} label={f.label} count={f.count ? overview.counts[f.count] : 0} unit={f.unit} />
         ))}
       </ul>
@@ -106,13 +110,13 @@ function NavRow({ to, current, lead, label, count, unit = "à traiter", trouble,
 
 export function MailPills({ overview, view, selection }: { overview: MailOverview; view: MailView; selection: Selection }) {
   const pills = [
-    ...FIXED.map((f) => ({ to: f.view, label: f.label, dot: null as MailboxEntry | null })),
-    ...everyMailbox(overview).map((m) => ({ to: boxView(m), label: m.name, dot: m })),
+    ...shown(overview, view).map((f) => ({ to: f.view, label: f.label, dot: null as MailboxEntry | null, count: f.view.kind === "reviews" ? overview.counts.reviews : 0 })),
+    ...everyMailbox(overview).map((m) => ({ to: boxView(m), label: m.name, dot: m, count: 0 })),
   ];
   return (
     <ul className="m-0 -mx-3 flex list-none gap-1.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none] md:mx-0 md:px-0">
-      {pills.map(({ to, label, dot }) => {
-        return <Pill key={pathOf(to)} to={to} label={label} dot={dot} current={sameView(to, view)} onDrop={dot && !dot.personal ? dropOn(dot, selection) : undefined} />;
+      {pills.map(({ to, label, dot, count }) => {
+        return <Pill key={pathOf(to)} to={to} label={label} dot={dot} count={count} current={sameView(to, view)} onDrop={dot && !dot.personal ? dropOn(dot, selection) : undefined} />;
       })}
       {overview.personal.can_connect && !overview.personal.mailbox && (
         <li className="flex-none">
@@ -126,7 +130,7 @@ export function MailPills({ overview, view, selection }: { overview: MailOvervie
   );
 }
 
-function Pill({ to, label, dot, current, onDrop }: { to: MailView; label: string; dot: MailboxEntry | null; current: boolean; onDrop?: () => void }) {
+function Pill({ to, label, dot, count, current, onDrop }: { to: MailView; label: string; dot: MailboxEntry | null; count: number; current: boolean; onDrop?: () => void }) {
   const { over, zone } = useDrop(!!onDrop, () => onDrop?.());
   return (
     <li className="flex-none" {...zone}>
@@ -138,6 +142,7 @@ function Pill({ to, label, dot, current, onDrop }: { to: MailView; label: string
       >
         {dot && <Dot mailbox={dot} />}
         {label}
+        {count > 0 && <span className={`rounded-full px-1.5 text-libelle ${current ? "bg-white/20" : "bg-tuile-lavande"}`}>{count}<span className="sr-only"> pour toi</span></span>}
       </Link>
     </li>
   );

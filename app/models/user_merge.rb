@@ -123,6 +123,8 @@ class UserMerge
     "mail_messages.author_id"               => {},
     "mail_deliveries.author_id"             => {},
     "mail_comments.creator_id"              => {},
+    "mail_reviews.author_id"                => {},
+    "mail_reviews.reviewer_id"              => {},
     "mail_transfers.author_id"              => {},
     "mail_tasks.author_id"                  => {},
     "mail_nova_drafts.asker_id"             => {},
