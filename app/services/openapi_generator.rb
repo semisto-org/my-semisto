@@ -947,19 +947,19 @@ class OpenapiGenerator
         "get" => { "summary" => "A marketplace listing's page, as My Semisto shows it: kind and its label, status (published|archived|withdrawn), validated, title, " \
                                 "price { semos, donation } and the location and stock labels from v1, description_html, photos [{id, url}] (1200 px), author " \
                                 "{id, name, initials, avatar_url, directory_url}, mine, withdrawal_reason (when withdrawn), reward (the author's, once validated), " \
-                                "moderator (the bearer moderates its hub), can_request, hub (only when the bearer is a member of several hubs). " \
+                                "moderator (the bearer moderates its hub), can_edit (its author or an admin of its hub), can_request, hub (only when the bearer is a member of several hubs). " \
                                 "Readable in every hub the bearer is an ASBL member of; an archived listing only by its author, a withdrawn one by its author " \
                                 "or a moderator of its hub; 404 otherwise. Requires the projecto scope. 403 not_a_member without an ASBL membership.",
                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
-        "patch" => { "summary" => "Correct one's own listing (the author only, 404 otherwise): kind, title, description (HTML), price_semos and donation_euros " \
+        "patch" => { "summary" => "Correct a listing (its author, or an admin of its hub for a listing they can read; 404 otherwise): kind, title, description (HTML), price_semos and donation_euros " \
                                   "(« 0,5 », « 20 »), unit, stock, unlimited, location_kind (pickup|online), location, forest_garden_pledge (required again when the " \
-                                  "title or the kind changes, which also sends it back to review), photos [signed_id from POST /direct_uploads, images only, " \
+                                  "title or the kind changes, which also sends it back to review; neither applies to an admin correcting someone else's listing), photos [signed_id from POST /direct_uploads, images only, " \
                                   "read from their bytes], remove_photo_ids []. 200 {id, message}; 422 invalid {message, fields}. A gesture of the screen: " \
                                   "403 screen_only for a Bearer token, 403 impersonation_refused while impersonating.",
                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
       },
       "/my/marketplace/listings/{id}/edit" => { "get" => {
-        "summary" => "What the edit form needs for one's own listing (404 otherwise): hubs, kinds, photo limits and listing (its current values and photos).",
+        "summary" => "What the edit form needs, for the author or an admin of the hub (404 otherwise): hubs, kinds, photo limits and listing (its current values and photos, mine, author_name).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace/listings/new" => { "get" => {
         "summary" => "What the « Publier une annonce » form needs: hubs the bearer can publish in, default_hub_id (the hub of the Semos wallet first), " \

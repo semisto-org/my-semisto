@@ -8,7 +8,8 @@ import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Breadcrumb } from "../../ui/Navigation";
 import { EditeurDocument } from "../messagerie/EditeurRiche";
 
-// Publish a listing, or correct one's own, after the v1 form
+// Publish a listing, or correct one (one's own, or any of the hub's for an
+// admin, who is not asked for the author's pledge), after the v1 form
 // (app/views/my_semisto/marketplace/_form.html.erb): for which hub (when there
 // are several), the kind, the title, the description, the photos, the price (in
 // Semos, as a donation to Semisto, or both), the quantity, the place, and the
@@ -56,6 +57,7 @@ export function MarketplaceListingForm() {
     title.current?.focus();
   }, []);
   const heading = id ? "Modifier l'annonce" : "Publier une annonce";
+  const edited = form.data?.listing;
   const notFound = form.error instanceof ApiError && form.error.status === 404;
   const notMember = form.error instanceof ApiError && form.error.code === "not_a_member";
 
@@ -72,7 +74,13 @@ export function MarketplaceListingForm() {
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {heading}
         </h1>
-        <p className="m-0 text-encre-douce">Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite.</p>
+        {edited && !edited.mine ? (
+          <p className="m-0 text-encre-douce [overflow-wrap:anywhere]" data-testid="marketplace-form-admin">
+            Proposée par <strong className="text-encre">{edited.author_name}</strong>. Tu la modifies en tant qu'admin.
+          </p>
+        ) : (
+          <p className="m-0 text-encre-douce">Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite.</p>
+        )}
       </header>
       {form.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -333,7 +341,8 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         <p id="marketplace-description-hint" className={hint}>
           Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre.
         </p>
-        <EditeurDocument
+        <div className="mt-2">
+          <EditeurDocument
             id="marketplace-description"
             label="Description"
             labelledBy="marketplace-description-label"
@@ -344,6 +353,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
               description.current = html;
             }}
           />
+        </div>
         {errorLine("description")}
       </div>
 
@@ -505,25 +515,27 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         )}
       </Fieldset>
 
-      <div>
-        <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-encre">
-          <input
-            ref={bind("forest_garden_pledge")}
-            type="checkbox"
-            checked={pledge}
-            onChange={(e) => setPledge(e.target.checked)}
-            aria-invalid={!!err("forest_garden_pledge") || undefined}
-            aria-describedby={describe("forest_garden_pledge", "marketplace-pledge-hint")}
-            className="mt-0.5 h-5 w-5 flex-none accent-prune"
-          />
-          <span>Mon annonce est en lien avec le jardin-forêt</span>
-        </label>
-        <p id="marketplace-pledge-hint" className={`${hint} pl-8`}>
-          Oui : plants, graines, greffons, outils, récoltes et ce qu'on en fait, formations, design. Non : cours de djembé, psychanalyse,
-          enceinte de douche. En cas de doute, la modération tranche.
-        </p>
-        {errorLine("forest_garden_pledge")}
-      </div>
+      {(!v || v.mine) && (
+        <div>
+          <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-encre">
+            <input
+              ref={bind("forest_garden_pledge")}
+              type="checkbox"
+              checked={pledge}
+              onChange={(e) => setPledge(e.target.checked)}
+              aria-invalid={!!err("forest_garden_pledge") || undefined}
+              aria-describedby={describe("forest_garden_pledge", "marketplace-pledge-hint")}
+              className="mt-0.5 h-5 w-5 flex-none accent-prune"
+            />
+            <span>Mon annonce est en lien avec le jardin-forêt</span>
+          </label>
+          <p id="marketplace-pledge-hint" className={`${hint} pl-8`}>
+            Oui : plants, graines, greffons, outils, récoltes et ce qu'on en fait, formations, design. Non : cours de djembé, psychanalyse,
+            enceinte de douche. En cas de doute, la modération tranche.
+          </p>
+          {errorLine("forest_garden_pledge")}
+        </div>
+      )}
 
       <p role="status" className="sr-only" data-testid="marketplace-form-announce">
         {announcement}

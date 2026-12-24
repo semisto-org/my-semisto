@@ -47,7 +47,7 @@ const EDIT: ListingForm = {
   listing: {
     id: 5, hub_id: 1, kind: "product", title: "Confiture de cornouilles", status: "published",
     description_html: "<div>Du pot.</div>", price_semos: "0,5", donation_euros: "", unit: "le pot",
-    unlimited: false, stock: 5, location_kind: "pickup", location: "Yvoir", validated: true,
+    unlimited: false, stock: 5, location_kind: "pickup", location: "Yvoir", validated: true, mine: true, author_name: "Léa Exemple",
     photos: [{ id: 31, url: "/rails/active_storage/a.jpg" }, { id: 32, url: "/rails/active_storage/b.jpg" }],
   },
 };
@@ -72,7 +72,7 @@ function stub({ form = FORM, save = CREATED as Reply | Reply[] } = {}) {
       }
       if (url.endsWith("/listings/new") || url.endsWith("/listings/5/edit")) return reply({ status: 200, body: { marketplace_listing_form: structuredClone(form) } });
       if (url.match(/\/my\/marketplace\/listings\/\d+$/))
-        return reply({ status: 200, body: { marketplace_listing_page: { ...structuredClone(EDIT.listing), id: 8, hub: null, kind_label: "Produit", price: { semos: "1 Semos", donation: null }, location: "Retrait à Namur", online: false, stock: "10 disponibles", author: { id: 1, name: "Léa Exemple", initials: "LE", avatar_url: null, directory_url: "/my/directory/1" }, mine: true, withdrawal_reason: null, reward: null, moderator: false, can_request: false, title: "Greffons de pommier" } } });
+        return reply({ status: 200, body: { marketplace_listing_page: { ...structuredClone(EDIT.listing), id: 8, hub: null, kind_label: "Produit", price: { semos: "1 Semos", donation: null }, location: "Retrait à Namur", online: false, stock: "10 disponibles", author: { id: 1, name: "Léa Exemple", initials: "LE", avatar_url: null, directory_url: "/my/directory/1" }, mine: true, withdrawal_reason: null, reward: null, moderator: false, can_edit: true, can_request: false, title: "Greffons de pommier" } } });
       return reply({ status: 404, body: { error: { code: "not_found" } } });
     }),
   );
@@ -263,6 +263,20 @@ describe("Marketplace listing form", () => {
     submit();
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.body.photos).toEqual(["signed-a.png", "signed-b.png", "signed-d.png", "signed-e.png"]);
+  });
+
+  it("an admin on someone else's listing: whose it is, no pledge asked, saved the same way", async () => {
+    const sent = stub({
+      form: { ...EDIT, listing: { ...EDIT.listing!, mine: false, author_name: "Camille Fictive" } },
+      save: { status: 200, body: { marketplace_listing: { id: 5, message: "L'annonce est à jour." } } },
+    });
+    renderPage("/marketplace/5/edit");
+    expect(await screen.findByTestId("marketplace-form-admin")).toHaveTextContent("Proposée par Camille Fictive. Tu la modifies en tant qu'admin.");
+    expect(within(form()).queryByRole("checkbox", { name: /Mon annonce est en lien/ })).not.toBeInTheDocument();
+    type("Titre", "Confiture de cornouilles sauvages");
+    submit("Enregistrer");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ method: "PATCH", body: { title: "Confiture de cornouilles sauvages" } });
   });
 
   it("edit: my values, photos to remove, Enregistrer; the pledge starts unticked as in v1", async () => {
