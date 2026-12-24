@@ -7,9 +7,10 @@
 # un projet au long cours : une journée de plantation dans un chantier de
 # plusieurs années. Toutes les heures du projet ne sont donc pas les siennes.
 # Seules comptent les heures :
-#   - de ses HEROES (engagement accepté, mission en cours ou terminée) ;
+#   - de ses HEROES : engagement accepté, ou mission accomplie (« Mission
+#     accomplie » remercie aussi qui a été appelé sans cliquer son engagement) ;
 #   - pendant la mission : ses dates si elle est ponctuelle ; sinon (un rôle, ou
-#     une date qui manque) du jour de l'engagement à celui du départ.
+#     une date qui manque) du jour de l'engagement (ou de l'appel) à celui du départ.
 # La règle vit dans `sheets_of`, lue par la mission, le contrôle nocturne
 # (l'enveloppe), le Hero du mois et le défi de la semaine.
 #
@@ -32,10 +33,11 @@ class MissionContributions
       WHERE recordings.recordable_type = 'Timesheet' AND recordings.recordable_id = timesheets.id
         AND users.id = timesheets.user_id
         AND missions.id IN (:missions)
-        AND mission_assignments.engagement_accepted_at IS NOT NULL
+        AND (mission_assignments.engagement_accepted_at IS NOT NULL OR mission_assignments.end_kind = 'completed')
         AND timesheets.worked_on >= COALESCE(
           CASE WHEN missions.duration_kind = 'one_off' THEN missions.starts_on END,
-          mission_assignments.started_on, '-infinity')
+          mission_assignments.started_on,
+          (mission_assignments.created_at AT TIME ZONE 'UTC' AT TIME ZONE :zone)::date)
         AND timesheets.worked_on <= COALESCE(
           CASE WHEN missions.duration_kind = 'one_off' THEN missions.ends_on END,
           (mission_assignments.ended_at AT TIME ZONE 'UTC' AT TIME ZONE :zone)::date, 'infinity')
