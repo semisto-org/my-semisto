@@ -14,6 +14,7 @@ class MailConversation < ApplicationRecord
   has_many :reads, class_name: "MailRead", dependent: :delete_all
   has_many :presences, class_name: "MailPresence", dependent: :delete_all
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
+  has_one :scheduled_delivery, -> { waiting_for_their_hour }, class_name: "MailDelivery", dependent: nil, inverse_of: false
   has_many :comments, class_name: "MailComment", dependent: :delete_all
   has_many :notifications, dependent: :delete_all
   has_one :nova_draft, class_name: "MailNovaDraft", dependent: :delete

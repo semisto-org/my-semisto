@@ -1,13 +1,13 @@
 # A notification about a conversation of the Mail space: it was given to me,
 # someone called me or commented, a new email came in what is mine, the day I
-# had chosen has come. The rest arrives in silence: a shared mailbox receives too
+# had chosen has come, what I had planned to send has not left. The rest arrives in silence: a shared mailbox receives too
 # much to announce it all.
 #
 # Same rules as `Recording#notify!` (the person's choices, « Chut… », quiet
 # hours), plus two: only those who have the Mail lens, and one line per
 # conversation and kind, the latest.
 module MailNotice
-  KINDS = %w[assignment mention comment mail_message mail_reminder].freeze
+  KINDS = %w[assignment mention comment mail_message mail_reminder mail_unsent].freeze
 
   # Born of a comment: the link leads to it.
   SAID = %w[mention comment].freeze

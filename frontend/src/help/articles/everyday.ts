@@ -338,6 +338,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         points: [
           "L'email part de l'adresse de la boîte, signé de ton prénom. « Envoyer et traiter » range la conversation, « Envoyer et attendre » la met en attente d'une réponse.",
           "Tu as 10 secondes pour annuler un envoi. Un email commencé reste en brouillon sur cet appareil.",
+          "Le calendrier à côté du trombone programme l'envoi. Jusque-là, l'email reste dans la conversation et dans « Envoyés », où tu peux le modifier. Si quelqu'un écrit avant l'heure, il ne part pas et tu reçois une notification.",
           "Si quelqu'un écrit ou répond pendant que tu rédiges, My Semisto te le montre avant d'envoyer.",
           "Une conversation sans responsable devient la tienne quand tu y réponds.",
         ],

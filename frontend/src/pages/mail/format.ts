@@ -31,6 +31,16 @@ export function longDate(iso: string, now = new Date()): string {
 /** On a comment: « 16:42 » today, then « hier, 16:42 ». */
 export const commentDate = (iso: string, now = new Date()) => longDate(iso, now).replace(/^aujourd'hui, /, "");
 
+/** When an email leaves: « aujourd'hui à 18:00 », « demain à 08:00 », « lun. 4 janv. à 08:00 ». */
+export function leavingTime(iso: string, now = new Date()): string {
+  const date = jourDe(iso);
+  const gap = ecartEnJours(date, jourDe(now));
+  return `${gap === 0 ? "aujourd'hui" : gap === 1 ? "demain" : reminderDay(date)} à ${heure(iso)}`;
+}
+
+/** The same on a row, « 08:00 » today, then the day. */
+export const shortLeaving = (iso: string, now = new Date()) => (jourDe(iso) === jourDe(now) ? heure(iso) : reminderDay(jourDe(iso)));
+
 /** The day `count` days from now, « 2026-12-24 ». */
 export function dayIn(count: number, now = new Date()): string {
   const [y = 0, m = 1, d = 1] = jourDe(now).split("-").map(Number);

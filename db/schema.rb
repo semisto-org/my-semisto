@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1601,10 +1601,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_080000) do
     t.datetime "filed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "programmed", default: false, null: false
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
     t.index ["mailbox_id", "status"], name: "index_mail_deliveries_on_mailbox_id_and_status"
+    t.index ["send_at"], name: "index_mail_deliveries_on_scheduled", where: "((status)::text = 'scheduled'::text)"
   end
 
   create_table "mail_messages", force: :cascade do |t|

@@ -50,15 +50,17 @@ module Mailboxes
 
     def store(thread_id, parsed)
       attempts ||= 0
-      arrived = false
+      arrived = written = false
       conversation = MailConversation.transaction do
         conversation = @mailbox.conversations.lock.find_by(gmail_thread_id: thread_id)
         return nil if conversation.nil? && parsed.none? { |m| !m.hidden? }
 
         conversation ||= @mailbox.conversations.create!(gmail_thread_id: thread_id)
         arrived = update(conversation, parsed)
+        written = @written
         conversation
       end
+      MailDelivery.hold_scheduled!(conversation) if written
       MailNotice.tell(conversation, kind: "mail_message", to: conversation.assignee) if arrived
       settle_newsletter(conversation)
       conversation
@@ -71,6 +73,7 @@ module Mailboxes
 
     # True when a new email waits for the person it is given to.
     def update(conversation, parsed)
+      @written = false
       first_sight = conversation.previously_new_record?
       known = conversation.messages.index_by(&:gmail_id)
       fresh = parsed.reject { |m| known.key?(m.gmail_id) }
@@ -89,6 +92,7 @@ module Mailboxes
 
       in_inbox = visible.any?(&:in_inbox?)
       news = fresh.reject(&:hidden?).sort_by(&:sent_at)
+      @written = news.any?
       newsletter = newsletter_of(conversation, visible, news)
       @pair = newsletter if newsletter && (news.any? || conversation.hidden)
       status = if first_sight then first_status(visible, in_inbox)
