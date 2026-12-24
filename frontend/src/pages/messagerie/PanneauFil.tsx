@@ -21,6 +21,7 @@ import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { texteDe } from "./riche";
 import { Icon } from "../../ui/Icon";
+import { useStayAtBottom } from "./useStayAtBottom";
 
 // Le panneau d'un fil de discussion, d'après `messagerie/_panneau_fil` de la v1 :
 // la racine en tête, ses réponses dans l'ordre, le composer au pied (sans barre
@@ -123,6 +124,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
     // Tout tient sans défiler : la prochaine réponse se montrera.
     auBas.current = z.scrollHeight - z.scrollTop - z.clientHeight < 48;
   }, [nbReponses]);
+  useStayAtBottom(zone, auBas, nbReponses >= 0);
 
   // Le brouillon de fil de la v1.
   const cle = cleBrouillonFil(userId, lieu, racine);

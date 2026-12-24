@@ -14,6 +14,7 @@ import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
+import { useStayAtBottom } from "./useStayAtBottom";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -199,6 +200,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
       zone.scrollTop = zone.scrollHeight;
     }
   }, [version]);
+  useStayAtBottom(defilement, auBas, premier !== null);
 
   const [anciens, setAnciens] = useState<{ enCours: boolean; erreur: boolean }>({ enCours: false, erreur: false });
   const chargerAnciens = (viaBouton: boolean) => {
