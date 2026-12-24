@@ -7,7 +7,7 @@ import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
-import { BodyEditor, FormatBar, type BodyHandle, type Format } from "./BodyEditor";
+import { BodyEditor, FormatBar, NOWHERE, type BodyHandle } from "./BodyEditor";
 import { draftOfKept, draftOfReview, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
 import { DraftBanner, useDraftSaving } from "./Drafts";
 import { emptied, fillIn } from "./firstName";
@@ -97,7 +97,8 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const [corrections, setCorrections] = useState(false);
   const root = useRef<HTMLElement>(null);
   const text = useRef<BodyHandle>(null);
-  const [formats, setFormats] = useState<Format[]>([]);
+  const [here, setHere] = useState(NOWHERE);
+  const askLink = useRef<(() => void) | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const open = useRef(true);
   const latest = useRef(draft);
@@ -221,7 +222,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const more = `min-h-8 min-w-9 rounded px-1 text-secondaire font-bold text-prune hover:text-encre @min-[44rem]/mail:min-w-0 @min-[44rem]/mail:px-1.5 ${FOCUS}`;
   // Beside « Fermer » on a phone, at the end of the foot otherwise.
   const attachButton = (look: string) => (
-    <button type="button" aria-label="Joindre un fichier" title="Joindre un fichier" onClick={() => picker.current?.click()} className={`flex-none items-center justify-center text-prune ${look} ${FOCUS}`}>
+    <button type="button" aria-label="Joindre un fichier" data-hint="Joindre un fichier" onClick={() => picker.current?.click()} className={`flex-none items-center justify-center text-prune ${look} ${FOCUS}`}>
       <Icon name="trombone" size={16} />
     </button>
   );
@@ -253,7 +254,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
         <span className="-mr-2 flex-none @min-[44rem]/mail:hidden">{templatesButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
         {!reading && <span className="-ml-2 flex-none @min-[44rem]/mail:hidden">{laterButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>}
-        <button type="button" onClick={onClose} aria-label="Fermer" title={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
+        <button type="button" onClick={onClose} aria-label="Fermer" data-hint={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
           <Icon name="fermer" size={16} />
         </button>
       </header>
@@ -275,8 +276,8 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !kept && !draft.to.length}>
               {(!showCopy || !showHidden) && (
                 <span className="-mr-1 flex flex-none">
-                  {!showCopy && <button type="button" title="Mettre en copie" onClick={() => setCopy(true)} className={more}>Cc</button>}
-                  {!showHidden && <button type="button" title="Mettre en copie cachée : les autres ne le voient pas" onClick={() => setHidden(true)} className={more}>Cci</button>}
+                  {!showCopy && <button type="button" data-hint="Mettre en copie" onClick={() => setCopy(true)} className={more}>Cc</button>}
+                  {!showHidden && <button type="button" data-hint="Mettre en copie cachée : les autres ne le voient pas" onClick={() => setHidden(true)} className={more}>Cci</button>}
                 </span>
               )}
             </RecipientField>
@@ -290,7 +291,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             )}
           </div>
         ) : (
-          <button type="button" onClick={() => setPeople(true)} title="Changer les destinataires" className={`mt-1.5 flex min-h-9 flex-none items-center gap-1.5 self-start rounded-ligne text-left text-secondaire text-texte-discret hover:text-encre @min-[44rem]/mail:mt-2 @min-[44rem]/mail:min-h-6 ${FOCUS} max-w-full`}>
+          <button type="button" onClick={() => setPeople(true)} data-hint="Changer les destinataires" className={`mt-1.5 flex min-h-9 flex-none items-center gap-1.5 self-start rounded-ligne text-left text-secondaire text-texte-discret hover:text-encre @min-[44rem]/mail:mt-2 @min-[44rem]/mail:min-h-6 ${FOCUS} max-w-full`}>
             <span className="min-w-0 truncate">{who || "Ajouter une adresse"}</span>
             <Icon name="chevronBas" size={13} />
           </button>
@@ -311,7 +312,8 @@ export function Composer({ overview, answer, review = null, kept = null, under =
           label="Ton message"
           value={draft.body}
           onChange={(body) => change({ body })}
-          onFormats={setFormats}
+          onHere={setHere}
+          onLink={() => askLink.current?.()}
           className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
         />
         {(draft.files.length > 0 || uploads.length > 0) && (
@@ -347,10 +349,11 @@ export function Composer({ overview, answer, review = null, kept = null, under =
       </p>
       {!(corrections && review) && (
         <FormatBar
-          active={formats}
-          onToggle={(format) => text.current?.toggle(format)}
-          className={`flex-none gap-0.5 border-t border-encre/8 pl-[3px] pt-1 ${answer ? "@min-[44rem]/mail:mx-3.5 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5" : "@min-[44rem]/mail:mx-6 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5"}`}
-          look="h-11 w-11 rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] @min-[44rem]/mail:rounded-icone @min-[44rem]/mail:first:-ml-1.5"
+          editor={text}
+          here={here}
+          asking={askLink}
+          className={`flex-none gap-0.5 @min-[44rem]/mail:[&>button:first-child]:-ml-1.5 border-t border-encre/8 pl-[3px] pt-1 ${answer ? "@min-[44rem]/mail:mx-3.5 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5" : "@min-[44rem]/mail:mx-6 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5"}`}
+          look="h-11 w-11 rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] @min-[44rem]/mail:rounded-icone"
         />
       )}
       <footer className={`flex flex-none flex-wrap items-center gap-2 px-4 pb-3 pt-2.5 ${answer ? "@min-[44rem]/mail:pb-2.5 @min-[44rem]/mail:pl-3.5 @min-[44rem]/mail:pr-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5"}`}>

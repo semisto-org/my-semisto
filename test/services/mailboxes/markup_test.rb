@@ -22,7 +22,7 @@ class Mailboxes::MarkupTest < ActiveSupport::TestCase
     assert_equal <<~TXT.strip, from_html(<<~HTML)
       Bonjour **Odile**,
 
-      On passe *mardi* avec [plan] (https://exemple.org/plan) :
+      On passe *mardi* avec [\\[plan\\]](https://exemple.org/plan) :
       - des bottes
       - une bêche
          1. la **grande**
@@ -45,6 +45,7 @@ class Mailboxes::MarkupTest < ActiveSupport::TestCase
     assert_equal "**Visite**\n\nUn\n\nDeux 2\\*3 \\*\\*\n\n\\- tiret\nA B\nC", from_html("<style>p{}</style><h2>Visite</h2><p>Un</p><p>Deux 2*3 **</p><p style='margin:0'>- tiret</p><table><tr><td>A</td><td>B</td></tr><tr><td>C</td></tr></table>")
     assert_equal "Pas **vraiment** gras", from_html(%(<b style="font-weight:normal">Pas <strong>vraiment </strong>gras</b>))
     assert_equal "- un deux\n- trois", from_html("<ul><li>un<br>deux</li><li><p>trois</p></li></ul>")
+    assert_equal "[deux **mots**](https://exemple.org/%28a%29) [Odile](mailto:odile@exemple.org) piège", from_html(%(<a href="https://exemple.org/(a)">deux <b>mots</b></a> <a href="mailto:odile@exemple.org">Odile</a> <a href="javascript:alert(1)">piège</a>))
     assert_equal "", from_html("<div><br></div>")
     assert_equal "", from_html("<div>" * 2_000 + "trop")
   end

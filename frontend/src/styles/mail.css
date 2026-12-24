@@ -6,6 +6,8 @@
 .mail-text p, .mail-text.ProseMirror p { margin: 0; }
 .mail-text strong { font-weight: 700; }
 .mail-text em { font-style: italic; }
+.mail-text :is(a, .mail-address) { color: var(--color-prune, #6b2d5c); text-decoration: underline; text-underline-offset: 2px; }
+.mail-text a:hover { color: var(--color-encre, inherit); }
 /* Tailwind's reset strips the markers. */
 .mail-text :is(ul, ol) { margin: 0; padding-left: 1.6em; }
 .mail-text ul { list-style: disc; }

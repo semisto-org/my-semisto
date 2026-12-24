@@ -167,7 +167,7 @@ function ChooserButtons({ selecting, all, onStart, onAll, onNone, onStop }: { se
   const focus = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune";
   if (!selecting) {
     return (
-      <button type="button" aria-label="Sélectionner" title="Sélectionner" onClick={onStart} className={`inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-survol-liste hover:text-encre @min-[44rem]/mail:-my-1 @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${focus}`}>
+      <button type="button" aria-label="Sélectionner" data-hint="Sélectionner" onClick={onStart} className={`inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-survol-liste hover:text-encre @min-[44rem]/mail:-my-1 @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${focus}`}>
         <Icon name="taches" size={19} />
       </button>
     );

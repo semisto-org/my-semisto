@@ -5,7 +5,7 @@ import { useKeepInViewport } from "../../ui/useKeepInViewport";
 
 // A button and the small panel it opens: Escape, a click elsewhere or
 // a choice closes it, and the focus comes back to the button.
-export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", sheet, children }: {
+export function Popover({ label, trigger, className, align = "right", side = "bottom", width = "w-64", sheet, hint = label, opener, onLeave, children }: {
   /** Names the button when it only holds an icon, and the panel. */
   label: string;
   trigger: ReactNode;
@@ -16,12 +16,19 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   width?: string;
   /** Comes up from the bottom of a phone; `always`: a dialog on a wide screen too. */
   sheet?: "phone" | "always";
+  /** What the icon does, when it says more than the name. */
+  hint?: string;
+  /** Opens it from elsewhere. */
+  opener?: RefObject<(() => void) | null>;
+  /** Takes the focus once it closes, instead of the button. */
+  onLeave?: () => void;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
   const id = useId();
   const wide = useEcranLarge();
   const low = sheet === "always" || (sheet === "phone" && !wide);
@@ -29,8 +36,21 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
 
   const close = () => {
     setOpen(false);
-    button.current?.focus({ preventScroll: true });
+    leaving.current = true;
+    if (!onLeave) button.current?.focus({ preventScroll: true });
   };
+  // Once it is gone: under a dialog, nothing takes the focus.
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  useEffect(() => {
+    if (!open && leaving.current) leave.current?.();
+    leaving.current = false;
+  }, [open]);
+  useEffect(() => {
+    if (!opener) return;
+    opener.current = () => setOpen(true);
+    return () => { opener.current = null; };
+  }, [opener]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,7 +81,7 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
         close();
       }}
     >
-      <button ref={button} type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)} className={`${className} ${FOCUS}`}>
+      <button ref={button} type="button" aria-label={label} data-hint={hint} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)} className={`${className} ${FOCUS}`}>
         {trigger}
       </button>
       {open && low && <Sheet label={label} id={id} panel={panel} onClose={close}>{children(close)}</Sheet>}

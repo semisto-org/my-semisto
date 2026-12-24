@@ -1,10 +1,10 @@
 module Mailboxes
   # The text of an email as the Mail space keeps it, light Markdown: `**bold**`,
-  # `*italic*`, `- item` and `1. item`, sub-lists 3 spaces further. One line is one
-  # paragraph. The editor reads it in the same way (`frontend/src/pages/mail/markup.ts`):
+  # `*italic*`, `[words](https://address)`, `- item` and `1. item`, sub-lists 3 spaces
+  # further. An address on its own is written as it is. One line is one paragraph. The editor reads it in the same way (`frontend/src/pages/mail/markup.ts`):
   # both are tested on the same examples (`test/fixtures/files/mail_markup.json`).
   class Markup
-    Run = Struct.new(:text, :marks)
+    Run = Struct.new(:text, :marks, :link)
     Line = Struct.new(:runs)
     List = Struct.new(:ordered, :start, :items)
     Item = Struct.new(:runs, :lists)
@@ -12,8 +12,15 @@ module Mailboxes
     ITALIC = 1
     BOLD = 2
     ITEM = /\A([ \t]*)([-•*]|\d{1,3}[.)])[ \t]+(.*)\z/
-    ESCAPED = '\\*-•.)'.freeze
+    ESCAPED = /\\([\\*\-•.)\[\]])/
+    # An address written in a text, without the full stop after it.
     LINK = %r{https?://[^\s<]+[^\s<.,;:!?)\]'"]}
+    TARGET = %r{(?:https?://|mailto:|tel:)(?:[^\s()<>]|\([^\s()<>]*\))+}i
+    NAMED_LINK = /\[((?:\\.|[^\[\]\\])+)\]\((#{TARGET})\)/
+    Word = Struct.new(:text, :marks, :link, :around) do
+      def blank? = text.match?(/\A[[:space:]]/)
+    end
+    private_constant :Word
 
     def initialize(body)
       @body = body.to_s.delete("\r")
@@ -54,19 +61,51 @@ module Mailboxes
       parts = []
       rest = StringScanner.new(line)
       until rest.eos?
-        if (stars = rest.scan(/\*+/))
-          before = line.byteslice(0, rest.pos - stars.bytesize)
-          parts << { text: stars, stars: stars.size > 3 ? 0 : stars.size, marks: 0, opens: rest.check(/[^[:space:]]/), closes: before.match?(/[^[:space:]]\z/) }
+        if rest.scan(NAMED_LINK)
+          read(rest[1], parts, canonical(rest[2]))
+        elsif (stars = rest.scan(/\*+/))
+          parts << starred(stars, rest)
         else
-          parts << { text: rest.scan(/(?:\\[#{Regexp.escape(ESCAPED)}]|[^*])+/).gsub(/\\([#{Regexp.escape(ESCAPED)}])/, '\1'), stars: 0, marks: 0 }
+          parts << written(rest.scan(/(?:#{ESCAPED}|[^*\[]|(?!#{NAMED_LINK})\[)+/))
         end
       end
       [ ITALIC, BOLD ].each { |mark| pair(parts, mark) }
       on = 0
       parts.each_with_object([]) do |part, runs|
         on ^= part[:marks]
-        push(runs, part[:stars].positive? ? "*" * (part[:stars] - part[:marks]) : part[:text], on)
+        push(runs, part[:stars].positive? ? "*" * (part[:stars] - part[:marks]) : part[:text], on, part[:link])
       end
+    end
+
+    # The words of a link.
+    def self.read(words, parts, link)
+      rest = StringScanner.new(words)
+      until rest.eos?
+        stars = rest.scan(/\*+/)
+        parts << (stars ? starred(stars, rest, inside: true) : written(rest.scan(/(?:#{ESCAPED}|[^*])+/))).merge(link: link)
+      end
+    end
+    private_class_method :read
+
+    def self.written(text) = { text: text.gsub(ESCAPED, '\1'), stars: 0, marks: 0 }
+    private_class_method :written
+
+    # `inside` a link, its brackets are the neighbours.
+    def self.starred(stars, rest, inside: false)
+      before = rest.string.byteslice(0, rest.pos - stars.bytesize)
+      { text: stars, stars: stars.size > 3 ? 0 : stars.size, marks: 0,
+        opens: rest.check(/[^[:space:]]/) || (inside && rest.eos?), closes: before.match?(/[^[:space:]]\z/) || (inside && before.empty?) }
+    end
+    private_class_method :starred
+
+    def self.canonical(link) = link.gsub("(", "%28").gsub(")", "%29")
+
+    # As one reads it: « odile@exemple.org », not « mailto:odile@exemple.org ».
+    def self.shown_address(link) = link.sub(/\A(mailto|tel):/i, "")
+
+    # The words are the address: nothing more to say.
+    def self.bare?(text, link)
+      text.strip.chomp("/") == shown_address(link).chomp("/") && (link.match?(/\A(mailto|tel):/i) || text.strip.match?(/\A#{LINK}\z/))
     end
 
     def self.pair(parts, mark)
@@ -85,25 +124,56 @@ module Mailboxes
     end
     private_class_method :pair
 
-    def self.push(runs, text, marks)
+    def self.push(runs, text, marks, link = nil)
       return if text.empty?
 
-      runs.last&.marks == marks ? runs.last.text += text : runs << Run.new(+text, marks)
+      last = runs.last
+      last && last.marks == marks && last.link == link ? last.text += text : runs << Run.new(+text, marks, link)
     end
 
     # Runs written again as one line.
     def self.write(runs)
-      words = runs.flat_map { |r| r.text.split(/([[:space:]]+)/).reject(&:empty?).map { |text| Run.new(text, r.marks) } }
-      # A space takes a mark only when both its neighbours have it: `**a** b`, never `**a **b`.
-      blank, written = words.each_with_index.partition { |word, _| word.text.match?(/\A[[:space:]]/) }
-      blank.each { |word, i| word.marks = (written.reverse.find { |_, j| j < i }&.first&.marks || 0) & (written.find { |_, j| j > i }&.first&.marks || 0) }
+      words = runs.flat_map { |r| r.text.split(/([[:space:]]+)/).reject(&:empty?).map { |text| Word.new(text, r.marks, r.link, r.marks) } }
+      settle(words)
       on = 0
-      [ *words, Run.new("", 0) ].map do |word|
-        stars = "*" * (on ^ word.marks)
-        on = word.marks
-        stars + word.text.gsub(/[\\*]/) { |c| "\\#{c}" }
-      end.join
+      line = +""
+      to = lambda do |marks|
+        line << "*" * (on ^ marks)
+        on = marks
+      end
+      [ nil, *words, Word.new("", 0, nil, 0) ].each_cons(2) do |last, word|
+        if last&.link != word.link
+          if last&.link
+            to.(last.around)
+            line << "](#{last.link})"
+          end
+          to.(word.around)
+          line << "[" if word.link
+        end
+        to.(word.marks)
+        line << word.text.gsub(word.link ? /[\\*\[\]]/ : /[\\*]|\](?=\()/) { |c| "\\#{c}" }
+      end
+      line
     end
+
+    # A space is in a link, or takes a mark, only when both its neighbours do:
+    # `**a** b`, never `**a **b`. The marks of a whole link stay around it.
+    def self.settle(words)
+      beside = words.each_index.map { |i| [ words[0...i].reverse.find { |w| !w.blank? }, words[i + 1..].find { |w| !w.blank? } ] }
+      spaces = words.zip(beside).select { |word, _| word.blank? }
+      spaces.each { |word, sides| word.link = nil unless sides.all? { |w| w && w.link == word.link } }
+      words.chunk_while { |a, b| a.link == b.link }.select { |chunk| chunk.first.link }.each do |chunk|
+        around = chunk.reject(&:blank?).map(&:marks).reduce(BOLD | ITALIC, :&)
+        next chunk.each { |w| w.link = nil } if bare?(chunk.map(&:text).join, chunk.first.link)
+
+        chunk.each { |w| w.around = around }
+      end
+      spaces.each do |word, sides|
+        word.marks = sides.map { |w| w.nil? ? 0 : word.link ? w.marks : w.around }.reduce(:&)
+        word.around = word.marks unless word.link
+      end
+    end
+    private_class_method :settle
 
     # A line that only looks like an item of a list is not one.
     def self.write_line(runs) = write(runs).sub(/\A([ \t]*)([-•])(?=[ \t])/, '\1\\\\\2').sub(/\A([ \t]*\d{1,3})([.)])(?=[ \t])/, '\1\\\\\2')
@@ -120,11 +190,18 @@ module Mailboxes
     end
 
     def runs_html(runs)
-      runs.map do |run|
-        html = ERB::Util.html_escape(run.text).to_str.gsub(LINK) { |url| %(<a href="#{url}">#{url}</a>) }
-        html = "<i>#{html}</i>" if run.marks & ITALIC != 0
-        run.marks & BOLD != 0 ? "<b>#{html}</b>" : html
+      runs.chunk_while { |a, b| a.link == b.link }.map do |chunk|
+        link = chunk.first.link
+        html = chunk.map { |run| run_html(run) }.join
+        link ? %(<a href="#{ERB::Util.html_escape(link)}">#{html}</a>) : html
       end.join
+    end
+
+    def run_html(run)
+      html = ERB::Util.html_escape(run.text).to_str
+      html = html.gsub(LINK) { |url| %(<a href="#{url}">#{url}</a>) } unless run.link
+      html = "<i>#{html}</i>" if run.marks & ITALIC != 0
+      run.marks & BOLD != 0 ? "<b>#{html}</b>" : html
     end
 
     def list_lines(list, depth = 0)
@@ -133,6 +210,12 @@ module Mailboxes
       end
     end
 
-    def words(runs) = runs.map(&:text).join
+    # Without the formatting, the address of a link follows its words.
+    def words(runs)
+      runs.chunk_while { |a, b| a.link == b.link }.map do |chunk|
+        text, link = chunk.map(&:text).join, chunk.first.link
+        link && !self.class.bare?(text, link) ? "#{text} (#{self.class.shown_address(link)})" : text
+      end.join
+    end
   end
 end

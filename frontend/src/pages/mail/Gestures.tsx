@@ -124,7 +124,7 @@ export function StatusButtons({ conversation, onChange, compact }: { conversatio
         type="button"
         onClick={() => onChange({ status: back ? "to_handle" : "done" })}
         aria-label={compact ? (back ? "Remettre à traiter" : "Marquer comme traitée") : undefined}
-        title={compact ? (back ? "Remettre à traiter" : "Marquer comme traitée") : undefined}
+        data-hint={compact ? (back ? "Remettre à traiter" : "Marquer comme traitée") : undefined}
         className={`${compact ? round : small} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`}
       >
         <Icon name={back ? "inboxTray" : "check"} size={compact ? 20 : 15} />

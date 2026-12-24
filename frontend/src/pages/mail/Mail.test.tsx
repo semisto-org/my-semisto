@@ -705,14 +705,64 @@ describe("Mail", () => {
       expect(kept()).toBe("Voici **tout** :\n\n- un\n- deux\n");
     });
 
-    it("pastes what it can keep: bold, lists, and the address of a link", async () => {
+    it("pastes what it can keep: bold, lists, links", async () => {
       const { text } = await editor("ici");
       write(text, "", `<p style="color:red">Le <b>plan</b> est <a href="https://exemple.org/plan">là</a></p><ul><li>un</li><li>deux</li></ul>`);
-      expect(kept()).toBe("Le **plan** est là (https://exemple.org/plan)\n- un\n- deux");
+      expect(kept()).toBe("Le **plan** est [là](https://exemple.org/plan)\n- un\n- deux");
       write(text, "Bonjour,\n\n1. un\n2. **deux**");
       expect(kept()).toBe("Bonjour,\n\n1. un\n2. **deux**");
       paste(text, " et trois");
       expect(kept()).toBe("Bonjour,\n\n1. un\n2. **deux** et trois");
+    });
+
+    it("a link: on the chosen words, changed, taken away", async () => {
+      const { text } = await editor("le plan");
+      all(text);
+      fireEvent.keyDown(text, { key: "k", ctrlKey: true });
+      const field = () => screen.getByRole("textbox", { name: "Adresse" });
+      expect(field()).toHaveFocus();
+      expect(screen.getByRole("textbox", { name: "Texte affiché" })).toHaveValue("le plan");
+      fireEvent.change(field(), { target: { value: "le plan" } });
+      press("Ajouter");
+      expect(screen.getByText("Cette adresse n'est pas valable.")).toBeInTheDocument();
+      fireEvent.change(field(), { target: { value: "exemple.org/plan" } });
+      fireEvent.keyDown(field(), { key: "Enter" });
+      expect(kept()).toBe("[le plan](https://exemple.org/plan)");
+      expect(text).toHaveFocus();
+
+      press("Modifier le lien");
+      expect(field()).toHaveValue("https://exemple.org/plan");
+      fireEvent.change(screen.getByRole("textbox", { name: "Texte affiché" }), { target: { value: "le nouveau plan" } });
+      press("Enregistrer");
+      expect(kept()).toBe("[le nouveau plan](https://exemple.org/plan)");
+      press("Modifier le lien");
+      press("Retirer le lien");
+      expect(kept()).toBe("le nouveau plan");
+    });
+
+    it("each icon says what it does, once the pointer stays on it", async () => {
+      await editor("le plan");
+      fireEvent.pointerOver(screen.getByRole("button", { name: "Liste à puces" }));
+      expect(await screen.findByTestId("hint")).toHaveTextContent(/^Liste à puces \(/);
+      const files = screen.getAllByRole("button", { name: "Joindre un fichier" })[0]!;
+      fireEvent.pointerOver(files);
+      await waitFor(() => expect(screen.getByTestId("hint")).toHaveTextContent("Joindre un fichier"));
+      fireEvent.keyDown(files, { key: "Escape" });
+      expect(screen.queryByTestId("hint")).toBeNull();
+      // Its name is already on it.
+      fireEvent.pointerOver(screen.getByRole("button", { name: "Envoyer et attendre" }));
+      await new Promise((done) => setTimeout(done, 250));
+      expect(screen.queryByTestId("hint")).toBeNull();
+    });
+
+    it("an address pasted on a word makes it a link; on its own it stays as it is", async () => {
+      const { text } = await editor("le plan");
+      all(text);
+      paste(text, "https://exemple.org/plan");
+      expect(kept()).toBe("[le plan](https://exemple.org/plan)");
+      write(text, "ici : ");
+      paste(text, "https://exemple.org/plan", `<a href="https://exemple.org/plan">https://exemple.org/plan</a>`);
+      expect(kept()).toBe("ici : https://exemple.org/plan");
     });
 
     it("a reused text comes with its lists, above the signature or after what is written", async () => {

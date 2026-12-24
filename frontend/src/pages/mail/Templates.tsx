@@ -5,7 +5,7 @@ import { TextField } from "../../ui/Champs";
 import { Icon } from "../../ui/Icon";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { Skeleton, useToast } from "../../ui/Retours";
-import { BodyEditor, FormatBar, type BodyHandle, type Format } from "./BodyEditor";
+import { BodyEditor, FormatBar, NOWHERE, type BodyHandle } from "./BodyEditor";
 import { FIRST_NAME } from "./firstName";
 import { flat } from "./Gestures";
 import { plain } from "./markup";
@@ -82,7 +82,7 @@ function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props
                   <span className="block truncate text-courant font-bold text-encre">{t.name}</span>
                   <span className="block truncate text-secondaire text-texte-discret">{excerpt(t.body)}</span>
                 </button>
-                <button type="button" aria-label={`Modifier ${t.name}`} title="Modifier" onClick={() => write(t)} className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune md:h-9 md:w-9">
+                <button type="button" aria-label={`Modifier ${t.name}`} data-hint="Modifier" onClick={() => write(t)} className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune md:h-9 md:w-9">
                   <Icon name="crayon" size={15} />
                 </button>
               </li>
@@ -108,7 +108,8 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
   const text = useRef<BodyHandle>(null);
-  const [formats, setFormats] = useState<Format[]>([]);
+  const [here, setHere] = useState(NOWHERE);
+  const askLink = useRef<(() => void) | null>(null);
   const save = useSaveMailTemplate(mailbox.id);
   const remove = useDeleteMailTemplate(mailbox.id);
   const toast = useToast();
@@ -143,10 +144,11 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
             invalid={tried && !body.trim()}
             value={body}
             onChange={setBody}
-            onFormats={setFormats}
+            onHere={setHere}
+            onLink={() => askLink.current?.()}
             className="max-h-[45dvh] min-h-[13.5rem] w-full overflow-y-auto px-3 py-2 text-base leading-normal text-encre md:text-courant"
           />
-          <FormatBar active={formats} onToggle={(format) => text.current?.toggle(format)} className="gap-0.5 border-t border-encre/8 py-0.5 md:px-1.5 md:py-1" look="h-11 w-11 rounded-full md:h-[29px] md:w-[29px] md:rounded-icone" />
+          <FormatBar boxed editor={text} here={here} asking={askLink} className="gap-0.5 border-t border-encre/8 py-0.5 md:px-1.5 md:py-1" look="h-11 w-11 rounded-full md:h-[29px] md:w-[29px] md:rounded-icone" />
         </div>
         <p id={`${ids}-help`} className={`m-0 mt-1.5 text-secondaire ${tried && !body.trim() ? "font-bold text-alerte" : "text-texte-discret"}`}>
           {tried && !body.trim() ? "Écris le texte." : `${FIRST_NAME} devient le prénom de la personne. Ta signature s'ajoute toute seule.`}
