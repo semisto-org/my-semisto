@@ -419,6 +419,7 @@ module Api
         "MailNovaDraft"    => "the answer Nova prepares: asked by POST /mail/conversations/{id}/nova-draft, screen only, read inside the conversation",
         "MailTask"         => "a task created from an email: written by POST /mail/conversations/{id}/tasks, read inside the conversation",
         "MailTemplate"     => "a text a mailbox reuses: GET and POST /mail/mailboxes/{mailbox_id}/templates, PATCH and DELETE /mail/templates/{id}",
+        "MailSignature"    => "what a person signs their emails with: GET and PATCH /mail/signature, theirs only; the team reads it with /mail",
         "MailTransfer"     => "a conversation changing mailbox: written by POST /mail/conversations/{id}/transfer, read inside the conversation",
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
