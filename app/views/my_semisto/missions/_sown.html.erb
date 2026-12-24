@@ -52,7 +52,7 @@
   <% end %>
 
   <% if can_review %>
-    <% flags = SemosFlag.pending.where(kind: "mission_envelope", hub_id: mission.hub_id, timesheet_id: contributions.sheets.map(&:id)).includes(timesheet: { user: :member }).order(:worked_on) %>
+    <% flags = MissionEquipe.new(mission, nil).pending_flags.includes(timesheet: { user: :member }).order(:worked_on) %>
     <% if flags.any? %>
       <div class="mt-4 rounded-xl bg-amber-50 p-3" data-testid="mission-flags">
         <p class="text-sm font-semibold text-amber-900"><%= t("missions.hours.to_review", count: flags.size) %></p>

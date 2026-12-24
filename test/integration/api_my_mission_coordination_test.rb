@@ -272,6 +272,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
     SemosAccount.ensure_for!(@hub)
     @mission.update!(project: Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: @admin_user, time_tracking_enabled: true))
+    @mission.assignments.create!(member: member, status: "active", engagement_accepted_at: Time.zone.local(2026, 10, 1), started_on: Date.new(2026, 10, 1))
     Semos::Wallet.activate!(member, accepted_version: SemosCharter::VERSION)
     [ [ 3, Date.new(2026, 10, 2) ], [ 2, Date.new(2026, 10, 9) ] ].each do |hours, day|
       Recording.compose!(bucket: @mission.project, creator: member.user, parent: nil,

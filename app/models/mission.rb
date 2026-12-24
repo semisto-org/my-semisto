@@ -165,7 +165,7 @@ class Mission < ApplicationRecord
     role? ? date.beginning_of_month..date.end_of_month : nil
   end
 
-  # « Qui a semé » : les heures données sur le projet de la mission.
+  # « Qui a semé » : les heures de ses Heroes pendant la mission.
   def contributions = MissionContributions.new(self)
 
   # Étape 4 — qui écrit les nouvelles : les Heroes, le référent, les admins.

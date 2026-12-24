@@ -74,6 +74,7 @@ class MissionTeamTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: users(:one), time_tracking_enabled: true)
     @mission.update!(project: project)
     [ [ users(:two), 3 ], [ users(:one), 2 ] ].each do |user, hours|
+      @mission.assignments.create!(member: user.member).accept!
       Recording.compose!(bucket: project, creator: user, parent: nil,
                          recordable: Timesheet.new(user: user, hours: hours, billable: false, worked_on: Date.current), title: "temps")
     end
@@ -99,6 +100,7 @@ class MissionTeamTest < ActionDispatch::IntegrationTest
   test "le référent dit ok aux heures au-delà du temps prévu, et peut l'agrandir mais pas le réduire" do
     project = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: users(:one), time_tracking_enabled: true)
     @mission.update!(project: project, referent: @hero)
+    @mission.assignments.create!(member: users(:one).member).accept!
     sheet = Recording.compose!(bucket: project, creator: users(:one), parent: nil,
                                recordable: Timesheet.new(user: users(:one), hours: 6, billable: false, worked_on: Date.current), title: "temps").recordable
     flag = SemosFlag.create!(hub: @hub, timesheet: sheet, user: users(:one), kind: "mission_envelope", worked_on: sheet.worked_on, hours: 6,
@@ -118,6 +120,7 @@ class MissionTeamTest < ActionDispatch::IntegrationTest
   test "le référent ne dit pas ok à ses propres heures : pas de bouton, et le geste est refusé" do
     project = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: users(:one), time_tracking_enabled: true)
     @mission.update!(project: project, referent: @hero)
+    @mission.assignments.create!(member: users(:two).member).accept!
     sheet = Recording.compose!(bucket: project, creator: users(:two), parent: nil,
                                recordable: Timesheet.new(user: users(:two), hours: 6, billable: false, worked_on: Date.current), title: "temps").recordable
     flag = SemosFlag.create!(hub: @hub, timesheet: sheet, user: users(:two), kind: "mission_envelope", worked_on: sheet.worked_on, hours: 6,
