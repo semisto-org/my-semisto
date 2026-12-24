@@ -98,7 +98,8 @@ type Props = {
   // notes): reads as a rich editor, not a one-line field.
   barreFixe?: boolean;
   // One bordered card for a conversation: toolbar on top (open at first),
-  // borderless writing area, and `pied` as the bottom action row.
+  // borderless writing area, and `pied` as the action row: under the text, and
+  // beside it only when the composer is wide (@xl), never in a side panel.
   conversation?: boolean;
   pied?: (forme: FormeComposer | null) => ReactNode;
   // Hide the « Code » block tool (meeting notes).
@@ -1087,9 +1088,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       }
     >
       {barreEnHaut && barreOutils}
-      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? "flex min-h-0 flex-1 flex-wrap items-end gap-x-1 @sm:flex-nowrap" : "flex min-h-0 flex-1 items-stretch gap-1"}>
+      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? "flex min-h-0 flex-1 flex-wrap items-end gap-x-1 @xl:flex-nowrap" : "flex min-h-0 flex-1 items-stretch gap-1"}>
         {!carte && boutons}
-        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? "relative min-w-full flex-1 @sm:min-w-0" : "relative min-w-0 flex-1"}>
+        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? "relative min-w-full flex-1 @xl:min-w-0" : "relative min-w-0 flex-1"}>
           {vide && placeholder && (
             <span aria-hidden="true" className={`pointer-events-none absolute left-3 right-3 top-2 truncate text-[15px] text-texte-discret ${emojis ? "" : "leading-relaxed"}`}>
               {placeholder}
@@ -1146,7 +1147,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               }, 150);
             }}
             onPaste={coller}
-            className={`${zoneClasse} ${conversation ? "max-h-48 min-h-10 bg-transparent py-[9px] focus-visible:outline-none!" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
+            className={`${zoneClasse} ${conversation ? "max-h-48 min-h-10 scroll-py-[9px] bg-transparent py-[9px] focus-visible:outline-none!" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
           />
           {ouverte && (
             <ul
