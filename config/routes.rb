@@ -3330,6 +3330,8 @@ end
       post "my/contact-requests/:id/follow-up", to: "my_contact_requests#follow_up", constraints: { id: /\d+/ }
       post "my/contact-requests/:id/postpone", to: "my_contact_requests#postpone", constraints: { id: /\d+/ }
       get "my/contacts/:id/relationship", to: "my_contact_relationships#show", constraints: { id: /\d+/ }
+      get "my/contacts/:id/nova-summary", to: "my_contact_relationships#nova_summary", constraints: { id: /\d+/ }
+      post "my/contacts/:id/nova-summary", to: "my_contact_relationships#ask_nova_summary", constraints: { id: /\d+/ }
       post "my/contacts/:id/interactions", to: "my_contact_relationships#create_interaction", constraints: { id: /\d+/ }
       patch "my/contacts/:id/interactions/:interaction_id", to: "my_contact_relationships#update_interaction", constraints: { id: /\d+/, interaction_id: /\d+/ }
       delete "my/contacts/:id/interactions/:interaction_id", to: "my_contact_relationships#destroy_interaction", constraints: { id: /\d+/, interaction_id: /\d+/ }

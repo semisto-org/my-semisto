@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_234500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_240000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -714,6 +714,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_234500) do
     t.datetime "updated_at", null: false
     t.index ["hub_id", "name"], name: "index_contact_lists_on_hub_id_and_name", unique: true
     t.index ["hub_id"], name: "index_contact_lists_on_hub_id"
+  end
+
+  create_table "contact_nova_summaries", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.bigint "asker_id"
+    t.string "status", default: "working", null: false
+    t.text "body"
+    t.datetime "read_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asker_id"], name: "index_contact_nova_summaries_on_asker_id"
+    t.index ["contact_id"], name: "index_contact_nova_summaries_on_contact_id", unique: true
   end
 
   create_table "contact_request_interests", force: :cascade do |t|
@@ -5101,6 +5113,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_234500) do
   add_foreign_key "contact_list_entries", "contact_lists", on_delete: :cascade
   add_foreign_key "contact_list_entries", "contacts", on_delete: :cascade
   add_foreign_key "contact_lists", "hubs", on_delete: :cascade
+  add_foreign_key "contact_nova_summaries", "contacts"
+  add_foreign_key "contact_nova_summaries", "users", column: "asker_id", on_delete: :nullify
   add_foreign_key "contact_request_interests", "contact_requests", on_delete: :cascade
   add_foreign_key "contact_request_interests", "users", on_delete: :cascade
   add_foreign_key "contact_requests", "contacts", on_delete: :cascade

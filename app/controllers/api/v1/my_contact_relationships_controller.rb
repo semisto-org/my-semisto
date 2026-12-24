@@ -8,6 +8,8 @@ module Api
     #   DELETE /my/contacts/:id/interactions/:interaction_id    remove one's own
     #   PATCH  /my/contacts/:id/referent                        who follows the relationship (user_id, null for nobody)
     #   PATCH  /my/contacts/:id/organisations/:organisation_id  the person's role there
+    #   GET    /my/contacts/:id/nova-summary                    « Où en est-on » by Nova (lot 4): null, working, ready or failed
+    #   POST   /my/contacts/:id/nova-summary                    ask her for it again
     #   GET    /my/contacts/task-places                         where a next action may go
     #   GET    /my/contacts/task-people?place=                  who may be given it there
     #   POST   /my/contacts/:id/tasks                           a next action, as a task or a reminder
@@ -18,13 +20,23 @@ module Api
     # someone is signed by whoever said it.
     class MyContactRelationshipsController < BaseController
       before_action { require_scope!(:contacto) }
-      before_action :refuse_impersonation!, except: %i[show places people]
+      before_action :refuse_impersonation!, except: %i[show places people nova_summary]
       before_action :load_contact, except: %i[places people]
 
       rescue_from(TaskPlaces::Refused, Project::ReadOnlyAccess) { render_error("place_refused", :unprocessable_content) }
 
       def show
         render json: { contact_relationship: relationship.as_json }
+      end
+
+      def nova_summary
+        render json: { nova_summary: nova_json(@contact.nova_summary) }
+      end
+
+      def ask_nova_summary
+        return render_error("nova_unavailable", :service_unavailable) unless MailNova.available?
+
+        render json: { nova_summary: nova_json(ContactNovaSummary.ask!(@contact, by: Current.user)) }, status: :accepted
       end
 
       def create_interaction
@@ -99,6 +111,14 @@ module Api
         ContactRelationshipResource.new(@contact, user: Current.user, hub: current_hub,
                                                   mail_space: lens?(:mail) ? MailSpace.new(user: Current.user, hub: current_hub, private: !impersonating?) : nil,
                                                   academy_projects: lens?(:academio) ? accessible_projects : nil)
+      end
+
+      def nova_json(summary)
+        return { state: nil, available: MailNova.available? } unless summary
+
+        { state: summary.state, body: summary.state == "ready" ? summary.body : nil, at: summary.updated_at.iso8601,
+          asker: summary.asker && ContactRelationshipResource.person(summary.asker), outdated: summary.state == "ready" && summary.outdated?,
+          available: MailNova.available? }
       end
 
       def lens?(name) = @current_api_token.scope?(name, Current.hub)

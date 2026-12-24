@@ -124,6 +124,7 @@ class UserMerge
     "contact_requests.owner_id"             => {},
     "contact_requests.creator_id"           => {},
     "contact_request_interests.user_id"     => { dedupe: %w[contact_request_id] },
+    "contact_nova_summaries.asker_id"       => {},
     "mailboxes.connected_by_id"             => {},
     "mailboxes.owner_id"                    => { dedupe: %w[hub_id] },
     "mail_conversations.assignee_id"        => {},
