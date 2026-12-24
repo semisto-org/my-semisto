@@ -130,4 +130,32 @@ class MissionEnvelopeControlTest < ActiveSupport::TestCase
     assert_equal 0, Semos::Control.run!(on: Date.current).flagged
     assert_equal 2, Semos::Emission.run!(on: Date.current).granted
   end
+
+  test "une mission accomplie compte les heures de qui a été appelé sans avoir cliqué son engagement" do
+    day = Date.new(2026, 10, 9)
+    one_day_mission!(day)
+    @mission.assignments.destroy_all
+    @mission.assignments.create!(member: @member)
+    @mission.reload
+    line = sheet(hours: 4, worked_on: day)
+    assert_empty @mission.contributions.sheets
+    @mission.complete!(by: members(:one_member))
+    assert_equal [ line ], @mission.contributions.sheets
+  end
+
+  test "la migration lève aussi les signalements anciens, sans mission_id" do
+    require Rails.root.join("db/migrate/20261224110000_lift_legacy_envelope_flags_outside_missions")
+    day = Date.new(2026, 10, 9)
+    one_day_mission!(day)
+    Mission.create!(hub: @hub, title: "Autre mission", places: 1, duration_kind: "role", project: @project)
+    outside = sheet(hours: 7, worked_on: Date.new(2026, 10, 12))
+    within = sheet(hours: 4, worked_on: day)
+    over = sheet(hours: 2, worked_on: day)
+    flags = [ outside, within, over ].map do |line|
+      SemosFlag.create!(hub: @hub, timesheet: line, user: @user, kind: "mission_envelope", worked_on: line.worked_on, hours: line.hours,
+                        data: { mission: @mission.title, envelope: "4", period: "" })
+    end
+    LiftLegacyEnvelopeFlagsOutsideMissions.new.up
+    assert_equal %w[lifted lifted pending], flags.map { _1.reload.status }
+  end
 end
