@@ -1,7 +1,17 @@
 # 2026-11-04 — « QUI A SEMÉ » (Food Forest Heroes, étape 2) : les heures
-# données (pointées en « Semos », `billable = false`) sur le projet d'une
-# mission, et les Semos qu'elles ont réellement crédités (écritures
-# `volunteer_grant` non contre-passées).
+# données (pointées en « Semos », `billable = false`) pour une mission, et les
+# Semos qu'elles ont réellement crédités (écritures `volunteer_grant` non
+# contre-passées).
+#
+# LES HEURES D'UNE MISSION (Michael, 2026-12-24). Une mission peut être reliée à
+# un projet au long cours : une journée de plantation dans un chantier de
+# plusieurs années. Toutes les heures du projet ne sont donc pas les siennes.
+# Seules comptent les heures :
+#   - de ses HEROES (engagement accepté, mission en cours ou terminée) ;
+#   - pendant la mission : ses dates si elle est ponctuelle ; sinon (un rôle, ou
+#     une date qui manque) du jour de l'engagement à celui du départ.
+# La règle vit dans `sheets_of`, lue par la mission, le contrôle nocturne
+# (l'enveloppe), le Hero du mois et le défi de la semaine.
 #
 # Ce que chacun voit (décision du 2026-11-03) : les membres lisent les prénoms
 # et le total collectif ; les heures, Semos et dates de chaque personne ne
@@ -11,6 +21,31 @@
 class MissionContributions
   Row = Data.define(:member, :user_id, :hours, :semos_cents, :first_on, :last_on) do
     def first_name = member&.first_name.presence || member&.display_name
+  end
+
+  HOURS_OF_MISSION = <<~SQL.squish.freeze
+    EXISTS (
+      SELECT 1 FROM recordings
+      JOIN missions ON missions.project_id = recordings.bucket_id
+      JOIN mission_assignments ON mission_assignments.mission_id = missions.id
+      JOIN users ON users.member_id = mission_assignments.member_id
+      WHERE recordings.recordable_type = 'Timesheet' AND recordings.recordable_id = timesheets.id
+        AND users.id = timesheets.user_id
+        AND missions.id IN (:missions)
+        AND mission_assignments.engagement_accepted_at IS NOT NULL
+        AND timesheets.worked_on >= COALESCE(
+          CASE WHEN missions.duration_kind = 'one_off' THEN missions.starts_on END,
+          mission_assignments.started_on, '-infinity')
+        AND timesheets.worked_on <= COALESCE(
+          CASE WHEN missions.duration_kind = 'one_off' THEN missions.ends_on END,
+          (mission_assignments.ended_at AT TIME ZONE 'UTC' AT TIME ZONE :zone)::date, 'infinity')
+    )
+  SQL
+
+  # Les lignes d'heures données pour une ou plusieurs missions, chacune une fois.
+  def self.sheets_of(missions)
+    Timesheet.where(id: Recording.active.where(recordable_type: "Timesheet").select(:recordable_id), billable: false)
+             .where(HOURS_OF_MISSION, missions: Mission.where(id: missions).select(:id), zone: Time.zone.tzinfo.name)
   end
 
   attr_reader :mission
@@ -44,12 +79,7 @@ class MissionContributions
   def row_for(member) = member && rows.detect { |row| row.member&.id == member.id }
 
   def sheets
-    @sheets ||= if mission.project_id
-      Timesheet.where(id: Recording.active.where(recordable_type: "Timesheet", bucket_id: mission.project_id).select(:recordable_id),
-                      billable: false).order(:worked_on, :id).to_a
-    else
-      []
-    end
+    @sheets ||= mission.project_id ? self.class.sheets_of(mission).order(:worked_on, :id).to_a : []
   end
 
   private

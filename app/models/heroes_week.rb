@@ -53,9 +53,6 @@ class HeroesWeek
   private
 
   def hours_in(range)
-    project_ids = missions.where.not(project_id: nil).pluck(:project_id)
-    return 0 if project_ids.empty?
-    sheet_ids = Recording.active.where(recordable_type: "Timesheet", bucket_id: project_ids).select(:recordable_id)
-    Timesheet.where(id: sheet_ids, billable: false, worked_on: range).sum(:hours).to_f
+    MissionContributions.sheets_of(missions).where(worked_on: range).sum(:hours).to_f
   end
 end

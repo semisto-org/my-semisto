@@ -27,7 +27,15 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
   end
 
+  # Seules les heures des Heroes comptent pour la mission.
+  def hero!(member, since: Date.new(2026, 9, 1))
+    @mission.assignments.find_or_create_by!(member: member) do |a|
+      a.assign_attributes(status: "active", engagement_accepted_at: since, started_on: since)
+    end
+  end
+
   def sheet(user, hours:, worked_on:)
+    hero!(user.member)
     Recording.compose!(bucket: @project, creator: user, parent: nil,
                        recordable: Timesheet.new(user: user, hours: hours, billable: false, worked_on: worked_on),
                        title: "temps").recordable

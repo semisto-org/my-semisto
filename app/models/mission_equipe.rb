@@ -66,9 +66,12 @@ class MissionEquipe
     project
   end
 
+  # Les lignes que le contrôle a retenues au nom de CETTE mission. Un signalement
+  # d'avant `mission_id` (#206) la retrouve par ses heures.
   def pending_flags
-    SemosFlag.pending.where(kind: "mission_envelope", hub_id: mission.hub_id)
-             .where(timesheet_id: mission.contributions.sheets.map(&:id))
+    flags = SemosFlag.pending.where(kind: "mission_envelope", hub_id: mission.hub_id)
+    flags.where("data->>'mission_id' = ?", mission.id.to_s)
+         .or(flags.where("data->>'mission_id' IS NULL").where(timesheet_id: mission.contributions.sheets.map(&:id)))
   end
 
   # Dire ok à une ligne retenue. Retourne le signalement, ou nil s'il n'est pas

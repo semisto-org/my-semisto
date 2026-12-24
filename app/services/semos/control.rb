@@ -284,8 +284,8 @@ module Semos
 
     def envelope_missions(flags)
       return {} if flags.empty?
-      by_project = flags.group_by { _1.timesheet&.recording&.bucket_id }
-      Mission.where(project_id: by_project.keys.compact).to_h { [ _1, by_project[_1.project_id] ] }
+      by_mission = flags.group_by { _1.data["mission_id"] }
+      Mission.where(id: by_mission.keys.compact).to_h { [ _1, by_mission[_1.id] ] }
     end
 
     def hours_text(hours) = ActiveSupport::NumberHelper.number_to_rounded(hours, precision: 2, strip_insignificant_zeros: true, separator: ",")
