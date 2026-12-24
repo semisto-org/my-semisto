@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { everyMailbox, useAskReview, useReviewGesture, useSendMail, type MailAddress, type MailDelivery, type MailDraft, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
@@ -7,6 +7,7 @@ import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
+import { BodyEditor, FormatBar, type BodyHandle, type Format } from "./BodyEditor";
 import { draftOfKept, draftOfReview, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
 import { DraftBanner, useDraftSaving } from "./Drafts";
 import { emptied, fillIn } from "./firstName";
@@ -95,13 +96,11 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const busy = send.isPending || ask.isPending || pass.isPending;
   const [corrections, setCorrections] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const text = useRef<HTMLTextAreaElement>(null);
+  const text = useRef<BodyHandle>(null);
+  const [formats, setFormats] = useState<Format[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const open = useRef(true);
   const latest = useRef(draft);
-  // Whether someone has put the caret in the text, and where it goes next.
-  const touched = useRef(false);
-  const caret = useRef<number | null>(null);
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
@@ -125,35 +124,10 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   // One starts at the top, above the signature.
   useEffect(() => {
     if (!answer || review || kept) return;
-    const at = draft.body === signature ? 0 : draft.body.length;
-    text.current?.focus({ preventScroll: true });
-    text.current?.setSelectionRange(at, at);
+    text.current?.focus(draft.body === signature ? "start" : "end");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The field grows with the text.
-  useLayoutEffect(() => {
-    const el = text.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-    if (caret.current === null) return;
-    el.focus({ preventScroll: true });
-    el.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  }, [draft.body, corrections]);
-
-  // At the caret; above the signature when nobody has written yet.
-  const insert = (reused: string) => {
-    const added = fillIn(reused, draft.to);
-    const signed = signature && draft.body.endsWith(signature) ? draft.body.length - signature.length : draft.body.length;
-    const from = touched.current ? Math.min(text.current?.selectionStart ?? signed, signed) : signed;
-    const to = touched.current ? Math.max(from, Math.min(text.current?.selectionEnd ?? from, signed)) : from;
-    const before = draft.body.slice(0, from);
-    const gap = !before.trim() || /\s$/.test(before) ? "" : added.includes("\n") ? "\n\n" : " ";
-    caret.current = (before + gap + added).length;
-    change({ body: before + gap + added + draft.body.slice(to) });
-  };
   const message = draft.body.endsWith(signature) ? draft.body.slice(0, draft.body.length - signature.length) : draft.body;
 
   const attach = async (files: File[]) => {
@@ -253,7 +227,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   );
   const box = everyMailbox(overview).find((m) => m.id === (answer?.mailbox.id ?? draft.mailboxId));
   const templatesButton = (side: "top" | "bottom", look: string) =>
-    box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => insert(t.body)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
+    box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => text.current?.insert(fillIn(t.body, draft.to), signature)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const laterButton = (side: "top" | "bottom", look: string) => <LaterButton side={side} onPick={(at) => leave("done", null, at)} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const docked = !!answer;
   const comment = answer?.onComment ?? onComment;
@@ -329,16 +303,16 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             blank={draft.body.trim() === signature.trim()}
             used={draft.nova}
             onUse={(d) => change({ body: `${d.body}\n${firstName}`.trimEnd(), nova: { id: d.id, sources: d.sources } })}
-            onErase={() => { change({ body: signature, nova: undefined }); text.current?.focus({ preventScroll: true }); }}
+            onErase={() => { change({ body: signature, nova: undefined }); text.current?.focus("start"); }}
           />
         )}
-        <textarea
+        <BodyEditor
           ref={text}
-          aria-label="Ton message"
+          label="Ton message"
           value={draft.body}
-          onFocus={() => { touched.current = true; }}
-          onChange={(e) => change({ body: e.target.value })}
-          className={`w-full flex-none resize-none border-0 bg-transparent px-0 pb-1 pt-2 text-base leading-normal text-encre focus:outline-none @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
+          onChange={(body) => change({ body })}
+          onFormats={setFormats}
+          className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
         />
         {(draft.files.length > 0 || uploads.length > 0) && (
           <ul aria-label="Fichiers joints" className="m-0 flex flex-none list-none flex-wrap gap-2 p-0 py-2">
@@ -371,6 +345,14 @@ export function Composer({ overview, answer, review = null, kept = null, under =
       <p role="alert" className={`m-0 flex-none text-secondaire font-bold text-alerte ${problem ? "px-4 pt-1.5 @min-[44rem]/mail:px-3.5" : ""} ${answer ? "" : "@min-[44rem]/mail:px-6"}`}>
         {problem && (problem === "upload" ? "Un fichier n'est pas passé. Réessaie." : (PROBLEMS[problem] ?? "L'email n'est pas parti. Réessaie."))}
       </p>
+      {!(corrections && review) && (
+        <FormatBar
+          active={formats}
+          onToggle={(format) => text.current?.toggle(format)}
+          className={`flex-none gap-0.5 border-t border-encre/8 pl-[3px] pt-1 ${answer ? "@min-[44rem]/mail:mx-3.5 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5" : "@min-[44rem]/mail:mx-6 @min-[44rem]/mail:pl-0 @min-[44rem]/mail:pt-1.5"}`}
+          look="h-11 w-11 rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] @min-[44rem]/mail:rounded-icone @min-[44rem]/mail:first:-ml-1.5"
+        />
+      )}
       <footer className={`flex flex-none flex-wrap items-center gap-2 px-4 pb-3 pt-2.5 ${answer ? "@min-[44rem]/mail:pb-2.5 @min-[44rem]/mail:pl-3.5 @min-[44rem]/mail:pr-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5"}`}>
         {reading ? (
           <>

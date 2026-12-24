@@ -5,8 +5,10 @@ import { TextField } from "../../ui/Champs";
 import { Icon } from "../../ui/Icon";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { Skeleton, useToast } from "../../ui/Retours";
+import { BodyEditor, FormatBar, type BodyHandle, type Format } from "./BodyEditor";
 import { FIRST_NAME } from "./firstName";
 import { flat } from "./Gestures";
+import { plain } from "./markup";
 import { Popover, Sheet } from "./Popover";
 
 // « Réponses types »: the texts a mailbox reuses, picked from the editor and
@@ -33,13 +35,13 @@ export function TemplatesButton({ side, className, ...props }: Props) {
 }
 
 /** Past the greeting, which they all share. */
-const excerpt = (body: string) => body.replace(/^[^\n]{0,40},\s*\n+(?=\S)/, "").replace(/\s+/g, " ");
+const excerpt = (body: string) => plain(body).replace(/^[^\n]{0,40},\s*\n+(?=\S)/, "").replace(/\s+/g, " ");
 
 function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props, "side" | "className"> & { close: () => void }) {
   const { data: templates, isError } = useMailTemplates(mailboxId);
   const [query, setQuery] = useState("");
   const words = flat(query.trim());
-  const shown = (templates ?? []).filter((t) => flat(`${t.name} ${t.body}`).includes(words));
+  const shown = (templates ?? []).filter((t) => flat(`${t.name} ${plain(t.body)}`).includes(words));
   const pick = (template: MailTemplate) => {
     close();
     onPick(template);
@@ -105,7 +107,8 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
   const [body, setBody] = useState(template.body);
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
-  const text = useRef<HTMLTextAreaElement>(null);
+  const text = useRef<BodyHandle>(null);
+  const [formats, setFormats] = useState<Format[]>([]);
   const save = useSaveMailTemplate(mailbox.id);
   const remove = useDeleteMailTemplate(mailbox.id);
   const toast = useToast();
@@ -121,14 +124,6 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
     if (!name.trim() || !body.trim() || save.isPending) return;
     save.mutate({ id: template.id, name, body }, { onSuccess: () => { toast("Réponse type enregistrée", undefined, "mail"); onClose(); } });
   };
-  const insert = () => {
-    const el = text.current;
-    if (!el) return;
-    const [from, to] = [el.selectionStart, el.selectionEnd];
-    setBody(body.slice(0, from) + FIRST_NAME + body.slice(to));
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(from + FIRST_NAME.length, from + FIRST_NAME.length); });
-  };
-
   return (
     // A click beside it loses nothing that was written.
     <Sheet label={title} width="md:w-[520px]" onClose={() => !changed && onClose()}>
@@ -137,20 +132,22 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
         <p className="m-0 mt-1 text-courant text-texte-discret">{mailbox.personal ? "Pour ta boîte personnelle." : `Pour toute l'équipe, dans la boîte ${mailbox.name}.`}</p>
         <TextField label="Nom" className="mt-4" value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} erreur={tried && !name.trim() ? "Donne-lui un nom." : undefined} />
         <div className="mt-4 flex items-center justify-between gap-3">
-          <label htmlFor={`${ids}-body`} className="text-libelle font-black text-encre">Texte</label>
-          <button type="button" onClick={insert} className={`min-h-11 rounded text-secondaire font-bold text-prune underline hover:text-encre md:min-h-7 ${FOCUS}`}>Insérer le prénom</button>
+          <span id={`${ids}-body`} className="text-libelle font-black text-encre">Texte</span>
+          <button type="button" onClick={() => text.current?.type(FIRST_NAME)} className={`min-h-11 rounded text-secondaire font-bold text-prune underline hover:text-encre md:min-h-7 ${FOCUS}`}>Insérer le prénom</button>
         </div>
-        <textarea
-          ref={text}
-          id={`${ids}-body`}
-          rows={9}
-          maxLength={10_000}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          aria-invalid={tried && !body.trim() ? true : undefined}
-          aria-describedby={`${ids}-help`}
-          className="block w-full resize-y rounded-champ border border-filet-champ bg-white px-3 py-2 text-base leading-normal text-encre focus:border-prune focus:outline-1 focus:outline-prune aria-[invalid=true]:border-alerte md:text-courant"
-        />
+        <div className={`overflow-hidden rounded-champ border bg-white focus-within:border-prune focus-within:outline-1 focus-within:outline-prune ${tried && !body.trim() ? "border-alerte" : "border-filet-champ"}`}>
+          <BodyEditor
+            ref={text}
+            labelledBy={`${ids}-body`}
+            describedBy={`${ids}-help`}
+            invalid={tried && !body.trim()}
+            value={body}
+            onChange={setBody}
+            onFormats={setFormats}
+            className="max-h-[45dvh] min-h-[13.5rem] w-full overflow-y-auto px-3 py-2 text-base leading-normal text-encre md:text-courant"
+          />
+          <FormatBar active={formats} onToggle={(format) => text.current?.toggle(format)} className="gap-0.5 border-t border-encre/8 py-0.5 md:px-1.5 md:py-1" look="h-11 w-11 rounded-full md:h-[29px] md:w-[29px] md:rounded-icone" />
+        </div>
         <p id={`${ids}-help`} className={`m-0 mt-1.5 text-secondaire ${tried && !body.trim() ? "font-bold text-alerte" : "text-texte-discret"}`}>
           {tried && !body.trim() ? "Écris le texte." : `${FIRST_NAME} devient le prénom de la personne. Ta signature s'ajoute toute seule.`}
         </p>

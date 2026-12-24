@@ -1,0 +1,15 @@
+/* The text of an email (Mail space), in the editor and where it is read again: each line is a
+   paragraph, with nothing between them but the empty lines one wrote. */
+.mail-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The rules of the other ProseMirror editor (`collab-editor.css`) do not reach this one. */
+.mail-text.ProseMirror { outline: none; min-height: revert-layer; }
+.mail-text p, .mail-text.ProseMirror p { margin: 0; }
+.mail-text strong { font-weight: 700; }
+.mail-text em { font-style: italic; }
+/* Tailwind's reset strips the markers. */
+.mail-text :is(ul, ol) { margin: 0; padding-left: 1.6em; }
+.mail-text ul { list-style: disc; }
+.mail-text ul ul { list-style: circle; }
+.mail-text ol { list-style: decimal; }
+.mail-text li + li { margin-top: 0.15em; }
+.mail-text li::marker { color: var(--color-prune, #6b2d5c); }
