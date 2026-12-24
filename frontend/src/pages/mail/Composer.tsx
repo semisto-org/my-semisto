@@ -19,6 +19,7 @@ import { NovaRow } from "./Nova";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
 import { Corrections, ReviewBanner, ReviewButton } from "./ReviewParts";
+import { SignatureSheet } from "./Signature";
 import { TemplatesButton, TemplateSheet, type TemplateForm } from "./Templates";
 
 // Where one writes: an answer under a conversation, a new email, or an email a
@@ -72,9 +73,11 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const openedKey = kept ? keptDraftKey(kept) : review ? reviewDraftKey(review) : (answer?.conversationId ?? null);
   // The one who reads it corrects it in the name of its author.
   const reading = review?.status === "asked";
-  const firstName = (review?.author ?? overview.people.find((p) => p.id === me))?.short_name ?? "";
+  const author = overview.people.find((p) => p.id === (review ? review.author?.id : me));
+  const firstName = (review?.author ?? author)?.short_name ?? "";
+  const signedBy = (full: string | null | undefined) => `\n\n${full || firstName}`.trimEnd();
   // Whoever wrote the draft has signed it.
-  const signature = kept ? "" : `\n\n${firstName}`.trimEnd();
+  const signature = kept ? "" : signedBy(author?.signature);
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
   const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], bcc: [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
@@ -89,6 +92,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const [uploads, setUploads] = useState<Sending[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [template, setTemplate] = useState<TemplateForm | null>(null);
+  const [signing, setSigning] = useState(false);
   const hub = useMe().data?.current_hub?.id ?? null;
   const send = useSendMail();
   const ask = useAskReview();
@@ -303,7 +307,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             body={draft.body}
             blank={draft.body.trim() === signature.trim()}
             used={draft.nova}
-            onUse={(d) => change({ body: `${d.body}\n${firstName}`.trimEnd(), nova: { id: d.id, sources: d.sources } })}
+            onUse={(d) => change({ body: author?.signature ? d.body + signature : `${d.body}\n${firstName}`.trimEnd(), nova: { id: d.id, sources: d.sources } })}
             onErase={() => { change({ body: signature, nova: undefined }); text.current?.focus("start"); }}
           />
         )}
@@ -316,6 +320,11 @@ export function Composer({ overview, answer, review = null, kept = null, under =
           onLink={() => askLink.current?.()}
           className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
         />
+        {author?.id === me && !kept && (
+          <button type="button" onClick={() => setSigning(true)} className={`mb-1.5 min-h-11 flex-none self-start rounded text-secondaire text-texte-discret underline hover:text-encre @min-[44rem]/mail:min-h-6 ${FOCUS}`}>
+            {author.signature ? "Modifier ma signature" : "Compléter ma signature"}
+          </button>
+        )}
         {(draft.files.length > 0 || uploads.length > 0) && (
           <ul aria-label="Fichiers joints" className="m-0 flex flex-none list-none flex-wrap gap-2 p-0 py-2">
             {draft.files.map((f) => (
@@ -375,6 +384,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
         {!reading && <span className="hidden flex-none @min-[44rem]/mail:block">{laterButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>}
         <input ref={picker} type="file" multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files); }} />
       </footer>
+      {signing && <SignatureSheet firstName={firstName} onClose={() => setSigning(false)} onSaved={(full) => { if (draft.body.endsWith(signature)) change({ body: message + signedBy(full) }); }} />}
       {template && box && <TemplateSheet mailbox={box} template={template} onClose={() => setTemplate(null)} />}
     </section>
   );

@@ -5,11 +5,12 @@ import { TextField } from "../../ui/Champs";
 import { Icon } from "../../ui/Icon";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { Skeleton, useToast } from "../../ui/Retours";
-import { BodyEditor, FormatBar, NOWHERE, type BodyHandle } from "./BodyEditor";
+import type { BodyHandle } from "./BodyEditor";
 import { FIRST_NAME } from "./firstName";
 import { flat } from "./Gestures";
 import { plain } from "./markup";
 import { Popover, Sheet } from "./Popover";
+import { TextBox } from "./TextBox";
 
 // « Réponses types »: the texts a mailbox reuses, picked from the editor and
 // written there too.
@@ -108,8 +109,6 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
   const text = useRef<BodyHandle>(null);
-  const [here, setHere] = useState(NOWHERE);
-  const askLink = useRef<(() => void) | null>(null);
   const save = useSaveMailTemplate(mailbox.id);
   const remove = useDeleteMailTemplate(mailbox.id);
   const toast = useToast();
@@ -136,20 +135,7 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
           <span id={`${ids}-body`} className="text-libelle font-black text-encre">Texte</span>
           <button type="button" onClick={() => text.current?.type(FIRST_NAME)} className={`min-h-11 rounded text-secondaire font-bold text-prune underline hover:text-encre md:min-h-7 ${FOCUS}`}>Insérer le prénom</button>
         </div>
-        <div className={`overflow-hidden rounded-champ border bg-white focus-within:border-prune focus-within:outline-1 focus-within:outline-prune ${tried && !body.trim() ? "border-alerte" : "border-filet-champ"}`}>
-          <BodyEditor
-            ref={text}
-            labelledBy={`${ids}-body`}
-            describedBy={`${ids}-help`}
-            invalid={tried && !body.trim()}
-            value={body}
-            onChange={setBody}
-            onHere={setHere}
-            onLink={() => askLink.current?.()}
-            className="max-h-[45dvh] min-h-[13.5rem] w-full overflow-y-auto px-3 py-2 text-base leading-normal text-encre md:text-courant"
-          />
-          <FormatBar boxed editor={text} here={here} asking={askLink} className="gap-0.5 border-t border-encre/8 py-0.5 md:px-1.5 md:py-1" look="h-11 w-11 rounded-full md:h-[29px] md:w-[29px] md:rounded-icone" />
-        </div>
+        <TextBox handle={text} labelledBy={`${ids}-body`} describedBy={`${ids}-help`} invalid={tried && !body.trim()} value={body} onChange={setBody} className="min-h-[13.5rem]" />
         <p id={`${ids}-help`} className={`m-0 mt-1.5 text-secondaire ${tried && !body.trim() ? "font-bold text-alerte" : "text-texte-discret"}`}>
           {tried && !body.trim() ? "Écris le texte." : `${FIRST_NAME} devient le prénom de la personne. Ta signature s'ajoute toute seule.`}
         </p>

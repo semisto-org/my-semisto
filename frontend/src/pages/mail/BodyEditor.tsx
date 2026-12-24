@@ -355,8 +355,8 @@ export const BodyEditor = forwardRef<BodyHandle, Props>(function BodyEditor({ va
 
 function inserted(state: EditorState, blocks: Node[], signature: string, atCaret: boolean): Transaction {
   const tr = state.tr;
-  // The signature is the last lines, each a paragraph; `limit` closes the block above.
-  const signed = signature && bodyOf(state.doc).endsWith(signature) ? signature.split("\n").length - 1 : 0;
+  // The signature is the last blocks, after an empty line; `limit` closes the block above.
+  const signed = signature && bodyOf(state.doc).endsWith(signature) ? nodesOf(signature).length - 1 : 0;
   let limit = state.doc.content.size;
   for (let i = 0; i < signed; i++) limit -= state.doc.child(state.doc.childCount - 1 - i).nodeSize;
   const end = Selection.near(state.doc.resolve(limit), -1).to;

@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What waits to be read again and sent. */ drafts: MailDraft[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: (MailPerson & { /** null: they sign with their first name. */ signature: string | null })[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What waits to be read again and sent. */ drafts: MailDraft[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -473,6 +473,20 @@ export function useSaveMailTemplate(mailboxId: number) {
 export function useDeleteMailTemplate(mailboxId: number) {
   const client = useQueryClient();
   return useMutation({ mutationFn: (id: number) => api(`/mail/templates/${id}`, { method: "DELETE" }), onSuccess: () => void client.invalidateQueries({ queryKey: templatesKey(mailboxId) }) });
+}
+
+/** What I sign with, and where to start from. */
+export const useMailSignature = () => useQuery({ queryKey: [KEY, "signature"], queryFn: ({ signal }) => api<{ signature: string | null; suggestion: string }>("/mail/signature", { signal }) });
+
+export function useSaveMailSignature() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => api<{ signature: string | null }>("/mail/signature", { method: "PATCH", body: { body } }).then((r) => r.signature),
+    onSuccess: (signature) => {
+      client.setQueryData<MailOverview>([KEY, "overview"], (o) => o && { ...o, people: o.people.map((p) => (p.id === o.me ? { ...p, signature } : p)) });
+      void client.invalidateQueries({ queryKey: [KEY, "signature"] });
+    },
+  });
 }
 
 /** « Qui m'écrit ». A part the person has no access to is null. */

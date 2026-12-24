@@ -71,7 +71,7 @@ class OpenapiGenerator
             "post" => {
               "summary" => "Write an email DRAFT (brouillon d'email), for the caller to read again. NOTHING IS SENT: only a person sends it, from My Semisto; give them its `url`. " \
                            "Body: {conversation_id to answer a conversation, or mailbox_id (see GET /mail, the shared mailboxes or the caller's own) for a new email, #{WRITTEN}}. " \
-                           "For an answer, to and cc default to whoever a reply goes to, and the subject is that of the conversation. Sign with the first name of the person. " \
+                           "For an answer, to and cc default to whoever a reply goes to, and the subject is that of the conversation. Sign with the signature of the person (GET /mail/signature), or their first name when they have none. " \
                            "Files: signed_id from POST /direct_uploads. 201 {draft #{DRAFT}}. 409 being_moved, 422 empty_body, invalid_address, too_many_recipients, too_large, newsletter, " \
                            "403 impersonation_refused. #{LENS}"
             }
@@ -95,7 +95,7 @@ class OpenapiGenerator
         {
           "/mail" => { "get" => {
             "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read), reviews (emails to read or read, whose next step is the caller's)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
-                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave), reviews [#{REVIEW}] (those the caller asked for or was asked), drafts [#{DRAFT}], scheduled [{…}] (the same, for the emails that wait for their hour, whoever wrote them)}. #{LENS}"
+                         "people [{id, name, short_name, signature (light Markdown; null: they sign with their first name)}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave), reviews [#{REVIEW}] (those the caller asked for or was asked), drafts [#{DRAFT}], scheduled [{…}] (the same, for the emails that wait for their hour, whoever wrote them)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/personal-mailbox/authorization" => { "post" => {
@@ -217,6 +217,10 @@ class OpenapiGenerator
           "/mail/comments/{id}" => {
             "patch" => { "summary" => "Correct one's own comment. Body: {body}. Returns {comment}. 403 not_yours, 422 invalid_body. #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "Remove one's own comment. 204, 403 not_yours. #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/signature" => {
+            "get" => { "summary" => "What the caller signs their emails with, whatever the mailbox: {signature (light Markdown, or null: their first name), suggestion (name, phone and site we know)}. #{LENS}" },
+            "patch" => { "summary" => "Change it. Body: {body (light Markdown, 2000 characters; empty: back to the first name)}. Returns {signature}. 422 invalid_signature, 403 impersonation_refused. #{SCREEN} #{LENS}" }
           },
           "/mail/recipients" => { "get" => {
             "summary" => "People already written with whose name or address holds `q` (2 letters at least): {recipients [{name, email}]}. #{LENS}",
