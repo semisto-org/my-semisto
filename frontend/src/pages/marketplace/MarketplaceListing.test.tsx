@@ -24,7 +24,7 @@ const PAGE: ListingPage = {
   description_html: "<div>Un <strong>figuier</strong> de trois ans.</div><h1>Variété</h1>",
   photos: [{ id: 11, url: "/rails/active_storage/a.jpg" }, { id: 12, url: "/rails/active_storage/b.jpg" }],
   author: { id: 9, name: "Camille Fictive", initials: "CF", avatar_url: null, directory_url: "/my/directory/9" },
-  mine: false, withdrawal_reason: null, reward: null, moderator: false, can_request: true,
+  mine: false, withdrawal_reason: null, reward: null, moderator: false, can_edit: false, can_request: true,
   request: {
     booked: [], open_order: null, sold_out: false, rental: false, today: "2026-12-03", max_quantity: 5,
     payment_kinds: [{ value: "semos", label: "1 Semos" }, { value: "donation", label: "20 € de don à Semisto" }],
@@ -184,6 +184,26 @@ describe("Marketplace listing page", () => {
     expect(within(moderation).getByRole("button", { name: "Valider l'annonce" })).toBeInTheDocument();
     expect(within(moderation).getByRole("button", { name: "Retirer l'annonce" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
+  });
+
+  it("an admin of the hub corrects someone else's listing, published or withdrawn; a designated moderator does not", async () => {
+    stub({ page: { ...PAGE, moderator: true, can_edit: true } });
+    renderPage();
+    const moderation = await screen.findByTestId("marketplace-moderator");
+    expect(within(moderation).getByRole("link", { name: "Modifier l'annonce" })).toHaveAttribute("href", "/marketplace/5/edit");
+    cleanup();
+    vi.unstubAllGlobals();
+
+    stub({ page: { ...PAGE, status: "withdrawn", validated: false, withdrawal_reason: "Doublon.", can_edit: true, can_request: false, request: null } });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Modifier l'annonce" })).toHaveAttribute("href", "/marketplace/5/edit");
+    cleanup();
+    vi.unstubAllGlobals();
+
+    stub({ page: { ...PAGE, moderator: true } });
+    renderPage();
+    await screen.findByTestId("marketplace-moderator");
+    expect(screen.queryByRole("link", { name: "Modifier l'annonce" })).not.toBeInTheDocument();
   });
 
   it("a moderator withdraws the listing: the moderation block goes away, the focus lands on the title and the sentence stays", async () => {

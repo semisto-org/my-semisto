@@ -14,7 +14,8 @@ import { RequestForm } from "./RequestForm";
 // the top, the photos, the essentials (kind, status, price, place, quantity),
 // who offers it, and the description. The author corrects, withdraws and puts
 // it back online here; another member asks for it here (« Je prends »).
-// A moderator of the hub validates or withdraws it here too.
+// A moderator of the hub validates or withdraws it here too, and an admin of
+// the hub corrects it.
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
@@ -178,15 +179,13 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
                   {l.author.name}
                 </p>
                 {!l.mine && (
-                  <a href={l.author.directory_url} className={`${link} text-sm`}>
+                  <a href={l.author.directory_url} className={`${link} -mb-3 -mt-2 text-sm`}>
                     Voir sa fiche dans l'annuaire
                   </a>
                 )}
               </div>
             </div>
           </section>
-
-          {l.request && <RequestForm listingId={l.id} r={l.request} />}
 
           {l.reward && (
             <p className="m-0 text-sm text-encre-douce" data-testid="marketplace-reward">
@@ -203,6 +202,17 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
               }}
             />
           )}
+
+          {/* Withdrawn by moderation: nothing left to moderate, an admin can still correct it. */}
+          {!l.mine && !l.moderator && l.can_edit && (
+            <div data-testid="marketplace-admin-actions">
+              <Link to={`/marketplace/${l.id}/edit`} className={`${button} border border-encre/14 bg-white text-encre`}>
+                Modifier l'annonce
+              </Link>
+            </div>
+          )}
+
+          {l.request && <RequestForm listingId={l.id} r={l.request} />}
 
           {l.mine && <OwnerActions l={l} />}
         </div>
@@ -226,7 +236,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
 function Moderation({ l, onFait }: { l: ListingPage; onFait: (notice: string) => void }) {
   return (
     <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
-      <ActionsDeModeration id={l.id} validated={l.validated} onFait={onFait} />
+      <ActionsDeModeration id={l.id} validated={l.validated} modifier={l.can_edit ? `/marketplace/${l.id}/edit` : undefined} onFait={onFait} />
     </div>
   );
 }

@@ -29,6 +29,8 @@ export type ListingPage = {
   withdrawal_reason: string | null;
   reward: string | null;
   moderator: boolean;
+  // Its author, or an admin of its hub.
+  can_edit: boolean;
   can_request: boolean;
   // « Je prends », for someone else's published listing (null otherwise).
   request: ListingRequest | null;
@@ -63,6 +65,8 @@ export type ListingValues = {
   location_kind: LocationKind;
   location: string;
   validated: boolean;
+  mine: boolean;
+  author_name: string;
   photos: { id: number; url: string }[];
 };
 

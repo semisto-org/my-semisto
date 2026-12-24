@@ -7,7 +7,8 @@
 #   · une annonce archivée ne se lit que par son auteur ; une annonce retirée
 #     par la modération, par son auteur ou un modérateur de son hub ; sinon 404 ;
 #   · le motif du retrait se lit par les mêmes ;
-#   · corriger, archiver, remettre en ligne : l'auteur seul (`own`).
+#   · corriger : l'auteur, ou un admin du hub pour une annonce qu'il peut lire
+#     (`editable`) ; archiver, remettre en ligne : l'auteur seul (`own`).
 # Les libellés de prix, de quantité et de lieu sortent des aides de la v1
 # (`MarketplaceHelper`), comme pour la carte de la grille.
 class MarketplaceListingPage
@@ -32,6 +33,15 @@ class MarketplaceListingPage
 
   # La sienne seulement, dans tous ses états.
   def own(id) = MarketplaceListing.where(member: member).find_by(id: id)
+
+  # La sienne, ou celle d'un autre membre dans un hub que j'administre. Être
+  # désigné modérateur ne suffit pas : lui valide ou retire, sans réécrire.
+  def editable(id)
+    own(id) || readable(id)&.then { |listing| listing if administers?(listing) }
+  end
+
+  def administers?(listing) = admin_hub_ids.include?(listing.hub_id)
+  def admin_hub_ids = @admin_hub_ids ||= CarnetTeamMember.admin_hub_ids(member) & hub_ids
 
   def moderates?(listing) = moderated_hub_ids.include?(listing.hub_id)
 
@@ -84,6 +94,7 @@ class MarketplaceListingPage
       withdrawal_reason: (listing.withdrawal_reason if listing.withdrawn?),
       reward: (reward_text(listing.reward) if mine && listing.reward),
       moderator: !mine && moderates?(listing) && listing.published?,
+      can_edit: mine || administers?(listing),
       can_request: !mine && listing.published?,
       request: (request_json(listing) if !mine && listing.published?)
     }
@@ -149,6 +160,7 @@ class MarketplaceListingPage
       unit: listing.unit.to_s, unlimited: listing.unlimited_stock?, stock: listing.stock,
       location_kind: listing.location_kind, location: listing.location.to_s,
       validated: listing.validated?,
+      mine: listing.authored_by?(member), author_name: listing.member.display_name,
       photos: listing.photos.map { photo_json(_1, [ 192, 192 ], :fill) }
     }
   end

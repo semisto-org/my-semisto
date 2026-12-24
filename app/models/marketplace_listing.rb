@@ -20,7 +20,7 @@
 # (`MarketplaceModerator`, ou un admin du hub) la confirme (badge « Validée »,
 # 0,1 Semos à l'auteur, `MarketplaceReward`) ou la retire avec un motif envoyé
 # à l'auteur. Le badge tient aux corrections, sauf du titre ou du type : elle
-# repasse alors en relecture.
+# repasse alors en relecture (sauf corrigée par un admin, `edited_by_admin`).
 #
 #   published — en ligne sur la marketplace ;
 #   archived  — retirée par son auteur (elle reste lisible par lui) ;
@@ -54,6 +54,10 @@ class MarketplaceListing < ApplicationRecord
   attribute :forest_garden_pledge, :boolean
   attribute :unlimited, :boolean
 
+  # Un admin du hub corrige l'annonce d'un autre membre : il relit en même temps
+  # qu'il écrit, donc le badge tient, et il ne promet rien à la place de l'auteur.
+  attr_accessor :edited_by_admin
+
   normalizes :title, with: ->(v) { v.to_s.squish }
   normalizes :unit, :location, with: ->(v) { v.to_s.squish.presence }
 
@@ -74,7 +78,7 @@ class MarketplaceListing < ApplicationRecord
   validate :photos_are_images
 
   before_validation :apply_kind_rules
-  before_save :back_to_review, if: -> { persisted? && validated? && (will_save_change_to_title? || will_save_change_to_kind?) }
+  before_save :back_to_review, if: -> { persisted? && validated? && !edited_by_admin && (will_save_change_to_title? || will_save_change_to_kind?) }
   before_save { self.published_at ||= Time.current if status == "published" }
 
   scope :published, -> { where(status: "published") }
@@ -164,7 +168,10 @@ class MarketplaceListing < ApplicationRecord
     self.validated_by = nil
   end
 
-  def pledge_required? = new_record? || will_save_change_to_title? || will_save_change_to_kind?
+  def pledge_required?
+    return false if edited_by_admin
+    new_record? || will_save_change_to_title? || will_save_change_to_kind?
+  end
 
   def parse_hundredths(value)
     text = value.to_s.strip.tr(",", ".")

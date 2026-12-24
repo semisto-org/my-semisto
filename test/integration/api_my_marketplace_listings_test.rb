@@ -5,8 +5,9 @@ require "test_helper"
 # (show, new/create, edit/update, archive, republish). Ce que ce banc gèle :
 # - lire : mes hubs d'adhésion seulement ; archivée, l'auteur seul ; retirée,
 #   l'auteur ou un modérateur de son hub (avec le motif) ; sinon 404 ;
-# - publier dans un de mes hubs (le hub du portefeuille d'abord), corriger,
-#   retirer, remettre en ligne : l'auteur seul, sinon 404 ;
+# - publier dans un de mes hubs (le hub du portefeuille d'abord), retirer,
+#   remettre en ligne : l'auteur seul, sinon 404 ;
+# - corriger : l'auteur, ou un admin du hub (le badge et l'auteur restent) ;
 # - les règles du modèle : prix, lieu, case « jardin-forêt », retour en relecture ;
 # - les photos : un envoi direct à moi, de ce hub, et une vraie image ;
 # - un geste de l'écran : refusé à un jeton Bearer, en prise d'identité, et
@@ -152,6 +153,58 @@ class ApiMyMarketplaceListingsTest < ActionDispatch::IntegrationTest
     write :patch, "listings/#{@other.id}/archive"
     assert_response :not_found
     assert_equal [ "Figuier greffé", "published" ], [ @other.reload.title, @other.status ]
+  end
+
+  test "an admin of the hub corrects a member's listing: the author and the badge stay, no pledge asked" do
+    @mine.validate_by!(@admin.member)
+    sign_in_as @admin
+    post switch_hub_path(@wallonie) # the hub the photo is reserved in
+    read @mine.id
+    assert body.dig("marketplace_listing_page", "can_edit")
+    get "/api/v1/my/marketplace/listings/#{@mine.id}/edit"
+    assert_response :success
+    assert_equal [ false, "Léa Exemple" ], body.dig("marketplace_listing_form", "listing").values_at("mine", "author_name")
+
+    write :patch, "listings/#{@mine.id}", title: "Confiture de cornouilles sauvages", description: "<div>Corrigée.</div>",
+                                          photos: [ upload(user: @admin) ]
+    assert_response :success
+    assert_equal I18n.t("marketplace.flash.updated_by_admin"), body.dig("marketplace_listing", "message")
+    @mine.reload
+    assert_equal [ "Confiture de cornouilles sauvages", @me.member, "published", true, 1 ],
+                 [ @mine.title, @mine.member, @mine.status, @mine.validated?, @mine.photos.count ]
+    assert_includes @mine.description.body.to_html, "Corrigée."
+
+    write :patch, "listings/#{@mine.id}", title: ""
+    assert_response :unprocessable_content, "the model's rules still hold"
+    %w[archive republish].each do |gesture|
+      write :patch, "listings/#{@mine.id}/#{gesture}"
+      assert_response :not_found, "#{gesture} stays the author's"
+    end
+  end
+
+  test "an admin corrects a withdrawn listing without putting it back online; an archived one stays closed" do
+    @mine.withdraw_by!(@admin.member, "Titre à revoir.")
+    sign_in_as @admin
+    write :patch, "listings/#{@mine.id}", title: "Confiture"
+    assert_response :success
+    assert_equal [ "Confiture", "withdrawn" ], [ @mine.reload.title, @mine.status ]
+
+    @mine.update!(status: "archived")
+    write :patch, "listings/#{@mine.id}", title: "Autre"
+    assert_response :not_found
+  end
+
+  test "a designated moderator, or an admin of another hub only, does not edit" do
+    MarketplaceModerator.create!(hub: @wallonie, member: @me.member)
+    Membership.find_by(user: @me, hub: @catalunya)&.destroy
+    Membership.create!(user: @me, hub: @catalunya, role: "admin")
+    sign_in_as @me
+    read @other.id
+    assert_equal [ true, false ], body["marketplace_listing_page"].values_at("moderator", "can_edit")
+    get "/api/v1/my/marketplace/listings/#{@other.id}/edit"
+    assert_response :not_found
+    write :patch, "listings/#{@other.id}", title: "Pris"
+    assert_response :not_found
   end
 
   test "publish: online at once, awaiting review, in my hub, with its description and photo" do
