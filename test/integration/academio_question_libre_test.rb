@@ -101,9 +101,9 @@ class AcademioQuestionLibreTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "text/csv", response.media_type
     rows = CSV.parse(response.body.delete_prefix("﻿"), col_sep: ";")
-    assert_equal I18n.t("training.answers.csv.answer"), rows.first.last
+    assert_equal I18n.t("training.answers.csv.answer"), rows.first[-2] # la dernière : le canal
     assert_equal [ display_name_for("ana@example.com"), "ana@example.com" ], rows[1].first(2)
-    assert_equal [ QUESTION, "Paysagiste depuis 10 ans." ], rows[1].last(2)
+    assert_equal [ QUESTION, "Paysagiste depuis 10 ans." ], rows[1][-3, 2]
     assert_equal 3, rows.size
   end
 

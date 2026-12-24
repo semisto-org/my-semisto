@@ -13,7 +13,7 @@ module AcademioHelper
     tasks: { icon: "check-square" },
     contacts: { icon: "users", subs: %i[participants facilitators venues directory] },
     ideas: { icon: "lightbulb" },
-    reporting: { icon: "bar-chart", subs: %i[finances filling] },
+    reporting: { icon: "bar-chart", subs: %i[finances filling channels] },
     documents: { icon: "folder" },
     # Places stay under Annuaire (`venues`). The page itself remains at /app/academy/reglages/lieux.
     settings: { icon: "settings", subs: %i[promo_codes gift_vouchers] }
@@ -131,6 +131,7 @@ module AcademioHelper
     when :ideas then academio_ideas_path
     when :finances then academio_finances_path
     when :filling then academio_reporting_path
+    when :channels then "/app/academy/reporting/channels" # 2026-12-24 : écran v2 seulement
     when :documents then academio_documents_path
     when :locations then academio_locations_path
     when :promo_codes then academio_promo_codes_path

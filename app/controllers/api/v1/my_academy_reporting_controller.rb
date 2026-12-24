@@ -25,6 +25,13 @@ module Api
         remplissage = ::Academio::Remplissage.new(hub_academy_projects.hors_demo)
         render json: AcademyRemplissageResource.new(remplissage).serialize
       end
+
+      # Canaux (2026-12-24) : comment les inscrit·es ont connu la formation. Les
+      # sessions archivées comptent aussi : le récapitulatif ne perd pas son passé.
+      def channels
+        activities = accessible_projects.where(status: %w[active archived], kind: "academy", is_template: false).hors_demo
+        render json: AcademyReferralReportResource.new(::Academio::ReferralReport.new(activities)).serialize
+      end
     end
   end
 end

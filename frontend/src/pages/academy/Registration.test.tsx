@@ -55,7 +55,8 @@ const FICHE: Registration = {
   },
   answers: {
     source: "form", source_label: "Formulaire public", membership_opt_in: true, newsletter_opt_in: false,
-    terms_accepted_at: "2027-01-01T08:00:00Z", question: "Ton terrain ?", answer: "Un verger", fields: [{ label: "Régime", value: "Végétarien" }], form_empty: false,
+    terms_accepted_at: "2027-01-01T08:00:00Z", question: "Ton terrain ?", answer: "Un verger",
+    referral_question: "Comment as-tu connu cette formation ?", referral: ["Newsletter Semisto", "Autre : Une affiche"], fields: [{ label: "Régime", value: "Végétarien" }], form_empty: false,
   },
 };
 
@@ -136,6 +137,7 @@ describe("Academy, la fiche d'une inscription", () => {
     expect(within(reponses).getByText("Formulaire public")).toBeInTheDocument();
     expect(within(reponses).getByText("Un verger")).toBeInTheDocument();
     expect(within(reponses).getByText("Végétarien")).toBeInTheDocument();
+    expect(within(reponses).getByTestId("registration-referral")).toHaveTextContent("Newsletter Semisto, Autre : Une affiche");
   });
 
   it("saves the registration with the tariff recording id and the note", async () => {

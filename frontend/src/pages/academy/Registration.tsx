@@ -845,6 +845,12 @@ function Reponses({ fiche }: { fiche: Fiche }) {
             <dd className="m-0 mt-0.5 whitespace-pre-line break-words text-encre">{a.answer ?? "Pas de réponse"}</dd>
           </div>
         )}
+        {a.referral && (
+          <div className="py-2 text-[15px]" data-testid="registration-referral">
+            <dt className="text-texte-discret">{a.referral_question}</dt>
+            <dd className="m-0 mt-0.5 break-words text-encre">{a.referral.join(", ") || "Pas de réponse"}</dd>
+          </div>
+        )}
         {a.fields.map((f) => (
           <div key={f.label} className="flex flex-wrap justify-between gap-x-4 py-2 text-[15px]" data-testid="form-answer">
             <dt className="text-texte-discret">{f.label}</dt>

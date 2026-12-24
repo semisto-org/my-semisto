@@ -4100,8 +4100,8 @@ class OpenapiGenerator
       "/my/academy/sessions/{id}/answers" => { "get" => {
         "summary" => "The « Réponses » page of an Academy session, as the v1 /participant_lists/{id}/answers screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard (project membership, no academio grant), read only. id, entete {session, onglets, reglages}, question (the activity type's free registration question, or null), " \
-                     "modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
-                     "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), question_posee (the question asked at registration when it differs, else null)}] " \
+                     "referral_question (« Comment as-tu connu cette formation ? », asked on every form), modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
+                     "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), referral (labels of the channels ticked, [] = asked but unanswered, null = never asked), question_posee (the question asked at registration when it differs, else null)}] " \
                      "for every registration not cancelled, oldest first.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4246,7 +4246,7 @@ class OpenapiGenerator
                      "payments [{id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund (stripe|manual|null)}], " \
                      "payment_choice {method (transfer|card|bancontact), method_label, type (full|deposit|installments), type_label} or null (what the public form chose), " \
                      "pending_payment {id, amount_cents, url (public pay link), cancellable, stripe {status (none|open|expired|awaiting_transfer|complete|unknown), method, method_label, instructions {iban, bic, account_holder, reference, amount_cents, hosted_url} or null}} or null, emails {journal_url, can_resend, sent [{id, kind, label, seance, manual, sent_at}]}, " \
-                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, fields [{label, value}], form_empty}}. " \
+                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, referral_question, referral (channel labels, null = never asked), fields [{label, value}], form_empty}}. " \
                      "Writes go through PATCH /participants/{id}, PATCH /participants/{id}/contact, POST /participants/{id}/create_payment, send_payment_link, " \
                      "resend_confirmation and refund_payment.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -4392,6 +4392,13 @@ class OpenapiGenerator
                      "groupes [{type {id, nom, couleur} or null (without type, last), activites, inscrits, places, remplissage, " \
                      "lignes [{id, nom, url, du, au, dates (as v1 writes the range) or null, lieu, annulee, inscrits, en_attente_acompte, places (declared seats, else category quotas, else 0), " \
                      "remplissage, seances, presence (present / (enrolled x evaluable sessions)) or null}]}] by type name then date; liens {finances}."
+      } },
+      "/my/academy/reporting/channels" => { "get" => {
+        "summary" => "The Academy Reporting › Canaux screen in the current hub: how registrants heard about the activity (Academio::ReferralReport), over the academy " \
+                     "activities the bearer can access, active or archived, not templates nor demos; cancelled registrations excluded. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets and sous_onglets [{cle, libelle, url}]; question; asked, answered, unanswered (registrations made since the question exists); " \
+                     "channels [{key (social_media|newsletter|website|word_of_mouth|other), label, count, share (count / answered, null without answers; several choices allowed, so shares may exceed 1 in total)}]; " \
+                     "others [{text, count}] (what « Autre » said, most frequent first)."
       } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {

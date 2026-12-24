@@ -67,7 +67,7 @@ const FICHE: Registration = {
   payments: [],
   pending_payment: null,
   emails: { journal_url: null, can_resend: true, sent: [] },
-  answers: { source: "manual", source_label: "Saisie à la main", membership_opt_in: false, newsletter_opt_in: false, terms_accepted_at: null, question: null, answer: null, fields: [], form_empty: true },
+  answers: { source: "manual", source_label: "Saisie à la main", membership_opt_in: false, newsletter_opt_in: false, terms_accepted_at: null, question: null, answer: null, referral_question: "Comment as-tu connu cette formation ?", referral: null, fields: [], form_empty: true },
 };
 
 const AVEC_ECHEANCIER: Inscription["echeancier"] = {

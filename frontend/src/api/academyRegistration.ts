@@ -89,6 +89,8 @@ export type Registration = {
     terms_accepted_at: string | null;
     question: string | null;
     answer: string | null;
+    referral_question: string;
+    referral: string[] | null;
     fields: { label: string; value: string }[];
     form_empty: boolean;
   };

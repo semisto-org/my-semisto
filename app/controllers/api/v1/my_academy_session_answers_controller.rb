@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : la sous-page « Réponses à la question » d'une session Academy
+    # v2 : la sous-page « Réponses au formulaire » d'une session Academy
     # (`/app/academy/sessions/:id/reponses`), jumelle de l'écran v1
     # `participant_lists/answers#show` (`ParticipantLists::AnswersController`).
     #

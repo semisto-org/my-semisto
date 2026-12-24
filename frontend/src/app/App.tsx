@@ -71,6 +71,7 @@ import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessa
 import { Finances as AcademyBilan } from "../pages/academy/Finances";
 import { SessionTaches as AcademySessionTaches } from "../pages/academy/SessionTaches";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
+import { Channels as AcademyChannels } from "../pages/academy/reporting/Channels";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Registration as AcademyRegistration } from "../pages/academy/Registration";
@@ -494,6 +495,7 @@ export const routes = [
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
+      { path: "academy/reporting/channels", element: <AcademyChannels /> },
       { path: "academy/sessions/:id/registrations/:registrationId", element: <AcademyRegistration /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },

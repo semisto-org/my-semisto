@@ -27,6 +27,7 @@ class AcademyActivitiesResource
     reporting: "/app/academy/reporting/finances",
     finances: "/app/academy/reporting/finances",
     filling: "/app/academy/reporting/remplissage",
+    channels: "/app/academy/reporting/channels",
     types: "/app/academy/types"
   }.freeze
 

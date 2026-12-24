@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : la sous-page « Réponses à la question » d'une session
+# v2 : la sous-page « Réponses au formulaire » d'une session
 # (`GET /api/v1/my/academy/sessions/:id/answers`), jumelle de l'écran v1
 # `participant_lists/answers#show`. Lecture pure ; garde : appartenance au projet,
 # sans grant. Seul le lien « Modifier la question » demande `academio`.

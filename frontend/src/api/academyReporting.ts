@@ -99,6 +99,28 @@ export type RemplissageAcademy = {
   liens: { finances: string };
 };
 
+// Reporting › Canaux (GET /my/academy/reporting/channels): shares are fractions
+// of the people who answered, null while nobody has.
+export type ReferralChannelsReport = {
+  onglets: Onglet[];
+  sous_onglets: Onglet[];
+  question: string;
+  asked: number;
+  answered: number;
+  unanswered: number;
+  channels: { key: string; label: string; count: number; share: number | null }[];
+  others: { text: string; count: number }[];
+};
+
+export function useReferralChannels(enabled = true) {
+  return useQuery({
+    queryKey: ["academy", "reporting", "channels"],
+    queryFn: ({ signal }) =>
+      api<{ academy_channels: ReferralChannelsReport }>("/my/academy/reporting/channels", { signal }).then((r) => r.academy_channels),
+    enabled,
+  });
+}
+
 export function useFinancesAcademy(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "finances"],
