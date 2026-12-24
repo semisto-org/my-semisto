@@ -2,7 +2,7 @@
 # editor until a person has read it again.
 class MailNovaDraft < ApplicationRecord
   STATUSES = %w[working ready failed].freeze
-  SOURCES = %w[academy exchanges comments knowledge].freeze
+  SOURCES = %w[academy exchanges comments templates knowledge].freeze
   NOTES_MAX = 10_000
   # Past that she will not answer any more.
   PATIENCE = 4.minutes

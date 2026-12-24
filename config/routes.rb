@@ -3234,6 +3234,10 @@ end
       post "mail/personal-mailbox/authorization", to: "mail_personal_mailboxes#authorization"
       delete "mail/personal-mailbox", to: "mail_personal_mailboxes#destroy"
       get  "mail/recipients", to: "mail#recipients"
+      get  "mail/mailboxes/:mailbox_id/templates", to: "mail_templates#index"
+      post "mail/mailboxes/:mailbox_id/templates", to: "mail_templates#create"
+      patch  "mail/templates/:id", to: "mail_templates#update"
+      delete "mail/templates/:id", to: "mail_templates#destroy"
       get  "mail/messages/:id", to: "mail_messages#show"
       get  "mail/attachments/:id", to: "mail_attachments#show"
       scope "mail" do

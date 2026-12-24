@@ -8,6 +8,7 @@ class OpenapiGenerator
                 "active; access_lost: Google no longer accepts the access, reconnect; disconnected), connected_by, synced_at, " \
                 "import {finished, count, total} (conversations of the history already copied)}".freeze
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
+      MAILBOX_ID = ID.merge("name" => "mailbox_id").freeze
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
@@ -56,7 +57,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}})}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
@@ -94,6 +95,15 @@ class OpenapiGenerator
             "post" => { "summary" => "File the letter it belongs to: its issues, past and next, leave the mailboxes of the team, whichever receives them, and are " \
                                      "archived in Gmail under the label « Newsletters ». Returns {newsletter {id, name, issues}}. 422 not_received or ours, " \
                                      "409 being_moved. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/mailboxes/{mailbox_id}/templates" => {
+            "get" => { "summary" => "The texts this mailbox reuses, by name: {templates [{id, name, body ({prénom} stands for the first name of the person one writes to)}]}. #{LENS}",
+                       "parameters" => [ MAILBOX_ID ] },
+            "post" => { "summary" => "Add one. Body: {name, body}. 201 {template}. 422 invalid_template. #{SCREEN} #{LENS}", "parameters" => [ MAILBOX_ID ] }
+          },
+          "/mail/templates/{id}" => {
+            "patch" => { "summary" => "Correct one, for everyone who opens the mailbox. Body: {name, body}. Returns {template}. 422 invalid_template. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Take one away. 204. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/newsletters" => { "get" => { "summary" => "The letters filed, by name: {newsletters [{id, name, issues}]}. #{LENS}" } },
           "/mail/newsletters/{id}" => { "delete" => {

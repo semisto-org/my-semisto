@@ -47,7 +47,9 @@ export type MailConversation = {
 /** What a colleague wrote under the emails, for the team only. */
 export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; /** She wrote it; `thinking` until her answer comes. */ nova: boolean; thinking: boolean; author: MailPerson | null };
 /** The answer Nova prepares, never sent by her. */
-export type MailNovaDraft = { id: number; status: "working" | "ready" | "failed"; body: string | null; sources: ("academy" | "exchanges" | "comments" | "knowledge")[] };
+export type MailNovaDraft = { id: number; status: "working" | "ready" | "failed"; body: string | null; sources: ("academy" | "exchanges" | "comments" | "templates" | "knowledge")[] };
+/** A text the mailbox reuses; `{prénom}` stands for who it goes to. */
+export type MailTemplate = { id: number; name: string; body: string };
 export type MailAttachment = { id: number; filename: string; content_type: string | null; byte_size: number | null; url: string };
 export type MailBody = { html: string } | { text: string; quoted: string | null };
 export type MailMessage = {
@@ -313,6 +315,26 @@ export function useDropNovaDraft(id: number) {
     mutationFn: () => api(`/mail/conversations/${id}/nova-draft`, { method: "DELETE" }),
     onMutate: () => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, nova_draft: null }),
   });
+}
+
+const templatesKey = (mailboxId: number) => [KEY, "templates", mailboxId];
+
+export const useMailTemplates = (mailboxId: number) =>
+  useQuery({ queryKey: templatesKey(mailboxId), queryFn: ({ signal }) => api<{ templates: MailTemplate[] }>(`/mail/mailboxes/${mailboxId}/templates`, { signal }).then((r) => r.templates) });
+
+/** A new one, or with its `id` a correction. */
+export function useSaveMailTemplate(mailboxId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...template }: { id?: number; name: string; body: string }) =>
+      api<{ template: MailTemplate }>(id ? `/mail/templates/${id}` : `/mail/mailboxes/${mailboxId}/templates`, { method: id ? "PATCH" : "POST", body: template }).then((r) => r.template),
+    onSuccess: () => void client.invalidateQueries({ queryKey: templatesKey(mailboxId) }),
+  });
+}
+
+export function useDeleteMailTemplate(mailboxId: number) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api(`/mail/templates/${id}`, { method: "DELETE" }), onSuccess: () => void client.invalidateQueries({ queryKey: templatesKey(mailboxId) }) });
 }
 
 // What someone just wrote or removed is there at once; the count on the rows follows.

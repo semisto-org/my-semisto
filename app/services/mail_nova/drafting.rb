@@ -4,7 +4,7 @@ module MailNova
     SOURCES = {
       "type" => "array", "items" => { "type" => "string", "enum" => MailNovaDraft::SOURCES },
       "description" => "D'où viennent les informations utilisées, en plus de l'email lui-même : academy (agenda de l'Academy), exchanges (échanges précédents), " \
-                       "comments (commentaires de l'équipe), knowledge (savoirs de l'équipe). Vide si rien d'autre n'a servi."
+                       "comments (commentaires de l'équipe), templates (réponses types), knowledge (savoirs de l'équipe). Vide si rien d'autre n'a servi."
     }.freeze
 
     HOW = <<~TXT.freeze
@@ -42,7 +42,7 @@ module MailNova
     private
 
     def prompt
-      [ "#{@draft.asker&.display_name || 'Un membre de l\'équipe'} te demande un brouillon de réponse à cette conversation.", HOW, notes, Reading.new(@conversation), Agenda.new(@hub) ]
+      [ "#{@draft.asker&.display_name || 'Un membre de l\'équipe'} te demande un brouillon de réponse à cette conversation.", HOW, notes, Reading.new(@conversation), Templates.of(@conversation.mailbox), Agenda.new(@hub) ]
         .compact.join("\n\n")
     end
 

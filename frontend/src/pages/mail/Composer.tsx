@@ -8,12 +8,14 @@ import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
 import { keepDraft, readDraft, type Draft } from "./draft";
+import { emptied, fillIn } from "./firstName";
 import { addressName, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
 import { NovaRow } from "./Nova";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
+import { TemplatesButton, TemplateSheet, type TemplateForm } from "./Templates";
 
 // Where one writes: an answer under a conversation, or a new email. On a phone
 // it takes the whole space. What is being written is kept (`draft.ts`) until it
@@ -59,6 +61,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const [copy, setCopy] = useState(draft.cc.length > 0);
   const [uploads, setUploads] = useState<Sending[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [template, setTemplate] = useState<TemplateForm | null>(null);
   const hub = useMe().data?.current_hub?.id ?? null;
   const send = useSendMail();
   const root = useRef<HTMLElement>(null);
@@ -66,6 +69,9 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const picker = useRef<HTMLInputElement>(null);
   const open = useRef(true);
   const latest = useRef(draft);
+  // Whether someone has put the caret in the text, and where it goes next.
+  const touched = useRef(false);
+  const caret = useRef<number | null>(null);
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
@@ -101,7 +107,24 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
+    if (caret.current === null) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
   }, [draft.body]);
+
+  // At the caret; above the signature when nobody has written yet.
+  const insert = (reused: string) => {
+    const added = fillIn(reused, draft.to);
+    const signed = signature && draft.body.endsWith(signature) ? draft.body.length - signature.length : draft.body.length;
+    const from = touched.current ? Math.min(text.current?.selectionStart ?? signed, signed) : signed;
+    const to = touched.current ? Math.max(from, Math.min(text.current?.selectionEnd ?? from, signed)) : from;
+    const before = draft.body.slice(0, from);
+    const gap = !before.trim() || /\s$/.test(before) ? "" : added.includes("\n") ? "\n\n" : " ";
+    caret.current = (before + gap + added).length;
+    change({ body: before + gap + added + draft.body.slice(to) });
+  };
+  const message = draft.body.endsWith(signature) ? draft.body.slice(0, draft.body.length - signature.length) : draft.body;
 
   const attach = async (files: File[]) => {
     const total = [...draft.files.map((f) => f.byte_size), ...uploads.map((u) => u.size), ...files.map((f) => f.size)].reduce((a, b) => a + b, 0);
@@ -137,7 +160,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     send.mutateAsync(
       {
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
-        to: draft.to, cc: draft.cc, body: draft.body, files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until,
+        to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until,
       },
     ).then(
       (delivery) => {
@@ -171,6 +194,9 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
       <Icon name="trombone" size={16} />
     </button>
   );
+  const box = everyMailbox(overview).find((m) => m.id === (answer?.mailbox.id ?? draft.mailboxId));
+  const templatesButton = (side: "top" | "bottom", look: string) =>
+    box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => insert(t.body)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const title = answer ? "Répondre" : "Nouvel email";
 
   return (
@@ -189,6 +215,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
         <h2 className={`m-0 text-h2 font-black text-encre ${answer ? "@min-[44rem]/mail:hidden" : ""}`}>{title}</h2>
         {answer && <WritingTabs current="answer" onSwitch={answer.onComment} />}
         <span className="min-w-0 flex-1 truncate text-right text-secondaire text-texte-discret"><span className="hidden @min-[44rem]/mail:inline">{answer ? `De ${from}` : ""}</span></span>
+        <span className="-mr-2 flex-none @min-[44rem]/mail:hidden">{templatesButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
         <button type="button" onClick={onClose} aria-label="Fermer" title={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
           <Icon name="fermer" size={16} />
@@ -206,7 +233,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
                 </div>
               </div>
             )}
-            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to })} autoFocus={!answer && !draft.to.length}>
+            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !draft.to.length}>
               {!copy && <button type="button" onClick={() => setCopy(true)} className={`min-h-8 flex-none rounded px-1 text-secondaire font-bold text-prune hover:text-encre ${FOCUS}`}>Cc</button>}
             </RecipientField>
             {copy && <RecipientField label="Cc" value={draft.cc} onChange={(cc) => change({ cc })} />}
@@ -238,6 +265,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
           ref={text}
           aria-label="Ton message"
           value={draft.body}
+          onFocus={() => { touched.current = true; }}
           onChange={(e) => change({ body: e.target.value })}
           className={`w-full flex-none resize-none border-0 bg-transparent px-0 pb-1 pt-2 text-base leading-normal text-encre focus:outline-none @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
         />
@@ -277,9 +305,11 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
           {(close) => <WaitingChoices waiting={false} onPick={(c) => { close(); leave("waiting", c.waiting_until ?? null); }} />}
         </Popover>
         <span className="flex-1" />
+        <span className="hidden flex-none @min-[44rem]/mail:block">{templatesButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>
         {attachButton("hidden h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas @min-[44rem]/mail:inline-flex")}
         <input ref={picker} type="file" multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files); }} />
       </footer>
+      {template && box && <TemplateSheet mailbox={box} template={template} onClose={() => setTemplate(null)} />}
     </section>
   );
 }
