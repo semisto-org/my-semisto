@@ -75,7 +75,7 @@ export type MailFile = { filename: string; byte_size: number; signed_id: string 
 export type MailDelivery = {
   id: number;
   status: "scheduled" | "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
-  problem: "not_sent" | "unsure" | "access_lost" | "refused" | null;
+  problem: "not_sent" | "unsure" | "access_lost" | "refused" | "original_gone" | null;
   mine: boolean;
   author: MailPerson | null;
   mailbox_id: number;
@@ -83,6 +83,8 @@ export type MailDelivery = {
   /** Where it returns when it is taken back. */
   review: { id: number; turn: number } | null;
   draft: { id: number; version: number } | null;
+  /** The email it carries to someone else. */
+  forward: { message_id: number; conversation_id: number } | null;
   to: MailAddress[];
   cc: MailAddress[];
   /** Hidden from the others. */
@@ -139,6 +141,8 @@ export type MailDraft = {
   body: string;
   files: MailFile[];
 };
+/** An email carried to someone else, in a conversation of its own. */
+export type MailForward = { id: number; message_id: number; conversation_id: number; at: string; author: MailPerson | null; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
 export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; /** null: someone's own mailbox. */ from: string | null; to: string | null };
 type Signed = { at: string; by: MailPerson | null };
 /** The letter an issue belongs to. */
@@ -171,6 +175,7 @@ type Opened = {
   review: MailReview | null;
   drafts: MailDraft[];
   transfers: MailTransfer[];
+  forwards: MailForward[];
   newsletter: MailNewsletter | null;
   /** Who wrote here and has no contact card. */
   strangers: string[];
@@ -218,6 +223,9 @@ export const useMailConversation = (id: number) =>
 // An older email of a long conversation, fetched when someone opens it.
 export const useMailMessage = (id: number, enabled: boolean) =>
   useQuery({ queryKey: [KEY, "message", id], enabled, staleTime: Infinity, queryFn: ({ signal }) => api<{ message: MailMessage }>(`/mail/messages/${id}`, { signal }).then((r) => r.message) });
+
+/** The files of an email, copied to leave again with it. */
+export const useCopyMailFiles = () => useMutation({ mutationFn: (messageId: number) => api<{ files: MailFile[] }>(`/mail/messages/${messageId}/files`, { method: "POST" }).then((r) => r.files) });
 
 const refreshLists = (client: QueryClient) =>
   Promise.all([client.invalidateQueries({ queryKey: [KEY, "overview"] }), client.invalidateQueries({ queryKey: [KEY, "list"] })]);
@@ -328,6 +336,7 @@ export type NewDelivery = {
   draft_id?: number;
   draft_version?: number;
   mailbox_id?: number;
+  forward_message_id?: number;
   subject?: string;
   to: MailAddress[];
   cc: MailAddress[];

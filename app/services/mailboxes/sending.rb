@@ -22,6 +22,7 @@ module Mailboxes
     def send_out
       asked = false
       return stop("access_lost") unless @mailbox.active?
+      return stop("original_gone") if @delivery.forwards_id && @delivery.forwards.nil?
       return if moved_on?
 
       message = OutgoingEmail.new(@delivery, sender_name: sender_name).to_s
@@ -76,7 +77,7 @@ module Mailboxes
         return @delivery.reload.update!(filed_at: Time.current)
       end
 
-      conversation.messages.where(gmail_id: @delivery.gmail_id).update_all(author_id: @delivery.author_id)
+      conversation.messages.where(gmail_id: @delivery.gmail_id).update_all(author_id: @delivery.author_id, forwards_id: @delivery.forwards&.id)
       # Whoever answers takes it: the reply that comes back finds someone.
       conversation.update!(assignee: @delivery.in_charge) if conversation.assignee.nil? && !conversation.personal?
       conversation.change_status!(@delivery.then_status, waiting_until: @delivery.waiting_until)

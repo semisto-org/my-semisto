@@ -43,8 +43,31 @@ module Mailboxes
     def both(part)
       plain, formatted = text, html
       part.text_part = ::Mail::Part.new { content_type "text/plain; charset=UTF-8"; body plain }
-      part.html_part = ::Mail::Part.new { content_type "text/html; charset=UTF-8"; body formatted }
+      page = ::Mail::Part.new { content_type "text/html; charset=UTF-8"; body formatted }
+      return part.tap { part.html_part = page } if pictures.empty?
+
+      part.content_type = "multipart/alternative"
+      part.add_part(with_pictures(page))
       part
+    end
+
+    # The page and the pictures it shows, by their Content-ID.
+    def with_pictures(page)
+      ::Mail::Part.new(content_type: "multipart/related").tap do |related|
+        related.add_part(page)
+        pictures.each do |picture, bytes|
+          related.attachments.inline[picture.filename] = { mime_type: picture.content_type, content: bytes }
+          related.attachments.last.content_id = "<#{picture.content_id}>"
+        end
+      end
+    end
+
+    # Those the forwarded email shows, and that Gmail still has.
+    def pictures
+      return [] if forwarded.nil?
+
+      @pictures ||= forwarded.pictures.values.select { |p| forwarded.body_html.to_s.include?("cid:#{p.content_id}") }
+                                             .filter_map { |p| AttachmentFile.new(p).read&.then { |bytes| [ p, bytes ] } }
     end
 
     # What makes every mail program put the answer in the right thread.
@@ -63,12 +86,35 @@ module Mailboxes
       ::Mail::Address.new(email).tap { |a| a.display_name = self.class.clean_name(name) if name.present? }.format
     end
 
-    def text = [ body.to_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}" ].compact.join("\n\n")
+    def text = [ body.to_text, quoted && "#{intro}\n#{quoted.gsub(/^/, "> ")}", forwarded && "#{carried.join("\n")}\n\n#{forwarded.body_text}" ].compact.join("\n\n")
 
     def html
       quote = quoted && "<br><div class=\"gmail_quote\"><div>#{h(intro)}</div>" \
                         "<blockquote class=\"gmail_quote\" style=\"margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex\">#{rich(quoted)}</blockquote></div>"
-      "<div dir=\"ltr\">#{body.to_html}</div>#{quote}"
+      "<div dir=\"ltr\">#{body.to_html}</div>#{quote}#{forwarded && carried_page}"
+    end
+
+    # A draft never carries another email.
+    def forwarded = @delivery.try(:forwards)
+
+    # What says whose email it is, in the words mail programs know.
+    def carried
+      m = forwarded
+      written = ->(people) { people.map { |p| p["name"].present? ? "#{p["name"]} <#{p["email"]}>" : p["email"] }.join(", ") }
+      [
+        "---------- Message transféré ----------",
+        "De : #{written.([ { "name" => m.from_name, "email" => m.from_email } ])}",
+        "Date : #{I18n.l(m.sent_at.to_date, format: :long, locale: :fr)} à #{m.sent_at.strftime("%H:%M")}",
+        "Objet : #{m.subject}",
+        ("À : #{written.(m.to_people)}" if m.to_people.any?),
+        ("Cc : #{written.(m.cc_people)}" if m.cc_people.any?)
+      ].compact
+    end
+
+    def carried_page
+      known = pictures.map { |p, _| p.content_id }
+      page = HtmlBody.new(forwarded.body_html, attachment_url: ->(id) { "cid:#{id}" if known.include?(id) }).to_forward if forwarded.body_html.present?
+      "<br><div class=\"gmail_quote\"><div dir=\"ltr\">#{carried.map { |line| h(line) }.join("<br>")}</div><br>#{page || rich(forwarded.body_text)}</div>"
     end
 
     def body = @body ||= Markup.new(@delivery.body_text)

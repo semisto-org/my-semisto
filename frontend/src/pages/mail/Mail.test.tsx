@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
+import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailForward, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { compare } from "./diff";
 import { readAddresses, readDraft, readNote } from "./draft";
@@ -32,7 +32,7 @@ const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
-  id: 900, mailbox_id: 3, conversation_id: 10, review: null, draft: null, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
+  id: 900, mailbox_id: 3, conversation_id: 10, review: null, draft: null, forward: null, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
   send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], bcc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
@@ -55,8 +55,8 @@ const kept = (o: Partial<MailDraft> = {}): MailDraft => ({
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, templates = [], strangers = [], tasks = [], person, likely = [], reviewed = null, conflict, refusal, refusedFile }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; strangers?: string[]; tasks?: MailTask[]; person?: Partial<MailCorrespondent>; likely?: MailContactDraft["likely"]; reviewed?: MailReview | null; /** What a colleague made of the draft meanwhile. */ conflict?: MailDraft; refusal?: string; refusedFile?: number;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], forwards = [], gone = [], newsletter = null, nova = null, templates = [], strangers = [], tasks = [], person, likely = [], reviewed = null, conflict, refusal, refusedFile }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; forwards?: MailForward[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; strangers?: string[]; tasks?: MailTask[]; person?: Partial<MailCorrespondent>; likely?: MailContactDraft["likely"]; reviewed?: MailReview | null; /** What a colleague made of the draft meanwhile. */ conflict?: MailDraft; refusal?: string; refusedFile?: number;
 } = {}) {
   const calls: Call[] = [];
   let prepared = nova;
@@ -67,7 +67,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter, nova_draft: prepared, review: read, drafts: space.drafts.filter((d) => d.conversation_id === Number(id)), strangers, tasks });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, forwards, newsletter, nova_draft: prepared, review: read, drafts: space.drafts.filter((d) => d.conversation_id === Number(id)), strangers, tasks });
     if (/^\/mail\/conversations\/\d+\/newsletter$/.test(call.url)) {
       if (refusal) return json({ error: { code: refusal } }, 422);
       return json({ newsletter: call.method === "POST" ? { id: 70, name: letter().name, issues: 8 } : { name: letter().name, by: "list", sender: "lettre@haies.exemple.org", issues: 8, mailboxes: [{ name: "Wallonie", issues: 6 }, { name: "Academy", issues: 2 }] } });
@@ -116,8 +116,8 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     }
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
     if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
-    if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done", ...(call.body?.send_at ? { status: "scheduled", send_at: `${call.body.send_at as string}:00+01:00` } : {}) }) }, 201);
-    if (/^\/mail\/deliveries\/\d+$/.test(call.url)) return json({ delivery: delivery({ status: "cancelled", body: "Bonjour repris" }) });
+    if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done", ...(call.body?.forward_message_id ? { forward: { message_id: call.body.forward_message_id as number, conversation_id: 10 } } : {}), ...(call.body?.send_at ? { status: "scheduled", send_at: `${call.body.send_at as string}:00+01:00` } : {}) }) }, 201);
+    if (/^\/mail\/deliveries\/\d+$/.test(call.url)) return json({ delivery: delivery({ status: "cancelled", body: "Bonjour repris", ...(calls.some((c) => c.body?.forward_message_id) ? { conversation_id: null, forward: { message_id: 100, conversation_id: 10 }, files: [{ filename: "plan.pdf", byte_size: 1200, signed_id: "copy-1" }] } : {}) }) });
     if (/\/presence$/.test(call.url)) return Promise.resolve(new Response(null, { status: 204 }));
     if (call.url.startsWith("/mail/recipients")) return json({ recipients: [{ name: "Odile Garnier", email: "odile@exemple.org" }] });
     if (/\/read$/.test(call.url) || call.url === "/mail/sync") return Promise.resolve(new Response(null, { status: 204 }));
@@ -129,7 +129,9 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     if (/\/tasks$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ task: { id: 80, title: call.body?.title, done: false, url: "/app/projets/8/todos/800", place: "Cour des Tilleuls", at: "2026-12-23T17:00:00Z", author: camille } }, 201);
     if (call.url === "/mail/filing-places") return json({ places: [{ value: "folder:40", name: null, kind: "library" }, { value: "folder:41", name: "Plans", kind: "library" }, { value: "project:8", name: "Cour des Tilleuls", kind: "project" }] });
     if (/\/file$/.test(call.url)) return call.url.includes(`/${refusedFile}/`) ? json({ error: { code: "attachment_gone" } }, 404) : json({ file: { id: 900, title: "plan.pdf" } }, 201);
-    if (call.url.startsWith("/mail/messages/")) return json({ message: message(Number(call.url.split("/")[3]), { body: { text: "Le corps demandé", quoted: null } }) });
+    if (/^\/mail\/messages\/\d+\/files$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 502) : json({ files: [{ filename: "plan.pdf", byte_size: 1200, signed_id: "copy-1" }, { filename: "budget.xlsx", byte_size: 900, signed_id: "copy-2" }] }, 201);
+    if (call.url.startsWith("/mail/messages/")) return json({ message: message(Number(call.url.split("/")[3]), {
+      attachments: messages.find((m) => m.id === Number(call.url.split("/")[3]))?.attachments ?? [], body: { text: "Le corps demandé", quoted: null } }) });
     if (call.url.startsWith("/mail/conversations")) return json({ conversations: rows, next: null });
     if (call.url === "/mail") return json({ mail: space });
     if (url.endsWith("/me")) return json({ me: { id: 1, name: camille.name, first_name: "Camille", last_name: "Lambert", email: "camille@exemple.org", kind: "human", grants: ["mail"], active_member: true, current_hub: { id: 1, name: "Hub" }, hubs: [{ id: 1, name: "Hub", role, default: true }] } });
@@ -326,6 +328,47 @@ describe("Mail", () => {
     await waitFor(() => expect(window.localStorage.getItem("my-semisto:mail-draft:1:10")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
     expect(screen.getByText("Écris ton message d'abord.")).toBeInTheDocument();
+  });
+
+  const PLAN: MailMessage["attachments"] = [{ id: 1, filename: "plan.pdf", content_type: "application/pdf", byte_size: 1200, url: "/x" }, { id: 2, filename: "budget.xlsx", content_type: null, byte_size: 900, url: "/y" }];
+
+  it("carries an email to someone else, with its files, and comes back to it when taken back", async () => {
+    const { router, writes } = open("/mail/mailboxes/3/conversations/10", { opened: { subject: "RE: Fwd: La cour" }, messages: [message(100, { attachments: PLAN })] });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Faire suivre l'email de Hélène Marchal" }))[0]!);
+    expect(router.state.location.pathname).toBe("/mail/mailboxes/3/conversations/10/forward/100");
+    expect(await screen.findByRole("textbox", { name: "Objet" })).toHaveValue("Fwd: La cour");
+    expect(within(screen.getByRole("region", { name: "Email transféré" })).getByText("Le corps demandé")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer budget.xlsx" }));
+    const to = screen.getByRole("combobox", { name: "À" });
+    fireEvent.change(to, { target: { value: "odile@exemple.org" } });
+    fireEvent.keyDown(to, { key: "Enter" });
+    // The original speaks for itself.
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    await screen.findByText("Email envoyé");
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries", body: { forward_message_id: 100, subject: "Fwd: La cour", to: [{ email: "odile@exemple.org" }], body: "\n\nCamille", files: ["copy-1"] } });
+    expect(writes().at(-1)!.body).not.toHaveProperty("conversation_id");
+    expect(router.state.location.pathname).toBe("/mail/mailboxes/3/conversations/10");
+    fireEvent.click(screen.getByRole("button", { name: /^Annuler/ }));
+    await waitFor(() => expect(bodyOf(screen.getByRole("textbox", { name: "Ton message" }))).toBe("Bonjour repris"));
+    expect(router.state.location.pathname).toBe("/mail/mailboxes/3/conversations/10/forward/100");
+    // The files are not copied a second time, nor those one took out.
+    expect(screen.getByRole("button", { name: "Retirer plan.pdf" })).toBeInTheDocument();
+    expect(writes().filter((c) => c.url.endsWith("/files"))).toHaveLength(1);
+  });
+
+  it("waits for the files of the email it carries, and asks again when they did not follow", async () => {
+    const { writes } = open("/mail/conversations/10/forward/100", { messages: [message(100, { attachments: PLAN })], refusal: "gmail_unavailable" });
+    expect(await screen.findByText(/n'ont pas suivi/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    await waitFor(() => expect(writes().map((c) => c.url)).toEqual(["/mail/messages/100/files", "/mail/messages/100/files"]));
+  });
+
+  it("says in the thread to whom an email was carried", async () => {
+    open("/mail/conversations/10", { forwards: [{ id: 300, message_id: 100, conversation_id: 44, at: "2026-12-23T16:00:00Z", author: lucas, to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], bcc: [] }] });
+    const line = await screen.findByText(/a fait suivre cet email à Odile Garnier/);
+    expect(line).toHaveTextContent("Lucas a fait suivre");
+    expect(screen.getByRole("link", { name: "Voir l'envoi" })).toHaveAttribute("href", "/mail/sent/conversations/44");
   });
 
   it("puts a reused text above a whole signature, lists included", async () => {
@@ -1233,13 +1276,13 @@ describe("Mail, dates, sizes and addresses", () => {
   });
 
   it("reads every address it writes", () => {
-    for (const [path, status] of [["/mail", "to_handle"], ["/mail/unassigned/conversations/12?status=done", "done"], ["/mail/mailboxes/3/conversations/12", "to_handle"], ["/mail/search/conversations/4?q=a+b", "to_handle"], ["/mail/sent", "to_handle"], ["/mail/reviews/7", "to_handle"], ["/mail/reviews/conversations/12", "to_handle"], ["/mail/drafts", "to_handle"]] as const) {
+    for (const [path, status] of [["/mail", "to_handle"], ["/mail/unassigned/conversations/12?status=done", "done"], ["/mail/mailboxes/3/conversations/12", "to_handle"], ["/mail/search/conversations/4?q=a+b", "to_handle"], ["/mail/sent", "to_handle"], ["/mail/reviews/7", "to_handle"], ["/mail/reviews/conversations/12", "to_handle"], ["/mail/drafts", "to_handle"], ["/mail/mailboxes/3/conversations/12/forward/345?status=done", "done"]] as const) {
       const url = new URL(path, "http://x");
       const place = readPlace(url.pathname.replace(/^\/mail\/?/, ""), url.searchParams);
       expect(place.status).toBe(status);
-      expect(pathOf(place.view, place.status, place.conversationId, place.reviewId)).toBe(path);
+      expect(pathOf(place.view, place.status, place.conversationId, place.reviewId, place.forwardId)).toBe(path);
     }
-    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, reviewId: null, draftId: null, writing: false });
+    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, forwardId: null, reviewId: null, draftId: null, writing: false });
     expect(readPlace("drafts/7", new URLSearchParams())).toMatchObject({ view: { kind: "drafts" }, draftId: 7 });
   });
 });

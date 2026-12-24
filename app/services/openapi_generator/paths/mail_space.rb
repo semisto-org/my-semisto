@@ -20,7 +20,7 @@ class OpenapiGenerator
       COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
 
       DELIVERY = "{id, status (scheduled: leaves at the hour chosen, send_at; queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
-                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, review (null, or {id, turn} of the review it comes out of), draft (null, or {id, version} of the draft it comes out of), to, cc, bcc, subject, body, " \
+                 "problem (not_sent, unsure: Google never answered, access_lost, refused, original_gone: the email it forwards), mine, author, mailbox_id, conversation_id, review (null, or {id, turn} of the review it comes out of), draft (null, or {id, version} of the draft it comes out of), forward (null, or {message_id, conversation_id} of the email it carries to someone else), to, cc, bcc, subject, body, " \
                  "then (done, waiting), waiting_until, send_at, files [{filename, byte_size, signed_id (for the author)}]}".freeze
 
       REVIEW = "{id, status (asked: the reviewer reads it; approved: its author sends it; taken_back: its author writes again), turn (one more each time it changes hands), " \
@@ -37,7 +37,7 @@ class OpenapiGenerator
         opened = "Returns {review #{REVIEW}, comments [#{COMMENT}] (of a new email; an answer is discussed in its conversation)}"
         {
           "/mail/reviews" => { "post" => {
-            "summary" => "Give a colleague an email to read before it leaves. Body: {conversation_id to answer, or mailbox_id for a new one, reviewer_id, note, #{WRITTEN}, draft_id and draft_version (it comes out of a draft)}. 201. #{opened}. " \
+            "summary" => "Give a colleague an email to read before it leaves. Body: {conversation_id to answer, or mailbox_id for a new one, reviewer_id, note, #{WRITTEN}, draft_id and draft_version (it comes out of a draft), forward_message_id (instead of a conversation or a mailbox: forward this email from its own mailbox, in a new conversation; it is quoted whole under body, which may be empty, and its files go in files)}. 201. #{opened}. " \
                          "409 draft_changed, gone, in_review, being_moved, 422 invalid_reviewer, empty_body, invalid_address, too_many_recipients, too_large, personal_mailbox. It then leaves by " \
                          "POST /mail/deliveries with its review_id. #{SCREEN} #{LENS}"
           } },
@@ -123,7 +123,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), review (null, or #{REVIEW}), drafts [#{DRAFT}] (answers that wait for a person), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), review (null, or #{REVIEW}), drafts [#{DRAFT}] (answers that wait for a person), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], forwards [{id, message_id (the email that was carried), conversation_id (the one it opened), at, author, to, cc, bcc}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens), tasks [{id, title, done, url, place, at, author}] (created from it, and that you may open)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
@@ -240,6 +240,9 @@ class OpenapiGenerator
             "summary" => "Send now an email that was held, failed, or waits for its hour, whatever was written since. Returns {delivery}. 409 too_late. #{SCREEN} #{LENS}", "parameters" => [ ID ]
           } },
           "/mail/messages/{id}" => { "get" => { "summary" => "One email with its body: {message #{MESSAGE}}. #{LENS}", "parameters" => [ ID ] } },
+          "/mail/messages/{id}/files" => { "post" => {
+            "summary" => "Copy the files of an email, to join the one that forwards it: {files [{filename, byte_size, signed_id}]}. 404 attachment_gone, 502 gmail_unavailable. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
           "/mail/attachments/{id}" => { "get" => {
             "summary" => "The file, fetched from Gmail; `download=1` to save it. 404 attachment_gone, 502 gmail_unavailable. #{LENS}", "parameters" => [ ID, query("download", "1") ]
           } }

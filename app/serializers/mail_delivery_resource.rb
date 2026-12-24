@@ -15,6 +15,7 @@ class MailDeliveryResource
       # Where it returns when it is taken back.
       review: d.mail_review && { id: d.mail_review_id, turn: d.mail_review.turn },
       draft: d.mail_draft && { id: d.mail_draft_id, version: d.mail_draft.version },
+      forward: d.forwards && { message_id: d.forwards_id, conversation_id: d.forwards.mail_conversation_id },
       then: d.then_status, waiting_until: d.waiting_until&.iso8601, send_at: d.send_at.iso8601(3),
       files: d.files.map { |f| { filename: f.filename.to_s, byte_size: f.byte_size, signed_id: mine ? f.blob.signed_id : nil } }
     }

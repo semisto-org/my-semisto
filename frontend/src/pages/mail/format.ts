@@ -76,3 +76,6 @@ export const sentTo = ({ to, bcc }: Pick<Recipients, "to" | "bcc">) => ({ label:
 /** Everyone: « À Odile Garnier, Marc · Cci Sophie ». Empty when there is nobody. */
 export const everyone = ({ to, cc, bcc }: Recipients) =>
   [["À", [...to, ...cc]] as const, ["Cci", bcc] as const].flatMap(([label, people]) => (people.length ? `${label} ${people.map(addressName).join(", ")}` : [])).join(" · ");
+
+/** « Fwd: La cour de l'école », whatever it was already called. */
+export const forwardSubject = (subject: string | null) => `Fwd: ${(subject ?? "").replace(/^(\s*(re|fwd?|tr|rép)\s*:\s*)+/i, "")}`.trim();

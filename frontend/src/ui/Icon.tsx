@@ -17,6 +17,8 @@ const PATHS = {
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.
   transfer: "M4 12h12.5M11.5 7l5 5-5 5M20 5v14",
+  // « Faire suivre » : the arrow of an answer, the other way.
+  forward: "M14.5 5.5l5.5 5-5.5 5M20 10.5h-9.5A6.5 6.5 0 0 0 4 17v1.5",
   check: "M5 12.5l4.5 4.5L19 7.5",
   // The CRM (2026-12-24): a call, a meeting of people, and a flag for what is asked.
   telephone: "M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 5 5.6 1.5 1.5 0 0 1 6.5 4z",

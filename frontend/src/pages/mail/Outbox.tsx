@@ -16,6 +16,7 @@ const PROBLEMS: Record<string, string> = {
   not_sent: "Cet email n'est pas parti : Gmail ne répondait pas.",
   unsure: "Gmail n'a pas confirmé l'envoi. Vérifie dans Gmail avant de réessayer.",
   access_lost: "Cet email n'est pas parti : Google a coupé l'accès à la boîte.",
+  original_gone: "Cet email n'est pas parti : celui qu'il faisait suivre n'existe plus.",
   refused: "Gmail a refusé cet email. Vérifie les adresses et les fichiers.",
 };
 const problemOf = (d: MailDelivery) => (d.status === "held" ? "Pas encore parti : un nouveau message est arrivé entre-temps." : (PROBLEMS[d.problem ?? ""] ?? "Cet email n'est pas parti."));
