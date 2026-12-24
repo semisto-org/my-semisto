@@ -5,7 +5,9 @@ import { Button, FOCUS } from "../../ui/Button";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
 import { compare } from "./diff";
+import { Inline } from "./FormattedText";
 import { SearchList } from "./Gestures";
+import { byWord } from "./markup";
 import { Popover } from "./Popover";
 
 // « Faire relire »: an email a colleague reads before it leaves. One person at a
@@ -137,19 +139,20 @@ export function Corrections({ review: r }: { review: MailReview }) {
     ["Cci", names(r.before.bcc), names(r.bcc)],
     ["Objet", r.before.subject ?? "", r.subject ?? ""],
     ["Fichiers", r.before.files.join(", "), r.files.map((f) => f.filename).join(", ")],
-    ["Texte", r.before.body, r.body],
+    ["Texte", byWord(r.before.body), byWord(r.body)],
   ];
   return (
-    <div role="group" aria-label="Corrections" className="flex flex-none flex-col gap-2.5 pb-3 pt-3">
+    <div role="group" aria-label="Corrections" className="mail-text flex flex-none flex-col gap-2.5 pb-3 pt-3">
       {parts.filter(([, before, after]) => before !== after).map(([label, before, after]) => (
         <div key={label}>
           {label !== "Texte" && <p className="m-0 text-secondaire text-texte-discret">{label}</p>}
-          <p className="m-0 whitespace-pre-wrap text-corps leading-normal text-encre [overflow-wrap:anywhere]">
-            {compare(before, after).map((piece, i, all) =>
-              piece.kind === "same" ? <span key={i}>{piece.text}</span>
-              : piece.kind === "added" ? <ins key={i} className={`rounded-[4px] bg-tuile-pousse font-bold no-underline ${/\S$/.test(all[i - 1]?.kind === "removed" ? all[i - 1]!.text : "") ? "ml-1" : ""}`}><span className="sr-only">ajouté : </span>{piece.text}</ins>
-              : <del key={i} className="rounded-[4px] bg-alerte/8 text-alerte line-through"><span className="sr-only">retiré : </span>{piece.text}</del>,
-            )}
+          <p className="text-corps leading-normal text-encre">
+            {compare(before, after).map((piece, i, all) => {
+              const words = label === "Texte" ? <Inline text={piece.text} /> : piece.text;
+              return piece.kind === "same" ? <span key={i}>{words}</span>
+              : piece.kind === "added" ? <ins key={i} className={`rounded-[4px] bg-tuile-pousse no-underline ${/\S$/.test(all[i - 1]?.kind === "removed" ? all[i - 1]!.text : "") ? "ml-1" : ""}`}><span className="sr-only">ajouté : </span>{words}</ins>
+              : <del key={i} className="rounded-[4px] bg-alerte/8 text-alerte line-through"><span className="sr-only">retiré : </span>{words}</del>;
+            })}
           </p>
         </div>
       ))}

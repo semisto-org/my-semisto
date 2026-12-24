@@ -9,6 +9,8 @@ import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { draftOfKept, keepDraft, keptDraftKey, sameEmail, type Draft } from "./draft";
 import { everyone, fileSize, sentTo, shortDate, subjectOf } from "./format";
+import { FormattedText } from "./FormattedText";
+import { plain } from "./markup";
 import { draftPath } from "./paths";
 
 // The drafts that wait on the server: what Claude wrote when one asked for it,
@@ -52,7 +54,7 @@ export function DraftList({ overview, openId }: { overview: MailOverview; openId
                         <span className={`flex-none text-libelle ${open ? "text-encre-douce" : "text-texte-discret"}`}>{shortDate(d.at)}</span>
                       </span>
                       <span className="mt-[3px] block truncate text-courant">{subjectOf(d.subject)}</span>
-                      <span className={`mt-px block truncate text-secondaire ${open ? "text-encre-douce" : "text-texte-discret"}`}>{d.body.replace(/\s+/g, " ") || "Sans texte"}</span>
+                      <span className={`mt-px block truncate text-secondaire ${open ? "text-encre-douce" : "text-texte-discret"}`}>{plain(d.body).replace(/\s+/g, " ") || "Sans texte"}</span>
                       <span className="mt-2 flex h-[22px] items-center gap-2">
                         {box && <MailboxPill mailbox={box} onTint={open} />}
                         <span className="flex-1" />
@@ -77,7 +79,7 @@ export function DraftCard({ draft: d, me, mailbox, onOpen, onDrop }: { draft: Ma
       <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="brouillons" size={15} /><span className="min-w-0">{originOf(d, me)}</span></p>
       {d.gmail_only && <p className="m-0 mt-1 text-secondaire text-ton-attention">{LEFT_TO_GMAIL[d.gmail_only]}</p>}
       {d.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(d) || "Sans destinataire pour l'instant"}</p>}
-      <p className="m-0 mt-1.5 line-clamp-[12] whitespace-pre-wrap text-corps leading-normal [overflow-wrap:anywhere]">{d.body || <span className="text-texte-discret">Sans texte pour l'instant</span>}</p>
+      {d.body ? <FormattedText body={d.body} className="mt-1.5 line-clamp-[12] text-corps leading-normal" /> : <p className="m-0 mt-1.5 text-corps leading-normal text-texte-discret">Sans texte pour l'instant</p>}
       {d.files.length > 0 && (
         <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-secondaire">
           {d.files.map((f, i) => <li key={i} className="flex min-w-0 items-center gap-1.5"><Icon name="trombone" size={14} /><span className="min-w-0 truncate font-bold">{f.filename}</span><span className="flex-none text-texte-discret">{fileSize(f.byte_size)}</span></li>)}

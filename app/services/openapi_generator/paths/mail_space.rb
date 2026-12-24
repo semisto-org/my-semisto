@@ -29,7 +29,7 @@ class OpenapiGenerator
       DRAFT = "{id, source (claude: left here through the API; gmail: a draft of the mailbox's Gmail, both sides follow each other), version (one more each time it changes), " \
               "gmail_only (null, or why it can only be finished in Gmail: too_large), author (whom Claude wrote it for), at, mailbox_id, conversation_id (null: a new email), " \
               "to, cc, bcc, subject, body, files [{filename, byte_size, signed_id}], url (where a person reads it again, sends it or throws it away)}".freeze
-      WRITTEN = "to [{name, email}], cc, bcc (hidden recipients), subject, body (plain text), files [signed_id]".freeze
+      WRITTEN = "to [{name, email}], cc, bcc (hidden recipients), subject, body (light Markdown, the only formatting there is: **bold**, *italic*, lines starting with - or 1. for lists, 3 spaces for a sub-list; no headings, no link syntax, a URL becomes a link), files [signed_id]".freeze
 
       def self.paths = settings.merge(reviews).merge(drafts).merge(space)
 
@@ -199,7 +199,7 @@ class OpenapiGenerator
           "/mail/mailboxes/{mailbox_id}/templates" => {
             "get" => { "summary" => "The texts this mailbox reuses, by name: {templates [{id, name, body ({prénom} stands for the first name of the person one writes to)}]}. #{LENS}",
                        "parameters" => [ MAILBOX_ID ] },
-            "post" => { "summary" => "Add one. Body: {name, body}. 201 {template}. 422 invalid_template. #{SCREEN} #{LENS}", "parameters" => [ MAILBOX_ID ] }
+            "post" => { "summary" => "Add one. Body: {name, body (light Markdown, as in an email)}. 201 {template}. 422 invalid_template. #{SCREEN} #{LENS}", "parameters" => [ MAILBOX_ID ] }
           },
           "/mail/templates/{id}" => {
             "patch" => { "summary" => "Correct one, for everyone who opens the mailbox. Body: {name, body}. Returns {template}. 422 invalid_template. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
@@ -224,7 +224,7 @@ class OpenapiGenerator
           } },
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
-                         "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, bcc (hidden recipients), body (plain text), files [signed_id of " \
+                         "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, bcc (hidden recipients), body (light Markdown: **bold**, *italic*, - and 1. for lists), files [signed_id of " \
                          "POST /direct_uploads], then (done, waiting), waiting_until, send_at (« 2027-01-04T08:00 », an hour in Brussels: leaves then, unless someone writes in the conversation before), review_id (it comes out of a review, whose turn is the caller's), draft_id and draft_version (it comes out of a draft)}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered, already_scheduled, being_moved, draft_changed, gone or not_your_turn, 422 no_recipient, " \
                          "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, invalid_hour, mailbox_inactive. #{SCREEN} #{LENS}"
           } },
