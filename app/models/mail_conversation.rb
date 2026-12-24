@@ -16,6 +16,7 @@ class MailConversation < ApplicationRecord
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_many :comments, class_name: "MailComment", dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_one :nova_draft, class_name: "MailNovaDraft", dependent: :delete
   has_many :transfers, class_name: "MailTransfer", dependent: :delete_all
 
   validates :status, inclusion: { in: STATUSES }

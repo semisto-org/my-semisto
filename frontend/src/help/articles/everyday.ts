@@ -343,6 +343,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Nova t'aide",
+        points: [
+          "« Rédiger avec Nova », dans la réponse, prépare un brouillon à partir de la conversation et de l'agenda de l'Academy. Si tu as écrit quelques notes, elle part de là. Tu relis, tu corriges et tu envoies : elle n'envoie jamais.",
+          "Dans un commentaire, écris @Nova pour un résumé, un brouillon ou une recherche : « @Nova a-t-on déjà répondu à cette commune ? »",
+          "Elle lit les boîtes partagées, jamais les boîtes personnelles, et ne range ni ne modifie rien.",
+        ],
+      },
+      {
         title: "Plusieurs conversations à la fois",
         points: [
           "La case à côté du titre de la liste permet d'en cocher plusieurs, puis de les attribuer, les transférer ou les traiter ensemble. La touche Majuscule coche toutes celles entre deux clics.",

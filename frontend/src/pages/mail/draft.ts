@@ -1,10 +1,11 @@
 import type { MailAddress, MailDelivery, MailFile } from "../../api/mail";
+import type { FromNova } from "./Nova";
 
 // What someone is writing, kept in the browser: leaving the conversation, or a
 // flat battery, loses nothing. One draft per person and conversation, and one
 // for a new email. Forgotten after a month.
 
-export type Draft = { to: MailAddress[]; cc: MailAddress[]; body: string; files: MailFile[]; subject?: string; mailboxId?: number };
+export type Draft = { to: MailAddress[]; cc: MailAddress[]; body: string; files: MailFile[]; subject?: string; mailboxId?: number; nova?: FromNova };
 
 const KEPT = 30 * 24 * 3600 * 1000;
 const keyOf = (me: number, conversationId: number | null) => `my-semisto:mail-draft:${me}:${conversationId ?? "new"}`;

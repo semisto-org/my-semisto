@@ -6,7 +6,7 @@ module Api
       before_action { render_error("impersonation_refused", :forbidden) if impersonating? }
       before_action :set_comment, except: :create
 
-      # POST /mail/conversations/:id/comments {body}
+      # POST /mail/conversations/:id/comments {body} ; « @Nova » : her comment comes next.
       def create
         conversation = space.conversations.includes(:mailbox).find(params[:id])
         return render_error("personal_mailbox", :unprocessable_content) if conversation.personal?
@@ -33,7 +33,9 @@ module Api
 
       def set_comment
         @comment = MailComment.where(mail_conversation_id: space.conversations.select(:id)).find(params[:id])
-        render_error("not_yours", :forbidden) unless @comment.creator_id == Current.user.id
+        # What Nova said, anyone may remove.
+        mine = @comment.creator_id == Current.user.id || (action_name == "destroy" && @comment.creator&.ai?)
+        render_error("not_yours", :forbidden) unless mine
       end
 
       def body = params[:body].to_s.strip

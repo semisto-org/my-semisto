@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { everyMailbox, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailOverview } from "../../api/mail";
+import { everyMailbox, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
@@ -11,6 +11,7 @@ import { keepDraft, readDraft, type Draft } from "./draft";
 import { addressName, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
+import { NovaRow } from "./Nova";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
 
@@ -41,13 +42,14 @@ type Props = {
   onClose: () => void;
   onWriting?: (writing: boolean) => void;
   /** An answer; without it, a new email. */
-  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; onShowLatest: () => void; onComment?: () => void };
+  answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; nova: MailNovaDraft | null; onShowLatest: () => void; onComment?: () => void };
 };
 
 export function Composer({ overview, answer, onSent, onClose, onWriting }: Props) {
   const me = overview.me;
   const conversationId = answer?.conversationId ?? null;
-  const signature = `\n\n${overview.people.find((p) => p.id === me)?.short_name ?? ""}`.trimEnd();
+  const firstName = overview.people.find((p) => p.id === me)?.short_name ?? "";
+  const signature = `\n\n${firstName}`.trimEnd();
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
   const blank = (): Draft => ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
@@ -220,6 +222,17 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
             <span className="min-w-0 truncate">{who ? `À ${who}` : "Ajouter une adresse"}</span>
             <Icon name="chevronBas" size={13} />
           </button>
+        )}
+        {answer && overview.nova && (
+          <NovaRow
+            conversationId={answer.conversationId}
+            prepared={answer.nova}
+            body={draft.body}
+            blank={draft.body.trim() === signature.trim()}
+            used={draft.nova}
+            onUse={(d) => change({ body: `${d.body}\n${firstName}`.trimEnd(), nova: { id: d.id, sources: d.sources } })}
+            onErase={() => { change({ body: signature, nova: undefined }); text.current?.focus({ preventScroll: true }); }}
+          />
         )}
         <textarea
           ref={text}

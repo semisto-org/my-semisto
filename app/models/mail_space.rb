@@ -11,7 +11,7 @@ class MailSpace
   # A search looks for the beginning of each word.
   SEARCH_WORDS_MAX = 8
 
-  # Who opens the Mail lens of a hub, Nova aside until she can answer (lot 3).
+  # Who opens the Mail lens of a hub. Nova is no one to give a conversation to.
   def self.people_of(hub)
     User.where(id: InterfaceGrant.for_interface("mail").where(hub: hub).select(:user_id)).where.not(kind: "ai").par_nom
   end
@@ -45,6 +45,8 @@ class MailSpace
       # nil: none yet, and `can_connect` says whether one may be connected.
       personal: { can_connect: @private && Mailboxes::Config.available?, mailbox: personal_mailbox&.then { |m| entry(m, by_mailbox) } },
       people: people.map { |u| self.class.person(u) },
+      # Whom to call for a summary or a draft, nil when she is not set up.
+      nova: MailNova.available? ? self.class.person(User.nova) : nil,
       # What I wrote and did not leave, wherever it was written.
       stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id)))
     }
@@ -61,6 +63,15 @@ class MailSpace
   def comments(conversation)
     conversation.comments.includes(:creator).order(:created_at, :id).map { |c| MailCommentResource.new(c, viewer: @user).as_json }
   end
+
+  # What Nova has prepared, as long as it answers the last email.
+  def nova_draft(conversation)
+    draft = conversation.nova_draft
+    draft && draft.current? ? MailNovaDraftResource.new(draft).as_json : nil
+  end
+
+  # The conversations a search finds, newest first.
+  def matching(query, limit:) = search(query).order(last_message_at: :desc).limit(limit)
 
   # « Transféré par Camille depuis Wallonie »
   def transfers(conversation)
