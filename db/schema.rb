@@ -1606,12 +1606,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "updated_at", null: false
     t.boolean "programmed", default: false, null: false
     t.bigint "mail_review_id"
+    t.bigint "mail_draft_id"
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
+    t.index ["mail_draft_id"], name: "index_mail_deliveries_on_mail_draft_id"
     t.index ["mail_review_id"], name: "index_mail_deliveries_on_mail_review_id"
     t.index ["mailbox_id", "status"], name: "index_mail_deliveries_on_mailbox_id_and_status"
     t.index ["send_at"], name: "index_mail_deliveries_on_scheduled", where: "((status)::text = 'scheduled'::text)"
+  end
+
+  create_table "mail_drafts", force: :cascade do |t|
+    t.bigint "mail_conversation_id"
+    t.bigint "mailbox_id"
+    t.bigint "author_id"
+    t.string "source", null: false
+    t.integer "version", default: 1, null: false
+    t.jsonb "to_people", default: [], null: false
+    t.jsonb "cc_people", default: [], null: false
+    t.string "subject"
+    t.text "body_text", default: "", null: false
+    t.bigint "gmail_mailbox_id"
+    t.string "gmail_draft_id"
+    t.string "gmail_message_id"
+    t.integer "gmail_version"
+    t.string "gmail_only"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_drafts_on_author_id"
+    t.index ["gmail_mailbox_id", "gmail_draft_id"], name: "index_mail_drafts_on_gmail_mailbox_id_and_gmail_draft_id", unique: true
+    t.index ["mail_conversation_id"], name: "index_mail_drafts_on_mail_conversation_id"
+    t.index ["mailbox_id"], name: "index_mail_drafts_on_mailbox_id"
+    t.check_constraint "num_nonnulls(mail_conversation_id, mailbox_id) = 1", name: "mail_drafts_one_place"
   end
 
   create_table "mail_messages", force: :cascade do |t|
@@ -1783,6 +1810,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "updated_at", null: false
     t.string "newsletters_label_id"
     t.bigint "owner_id"
+    t.datetime "drafts_synced_at"
     t.index ["connected_by_id"], name: "index_mailboxes_on_connected_by_id"
     t.index ["email_address"], name: "index_mailboxes_on_email_address", unique: true
     t.index ["hub_id"], name: "index_mailboxes_on_hub_id"
@@ -5063,10 +5091,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
   add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_deliveries", "mail_drafts", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_messages", column: "last_seen_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_reviews", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_deliveries", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_drafts", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_drafts", "mailboxes", column: "gmail_mailbox_id", on_delete: :cascade
+  add_foreign_key "mail_drafts", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_drafts", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify

@@ -39,6 +39,7 @@ class MailTransfer < ApplicationRecord
         conversation.deliveries.stopped.update_all(mailbox_id: to.id)
         # What she wrote for the owner alone is not for the team.
         conversation.nova_draft&.destroy! if conversation.personal?
+        conversation.drafts.each { |draft| draft.stay_in!(conversation.mailbox) } if conversation.personal?
         conversation.update!(mailbox: to, gmail_thread_id: nil)
         conversation.make_private! if to.personal?
       end

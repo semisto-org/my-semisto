@@ -15,6 +15,7 @@ class MailConversation < ApplicationRecord
   has_many :presences, class_name: "MailPresence", dependent: :delete_all
   has_many :deliveries, class_name: "MailDelivery", dependent: :destroy
   has_one :scheduled_delivery, -> { waiting_for_their_hour }, class_name: "MailDelivery", dependent: nil, inverse_of: false
+  has_many :drafts, class_name: "MailDraft", dependent: :destroy
   has_one :review, class_name: "MailReview", dependent: :destroy
   has_many :comments, class_name: "MailComment", dependent: :delete_all
   has_many :notifications, dependent: :delete_all
@@ -92,7 +93,7 @@ class MailConversation < ApplicationRecord
   # Two conversations about the same emails become one: this one, with what was
   # said in the other.
   def absorb!(other)
-    [ other.comments, other.deliveries, other.transfers ].each { |rows| rows.update_all(mail_conversation_id: id) }
+    [ other.comments, other.deliveries, other.transfers, other.drafts ].each { |rows| rows.update_all(mail_conversation_id: id) }
     self.assignee ||= other.assignee
     other.review&.update!(mail_conversation: self) if review.nil?
     other.messages.delete_all

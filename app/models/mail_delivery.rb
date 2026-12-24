@@ -25,6 +25,8 @@ class MailDelivery < ApplicationRecord
   belongs_to :last_seen, class_name: "MailMessage", optional: true
   # The review it comes out of.
   belongs_to :mail_review, optional: true
+  # The draft it comes out of, there again when it is taken back.
+  belongs_to :mail_draft, optional: true
   has_many_attached :files
 
   validates :body_text, presence: true
