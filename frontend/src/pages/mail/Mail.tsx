@@ -231,6 +231,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
   const navigate = useNavigate();
   const searching = place.view.kind === "search";
   const asked = place.view.kind === "search" ? place.view.query : "";
+  const within = place.view.kind === "search" ? place.view.mailboxId : undefined;
   const [text, setText] = useState(asked);
   const field = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
@@ -243,7 +244,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
   const search = (value: string) => {
     setText(value);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => navigate(value.trim() ? pathOf({ kind: "search", query: value.trim() }) : searching ? "/mail" : pathOf(place.view, place.status), { replace: searching }), 250);
+    timer.current = window.setTimeout(() => navigate(value.trim() ? pathOf({ kind: "search", query: value.trim(), mailboxId: within }) : searching ? "/mail" : pathOf(place.view, place.status), { replace: searching }), 250);
   };
 
   return (

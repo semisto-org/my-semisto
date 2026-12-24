@@ -184,6 +184,8 @@ class MailSpaceTest < ActionDispatch::IntegrationTest
     assert_equal 2, list(view: "search", q: "helene@ecole").size
     assert_empty list(view: "search", q: "foret facture")
     assert_empty list(view: "search", q: "' & | ! :*")
+    assert_equal 2, list(view: "search", q: "helene@ecole", mailbox_id: @mailbox.id).size
+    assert_empty list(view: "search", q: "helene@ecole", mailbox_id: create_mailbox("academy@exemple.org", hub: @hub).id)
   end
 
   test "a long list comes page by page, without a hole or a repeat" do

@@ -189,7 +189,7 @@ class MailSpace
     when "unassigned" then unassigned(conversations.at_work.where(status: status))
     when "mailbox" then conversations.at_work.where(mailbox_id: open_mailboxes.find(mailbox_id).id, status: status)
     when "sent" then conversations
-    when "search" then search(query)
+    when "search" then mailbox_id.present? ? search(query).where(mailbox_id: open_mailboxes.find(mailbox_id).id) : search(query)
     else conversations.at_work.where(assignee: @user, status: status)
     end
   end

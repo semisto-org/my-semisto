@@ -22,7 +22,7 @@ export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>
 const boxView = (m: MailboxEntry): MailView => ({ kind: "mailbox", mailboxId: m.id });
 const TROUBLE: Partial<Record<MailboxEntry["status"], string>> = { access_lost: "À reconnecter", disconnected: "Déconnectée" };
 
-const Dot = ({ mailbox }: { mailbox: MailboxEntry }) => mailbox.personal ? <Icon name="cadenas" size={15} /> : <span aria-hidden="true" className={`h-[9px] w-[9px] flex-none rounded-full ${MAILBOX_COLORS[mailbox.color].dot}`} />;
+export const Dot = ({ mailbox }: { mailbox: MailboxEntry }) => mailbox.personal ? <Icon name="cadenas" size={15} /> : <span aria-hidden="true" className={`h-[9px] w-[9px] flex-none rounded-full ${MAILBOX_COLORS[mailbox.color].dot}`} />;
 
 export function MailColumn({ overview, view, selection }: { overview: MailOverview; view: MailView; selection: Selection }) {
   return (

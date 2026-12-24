@@ -51,7 +51,7 @@ class OpenapiGenerator
               query("view", "mine (default), unassigned, mailbox, newsletters, sent (every conversation we wrote in) or search"),
               query("status", "to_handle (default), waiting or done; ignored by newsletters, sent and search"),
               query("commented", "for the view newsletters: 1 for the issues the team has commented"), query("newsletter_id", "for the view newsletters: one letter"),
-              query("mailbox_id", "for the view mailbox"), query("q", "for the view search: the beginning of each word"), query("before", "the `next` of the previous page")
+              query("mailbox_id", "for the view mailbox; in a search, only what it holds"), query("q", "for the view search: the beginning of each word"), query("before", "the `next` of the previous page")
             ]
           } },
           "/mail/conversations/{id}" => {
