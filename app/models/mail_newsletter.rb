@@ -35,6 +35,8 @@ class MailNewsletter < ApplicationRecord
 
   # The letter this conversation would become. Refused: there is nothing to file.
   def self.of(conversation)
+    raise Refused, "personal_mailbox" if conversation.personal?
+
     message = conversation.messages.visible.where(outgoing: false).order(:sent_at, :id).last
     raise Refused, "not_received" if message.nil? || message.from_email.blank?
     raise Refused, "ours" if message.from_email.in?(conversation.mailbox.sister_addresses)

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
-import { classesBouton } from "./Button";
+import { Button, classesBouton } from "./Button";
 
 // La confirmation d'un geste qui ne se défait pas (DESIGN.md, « ModaleConfirmation ») : un `<dialog>` modal natif,
 // la question pour titre, ce qu'il faut choisir avant de confirmer (la portée d'une suppression), puis « Annuler » et
@@ -13,6 +13,7 @@ export function ModaleConfirmation({
   children,
   libelle,
   danger = false,
+  primary = false,
   envoi = false,
   onConfirmer,
   onAnnuler,
@@ -22,6 +23,8 @@ export function ModaleConfirmation({
   children?: ReactNode;
   libelle: string;
   danger?: boolean;
+  /** A step forward rather than something to weigh. */
+  primary?: boolean;
   envoi?: boolean;
   onConfirmer: () => void;
   onAnnuler: () => void;
@@ -84,9 +87,9 @@ export function ModaleConfirmation({
         <button ref={annuler} type="button" onClick={onAnnuler} className={`${classesBouton("secondary")} ${CIBLE}`}>
           Annuler
         </button>
-        <button type="button" onClick={onConfirmer} disabled={envoi} aria-disabled={envoi || undefined} className={`${classesBouton(danger ? "danger" : "secondary")} ${CIBLE}`}>
+        <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} onClick={onConfirmer} disabled={envoi} aria-disabled={envoi || undefined} className={CIBLE}>
           {libelle}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

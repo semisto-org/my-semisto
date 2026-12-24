@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
+import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -55,9 +55,11 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   // An answer or a comment already begun is there when one comes back.
   const [mode, setMode] = useState<"answer" | "comment" | null>(() => (readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
   const answering = mode === "answer";
+  // One's own mailbox: nobody to give it to, nobody to talk to.
+  const personal = !!conversation?.mailbox.personal;
   const [writing, setWriting] = useState(false);
   useMailPresence(id, answering && writing);
-  const canAnswer = overview.mailboxes.find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !conversation?.moving;
+  const canAnswer = everyMailbox(overview).find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !conversation?.moving;
   // While one leaves, no other is begun; what a colleague is writing stays open.
   const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
   const begun = !answering && readDraft(overview.me, id) !== null;
@@ -111,7 +113,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   }, [added]);
 
   const [filing, setFiling] = useState(false);
-  const received = messages.some((m) => !m.outgoing) && !conversation?.moving;
+  const received = !personal && messages.some((m) => !m.outgoing) && !conversation?.moving;
 
   const actions = (compact: boolean) =>
     conversation && (
@@ -149,7 +151,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 @min-[44rem]/mail:mt-3">
                 <MailboxPill mailbox={conversation.mailbox} />
-                <AssignButton conversation={conversation} me={overview.me} people={overview.people} onChange={onChange} />
+                {!personal && <AssignButton conversation={conversation} me={overview.me} people={overview.people} onChange={onChange} />}
                 <span className="flex-1" />
                 <div className="hidden items-center gap-2 @min-[44rem]/mail:flex">{actions(false)}</div>
               </div>
@@ -170,7 +172,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                 <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { keepDraft(overview.me, id, draftOf(taken)); setMode("answer"); }} />
               ))}
             </div>
-            {mode === "comment" ? (
+            {mode === "comment" && !personal ? (
               <CommentBox
                 conversationId={id}
                 overview={overview}
@@ -181,7 +183,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
             ) : answering && canAnswer ? (
               <Composer
                 overview={overview}
-                answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), onShowLatest: () => show(latest), onComment: () => setMode("comment") }}
+                answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), onShowLatest: () => show(latest), onComment: personal ? undefined : () => setMode("comment") }}
                 onWriting={setWriting}
                 onClose={() => setMode(null)}
                 onSent={(d) => { setMode(null); onSent(d); }}
@@ -191,7 +193,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                 answer={canAnswer && !leaving ? (begun ? "Reprendre ton brouillon" : null) : undefined}
                 to={addressName(conversation.correspondent)}
                 onAnswer={() => setMode("answer")}
-                onComment={() => setMode("comment")}
+                onComment={personal ? undefined : () => setMode("comment")}
               />
             )}
             {filing && <FileQuestion conversation={conversation} onClose={() => setFiling(false)} onFiled={onFiled} />}
@@ -211,7 +213,8 @@ function after<T extends { at: string }>(events: T[], messages: MailMessage[], i
 
 // Where one starts writing. `answer`: what the button says instead of « Répondre »,
 // undefined when one cannot answer now.
-function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | undefined; to: string; onAnswer: () => void; onComment: () => void }) {
+function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | undefined; to: string; onAnswer: () => void; onComment?: () => void }) {
+  if (answer === undefined && !onComment) return null;
   const field = "hidden h-12 items-center rounded-2xl border border-encre/20 bg-white px-4 text-corps hover:border-filet-champ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:flex";
   return (
     <div className="flex flex-none items-center gap-2 border-t border-encre/10 px-3 pb-3 pt-2.5 @min-[44rem]/mail:border-0 @min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5 @min-[44rem]/mail:pt-0">
@@ -223,7 +226,7 @@ function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | un
           </button>
         </>
       )}
-      <button
+      {onComment && <button
         type="button"
         data-comment-button=""
         onClick={onComment}
@@ -231,7 +234,7 @@ function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | un
       >
         <Icon name="fil" size={18} />
         <span className={answer === undefined ? "" : "sr-only @min-[44rem]/mail:not-sr-only"}>Commenter</span>
-      </button>
+      </button>}
     </div>
   );
 }

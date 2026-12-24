@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailOverview, type MailView } from "../../api/mail";
+import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailOverview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
+import { googleRefusal } from "../../mail/google";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
@@ -35,10 +36,22 @@ export function Mail() {
 
 function MailScreen() {
   const splat = useParams()["*"] ?? "";
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const toast = useToast();
   const place = readPlace(splat, params);
   const overview = useMailOverview();
   useMailNews();
+  const mailboxes = overview.data ? everyMailbox(overview.data) : [];
+
+  // Back from Google: said once, then the address is clean again.
+  const refused = params.get("refused");
+  const connected = params.get("connected");
+  useEffect(() => {
+    if (!refused && !connected) return;
+    toast(refused ? googleRefusal(refused) : "Ta boîte est connectée", undefined, "mail");
+    setParams((p) => { p.delete("refused"); p.delete("connected"); return p; }, { replace: true });
+  }, [refused, connected, setParams, toast]);
+
   const reading = place.conversationId !== null || place.writing;
   const navigate = useNavigate();
   const selection = useSelection(pathOf(place.view, place.status), (ids) => {
@@ -53,7 +66,7 @@ function MailScreen() {
     >
       <div className="flex h-full flex-col @min-[60rem]/mail:flex-row @min-[60rem]/mail:gap-5">
         <nav aria-label="Boîtes mail" className={`flex-none @min-[44rem]/mail:block @min-[60rem]/mail:w-[232px] ${reading ? "hidden" : ""}`}>
-          <Heading place={place} canWrite={!!overview.data?.mailboxes.some((m) => m.status === "active")} selecting={selection.chosen !== null} />
+          <Heading place={place} canWrite={mailboxes.some((m) => m.status === "active")} selecting={selection.chosen !== null} />
           {overview.data ? (
             <>
               <div className="hidden @min-[60rem]/mail:block"><MailColumn overview={overview.data} view={place.view} selection={selection} /></div>
@@ -66,7 +79,7 @@ function MailScreen() {
             <div className="p-6"><Echec quoi="tes boîtes mail" requete={overview} /></div>
           ) : !overview.data ? (
             <div className="w-full p-6"><Skeleton lignes={5} label="Chargement des boîtes mail" /></div>
-          ) : overview.data.mailboxes.length === 0 ? (
+          ) : mailboxes.length === 0 ? (
             <NoMailbox />
           ) : (
             <Desk place={place} overview={overview.data} selection={selection} />
@@ -92,7 +105,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
   const [leaving, setLeaving] = useState<number[]>([]);
   // An email taken back opens its conversation afresh, on what was written.
   const [takenBack, setTakenBack] = useState(0);
-  const title = viewTitle(view, overview.mailboxes);
+  const title = viewTitle(view, everyMailbox(overview));
   const alone = () => listPane.current?.offsetParent === null;
 
   // What follows in the list, to open once this one is dealt with.

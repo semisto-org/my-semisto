@@ -9,6 +9,8 @@ module Api
       # POST /mail/conversations/:id/comments {body}
       def create
         conversation = space.conversations.includes(:mailbox).find(params[:id])
+        return render_error("personal_mailbox", :unprocessable_content) if conversation.personal?
+
         comment = conversation.comments.new(creator: Current.user, body: body)
         return render_error("invalid_body", :unprocessable_content) unless comment.save
 

@@ -176,7 +176,8 @@ class Hub < ApplicationRecord
   has_many :nova_skill_repos, dependent: :destroy
   has_many :nova_skills, dependent: :destroy # ISC-618 — les savoirs écrits dans Terranova
   has_many :groups, dependent: :destroy
-  has_many :mailboxes, dependent: :destroy # ISC-204, the shared mailboxes of the Mail space
+  has_many :mailboxes, -> { shared }, dependent: :destroy # ISC-204, the shared mailboxes of the Mail space
+  has_many :personal_mailboxes, -> { personal }, class_name: "Mailbox", dependent: :destroy, inverse_of: :hub # each opened by its owner alone (MailSpace)
   has_many :nova_usage_events, dependent: :destroy # ISC-105 (Nova cost accounting)
 
   # ── Fiscalité (ISC-222, volet TVA — 2026-07-06) ────────────────────────────

@@ -41,7 +41,12 @@ module Mailboxes
                                                             .reject { |m| m.draft? || m.chat? || m.hidden? }.sort_by(&:sent_at)
     end
 
+    # The thread these emails already have there. The next email of a thread shared
+    # before joins what was shared then.
     def known_thread(emails)
+      before = MailTransfer.done.where(from_mailbox: @transfer.from_mailbox, to_mailbox: @mailbox, from_thread_id: @transfer.from_thread_id).order(:id).last
+      return before.to_thread_id if before && @mailbox.conversations.visible.exists?(gmail_thread_id: before.to_thread_id)
+
       ids = emails.last(CLUES).filter_map(&:message_id).map { |id| id.delete("<>") }.grep(/\A[^\s"(){}]+\z/)
       return nil if ids.empty?
 

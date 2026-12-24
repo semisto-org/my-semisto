@@ -5,7 +5,7 @@ module Api
       # the screen only: connecting a mailbox goes through Google's sign-in, and
       # none of this is done in someone else's name.
       class MailboxesController < BaseController
-        NONCE_COOKIE = :mailbox_connection
+        include MailboxAuthorization
 
         before_action :require_screen!
         before_action :refuse_impersonation!
@@ -14,14 +14,7 @@ module Api
         # POST /hub_settings/mailboxes/authorization {mailbox_id?} : the address of
         # Google's sign-in, where the screen then goes.
         def authorization
-          return render_error("google_not_configured", :unprocessable_content) unless Mailboxes::Config.available?
-
-          mailbox = current_hub.mailboxes.find(params[:mailbox_id]) if params[:mailbox_id].present?
-          nonce = SecureRandom.hex(16)
-          cookies.signed[NONCE_COOKIE] = { value: nonce, httponly: true, same_site: :lax, secure: request.ssl?,
-                                           expires: Mailboxes::Authorization::LIFETIME.from_now }
-          render json: { url: Mailboxes::Authorization.url(user: Current.user, hub: current_hub, mailbox: mailbox, nonce: nonce,
-                                                           redirect_uri: mailbox_callback_url) }
+          leave_for_google(mailbox: params[:mailbox_id].presence && current_hub.mailboxes.find(params[:mailbox_id]))
         end
 
         def confirm

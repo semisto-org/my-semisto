@@ -19,10 +19,14 @@ class MailTransfer < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   scope :moving, -> { where(status: "moving") }
+  scope :done, -> { where(status: "done") }
   STATUSES.each { |value| define_method(:"#{value}?") { status == value } }
 
-  # For the team the conversation has moved at once; Gmail follows.
-  def self.start!(conversation, to:, by:)
+  # For the team the conversation has moved at once; Gmail follows. Nothing goes
+  # from the team into someone's own mailbox, unless its owner takes it back.
+  def self.start!(conversation, to:, by:, back: false)
+    raise Refused, "personal_mailbox" if to.personal? && !back
+
     transfer = conversation.with_lock do
       raise Refused, "being_moved" if conversation.moving?
       raise Refused, "same_mailbox" if conversation.mailbox_id == to.id
@@ -32,6 +36,7 @@ class MailTransfer < ApplicationRecord
       create!(mail_conversation: conversation, from_mailbox: conversation.mailbox, to_mailbox: to, author: by, from_thread_id: conversation.gmail_thread_id).tap do
         conversation.deliveries.stopped.update_all(mailbox_id: to.id)
         conversation.update!(mailbox: to, gmail_thread_id: nil)
+        conversation.make_private! if to.personal?
       end
     end
     MailTransferJob.set(wait: GRACE).perform_later(transfer)
@@ -42,10 +47,11 @@ class MailTransfer < ApplicationRecord
   def self.undo!(conversation, by:)
     last = conversation.transfers.order(:id).last
     raise Refused, "not_moved" unless last && last.to_mailbox_id == conversation.mailbox_id
+    raise Refused, "personal_mailbox" if last.from_mailbox.personal? && last.from_mailbox.owner_id != by.id
     return if last.moving? && last.cancel!
     raise Refused, "being_moved" if conversation.reload.moving?
 
-    start!(conversation, to: last.from_mailbox, by: by)
+    start!(conversation, to: last.from_mailbox, by: by, back: true)
   end
 
   # Whether it was still time.
@@ -70,8 +76,11 @@ class MailTransfer < ApplicationRecord
   end
 
   # The conversation that these emails of `mailbox` belong to, now that it is
-  # elsewhere: they are of the thread it left, or answer one of its emails.
+  # elsewhere: they are of the thread it left, or answer one of its emails. What
+  # reaches a personal mailbox stays there until its owner shares it.
   def self.followed_from(mailbox, thread_id, references)
+    return nil if mailbox.personal?
+
     away = where(from_mailbox: mailbox).where.not(status: %w[failed cancelled]).order(id: :desc)
     found = away.find_by(from_thread_id: thread_id)
     if found.nil? && references.any?
@@ -109,5 +118,6 @@ class MailTransfer < ApplicationRecord
   def return_home
     mail_conversation.deliveries.stopped.update_all(mailbox_id: from_mailbox_id)
     mail_conversation.update!(mailbox: from_mailbox, gmail_thread_id: from_thread_id)
+    mail_conversation.make_private! if from_mailbox.personal?
   end
 end

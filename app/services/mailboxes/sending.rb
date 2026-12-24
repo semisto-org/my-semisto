@@ -69,7 +69,7 @@ module Mailboxes
 
       conversation.messages.where(gmail_id: @delivery.gmail_id).update_all(author_id: @delivery.author_id)
       # Whoever answers takes it: the reply that comes back finds someone.
-      conversation.update!(assignee: @delivery.author) if conversation.assignee.nil?
+      conversation.update!(assignee: @delivery.author) if conversation.assignee.nil? && !conversation.personal?
       conversation.change_status!(@delivery.then_status, waiting_until: @delivery.waiting_until)
       conversation.read_by!(@delivery.author) if @delivery.author
       @delivery.update!(mail_conversation: conversation, filed_at: Time.current)

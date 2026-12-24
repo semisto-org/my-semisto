@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { MailboxEntry, MailOverview, MailView } from "../../api/mail";
+import { everyMailbox, type MailboxEntry, type MailOverview, type MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Icon, type IconName } from "../../ui/Icon";
+import { ConnectPersonal } from "./PersonalMailbox";
 import { pathOf, sameView } from "./paths";
 import { useDrop, type Selection } from "./Selection";
 
@@ -21,7 +22,7 @@ export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>
 const boxView = (m: MailboxEntry): MailView => ({ kind: "mailbox", mailboxId: m.id });
 const TROUBLE: Partial<Record<MailboxEntry["status"], string>> = { access_lost: "À reconnecter", disconnected: "Déconnectée" };
 
-const Dot = ({ mailbox }: { mailbox: MailboxEntry }) => <span aria-hidden="true" className={`h-[9px] w-[9px] flex-none rounded-full ${MAILBOX_COLORS[mailbox.color].dot}`} />;
+const Dot = ({ mailbox }: { mailbox: MailboxEntry }) => mailbox.personal ? <Icon name="cadenas" size={15} /> : <span aria-hidden="true" className={`h-[9px] w-[9px] flex-none rounded-full ${MAILBOX_COLORS[mailbox.color].dot}`} />;
 
 export function MailColumn({ overview, view, selection }: { overview: MailOverview; view: MailView; selection: Selection }) {
   return (
@@ -50,6 +51,29 @@ export function MailColumn({ overview, view, selection }: { overview: MailOvervi
           </ul>
         </>
       )}
+      <Personal overview={overview} view={view} />
+    </>
+  );
+}
+
+function Personal({ overview: { personal }, view }: { overview: MailOverview; view: MailView }) {
+  const { mailbox, can_connect } = personal;
+  if (!mailbox && !can_connect) return null;
+  const lead = <Icon name="cadenas" size={17} />;
+  return (
+    <>
+      <h2 className="mb-1.5 mt-5 px-2.5 text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret">Personnelle</h2>
+      {mailbox ? (
+        <ul className="m-0 list-none p-0">
+          <NavRow to={boxView(mailbox)} current={sameView(boxView(mailbox), view)} lead={lead} label={mailbox.name} count={mailbox.to_handle} trouble={TROUBLE[mailbox.status]} />
+        </ul>
+      ) : (
+        <ConnectPersonal className="flex h-[34px] w-full items-center gap-[9px] rounded-ligne px-2.5 text-left text-[14.5px] text-encre-douce hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
+          {lead}
+          Connecter ma boîte
+        </ConnectPersonal>
+      )}
+      <p className="m-0 pl-9 pr-2.5 text-libelle text-texte-discret">Visible par toi uniquement</p>
     </>
   );
 }
@@ -83,13 +107,21 @@ function NavRow({ to, current, lead, label, count, unit = "à traiter", trouble,
 export function MailPills({ overview, view, selection }: { overview: MailOverview; view: MailView; selection: Selection }) {
   const pills = [
     ...FIXED.map((f) => ({ to: f.view, label: f.label, dot: null as MailboxEntry | null })),
-    ...overview.mailboxes.map((m) => ({ to: boxView(m), label: m.name, dot: m })),
+    ...everyMailbox(overview).map((m) => ({ to: boxView(m), label: m.name, dot: m })),
   ];
   return (
     <ul className="m-0 -mx-3 flex list-none gap-1.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none] md:mx-0 md:px-0">
       {pills.map(({ to, label, dot }) => {
-        return <Pill key={pathOf(to)} to={to} label={label} dot={dot} current={sameView(to, view)} onDrop={dot ? dropOn(dot, selection) : undefined} />;
+        return <Pill key={pathOf(to)} to={to} label={label} dot={dot} current={sameView(to, view)} onDrop={dot && !dot.personal ? dropOn(dot, selection) : undefined} />;
       })}
+      {overview.personal.can_connect && !overview.personal.mailbox && (
+        <li className="flex-none">
+          <ConnectPersonal className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-dashed border-encre/25 px-3.5 text-bouton font-bold text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune">
+            <Icon name="cadenas" size={15} />
+            Connecter ma boîte
+          </ConnectPersonal>
+        </li>
+      )}
     </ul>
   );
 }

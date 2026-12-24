@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
-import type { MailConversation, MailDelivery, MailOverview, MailStatus, MailView } from "../../api/mail";
+import { everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -10,6 +10,7 @@ import { Skeleton } from "../../ui/Retours";
 import { addressName, reminderDay, shortDate, subjectOf } from "./format";
 import { StoppedMails } from "./Outbox";
 import { IssueRow, NewsletterFilters } from "./Newsletters";
+import { PersonalMenu, ReconnectPersonal } from "./PersonalMailbox";
 import { hasStatus, pathOf } from "./paths";
 import { CheckMark, SelectionBar, useDragRows, type Selection } from "./Selection";
 
@@ -25,8 +26,8 @@ type Pages = UseInfiniteQueryResult<InfiniteData<{ conversations: MailConversati
 
 export function ConversationList({ title, view, status, list, openId, overview, leaving, selection, onTakeBack }: { title: string; view: MailView; status: MailStatus; list: Pages; openId: number | null; overview: MailOverview; leaving: number[]; selection: Selection; onTakeBack: (d: MailDelivery) => void }) {
   const rows = list.data?.pages.flatMap((p) => p.conversations).filter((c) => !leaving.includes(c.id)) ?? [];
-  const mailbox = view.kind === "mailbox" ? overview.mailboxes.find((m) => m.id === view.mailboxId) : undefined;
-  const importing = mailbox ? mailbox.importing : overview.mailboxes.some((m) => m.importing);
+  const mailbox = view.kind === "mailbox" ? everyMailbox(overview).find((m) => m.id === view.mailboxId) : undefined;
+  const importing = mailbox ? mailbox.importing : everyMailbox(overview).some((m) => m.importing);
   const unasked = view.kind === "search" && !view.query;
   const selecting = selection.chosen !== null;
   // On a phone, the title gives its place to the three statuses.
@@ -37,15 +38,21 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   const chooser = !letters && (rows.length > 0 || selecting) ? (
     <ChooserButtons selecting={selecting} all={selection.chosen?.length === rows.length} onStart={selection.start} onAll={() => selection.all(rows)} onNone={() => selection.all([])} onStop={selection.stop} />
   ) : null;
+  const menu = mailbox?.personal && overview.personal.can_connect && !selecting ? <PersonalMenu address={mailbox.email_address} /> : null;
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
         <div className={`${mailbox || letters ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
           <div className="flex items-center gap-2">
             <h2 className={`m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre ${beside ? "sr-only @min-[44rem]/mail:not-sr-only" : "@max-[44rem]/mail:pl-1"}`}>{title}</h2>
-            {beside ? <div className="hidden @min-[44rem]/mail:flex">{chooser}</div> : chooser}
+            {beside ? <div className="hidden gap-1 @min-[44rem]/mail:flex">{chooser}{menu}</div> : chooser}
           </div>
-          {mailbox && <p className="m-0 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>}
+          {mailbox && (
+            <div className="flex items-center gap-2">
+              <p className="m-0 min-w-0 flex-1 truncate px-1 text-secondaire text-texte-discret @min-[44rem]/mail:mt-0.5 @min-[44rem]/mail:px-0" title={mailbox.email_address}>{mailbox.email_address}</p>
+              <div className="@min-[44rem]/mail:hidden">{menu}</div>
+            </div>
+          )}
         </div>
         {letters && <NewsletterFilters view={letters} onSender={(id) => navigate(pathOf({ ...letters, newsletterId: id ?? undefined }))} />}
         {hasStatus(view) && (
@@ -68,9 +75,10 @@ export function ConversationList({ title, view, status, list, openId, overview, 
       </div>
       <StoppedMails deliveries={overview.stopped} onTakeBack={onTakeBack} />
       {mailbox && mailbox.status !== "active" && (
-        <p className="m-0 mx-3 mb-3 flex-none rounded-champ bg-tuile-ble px-3 py-2.5 text-secondaire text-ton-attention @min-[44rem]/mail:mx-4">
-          {mailbox.status === "access_lost" ? "Google a coupé l'accès : les nouveaux emails n'arrivent plus. Un admin du hub peut reconnecter la boîte." : "Cette boîte est déconnectée : ses emails restent lisibles, les nouveaux n'arrivent plus."}
-        </p>
+        <div className="mx-3 mb-3 flex-none rounded-champ bg-tuile-ble px-3 py-2.5 text-secondaire text-ton-attention @min-[44rem]/mail:mx-4">
+          {mailbox.status === "access_lost" ? `Google a coupé l'accès : les nouveaux emails n'arrivent plus.${mailbox.personal ? "" : " Un admin du hub peut reconnecter la boîte."}` : "Cette boîte est déconnectée : ses emails restent lisibles, les nouveaux n'arrivent plus."}
+          {mailbox.personal && overview.personal.can_connect && <ReconnectPersonal />}
+        </div>
       )}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mail-list">
         {unasked ? null : echecInitial(list) ? (
@@ -98,7 +106,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
                 </li>
               ))}
             </ul>
-            {selecting && (selection.chosen?.length ?? 0) > 0 && overview.mailboxes.length > 1 && (
+            {selecting && (selection.chosen?.length ?? 0) > 0 && everyMailbox(overview).length > 1 && (
               <p className="m-0 hidden px-4 py-3 text-secondaire text-texte-discret pointer-fine:@min-[60rem]/mail:block">Glisse les conversations sur une boîte, ou utilise « Transférer ».</p>
             )}
             {list.hasNextPage && (
@@ -215,6 +223,14 @@ function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversatio
 }
 
 export function MailboxPill({ mailbox, onTint = false }: { mailbox: MailConversation["mailbox"]; onTint?: boolean }) {
+  if (mailbox.personal) {
+    return (
+      <span className={`inline-flex flex-none items-center gap-1 rounded-full py-[3px] pl-[7px] pr-[9px] text-pastille font-bold leading-[1.2] text-encre-douce ${onTint ? "bg-white" : "bg-encre/6"}`}>
+        <Icon name="cadenas" size={12} />
+        {mailbox.name}
+      </span>
+    );
+  }
   return (
     <span className={`flex-none truncate rounded-full px-[9px] py-[3px] text-pastille font-bold leading-[1.2] ${MAILBOX_COLORS[mailbox.color].pill} ${onTint ? "bg-white!" : ""}`}>{mailbox.name}</span>
   );

@@ -18,8 +18,12 @@ export type MailboxEntry = {
   status: "active" | "access_lost" | "disconnected";
   to_handle: number;
   importing: boolean;
+  personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; people: MailPerson[]; stopped: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; stopped: MailDelivery[] };
+
+/** The shared mailboxes, then one's own. */
+export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
 
 export type MailConversation = {
   id: number;
@@ -28,7 +32,7 @@ export type MailConversation = {
   status: MailStatus;
   waiting_until: string | null;
   correspondent: MailAddress;
-  mailbox: Pick<MailboxEntry, "id" | "name" | "color" | "email_address">;
+  mailbox: Pick<MailboxEntry, "id" | "name" | "color" | "email_address" | "personal">;
   assignee: MailPerson | null;
   messages_count: number;
   has_attachments: boolean;
@@ -77,7 +81,7 @@ export type MailDelivery = {
   send_at: string;
   files: MailFile[];
 };
-export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; from: string; to: string };
+export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; /** null: someone's own mailbox. */ from: string | null; to: string | null };
 type Signed = { at: string; by: MailPerson | null };
 /** The letter an issue belongs to. */
 export type MailNewsletter = {
@@ -191,6 +195,13 @@ export function useBatchMail() {
     },
     onSettled: () => refreshMail(client),
   });
+}
+
+export const useConnectPersonalMailbox = () => useMutation({ mutationFn: () => api<{ url: string }>("/mail/personal-mailbox/authorization", { method: "POST" }).then((r) => r.url) });
+
+export function useRemovePersonalMailbox() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: () => api("/mail/personal-mailbox", { method: "DELETE" }), onSuccess: () => refreshMail(client) });
 }
 
 /** The letters filed, for the filter. */

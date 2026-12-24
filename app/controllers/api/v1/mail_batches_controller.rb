@@ -36,6 +36,7 @@ module Api
       def change(conversation, quiet:)
         MailTransfer.undo!(conversation, by: Current.user) if ActiveModel::Type::Boolean.new.cast(params[:undo_transfer])
         MailTransfer.start!(conversation, to: @mailbox, by: Current.user) if @mailbox
+        raise MailTransfer::Refused, "personal_mailbox" if params.key?(:assignee_id) && conversation.personal? && @assignee
         conversation.assign!(@assignee, by: Current.user, quiet: quiet) if params.key?(:assignee_id)
         conversation.change_status!(params[:status]) if params.key?(:status)
       end

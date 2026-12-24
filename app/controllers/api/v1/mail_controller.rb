@@ -10,7 +10,7 @@ module Api
       def recipients = render(json: { recipients: space.recipients(params[:q]) })
 
       def sync
-        space.mailboxes.active.where("synced_at IS NULL OR synced_at < ?", SYNC_EVERY.ago).each { |mailbox| MailboxSyncJob.perform_later(mailbox) }
+        space.open_mailboxes.active.where("synced_at IS NULL OR synced_at < ?", SYNC_EVERY.ago).each { |mailbox| MailboxSyncJob.perform_later(mailbox) }
         head :accepted
       end
     end

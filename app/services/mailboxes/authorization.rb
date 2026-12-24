@@ -1,8 +1,9 @@
 module Mailboxes
-  # « Se connecter avec Google », from the hub settings, and the way back.
+  # « Se connecter avec Google », from the hub settings (a shared mailbox) or the
+  # Mail space (one's own), and the way back.
   #
-  # The state sent to Google is signed and expires: it names the admin, the hub
-  # and, when a mailbox is being reconnected, that mailbox. It is tied to the
+  # The state sent to Google is signed and expires: it names the person, the hub,
+  # whether the mailbox is personal and, when one is being reconnected, which. It is tied to the
   # browser by a nonce kept in a cookie, so a link made by someone else is
   # worthless.
   module Authorization
@@ -22,14 +23,14 @@ module Mailboxes
 
     module_function
 
-    def url(user:, hub:, nonce:, redirect_uri:, mailbox: nil)
+    def url(user:, hub:, nonce:, redirect_uri:, mailbox: nil, personal: false)
       raise NotConfigured, "GOOGLE_MAIL_CLIENT_ID" unless Config.available?
 
       query = {
         client_id: Config.client_id, redirect_uri: redirect_uri, response_type: "code", scope: Config::SCOPE,
         # A lasting token, and Google always shows which account is being connected.
         access_type: "offline", prompt: "consent select_account", login_hint: mailbox&.email_address,
-        state: verifier.generate({ "user" => user.id, "hub" => hub.id, "mailbox" => mailbox&.id, "nonce" => nonce }, expires_in: LIFETIME)
+        state: verifier.generate({ "user" => user.id, "hub" => hub.id, "mailbox" => mailbox&.id, "personal" => personal, "nonce" => nonce }, expires_in: LIFETIME)
       }
       "#{Config::AUTHORIZE_URL}?#{query.compact.to_query}"
     end
