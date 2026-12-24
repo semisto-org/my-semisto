@@ -2,7 +2,7 @@
 
 module Api
   module V1
-    # v2 : la section « Messages » du collectif, hors projet (Michael,
+    # v2 : la section « Discussions » du collectif, hors projet (Michael,
     # 2026-12-15). Comme la Bibliothèque et les Tâches, elle vit dans le seau
     # `Library` du hub et s'ouvre à TOUS les membres actifs, qui y publient tous.
     #

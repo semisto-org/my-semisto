@@ -1447,7 +1447,7 @@ class Recording < ApplicationRecord
   end
 
   # Sortir un message (avec ses commentaires, ses lecteurs, ses abonnés et son
-  # épingle) d'un projet et le ranger dans la section « Messages » du collectif.
+  # épingle) d'un projet et le ranger dans la section « Discussions » du collectif.
   # Plus rien ne le relie au projet ; sa catégorie suit, par son nom (créée dans
   # la section si elle n'y est pas). Il atterrit visible par tous les membres
   # actifs : on restreint ensuite, si on le veut.

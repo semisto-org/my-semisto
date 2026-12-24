@@ -1,6 +1,6 @@
 module MySemisto
   # 2026-12-15 (Michael) : les « Nouvelles du mois » publiées dans le projet
-  # Semisto HQ déménagent dans la section Messages du collectif. Chaque message
+  # Semisto HQ déménagent dans la section Discussions du collectif. Chaque message
   # garde ses commentaires, lecteurs, abonnés et sa catégorie ; l'e-mail déjà
   # parti ne repart pas (`members_emailed_at` reste posé). Archivés compris,
   # corbeille exclue.

@@ -88,7 +88,7 @@ module LienV2
     "Todoset"  => ->(r) { "/tasks" if r.id == r.bucket.todoset_recording_id }
   }.freeze
 
-  # « Messages » du collectif, même seau : leurs pages React sous `/messages`.
+  # « Discussions » du collectif, même seau : leurs pages React sous `/messages`.
   CHEMINS_MESSAGES_DU_COLLECTIF = {
     "Message"      => ->(r) { "/messages/#{r.id}" },
     "MessageBoard" => ->(_) { "/messages" }

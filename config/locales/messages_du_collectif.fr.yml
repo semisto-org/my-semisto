@@ -1,6 +1,6 @@
 fr:
-  # « Messages » du collectif : la section hors projet (Library du hub).
+  # « Discussions » du collectif : la section hors projet (Library du hub).
   messages_du_collectif:
-    titre: Messages
+    titre: Discussions
     categories:
       veille: Veille

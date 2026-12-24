@@ -31,7 +31,7 @@ module Api
           render json: { project_message: vue.as_json }
         end
       rescue ActiveRecord::RecordNotFound
-        # Un message rangé depuis dans les Messages du collectif : l'ancien lien
+        # Un message rangé depuis dans les Discussions du collectif : l'ancien lien
         # dit où il est (l'écran y mène), pour qui peut l'y lire.
         deplace = message_range_dans_le_collectif
         return render_error("moved_to_hub_messages", :not_found, hub_message_id: deplace.id) if deplace

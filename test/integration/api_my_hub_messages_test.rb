@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# La section « Messages » du collectif : un tableau de messages hors projet,
+# La section « Discussions » du collectif : un tableau de messages hors projet,
 # ouvert à tous les membres actifs, où un message peut être restreint à des
 # groupes, et où l'on range des messages venus des projets.
 class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
@@ -31,7 +31,8 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   test "an active member opens the section, with the hub categories plus Veille and the monthly news" do
     corps = liste
     assert corps.dig("projet", "collectif")
-    assert_equal "Messages", corps.dig("projet", "name")
+    assert_equal "Discussions", corps.dig("projet", "name")
+    assert_equal "Discussions", corps.dig("tableau", "title")
     assert_equal false, corps["admin"]
     noms = corps["categories"].map { _1["label"] }
     assert(noms.any? { _1.include?("Veille") })

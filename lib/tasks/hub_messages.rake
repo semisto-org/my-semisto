@@ -1,5 +1,5 @@
 # 2026-12-15 : déplacer les « Nouvelles du mois » du projet Semisto HQ vers la
-# section Messages du collectif (voir MySemisto::DemenagementDesNouvelles).
+# section Discussions du collectif (voir MySemisto::DemenagementDesNouvelles).
 #
 #   bin/rails hub_messages:move_monthly_news                          # lecture seule
 #   CONFIRM=oui-deplacer bin/rails hub_messages:move_monthly_news     # déplace
@@ -7,7 +7,7 @@
 # ACTEUR=<e-mail> choisit l'admin du hub au nom de qui le geste est tracé
 # (par défaut, le premier admin du hub). HUB_ID=<id> vise un seul hub.
 namespace :hub_messages do
-  desc "Déplace les Nouvelles du mois du Semisto HQ vers la section Messages (CONFIRM=oui-deplacer)"
+  desc "Déplace les Nouvelles du mois du Semisto HQ vers la section Discussions (CONFIRM=oui-deplacer)"
   task move_monthly_news: :environment do
     deplacer = ENV["CONFIRM"] == "oui-deplacer"
     puts(deplacer ? "[nouvelles] DÉPLACEMENT" : "[nouvelles] lecture seule (CONFIRM=oui-deplacer pour déplacer)")

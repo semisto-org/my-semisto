@@ -39,7 +39,7 @@ const ACTIVE_MEMBER_ENTRIES: Entry[] = [
   // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "listes", to: "/tasks" },
   // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
-  { label: "Messages", icon: "annonces", to: "/messages" },
+  { label: "Discussions", icon: "annonces", to: "/messages" },
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe » : l'entrée reste allumée sur ses sous-pages (les Sondages).

@@ -169,7 +169,7 @@ describe("App", () => {
         "Projets",
         "Bibliothèque",
         "Tâches",
-        "Messages",
+        "Discussions",
         "Playbook",
         "Outils d'équipe",
         "Academy",

@@ -65,7 +65,7 @@ export function Message() {
     marquerLu.mutate({ id: donnees.message.id, hubId: donnees.projet.hub_id });
   }, [donnees, marquerLu]);
 
-  // Un message rangé dans la section Messages du collectif : l'ancien lien y mène.
+  // Un message rangé dans la section Discussions du collectif : l'ancien lien y mène.
   const navigateur = useNavigate();
   const range = requete.error instanceof ApiError && requete.error.code === "moved_to_hub_messages" ? (requete.error.details as { error?: { hub_message_id?: number } }).error?.hub_message_id : undefined;
   useEffect(() => {
@@ -296,7 +296,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
             onClick={() => setDeplacer(true)}
             className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}
           >
-            Déplacer vers Messages
+            Déplacer vers Discussions
           </button>
         </li>
         <li>
@@ -313,15 +313,15 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
       </ul>
       {deplacer && (
         <ConfirmationEnLigne
-          texte="Déplacer ce message vers la section Messages du collectif ? Il y sera visible par tous les membres actifs, avec ses commentaires. L'ancien lien y mènera."
-          libelle="Déplacer vers Messages"
+          texte="Déplacer ce message vers la section Discussions du collectif ? Il y sera visible par tous les membres actifs, avec ses commentaires. L'ancien lien y mènera."
+          libelle="Déplacer vers Discussions"
           nommeeParLaQuestion
           envoi={ranger.isPending}
           onConfirmer={() =>
             ranger.mutate(
               { recordingIds: [message.id], hubId: projet.hub_id },
               {
-                onSuccess: () => navigate(`/messages/${message.id}`, { state: { annonce: "Message déplacé vers la section Messages." } }),
+                onSuccess: () => navigate(`/messages/${message.id}`, { state: { annonce: "Message déplacé vers la section Discussions." } }),
                 onError: (e) => {
                   setDeplacer(false);
                   echec(e, "Le message n'a pas pu être déplacé.");

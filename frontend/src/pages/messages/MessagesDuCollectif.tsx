@@ -10,7 +10,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "../projet/annonceDArrivee";
 
-// La section « Messages » du collectif, hors projet (Michael, 2026-12-15), à côté
+// La section « Discussions » du collectif, hors projet (Michael, 2026-12-15), à côté
 // de la Bibliothèque et des Tâches. Tous les membres actifs la lisent et y
 // publient. Un message peut être restreint à des groupes : sa ligne le dit
 // (« Visible par : … »). Les épinglés (par un admin) restent en tête.
@@ -106,7 +106,7 @@ export function MessagesDuCollectif() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <h1 ref={titre} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
-            Messages
+            Discussions
           </h1>
           <p className="m-0 max-w-3xl text-corps text-texte-discret">Les annonces, les nouvelles et la veille du collectif, hors projet.</p>
         </div>
@@ -209,7 +209,7 @@ export function MessagesDuCollectif() {
               </p>
               {!filtre && !archives && (
                 <p className="m-0 mt-1 text-sm text-encre-douce">
-                  Publie le premier, ou range ici un message d'un projet (bouton « Déplacer vers Messages » sur sa page).
+                  Publie le premier, ou range ici un message d'un projet (bouton « Déplacer vers Discussions » sur sa page).
                 </p>
               )}
             </div>

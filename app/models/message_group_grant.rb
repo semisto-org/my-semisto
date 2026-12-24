@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Restriction d'un message de la section « Messages » du collectif à un groupe.
+# Restriction d'un message de la section « Discussions » du collectif à un groupe.
 #
 # Zéro ligne sur un message = visible par tous les membres actifs du hub. Une
 # ou plusieurs lignes = seuls les membres de CES groupes (qui sont aussi
