@@ -10,6 +10,7 @@ import { Fusion as ContactsFusion } from "../pages/contacts/Fusion";
 import { Requests as ContactRequests } from "../pages/contacts/Requests";
 import { FollowUps as ContactFollowUps } from "../pages/contacts/FollowUps";
 import { NetworkList, NetworkLists } from "../pages/contacts/NetworkList";
+import { Dashboard as ContactDashboard } from "../pages/contacts/Dashboard";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
@@ -467,6 +468,7 @@ export const routes = [
       { path: "contacts/requests", element: <ContactRequests /> },
       { path: "contacts/follow-ups", element: <ContactFollowUps /> },
       { path: "contacts/lists", element: <NetworkLists /> },
+      { path: "contacts/dashboard", element: <ContactDashboard /> },
       { path: "contacts/lists/:id", element: <NetworkList /> },
       { path: "contacts/:id", element: <FicheContact /> },
       { path: "contacts/:id/modifier", element: <ModifierContact /> },

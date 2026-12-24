@@ -744,6 +744,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_234500) do
     t.string "loss_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "first_contact_at"
     t.index ["contact_id"], name: "index_contact_requests_on_contact_id"
     t.index ["creator_id"], name: "index_contact_requests_on_creator_id"
     t.index ["hub_id", "status"], name: "index_contact_requests_on_hub_id_and_status"

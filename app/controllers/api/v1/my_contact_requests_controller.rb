@@ -4,6 +4,7 @@ module Api
     #
     #   GET   /my/contact-requests                     the list: view (open, won, closed, all), pole_id, owner_id (or « none »), origin
     #   GET   /my/contact-requests/follow-ups          « À relancer »: mine=1 for the caller's own
+    #   GET   /my/contact-requests/dashboard           the figures of a year (lot 4): year, pole_id
     #   GET   /my/contact-requests/{id}                the drawer
     #   POST  /my/contact-requests                     a new one
     #   PATCH /my/contact-requests/{id}                status, owner, origin, pole, amount, title, loss reason
@@ -17,7 +18,7 @@ module Api
       VIEWS = %w[open won closed all].freeze
 
       before_action { require_scope!(:contacto) }
-      before_action :refuse_impersonation!, except: %i[index show follow_ups]
+      before_action :refuse_impersonation!, except: %i[index show follow_ups dashboard]
       before_action :load_request, only: %i[show update interest take follow_up postpone]
 
       def index
@@ -38,6 +39,13 @@ module Api
         mine = all.where(owner: Current.user)
         rows = ContactRequestResource.preload(params[:mine] == "1" ? mine : all).to_a.sort_by { |r| [ -r.days_without_news, r.id ] }
         render json: { contact_follow_ups: { mine: mine.count, all: all.count, rows: rows.map { |r| ContactRequestResource.row(r, viewer: Current.user) }, postpone_days: ContactRequest::POSTPONE_DAYS } }
+      end
+
+      def dashboard
+        year = params[:year].to_i
+        year = Date.current.year unless year.between?(2000, Date.current.year + 1)
+        pole = params[:pole_id].presence && ContactRequest.offered_poles(current_hub).find_by(id: params[:pole_id])
+        render json: { contact_dashboard: ContactRequestDashboard.new(current_hub, year: year, pole_id: pole&.id).to_h }
       end
 
       def show

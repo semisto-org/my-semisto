@@ -124,6 +124,23 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "contact-dashboard",
+    title: "Le tableau de bord des demandes",
+    matches: [contacts("\\/dashboard")],
+    intro:
+      "Les demandes d'une année : combien sont arrivées, combien sont gagnées ou perdues, pourquoi, et combien de temps on a mis pour rappeler.",
+    sections: [
+      section(
+        "Lire les chiffres",
+        "Une demande compte dans l'année où elle est arrivée.",
+        "La réussite se lit sur les demandes tranchées : une demande en cours n'est ni gagnée ni perdue.",
+        "Le délai avant le premier contact court jusqu'au premier appel, rendez-vous, e-mail ou visite noté sur la demande, ou jusqu'à ce qu'elle quitte « Nouvelle ».",
+        "Les demandes du Design Lab se comptent dans Terranova.",
+      ),
+    ],
+    tour: [step(['[aria-label="Demandes reçues par mois"]'], "Par mois", "Survole un mois pour voir son détail.")],
+  },
+  {
     id: "contact-lists",
     title: "Les listes réseau",
     matches: [contacts("\\/lists(\\/\\d+)?")],

@@ -50,6 +50,11 @@ export function ContactsLens({ children }: { children: ReactNode }) {
       count: d?.follow_ups,
       alert: true,
     },
+    {
+      to: "/contacts/dashboard",
+      label: "Tableau de bord",
+      icon: "finances",
+    },
   ];
   return (
     <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
@@ -95,6 +100,7 @@ export function ContactsLens({ children }: { children: ReactNode }) {
           </p>
           <Item p={places[1]!} />
           <Item p={places[2]!} />
+          <Item p={places[3]!} />
           {network.length > 0 && (
             <>
               <p className="m-0 mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-texte-discret">

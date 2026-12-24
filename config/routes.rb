@@ -3321,6 +3321,7 @@ end
       post "my/contact-requests/:id/propose", to: "my_contact_lists#propose", constraints: { id: /\d+/ }
       get "my/contact-requests", to: "my_contact_requests#index"
       get "my/contact-requests/follow-ups", to: "my_contact_requests#follow_ups"
+      get "my/contact-requests/dashboard", to: "my_contact_requests#dashboard"
       post "my/contact-requests", to: "my_contact_requests#create"
       get "my/contact-requests/:id", to: "my_contact_requests#show", constraints: { id: /\d+/ }
       patch "my/contact-requests/:id", to: "my_contact_requests#update", constraints: { id: /\d+/ }
