@@ -152,6 +152,7 @@ export function TransferLine({ transfer }: { transfer: MailTransfer }) {
 
 const PROBLEMS: Record<string, string> = {
   being_answered: "Une réponse est en train de partir. Réessaie dans un instant.",
+  email_scheduled: "Un email est programmé dans cette conversation. Envoie-le ou reprends-le d'abord.",
   being_moved: "Cette conversation est déjà en cours de transfert.",
   gone: "Cette conversation n'est plus ici.",
   mailbox_inactive: "Cette boîte n'est plus connectée.",

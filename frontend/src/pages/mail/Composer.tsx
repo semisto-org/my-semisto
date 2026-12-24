@@ -12,6 +12,7 @@ import { emptied, fillIn } from "./firstName";
 import { addressName, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
+import { LaterButton } from "./Later";
 import { NovaRow } from "./Nova";
 import { Popover } from "./Popover";
 import { RecipientField } from "./RecipientField";
@@ -27,6 +28,8 @@ const FILES_MAX = 18 * 1024 * 1024;
 const PROBLEMS: Record<string, string> = {
   newer_message: "Un nouveau message vient d'arriver. Lis-le avant d'envoyer.",
   being_answered: "Une réponse est déjà en train de partir dans cette conversation.",
+  already_scheduled: "Un email est déjà programmé dans cette conversation. Modifie-le, ou envoie celui-ci maintenant.",
+  invalid_hour: "Choisis un moment à venir.",
   no_recipient: "Ajoute au moins une adresse.",
   invalid_address: "Une des adresses n'est pas valable.",
   too_many_recipients: "50 adresses au plus.",
@@ -149,7 +152,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     );
   };
 
-  const leave = (then: "done" | "waiting", waiting_until: string | null = null) => {
+  const leave = (then: "done" | "waiting", waiting_until: string | null = null, send_at: string | null = null) => {
     if (send.isPending || uploads.length) return;
     if (news) return setProblem("newer_message");
     if (!draft.to.length) {
@@ -160,7 +163,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
     send.mutateAsync(
       {
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
-        to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until,
+        to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
     ).then(
       (delivery) => {
@@ -197,6 +200,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
   const box = everyMailbox(overview).find((m) => m.id === (answer?.mailbox.id ?? draft.mailboxId));
   const templatesButton = (side: "top" | "bottom", look: string) =>
     box && <TemplatesButton mailboxId={box.id} side={side} written={!!message.trim()} onPick={(t) => insert(t.body)} onWrite={(t) => setTemplate(t ?? { body: emptied(message.trim(), draft.to) })} className={`inline-flex items-center justify-center text-prune ${look}`} />;
+  const laterButton = (side: "top" | "bottom", look: string) => <LaterButton side={side} onPick={(at) => leave("done", null, at)} className={`inline-flex items-center justify-center text-prune ${look}`} />;
   const title = answer ? "Répondre" : "Nouvel email";
 
   return (
@@ -217,6 +221,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
         <span className="min-w-0 flex-1 truncate text-right text-secondaire text-texte-discret"><span className="hidden @min-[44rem]/mail:inline">{answer ? `De ${from}` : ""}</span></span>
         <span className="-mr-2 flex-none @min-[44rem]/mail:hidden">{templatesButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
+        <span className="-ml-2 flex-none @min-[44rem]/mail:hidden">{laterButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>
         <button type="button" onClick={onClose} aria-label="Fermer" title={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
           <Icon name="fermer" size={16} />
         </button>
@@ -307,6 +312,7 @@ export function Composer({ overview, answer, onSent, onClose, onWriting }: Props
         <span className="flex-1" />
         <span className="hidden flex-none @min-[44rem]/mail:block">{templatesButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>
         {attachButton("hidden h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas @min-[44rem]/mail:inline-flex")}
+        <span className="hidden flex-none @min-[44rem]/mail:block">{laterButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>
         <input ref={picker} type="file" multiple hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void attach(files); }} />
       </footer>
       {template && box && <TemplateSheet mailbox={box} template={template} onClose={() => setTemplate(null)} />}

@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -31,6 +31,8 @@ export type MailConversation = {
   snippet: string | null;
   status: MailStatus;
   waiting_until: string | null;
+  /** An answer leaves then. */
+  scheduled_at: string | null;
   correspondent: MailAddress;
   mailbox: Pick<MailboxEntry, "id" | "name" | "color" | "email_address" | "personal">;
   assignee: MailPerson | null;
@@ -70,7 +72,7 @@ export type MailMessage = {
 export type MailFile = { filename: string; byte_size: number; signed_id: string | null };
 export type MailDelivery = {
   id: number;
-  status: "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
+  status: "scheduled" | "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
   problem: "not_sent" | "unsure" | "access_lost" | "refused" | null;
   mine: boolean;
   author: MailPerson | null;
@@ -273,6 +275,8 @@ export type NewDelivery = {
   files: string[];
   then: "done" | "waiting";
   waiting_until?: string | null;
+  /** « 2027-01-04T08:00 » in Brussels; without it, now. */
+  send_at?: string | null;
 };
 
 const refreshMail = (client: QueryClient) => client.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "message" });

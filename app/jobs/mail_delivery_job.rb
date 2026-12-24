@@ -8,11 +8,12 @@ class MailDeliveryJob < ApplicationJob
   end
 
   # A server that stopped half-way: what was leaving is in doubt, what was
-  # waiting leaves now. Every minute, with the sync.
+  # waiting leaves now. And the emails whose hour has come. Every minute, with the sync.
   STUCK = 10.minutes
   LATE = 2.minutes
 
   def self.recover
+    MailDelivery.where(status: "scheduled", send_at: ..Time.current).find_each(&:leave!)
     MailDelivery.where(status: "sending", updated_at: ..STUCK.ago).update_all(status: "failed", problem: "unsure", updated_at: Time.current)
     MailDelivery.where(status: "queued", send_at: ..LATE.ago).find_each { |delivery| perform_later(delivery) }
   end

@@ -48,7 +48,9 @@ class MailSpace
       # Whom to call for a summary or a draft, nil when she is not set up.
       nova: MailNova.available? ? self.class.person(User.nova) : nil,
       # What I wrote and did not leave, wherever it was written.
-      stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id)))
+      stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id))),
+      # What leaves later, whoever wrote it: it stands above what was sent.
+      scheduled: deliveries(MailDelivery.waiting_for_their_hour.where(mailbox_id: open_mailboxes.select(:id)))
     }
   end
 
@@ -134,7 +136,7 @@ class MailSpace
     if (time, id = cursor(before))
       scope = scope.where("(date_trunc('milliseconds', mail_conversations.#{date}), mail_conversations.id) < (?, ?)", time, id)
     end
-    rows = scope.includes(:mailbox, :assignee, :newsletter).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
+    rows = scope.includes(:mailbox, :assignee, :newsletter, :scheduled_delivery).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
     page = rows.first(PAGE)
     { conversations: present(page, date: date), next: rows.size > PAGE ? "#{page.last[date].utc.iso8601(3)}_#{page.last.id}" : nil }
   end
@@ -161,7 +163,7 @@ class MailSpace
   def row(conversation, read_at, date)
     c = conversation
     {
-      id: c.id, subject: c.subject, snippet: c.snippet, status: c.status, waiting_until: c.waiting_until&.iso8601,
+      id: c.id, subject: c.subject, snippet: c.snippet, status: c.status, waiting_until: c.waiting_until&.iso8601, scheduled_at: c.scheduled_delivery&.send_at&.iso8601,
       correspondent: { name: c.correspondent_name, email: c.correspondent_email },
       mailbox: { id: c.mailbox_id, name: c.mailbox.name, color: c.mailbox.color, email_address: c.mailbox.email_address, personal: c.mailbox.personal? },
       assignee: c.assignee && self.class.person(c.assignee),

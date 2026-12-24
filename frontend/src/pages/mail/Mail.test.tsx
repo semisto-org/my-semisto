@@ -6,7 +6,8 @@ import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent
 import { makeQueryClient, routes } from "../../app/App";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { emptied, fillIn, firstNameOf } from "./firstName";
-import { dayIn, fileSize, longDate, shortDate } from "./format";
+import { dayIn, fileSize, leavingTime, longDate, shortDate } from "./format";
+import { mornings } from "./Later";
 import { pathOf, readPlace } from "./paths";
 
 const wallonie = { id: 3, name: "Wallonie", color: "plum" as const, email_address: "wallonie@exemple.org", personal: false };
@@ -16,7 +17,7 @@ const camille = { id: 1, name: "Camille Lambert", short_name: "Camille" };
 const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
-  id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
+  id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, scheduled_at: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
   mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
@@ -24,7 +25,7 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], scheduled: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
@@ -76,7 +77,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
     if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
-    if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done" }) }, 201);
+    if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done", ...(call.body?.send_at ? { status: "scheduled", send_at: `${call.body.send_at as string}:00+01:00` } : {}) }) }, 201);
     if (/^\/mail\/deliveries\/\d+$/.test(call.url)) return json({ delivery: delivery({ status: "cancelled", body: "Bonjour repris" }) });
     if (/\/presence$/.test(call.url)) return Promise.resolve(new Response(null, { status: 204 }));
     if (call.url.startsWith("/mail/recipients")) return json({ recipients: [{ name: "Odile Garnier", email: "odile@exemple.org" }] });
@@ -676,6 +677,40 @@ describe("Mail", () => {
     expect(await screen.findByText("Ta boîte est déconnectée")).toBeInTheDocument();
   });
 
+  it("leaves later: the conversation goes, the hour is said, and one can change one's mind", async () => {
+    const { writes, router } = open("/mail/conversations/10");
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    fireEvent.change(screen.getByRole("textbox", { name: "Ton message" }), { target: { value: "Bonjour Hélène" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Envoyer plus tard" })[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Choisir le moment" }));
+    fireEvent.change(screen.getByLabelText("Jour"), { target: { value: "2020-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Programmer" }));
+    expect(screen.getByText("Choisis un moment à venir.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Jour"), { target: { value: dayIn(1) } });
+    fireEvent.change(screen.getByLabelText("Heure"), { target: { value: "09:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Programmer" }));
+    expect(await screen.findByText(/^Email programmé, il part demain à /)).toBeInTheDocument();
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries", body: { then: "done", send_at: `${dayIn(1)}T09:30` } });
+    expect(at(router)).toBe("/mail/conversations/11");
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(at(router)).toBe("/mail/conversations/10"));
+  });
+
+  it("shows what leaves later, in its conversation and among what was sent", async () => {
+    const later = delivery({ status: "scheduled", send_at: `${dayIn(1)}T08:00:00+01:00` });
+    const { writes } = open("/mail/conversations/10", { deliveries: [later] });
+    const email = within(await screen.findByRole("article", { name: "Email de Camille Lambert, programmé" }));
+    expect(email.getByText(/^Part demain à .*, sauf si Personne écrit avant\.$/)).toBeInTheDocument();
+    fireEvent.click(email.getByRole("button", { name: "Envoyer maintenant" }));
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/deliveries/900/retry", method: "POST" }));
+    cleanup();
+    open("/mail/sent", { space: overview({ scheduled: [later, delivery({ id: 901, status: "scheduled", mine: false, author: lucas, conversation_id: null, subject: "Bienvenue", send_at: later.send_at })] }) });
+    const list = within(await screen.findByRole("region", { name: "Programmés" }));
+    expect(list.getByRole("link", { name: "Re: Sujet 10" })).toHaveAttribute("href", "/mail/sent/conversations/10");
+    expect(list.getByText("Bienvenue")).toBeInTheDocument();
+    expect(list.getAllByRole("button", { name: "Modifier" })).toHaveLength(1);
+  });
+
   it("adds a stranger to the contacts, filled with their signature", async () => {
     const { writes } = open("/mail/conversations/10", { strangers: ["helene@ecole.exemple.org"] });
     fireEvent.click(await screen.findByRole("button", { name: "Créer le contact" }));
@@ -785,6 +820,8 @@ describe("Mail, dates, sizes and addresses", () => {
     expect(["2026-12-23T15:42:00Z", "2026-12-22T22:30:00Z", "2026-12-12T09:00:00Z", "2024-03-12T09:00:00Z"].map((d) => shortDate(d, now))).toEqual(["16:42", "Hier", "12 déc.", "12/03/2024"]);
     expect(["2026-12-23T15:42:00Z", "2026-12-12T09:00:00Z", "2024-03-12T09:00:00Z"].map((d) => longDate(d, now))).toEqual(["aujourd'hui, 16:42", "12 décembre, 10:00", "12 mars 2024, 10:00"]);
     expect(dayIn(10, now)).toBe("2027-01-02");
+    expect(["2026-12-23T20:00:00Z", "2026-12-24T07:00:00Z", "2027-01-04T07:00:00Z"].map((d) => leavingTime(d, now))).toEqual(["aujourd'hui à 21:00", "demain à 08:00", "lun. 4 janv. à 08:00"]);
+    expect([now, new Date("2026-12-27T12:00:00Z"), new Date("2026-12-28T12:00:00Z")].map((d) => mornings(d).map(([, day]) => day))).toEqual([["2026-12-24", "2026-12-28"], ["2026-12-28"], ["2026-12-29", "2027-01-04"]]);
     expect([1_200_000, 45_300, 12, null].map(fileSize)).toEqual(["1,2 Mo", "45 Ko", "12 octets", ""]);
   });
 

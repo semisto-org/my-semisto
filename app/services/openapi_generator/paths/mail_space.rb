@@ -11,7 +11,7 @@ class OpenapiGenerator
       MAILBOX_ID = ID.merge("name" => "mailbox_id").freeze
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
-      ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
+      ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
             "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
@@ -19,7 +19,7 @@ class OpenapiGenerator
 
       COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
 
-      DELIVERY = "{id, status (queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
+      DELIVERY = "{id, status (scheduled: leaves at the hour chosen, send_at; queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
                  "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, to, cc, subject, body, " \
                  "then (done, waiting), waiting_until, send_at, files [{filename, byte_size, signed_id (for the author)}]}".freeze
 
@@ -29,7 +29,7 @@ class OpenapiGenerator
         {
           "/mail" => { "get" => {
             "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
-                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
+                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave), scheduled [{…}] (the same, for the emails that wait for their hour, whoever wrote them)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/personal-mailbox/authorization" => { "post" => {
@@ -159,15 +159,15 @@ class OpenapiGenerator
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
                          "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, body (plain text), files [signed_id of " \
-                         "POST /direct_uploads], then (done, waiting), waiting_until}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered or being_moved, 422 no_recipient, " \
-                         "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, mailbox_inactive. #{SCREEN} #{LENS}"
+                         "POST /direct_uploads], then (done, waiting), waiting_until, send_at (« 2027-01-04T08:00 », an hour in Brussels: leaves then, unless someone writes in the conversation before)}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered, already_scheduled or being_moved, 422 no_recipient, " \
+                         "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, invalid_hour, mailbox_inactive. #{SCREEN} #{LENS}"
           } },
           "/mail/deliveries/{id}" => { "delete" => {
             "summary" => "Take back one's own email before it leaves, or once it was stopped: {delivery}, to go on writing it. 409 too_late, 403 not_yours. #{SCREEN} #{LENS}",
             "parameters" => [ ID ]
           } },
           "/mail/deliveries/{id}/retry" => { "post" => {
-            "summary" => "Send again an email that was held or failed, whatever was written since. Returns {delivery}. 409 too_late. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+            "summary" => "Send now an email that was held, failed, or waits for its hour, whatever was written since. Returns {delivery}. 409 too_late. #{SCREEN} #{LENS}", "parameters" => [ ID ]
           } },
           "/mail/messages/{id}" => { "get" => { "summary" => "One email with its body: {message #{MESSAGE}}. #{LENS}", "parameters" => [ ID ] } },
           "/mail/attachments/{id}" => { "get" => {

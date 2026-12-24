@@ -51,7 +51,10 @@ module Mailboxes
       end
     end
 
-    def stop(problem) = @delivery.update!(status: "failed", problem: problem)
+    def stop(problem)
+      @delivery.update!(status: "failed", problem: problem)
+      @delivery.not_sent!
+    end
 
     def moved_on?
       conversation = @delivery.mail_conversation
@@ -61,6 +64,8 @@ module Mailboxes
       return false if conversation.latest_message == @delivery.last_seen
 
       @delivery.update!(status: "held")
+      @delivery.not_sent!
+      true
     end
 
     def file

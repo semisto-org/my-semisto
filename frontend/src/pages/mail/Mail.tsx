@@ -162,7 +162,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
     setSent(delivery);
     const id = delivery.conversation_id;
     if (id === null) return void navigate(pathOf(view, status));
-    if (!hasStatus(view) || status === delivery.then) return;
+    if (!hasStatus(view) || status === (delivery.status === "scheduled" ? "waiting" : delivery.then)) return;
     const then = next(id);
     setLeaving((l) => [...l, id]);
     navigate(pathOf(view, status, alone() ? null : then));

@@ -7,8 +7,8 @@ import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
-import { addressName, reminderDay, shortDate, subjectOf } from "./format";
-import { StoppedMails } from "./Outbox";
+import { leavingTime, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
+import { ScheduledMails, StoppedMails } from "./Outbox";
 import { IssueRow, NewsletterFilters } from "./Newsletters";
 import { PersonalMenu, ReconnectPersonal } from "./PersonalMailbox";
 import { hasStatus, pathOf } from "./paths";
@@ -86,11 +86,15 @@ export function ConversationList({ title, view, status, list, openId, overview, 
         ) : list.isPending ? (
           <div className="px-4 py-3"><Skeleton lignes={5} label="Chargement des emails" /></div>
         ) : rows.length === 0 ? (
+          <>
+          {view.kind === "sent" && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
           <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">
             {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? "Aucun email trouvé." : view.kind === "sent" ? "Aucun email envoyé." : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
           </p>
+          </>
         ) : (
           <>
+            {view.kind === "sent" && !selecting && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
             <ul className="m-0 list-none border-b border-encre/7 p-0">
               {letters ? rows.map((c) => <li key={c.id} className="border-t border-encre/7"><IssueRow issue={c} to={pathOf(view, status, c.id)} open={c.id === openId} /></li>) : rows.map((c) => (
                 <li key={c.id} className="border-t border-encre/7" {...grab(c)}>
@@ -207,6 +211,12 @@ function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversatio
             <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title="Rappel">
               <Icon name="heures" size={14} />
               {reminderDay(c.waiting_until)}
+            </span>
+          )}
+          {c.scheduled_at && (
+            <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title={`Un email part ${leavingTime(c.scheduled_at)}`}>
+              <Icon name="plane" size={14} />
+              {shortLeaving(c.scheduled_at)}
             </span>
           )}
           {c.comments_count > 0 && (

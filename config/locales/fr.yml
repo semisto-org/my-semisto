@@ -3145,10 +3145,12 @@ fr:
       # 2026-12-23, the Mail space: no actor, the subject of the email follows.
       mail_message: "Nouvel email :"
       mail_reminder: "À reprendre aujourd'hui :"
+      mail_unsent: "Ton email programmé n'est pas parti :"
     push:
       registration: "Nouvelle inscription"
       mail_message: "Nouvel email"
       mail_reminder: "À reprendre aujourd'hui"
+      mail_unsent: "Ton email programmé n'est pas parti"
     mail:
       no_subject: "Sans objet"
       kinds:

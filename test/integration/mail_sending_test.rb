@@ -179,7 +179,8 @@ class MailSendingTest < ActionDispatch::IntegrationTest
   test "what cannot leave is refused at once" do
     { { to: [] } => "no_recipient", { to: [ { email: "pas une adresse" } ] } => "invalid_address", { body: " \n" } => "empty_body",
       { to: Array.new(51) { |i| { email: "p#{i}@exemple.org" } } } => "too_many_recipients", { files: [ "faux" ] } => "invalid_signed_id",
-      { then: "waiting", waiting_until: Date.current.iso8601 } => "invalid_date" }.each do |params, error|
+      { then: "waiting", waiting_until: Date.current.iso8601 } => "invalid_date",
+      { send_at: 1.hour.ago.iso8601 } => "invalid_hour", { send_at: 2.years.from_now.iso8601 } => "invalid_hour", { send_at: "demain" } => "invalid_hour" }.each do |params, error|
       answer(**params)
       assert_equal [ 422, error ], [ response.status, json.dig("error", "code") ]
     end
@@ -196,6 +197,64 @@ class MailSendingTest < ActionDispatch::IntegrationTest
     InterfaceGrant.where(user: @me, interface: "mail").delete_all
     answer
     assert_response :forbidden
+  end
+
+  test "an email leaves at the hour chosen, and the conversation waits until then" do
+    travel_to Time.zone.local(2026, 12, 28, 17, 0) do
+      delivery = answer(send_at: "2026-12-29T08:00")
+      assert_response :created
+      assert_equal [ "scheduled", "2026-12-29T08:00:00.000+01:00" ], delivery.values_at("status", "send_at")
+      after = opened["conversation"]
+      assert_equal [ "waiting", @me.id, "2026-12-29T08:00:00+01:00" ], [ after["status"], after["assignee"]["id"], after["scheduled_at"] ]
+      enter(@colleague)
+      get "/api/v1/mail"
+      assert_equal [ delivery["id"] ], json.dig("mail", "scheduled").pluck("id")
+      write(:post, "/conversations/#{@conversation.id}/transfer", mailbox_id: create_mailbox("academy@exemple.org").id)
+      assert_equal "email_scheduled", json.dig("error", "code")
+      answer(send_at: "2026-12-29T09:00")
+      assert_equal "already_scheduled", json.dig("error", "code")
+      perform_enqueued_jobs { MailDeliveryJob.recover }
+      assert_empty @gmail.sent
+    end
+    travel_to Time.zone.local(2026, 12, 29, 8, 0, 20) do
+      perform_enqueued_jobs(only: MailDeliveryJob) { 2.times { MailDeliveryJob.recover } }
+      assert_equal 1, @gmail.sent.size
+      assert_equal [ "done", nil ], opened["conversation"].values_at("status", "scheduled_at")
+    end
+  end
+
+  test "someone writes before the hour: the email stays, and its author is told" do
+    answer(send_at: 1.day.from_now.strftime("%Y-%m-%dT%H:%M"))
+    @gmail.deliver(thread: "t", from: "Hélène Marchal <helene@ecole.exemple.org>", text: "Finalement non", at: 1.minute.from_now)
+    sync
+    assert_equal [ "held", "to_handle" ], [ MailDelivery.last.status, @conversation.reload.status ]
+    assert Notification.exists?(recipient: @me, mail_conversation: @conversation, kind: "mail_unsent")
+    travel(2.days) { perform_enqueued_jobs(only: MailDeliveryJob) { MailDeliveryJob.recover } }
+    assert_empty @gmail.sent
+  end
+
+  test "an email that waits for its hour can be taken back, or leave now" do
+    later = 1.day.from_now.strftime("%Y-%m-%dT%H:%M")
+    id = answer(send_at: later)["id"]
+    enter(@colleague)
+    write(:delete, "/deliveries/#{id}")
+    assert_equal "not_yours", json.dig("error", "code")
+    enter(@me)
+    write(:delete, "/deliveries/#{id}")
+    assert_equal [ "cancelled", "to_handle" ], [ json.dig("delivery", "status"), @conversation.reload.status ]
+    id = answer(send_at: later)["id"]
+    write(:post, "/deliveries/#{id}/retry")
+    assert_equal "queued", json.dig("delivery", "status")
+    leave
+    assert_equal [ 1, "done" ], [ @gmail.sent.size, @conversation.reload.status ]
+  end
+
+  test "an email that could not leave at its hour brings the conversation back" do
+    answer(send_at: 1.day.from_now.strftime("%Y-%m-%dT%H:%M"))
+    @mailbox.update!(status: "access_lost")
+    travel(1.day + 1.minute) { perform_enqueued_jobs(only: MailDeliveryJob) { MailDeliveryJob.recover } }
+    assert_equal [ "failed", "to_handle" ], [ MailDelivery.last.status, @conversation.reload.status ]
+    assert Notification.exists?(recipient: @me, kind: "mail_unsent")
   end
 
   test "who else is here, and writing" do

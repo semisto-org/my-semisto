@@ -32,6 +32,7 @@ class MailTransfer < ApplicationRecord
       raise Refused, "same_mailbox" if conversation.mailbox_id == to.id
       raise Refused, "mailbox_inactive" unless to.active? && conversation.mailbox.active?
       raise Refused, "being_answered" if conversation.deliveries.on_the_way.exists?
+      raise Refused, "email_scheduled" if conversation.deliveries.exists?(status: "scheduled")
 
       create!(mail_conversation: conversation, from_mailbox: conversation.mailbox, to_mailbox: to, author: by, from_thread_id: conversation.gmail_thread_id).tap do
         conversation.deliveries.stopped.update_all(mailbox_id: to.id)
