@@ -17,6 +17,7 @@ import { Message } from "./Message";
 import { FileQuestion, Issue, NewsletterButton } from "./Newsletters";
 import { PendingMail } from "./Outbox";
 import { CorrespondentDrawer, NewContactDrawer, type Sender } from "./People";
+import { NewTaskDrawer, TaskLine } from "./Tasks";
 import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
 type Props = {
@@ -53,6 +54,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const presences = opened.data?.presences ?? [];
   const comments = opened.data?.comments ?? [];
   const transfers = opened.data?.transfers ?? [];
+  const tasks = opened.data?.tasks ?? [];
   // An answer or a comment already begun is there when one comes back.
   const [mode, setMode] = useState<"answer" | "comment" | null>(() => (readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
   const answering = mode === "answer";
@@ -122,6 +124,11 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   }, [nova?.id, nova?.thinking]);
 
   const [filing, setFiling] = useState(false);
+  const [tasking, setTasking] = useState(false);
+  const [made, setMade] = useState<number | null>(null);
+  useEffect(() => {
+    if (made !== null) pane.current?.querySelector(`[data-task="${made}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [made]);
   const [person, setPerson] = useState<{ sender: Sender; creating: boolean } | null>(null);
   const strangers = opened.data?.strangers ?? [];
   const received = !personal && messages.some((m) => !m.outgoing) && !conversation?.moving;
@@ -132,7 +139,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
         <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
         {!compact && received && <NewsletterButton onOpen={() => setFiling(true)} />}
-        <MoreActions compact={compact} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
+        <MoreActions compact={compact} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
 
@@ -181,6 +188,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                     />
                     {said.length > 0 && <Comments conversationId={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
                     {moved.map((t) => <TransferLine key={t.id} transfer={t} />)}
+                    {after(tasks, messages, i).map((t) => <TaskLine key={t.id} task={t} me={overview.me} />)}
                   </Fragment>
                 );
               })}
@@ -215,6 +223,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
             {person && (person.creating
               ? <NewContactDrawer sender={person.sender} onClose={() => setPerson(null)} />
               : <CorrespondentDrawer sender={person.sender} conversationId={id} onCreate={() => setPerson({ ...person, creating: true })} onClose={() => setPerson(null)} />)}
+            {tasking && <NewTaskDrawer conversation={conversation} me={overview.me} onClose={() => setTasking(false)} onCreated={(t) => { setTasking(false); setMade(t.id); }} />}
             {filing && <FileQuestion conversation={conversation} onClose={() => setFiling(false)} onFiled={onFiled} />}
           </>
         )}

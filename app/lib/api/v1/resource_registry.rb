@@ -411,6 +411,7 @@ module Api
         "MailConversation" => "private correspondence of the Mail lens: read and handled at /mail/conversations",
         "MailComment"      => "what the team says to itself under an email: /mail/conversations/{id}/comments and /mail/comments/{id}, read inside the conversation",
         "MailNovaDraft"    => "the answer Nova prepares: asked by POST /mail/conversations/{id}/nova-draft, screen only, read inside the conversation",
+        "MailTask"         => "a task created from an email: written by POST /mail/conversations/{id}/tasks, read inside the conversation",
         "MailTemplate"     => "a text a mailbox reuses: GET and POST /mail/mailboxes/{mailbox_id}/templates, PATCH and DELETE /mail/templates/{id}",
         "MailTransfer"     => "a conversation changing mailbox: written by POST /mail/conversations/{id}/transfer, read inside the conversation",
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",

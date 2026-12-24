@@ -3,6 +3,7 @@ import { useMailMessage, type MailAttachment, type MailMessage } from "../../api
 import { Avatar } from "../../ui/Avatar";
 import { FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
+import { FilingDrawer } from "./Filing";
 import { addressName, fileSize, longDate, shortDate } from "./format";
 import { MessageBody } from "./MessageBody";
 import type { Sender } from "./People";
@@ -88,27 +89,35 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
 }
 
 export function Attachments({ files }: { files: MailAttachment[] }) {
+  const [filing, setFiling] = useState<MailAttachment[] | null>(null);
   if (files.length === 0) return null;
   return (
-    <ul aria-label="Pièces jointes" className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
-      {files.map((a) => <Attachment key={a.id} file={a} />)}
-    </ul>
+    <>
+      <ul aria-label="Pièces jointes" className="m-0 mt-3 flex list-none flex-wrap items-center gap-2 p-0">
+        {files.map((a) => <Attachment key={a.id} file={a} onFile={() => setFiling([a])} />)}
+        {files.length > 1 && (
+          <li>
+            <button type="button" onClick={() => setFiling(files)} className={`h-11 rounded px-0.5 text-secondaire font-bold text-prune underline underline-offset-2 hover:text-encre @min-[44rem]/mail:h-[34px] ${FOCUS}`}>Tout ranger</button>
+          </li>
+        )}
+      </ul>
+      {filing && <FilingDrawer files={filing} onClose={() => setFiling(null)} />}
+    </>
   );
 }
 
-function Attachment({ file }: { file: MailAttachment }) {
+function Attachment({ file, onFile }: { file: MailAttachment; onFile: () => void }) {
+  const part = "inline-flex h-full items-center hover:bg-canevas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune";
   return (
-    <li className="max-w-full">
-      <a
-        href={file.url}
-        target="_blank"
-        rel="noopener"
-        className="inline-flex h-11 max-w-full items-center gap-2 rounded-[10px] border border-encre/14 bg-white px-3 text-secondaire font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-[34px]"
-      >
+    <li className="flex h-11 max-w-full overflow-hidden rounded-[10px] border border-encre/14 bg-white @min-[44rem]/mail:h-[34px]">
+      <a href={file.url} target="_blank" rel="noopener" className={`${part} min-w-0 gap-2 px-3 text-secondaire font-bold text-encre no-underline`}>
         <Icon name="trombone" size={15} />
         <span className="min-w-0 truncate">{file.filename}</span>{" "}
         <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
       </a>
+      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} title="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
+        <Icon name="dossier" size={16} />
+      </button>
     </li>
   );
 }

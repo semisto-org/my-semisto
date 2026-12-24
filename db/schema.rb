@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1686,6 +1686,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_070000) do
     t.datetime "read_at", null: false
     t.index ["mail_conversation_id", "user_id"], name: "index_mail_reads_on_mail_conversation_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_mail_reads_on_user_id"
+  end
+
+  create_table "mail_tasks", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "author_id"
+    t.bigint "recording_id"
+    t.bigint "personal_reminder_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mail_tasks_on_author_id"
+    t.index ["mail_conversation_id"], name: "index_mail_tasks_on_mail_conversation_id"
+    t.index ["personal_reminder_id"], name: "index_mail_tasks_on_personal_reminder_id"
+    t.index ["recording_id"], name: "index_mail_tasks_on_recording_id"
+    t.check_constraint "num_nonnulls(recording_id, personal_reminder_id) = 1", name: "mail_tasks_one_task"
   end
 
   create_table "mail_templates", force: :cascade do |t|
@@ -5018,6 +5032,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_070000) do
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_reads", "users", on_delete: :cascade
+  add_foreign_key "mail_tasks", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_tasks", "personal_reminders", on_delete: :cascade
+  add_foreign_key "mail_tasks", "recordings", on_delete: :cascade
+  add_foreign_key "mail_tasks", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_templates", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_transfers", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_transfers", "mailboxes", column: "from_mailbox_id", on_delete: :cascade

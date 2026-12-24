@@ -197,11 +197,15 @@ export function WaitingChoices({ waiting, onPick }: { waiting: boolean; onPick: 
   );
 }
 
-export function MoreActions({ onUnread, onFile, compact }: { onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
+export function MoreActions({ onTask, onUnread, onFile, compact }: { onTask: () => void; onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
   return (
     <Popover label="Autres actions" className={compact ? round : square} width="w-64" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
       {(close) => (
         <>
+          <button type="button" className={popoverItem} onClick={() => { close(); onTask(); }}>
+            <Icon name="taches" size={16} />
+            Créer une tâche
+          </button>
           <button type="button" className={popoverItem} onClick={() => { close(); onUnread(); }}>
             <Icon name="mail" size={16} />
             Marquer comme non lue

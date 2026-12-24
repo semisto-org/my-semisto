@@ -58,7 +58,7 @@ class OpenapiGenerator
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
                                     "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
-                                    "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens)}. Only the last 3 come with their body. #{LENS}",
+                                    "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens), tasks [{id, title, done, url, place, at, author}] (created from it, and that you may open)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
                                       "« done » archives the thread in Gmail, leaving it puts it back in the inbox. Returns {conversation}. 422 invalid_date. #{LENS}",
@@ -96,6 +96,23 @@ class OpenapiGenerator
                                      "archived in Gmail under the label « Newsletters ». Returns {newsletter {id, name, issues}}. 422 not_received or ours, " \
                                      "409 being_moved. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
           },
+          "/mail/task-places" => { "get" => {
+            "summary" => "Where a task created from an email may go: {places [{value, name, kind (mine: a reminder to oneself, collective: a list of the hub's tasks, project)}]}. #{LENS}"
+          } },
+          "/mail/task-people" => { "get" => {
+            "summary" => "Who may be given a task there: {people [{id, name}]}, empty for a reminder. 422 place_refused. #{LENS}", "parameters" => [ query("place", "a value of /mail/task-places") ]
+          } },
+          "/mail/conversations/{id}/tasks" => { "post" => {
+            "summary" => "Create a task from it; its details lead back to the conversation. Body: {title, place, due_on, assignee_id}. 201 {task {id, title, done, url, place, at, author}}. " \
+                         "422 title_missing, place_refused, not_a_member. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/filing-places" => { "get" => {
+            "summary" => "Where an email's file may be copied: {places [{value, name (null: the root of the Bibliothèque), kind (library, project)}]}. #{LENS}"
+          } },
+          "/mail/attachments/{id}/file" => { "post" => {
+            "summary" => "Copy an email's file there. Body: {place}. 201 {file {id, title}}. 404 attachment_gone, 422 place_refused or too_large, 502 gmail_unavailable. #{SCREEN} #{LENS}",
+            "parameters" => [ ID ]
+          } },
           "/mail/correspondent" => { "get" => {
             "summary" => "Who writes to us: {correspondent {email, contact (null, or {id, name, organisation, emails, phone, place, related [{id, name}], tags}), can_create, " \
                          "registrations [{id, name, url, from, to, status, due_cents}] (null without the Academy lens), projects [{id, name}] (the designs they hold; contact, can_create and " \

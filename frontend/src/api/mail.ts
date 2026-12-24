@@ -118,6 +118,8 @@ type Opened = {
   newsletter: MailNewsletter | null;
   /** Who wrote here and has no contact card. */
   strangers: string[];
+  /** What was created from it, and that one may open. */
+  tasks: MailTask[];
 };
 
 const KEY = "mail";
@@ -350,6 +352,10 @@ export type MailCorrespondent = {
 };
 export type MailContactFields = { first_name: string; last_name: string; email: string; organisation: string; phone: string; city: string };
 export type MailContactDraft = { [K in keyof MailContactFields]: string | null } & { likely: { id: number; name: string; email: string | null }[] };
+/** `place` is null for a reminder, that its author alone sees. */
+export type MailTask = { id: number; title: string; done: boolean; url: string; place: string | null; at: string; author: MailPerson | null };
+export type MailPlace = { value: string; name: string | null; kind: "mine" | "collective" | "library" | "project" };
+export type MailTaskFields = { title: string; place: string; due_on: string; assignee_id: number | null };
 type SavedContact = { id: number; name: string };
 
 export const useMailCorrespondent = (email: string, except: number) =>
@@ -370,6 +376,27 @@ function useSaveMailContact<T>(save: (input: T) => Promise<{ contact: SavedConta
 
 export const useCreateMailContact = () => useSaveMailContact((fields: MailContactFields) => api("/mail/contacts", { method: "POST", body: fields }));
 export const useAddContactEmail = () => useSaveMailContact(({ id, email }: { id: number; email: string }) => api(`/mail/contacts/${id}/emails`, { method: "POST", body: { email } }));
+
+const usePlaces = (path: string) =>
+  useQuery({ queryKey: [KEY, path], queryFn: ({ signal }) => api<{ places: MailPlace[] }>(`/mail/${path}`, { signal }).then((r) => r.places) });
+
+export const useMailTaskPlaces = () => usePlaces("task-places");
+export const useMailFilingPlaces = () => usePlaces("filing-places");
+
+/** Who may be given a task there. */
+export const useMailTaskPeople = (place: string) =>
+  useQuery({ queryKey: [KEY, "task-people", place], enabled: place !== "mine", queryFn: ({ signal }) => api<{ people: { id: number; name: string }[] }>(`/mail/task-people?place=${encodeURIComponent(place)}`, { signal }).then((r) => r.people) });
+
+export function useCreateMailTask(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: MailTaskFields) => api<{ task: MailTask }>(`/mail/conversations/${id}/tasks`, { method: "POST", body: fields }).then((r) => r.task),
+    onSuccess: (task) => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, tasks: [...o.tasks.filter((t) => t.id !== task.id), task] }),
+  });
+}
+
+export const useFileMailAttachment = () =>
+  useMutation({ mutationFn: ({ id, place }: { id: number; place: string }) => api(`/mail/attachments/${id}/file`, { method: "POST", body: { place } }) });
 
 // What someone just wrote or removed is there at once; the count on the rows follows.
 function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {
