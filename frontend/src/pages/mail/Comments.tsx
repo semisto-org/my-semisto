@@ -171,7 +171,7 @@ export function CommentBox({ place, overview, answerLabel, onAnswer, onClose, on
           <Icon name="cadenas" size={14} />
           <span className="truncate">Visible par l'équipe seulement</span>
         </span>
-        <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-ton-attention hover:bg-ton-attention/10 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
+        <button type="button" onClick={onClose} aria-label="Fermer" data-hint="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-ton-attention hover:bg-ton-attention/10 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
           <Icon name="fermer" size={16} />
         </button>
       </header>

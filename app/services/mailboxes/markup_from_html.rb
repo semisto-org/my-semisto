@@ -1,7 +1,7 @@
 module Mailboxes
   # A formatted email, a draft of Gmail for instance, as the light Markdown the
-  # Mail space writes in (`Markup`): bold, italic and lists stay, links keep their
-  # address, what is quoted takes a « > ». The rest of the formatting goes.
+  # Mail space writes in (`Markup`): bold, italic, lists and links stay, what is
+  # quoted takes a « > ». The rest of the formatting goes.
   class MarkupFromHtml
     BLOCKS = %w[address article blockquote center dd div dl dt fieldset footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tbody td tfoot th thead tr ul].to_set.freeze
     # Cells of a line stay on it.
@@ -33,6 +33,8 @@ module Mailboxes
       return close(always: true) if node.name == "br"
       return walk(node, marked(node, marks)).then { add(" ", marks) } if CELLS.include?(node.name)
 
+      return linked(node, marks) if node.name == "a" && @link.nil?
+
       block = BLOCKS.include?(node.name)
       close if block
       case node.name
@@ -42,7 +44,6 @@ module Mailboxes
       when "p" then paragraph(node, marks)
       else walk(node, marked(node, marks))
       end
-      add(" (#{node["href"]})", marks) if node.name == "a" && address?(node)
       close if block
     end
 
@@ -55,15 +56,18 @@ module Mailboxes
       marks
     end
 
-    def address?(node)
-      text = node.text.squish
-      node["href"].to_s.match?(/\Ahttps?:/i) && text.present? && text.chomp("/") != node["href"].chomp("/")
+    def linked(node, marks)
+      link = Markup.canonical(node["href"].to_s.strip.gsub(/\s/, "%20"))
+      @link = link if link.match?(/\A#{Markup::TARGET}\z/)
+      walk(node, marked(node, marks))
+    ensure
+      @link = nil
     end
 
     def add(text, marks)
       text = text.gsub(/[ \t\r\n\u00a0]+/, " ")
       text = text.lstrip if @runs.empty? || @runs.last.text.end_with?(" ")
-      Markup.push(@runs, text, marks)
+      Markup.push(@runs, text, marks, @link)
     end
 
     # The end of a line. An item of a list is one line: what follows in it goes on.

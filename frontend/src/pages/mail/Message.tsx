@@ -61,7 +61,7 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               {sender && onSender ? (
-                <button type="button" onClick={() => onSender(sender)} title="Qui m'écrit" className={`min-w-0 rounded text-left text-corps font-black text-encre hover:underline [overflow-wrap:anywhere] ${FOCUS}`}>{name}</button>
+                <button type="button" onClick={() => onSender(sender)} data-hint="Qui m'écrit" className={`min-w-0 rounded text-left text-corps font-black text-encre hover:underline [overflow-wrap:anywhere] ${FOCUS}`}>{name}</button>
               ) : (
                 <strong className="font-black text-corps">{name}</strong>
               )}
@@ -115,7 +115,7 @@ function Attachment({ file, onFile }: { file: MailAttachment; onFile: () => void
         <span className="min-w-0 truncate">{file.filename}</span>{" "}
         <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
       </a>
-      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} title="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
+      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} data-hint="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
         <Icon name="dossier" size={16} />
       </button>
     </li>

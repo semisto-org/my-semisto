@@ -5,6 +5,7 @@ import { everyMailbox, useChangeMailConversation, useMailConversations, useMailN
 import { useMe } from "../../api/me";
 import { googleRefusal } from "../../mail/google";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Hints } from "../../ui/Hints";
 import { Icon } from "../../ui/Icon";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
 import { Composer } from "./Composer";
@@ -66,6 +67,7 @@ function MailScreen() {
       data-page-mail=""
       className="@container/mail relative -mb-5 -mt-2 h-[calc(100dvh-1rem-4.75rem-env(safe-area-inset-bottom))] md:-mb-[calc(var(--spacing-reserve-bas)-5.5rem)] md:-ml-9 md:-mr-9 md:-mt-2 md:h-[calc(100dvh-1.5rem-5.5rem)] in-data-docked:lg:mr-0"
     >
+      <Hints />
       <div className="flex h-full flex-col @min-[60rem]/mail:flex-row @min-[60rem]/mail:gap-5">
         <nav aria-label="Boîtes mail" className={`flex-none @min-[44rem]/mail:block @min-[60rem]/mail:w-[232px] ${reading ? "hidden" : ""}`}>
           <Heading place={place} canWrite={mailboxes.some((m) => m.status === "active")} selecting={selection.chosen !== null} />
@@ -307,7 +309,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
 }
 
 const WriteButton = ({ className }: { className: string }) => (
-  <Link to={NEW_EMAIL} aria-label="Nouvel email" title="Nouvel email" className={`h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${className}`}>
+  <Link to={NEW_EMAIL} aria-label="Nouvel email" data-hint="Nouvel email" className={`h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${className}`}>
     <Icon name="compose" size={16} />
   </Link>
 );
