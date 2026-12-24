@@ -1,0 +1,22 @@
+# 2026-12-24 : la page « Pépinière » de l'espace membre, la demande de plants
+# envoyée à la pépinière.
+fr:
+  nursery_requests:
+    sent: "Ta demande est partie à la pépinière."
+    errors:
+      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : écris à la pépinière en ton nom propre."
+      no_list: "La pépinière n'a pas encore publié sa liste de plants."
+      empty: "Choisis au moins un plant ou écris un message."
+      message_too_long: "Ton message est trop long (%{count} caractères au plus)."
+      too_many_plants: "Ta demande compte trop de plants (%{count} au plus)."
+      rate_limited: "Tu as déjà envoyé plusieurs demandes. Réessaie dans une heure."
+    mailer:
+      subject: "Demande de plants de %{name}"
+      heading: "Demande de plants"
+      intro: "%{name} t'écrit depuis la page Pépinière de My Semisto. Réponds à cet e-mail pour lui écrire directement."
+      plants:
+        one: "Le plant demandé"
+        other: "Les %{count} plants demandés"
+      message: "Son message"
+      member: "Ses coordonnées"
+      footer: "Demande faite sur la liste de plants du %{date}."

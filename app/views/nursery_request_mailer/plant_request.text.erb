@@ -1,0 +1,19 @@
+<%= t("nursery_requests.mailer.heading") %>
+
+<%= t("nursery_requests.mailer.intro", name: @member.display_name) %>
+<% if @plants.any? %>
+
+<%= t("nursery_requests.mailer.plants", count: @plants.size) %> :
+<% @plants.each do |plant| %>
+- <%= plant %>
+<% end %>
+<% end %>
+<% if @message_text.present? %>
+
+<%= t("nursery_requests.mailer.message") %> :
+<%= @message_text %>
+<% end %>
+
+<%= t("nursery_requests.mailer.member") %> : <%= @member.display_name %>, <%= @member.email %>
+
+<%= t("nursery_requests.mailer.footer", date: l(@list.published_on, format: :long)) %>

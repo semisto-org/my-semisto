@@ -2774,6 +2774,10 @@ end
       patch "my/activities/:id/sessions/:session_id/album", to: "my_activities#album", constraints: { id: /\d+/, session_id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
+      # The « Pépinière » page: the nursery's plant list and a request sent by e-mail.
+      get "my/nursery", to: "my_nursery#show"
+      post "my/nursery/requests", to: "my_nursery#create_request"
+      put "nursery/plant_list", to: "nursery_plant_lists#update"
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.
       get "my/profile", to: "my_profile#show"
       patch "my/profile", to: "my_profile#update"

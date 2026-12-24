@@ -126,6 +126,8 @@ fr:
         order_received: "Pépinière : commande reçue"
         confirmation: "Pépinière : commande confirmée"
         ready: "Pépinière : commande prête"
+      nursery_request_mailer:
+        plant_request: "Pépinière : demande de plants d'un membre"
       passwords_mailer:
         reset: Mot de passe (réinitialisation ou premier accès)
       project_invitation_mailer:

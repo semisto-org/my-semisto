@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "./App";
@@ -252,6 +252,18 @@ describe("la barre d'une session du portail", () => {
     const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
     const debut = libelles.indexOf("Mes activités");
     expect(libelles.slice(debut, debut + 5)).toEqual(["Mes activités", "Missions", "Carnets", "Annuaire", "Marketplace"]);
+  });
+
+  it("montre Pépinière à un membre en ordre de cotisation, la cache aux autres", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true, membership_in_order: true } }));
+    renderAt("/");
+    const rail = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    await waitFor(() => expect(within(rail()).getByRole("link", { name: "Pépinière" })).toHaveAttribute("href", "/member/nursery"));
+    cleanup();
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true, membership_in_order: false } }));
+    renderAt("/");
+    await waitFor(() => expect(within(rail()).getByRole("link", { name: "Annuaire" })).toBeInTheDocument());
+    expect(within(rail()).queryByRole("link", { name: "Pépinière" })).toBeNull();
   });
 
   it("cache Annuaire et Marketplace à qui n'est pas membre de l'association", async () => {

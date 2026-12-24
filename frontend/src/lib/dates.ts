@@ -25,7 +25,7 @@ export function champDateHeure(instant: string, fuseau: string = FUSEAU): string
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
-function jourLocal(iso: string): Date {
+export function jourLocal(iso: string): Date {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }

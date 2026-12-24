@@ -249,6 +249,22 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     tour: [step(['[data-testid="directory-invite"]'], "T'ajouter", "Pour que les autres te trouvent."), step(['main [aria-label="Choisir l\'affichage"]'], "Visages ou carte", "La carte montre qui est près de chez toi."), step(['[data-testid="dir-entete"]'], "Le réseau", "Ouvre une fiche pour prendre contact.")],
   },
   {
+    id: "nursery",
+    title: "La pépinière",
+    matches: [member("nursery")],
+    intro: "Les plants que la pépinière propose aux membres, et de quoi lui écrire. Ta cotisation doit être en ordre.",
+    sections: [
+      section("Choisir", "Cherche par nom français ou latin, ou par catégorie.", "« En production » : les plants qui grandissent encore."),
+      section("Demander", "Coche tes plants, ajuste les quantités, ajoute un mot. La pépinière te répond par e-mail.", "Rien n'est réservé ni payé ici : elle te confirme ce qui est disponible et le prix."),
+    ],
+    tour: [
+      step(['[data-testid="nursery-filters"]'], "Trouver un plant", "Disponibles ou en production, par nom ou par catégorie."),
+      step(['[data-testid="nursery-section"]'], "Cocher", "Chaque plant coché rejoint ta demande."),
+      step(['[data-testid="nursery-request"]'], "Ta demande", "Les quantités, un mot, et c'est parti."),
+      step(['[data-testid="nursery-contact"]'], "Le contact", "L'adresse de la pépinière et la carte de qui s'en occupe."),
+    ],
+  },
+  {
     id: "profile",
     title: "Ton profil",
     matches: [member("profile")],

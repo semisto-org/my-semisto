@@ -2259,6 +2259,40 @@ class OpenapiGenerator
                      "activites [{id, nom, dates, couleur}] (Academy activities the member took part in), semos (I can send them Semos). 404 when not in the directory.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/nursery" => { "get" => {
+        "summary" => "The nursery's page for the association's members whose membership is paid (or offered) today: the latest plant list published " \
+                     "in one of their hubs, and how to reach the nursery. 404 no_member without a member record; 403 not_in_good_standing when no " \
+                     "membership is in order, except while impersonating. Requires projecto. nursery {list {id, name, published_on, sections [{name, " \
+                     "price_note, plants [{name, variety, latin, quantity, status (available|growing), note}]}]} or null, contact {email, member {id, " \
+                     "name, city, avatar_url} or null (only when in the member directory)} or null, reply_to (my email)}. Blank keys are left out of a plant."
+      } },
+      "/my/nursery/requests" => { "post" => {
+        "summary" => "Send my request to the nursery: an e-mail to the list's contact address, which replies to me. A message, plants (the lines " \
+                     "chosen in the list, as text), or both. Nothing is reserved. Screen only (403 screen_only for a Bearer token); 403 " \
+                     "impersonation_refused while impersonating; 422 with message and field when empty or too long; 10 per hour.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "message" => { "type" => "string" }, "plants" => { "type" => "array", "items" => { "type" => "string" } }
+        } } } } }
+      } },
+      "/nursery/plant_list" => { "put" => {
+        "summary" => "Publish the nursery's plant list for the current hub (hub admins). The whole list is sent each time; the previous ones are kept, " \
+                     "members read the latest by published_on. contact_member_id (a member of the hub) links to that member's directory page. " \
+                     "Answers plant_list {id, name, published_on, plants_count}; 422 invalid with message, or contact_member_not_found.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[name published_on contact_email sections], "properties" => {
+            "name" => { "type" => "string" }, "published_on" => { "type" => "string", "format" => "date" },
+            "contact_email" => { "type" => "string" }, "contact_member_id" => { "type" => "integer" },
+            "sections" => { "type" => "array", "items" => { "type" => "object", "required" => %w[name plants], "properties" => {
+              "name" => { "type" => "string" }, "price_note" => { "type" => "string" },
+              "plants" => { "type" => "array", "items" => { "type" => "object", "required" => %w[name status], "properties" => {
+                "name" => { "type" => "string" }, "variety" => { "type" => "string" }, "latin" => { "type" => "string" },
+                "quantity" => { "type" => "integer" }, "status" => { "type" => "string", "enum" => Nursery::PlantList::STATUSES },
+                "note" => { "type" => "string" }
+              } } }
+            } } }
+          }
+        } } } }
+      } },
       "/my/profile" => {
         "get" => {
           "summary" => "« Mon profil » (v1 /my/profile): MY member record. Requires projecto. 404 no_member without one; 403 not_a_member when it does not open " \

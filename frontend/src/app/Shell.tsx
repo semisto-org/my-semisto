@@ -74,6 +74,8 @@ const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/miss
 // « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`).
 const DIRECTORY: Entry = { label: "Annuaire", icon: "annuaire", to: "/member/directory" };
 const MARKETPLACE: Entry = { label: "Marketplace", icon: "marketplace", to: "/marketplace" };
+// « Pépinière »: members whose membership is paid (`me.membership_in_order`), like its API.
+const NURSERY: Entry = { label: "Pépinière", icon: "nursery", to: "/member/nursery" };
 // « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
 // activities (`me.espace_formateur`).
 const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
@@ -254,6 +256,7 @@ function Cadre() {
       entries: [
         ...(me.data?.espace_membre ? [MES_ACTIVITES, MISSIONS, CARNETS] : []),
         ...(me.data?.asbl_member ? [DIRECTORY, MARKETPLACE] : []),
+        ...(me.data?.membership_in_order ? [NURSERY] : []),
       ],
     },
     // « Changer de hub » is no lens: alone in this group, it gets no hint.

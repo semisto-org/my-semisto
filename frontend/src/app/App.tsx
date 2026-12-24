@@ -219,6 +219,7 @@ import { ExperienceConversation } from "../pages/membre/ExperienceConversation";
 import { ExperiencePresences } from "../pages/membre/ExperiencePresences";
 import { ExperienceFrais } from "../pages/membre/ExperienceFrais";
 import { Annuaire } from "../pages/membre/Annuaire";
+import { Nursery } from "../pages/membre/Nursery";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
 import { MonProfil } from "../pages/membre/MonProfil";
@@ -407,6 +408,7 @@ export const routes = [
       { path: "member/experience/:id/presences", element: <ExperiencePresences /> },
       { path: "member/experience/:id/expenses", element: <ExperienceFrais /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
+      { path: "member/nursery", element: <Nursery /> },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },
       { path: "member/assemblies/:id", element: <AssembleeMembre /> },

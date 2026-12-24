@@ -539,6 +539,7 @@ module Api
 
         # -- Nurserio : pépinière (commandes + paniers, P.1) --------------------
         "Nursery::OrderLine" => "ligne de commande hub-scopée Nurserio — snapshot dénormalisé, exposée via sa commande (P.1)",
+        "Nursery::PlantList" => "liste de plants publiée par la pépinière : lue par /my/nursery (membres en ordre de cotisation), publiée d'un bloc par PUT /nursery/plant_list",
         "Nursery::Cart"      => "panier serveur member-scopé (My Semisto) — volatil, se transforme en commande au checkout, hors API polymorphe (P.2)",
         "Nursery::CartItem"  => "ligne de panier member-scopée (My Semisto) — volatile, hors API polymorphe, source des lignes de commande (P.2)",
         "TrainingPackItem" => "jointure pack×tarif (composition d'un pack, exposée via son pack recordable, Academio Phase 6b.2)",

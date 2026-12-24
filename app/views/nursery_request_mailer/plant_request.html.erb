@@ -1,0 +1,15 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("nursery_requests.mailer.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("nursery_requests.mailer.intro", name: @member.display_name) %></p>
+<% if @plants.any? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("nursery_requests.mailer.plants", count: @plants.size) %></p>
+  <% @plants.each do |plant| %>
+    <div style="<%= tn_mail(:ligne) %>"><%= plant %></div>
+  <% end %>
+<% end %>
+<% if @message_text.present? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("nursery_requests.mailer.message") %></p>
+  <p style="<%= tn_mail(:intro) %>"><%= simple_format(h(@message_text), {}, wrapper_tag: "span") %></p>
+<% end %>
+<p style="<%= tn_mail(:section) %>"><%= t("nursery_requests.mailer.member") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= @member.display_name %><br><%= mail_to @member.email, @member.email, style: tn_mail(:lien) %></p>
+<p style="<%= tn_mail(:meta) %>"><%= t("nursery_requests.mailer.footer", date: l(@list.published_on, format: :long)) %></p>

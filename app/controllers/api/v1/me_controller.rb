@@ -41,6 +41,8 @@ module Api
             # Les entrées « Annuaire » et « Marketplace » du menu : réservées aux membres de l'association,
             # comme leurs API (403 `not_a_member` sinon).
             asbl_member: user.member&.asbl_member? == true,
+            # The « Pépinière » entry: members whose membership is paid (403 `not_in_good_standing` otherwise).
+            membership_in_order: user.member&.membership_in_order? == true,
             # Membre actif du hub courant : le menu ne montre Agenda, Projets, Bibliothèque, Tâches,
             # Playbook et Outils qu'à ces personnes (la porte de la Bibliothèque, `Bibliotheque.membre_actif?`).
             active_member: Bibliotheque.membre_actif?(user, Current.hub),
@@ -99,6 +101,7 @@ module Api
             grants: [],
             espace_membre: true,
             asbl_member: member.asbl_member?,
+            membership_in_order: member.membership_in_order?,
             active_member: false,
             espace_formateur: ouvert && MySemisto::TrainerActivities.for(member).any?,
             espace_experience: ouvert && ExperienceTrainer.for_member(member).exists?,
