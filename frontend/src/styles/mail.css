@@ -15,3 +15,19 @@
 .mail-text ol { list-style: decimal; }
 .mail-text li + li { margin-top: 0.15em; }
 .mail-text li::marker { color: var(--color-prune, #6b2d5c); }
+/* A picture of the text. It leaves at its own width; here, a tall one does not take the whole screen. */
+.mail-text img { display: inline-block; width: auto; height: auto; max-width: min(100%, var(--width, 100%)); max-height: 18rem; margin: 4px 0; border-radius: 4px; vertical-align: bottom; }
+.mail-picture { position: relative; display: inline-block; max-width: 100%; margin: 4px 0; vertical-align: bottom; line-height: 0; cursor: grab; }
+.mail-picture img { margin: 0; }
+.mail-picture.ProseMirror-selectednode { outline: 2px solid var(--color-prune, #6b2d5c); outline-offset: 2px; border-radius: 4px; }
+.mail-picture button {
+  position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 999px; background: #fff; color: var(--color-prune, #6b2d5c); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.mail-picture button::after { content: ""; position: absolute; inset: -8px; }
+.mail-picture button:focus-visible { outline: 2px solid var(--color-prune, #6b2d5c); }
+@media (hover: hover) {
+  .mail-picture:not(:hover, .ProseMirror-selectednode) button:not(:focus-visible) { opacity: 0; }
+}
+/* What ProseMirror puts after a picture at the end of a line. */
+.mail-text img.ProseMirror-separator { display: inline; width: 0 !important; height: 0 !important; margin: 0; border: 0; }

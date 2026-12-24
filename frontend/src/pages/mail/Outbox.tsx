@@ -32,7 +32,7 @@ export function PendingMail({ delivery: d, onTakeBack }: { delivery: MailDeliver
       <span className={`flex-none ${stopped || later ? "" : "opacity-60"}`}><Avatar name={name} size={36} outline={false} /></span>
       <div className={`min-w-0 flex-1 rounded-champ border px-3.5 py-3 ${stopped ? "border-alerte/40" : "border-dashed border-encre/25"}`}>
         <p className={`m-0 text-secondaire font-bold ${stopped ? "text-alerte" : "text-texte-discret"}`}>{stopped ? problemOf(d) : later ? <><span aria-hidden="true" className="mr-1.5 inline-flex align-[-3px]"><Icon name="agenda" size={15} /></span>{`Part ${leavingTime(d.send_at)}, sauf si ${(d.to[0] && calledName(d.to[0])) || "quelqu'un"} écrit avant.`}</> : d.mine ? "Ton email part…" : `L'email de ${d.author?.short_name ?? "ton collègue"} part…`}</p>
-        <FormattedText body={d.body} className={`mt-1.5 text-corps leading-normal ${stopped ? "line-clamp-6" : later ? "line-clamp-[14]" : "opacity-60"}`} />
+        <FormattedText body={d.body} files={d.files} className={`mt-1.5 text-corps leading-normal ${stopped ? "line-clamp-6" : later ? "line-clamp-[14]" : "opacity-60"}`} />
         {(stopped || later) && <PendingActions delivery={d} onTakeBack={onTakeBack} />}
       </div>
     </article>

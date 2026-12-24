@@ -17,6 +17,6 @@ export function write(editor: Element, text: string, html = "") {
   paste(editor, text, html);
 }
 
-export function paste(editor: Element, text: string, html = "") {
-  fireEvent.paste(editor, { clipboardData: { files: [], getData: (type: string) => (type === "text/html" ? html : /plain|Text/.test(type) ? text : "") } });
+export function paste(editor: Element, text: string, html = "", files: File[] = []) {
+  fireEvent.paste(editor, { clipboardData: { files, getData: (type: string) => (type === "text/html" ? html : /plain|Text/.test(type) ? text : "") } });
 }

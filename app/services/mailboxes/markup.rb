@@ -1,10 +1,14 @@
 module Mailboxes
   # The text of an email as the Mail space keeps it, light Markdown: `**bold**`,
   # `*italic*`, `[words](https://address)`, `- item` and `1. item`, sub-lists 3 spaces
-  # further. An address on its own is written as it is. One line is one paragraph. The editor reads it in the same way (`frontend/src/pages/mail/markup.ts`):
-  # both are tested on the same examples (`test/fixtures/files/mail_markup.json`).
+  # further. An address on its own is written as it is. One line is one paragraph.
+  # `![photo.jpg](attached 480)` shows the attached picture of that name, 480 pixels
+  # wide; the width may be left out. The editor reads it in the same way
+  # (`frontend/src/pages/mail/markup.ts`): both are tested on the same examples
+  # (`test/fixtures/files/mail_markup.json`).
   class Markup
-    Run = Struct.new(:text, :marks, :link)
+    Run = Struct.new(:text, :marks, :link, :picture)
+    Picture = Struct.new(:name, :width)
     Line = Struct.new(:runs)
     List = Struct.new(:ordered, :start, :items)
     Item = Struct.new(:runs, :lists)
@@ -17,8 +21,9 @@ module Mailboxes
     LINK = %r{https?://[^\s<]+[^\s<.,;:!?)\]'"]}
     TARGET = %r{(?:https?://|mailto:|tel:)(?:[^\s()<>]|\([^\s()<>]*\))+}i
     NAMED_LINK = /\[((?:\\.|[^\[\]\\])+)\]\((#{TARGET})\)/
-    Word = Struct.new(:text, :marks, :link, :around) do
-      def blank? = text.match?(/\A[[:space:]]/)
+    PICTURE = /!\[((?:\\.|[^\[\]\\])+)\]\(attached(?: (\d{1,4}))?\)/
+    Word = Struct.new(:text, :marks, :link, :around, :picture) do
+      def blank? = picture.nil? && text.match?(/\A[[:space:]]/)
     end
     private_constant :Word
 
@@ -26,11 +31,21 @@ module Mailboxes
       @body = body.to_s.delete("\r")
     end
 
-    # What the person receives.
-    def to_html = blocks.map { |b| b.is_a?(List) ? list_html(b) : "<div>#{runs_html(b.runs).presence || "<br>"}</div>" }.join("\n")
+    # What the person receives. `pictures`: { name => the address of its bytes }; those
+    # that are not there leave no trace.
+    def to_html(pictures = {})
+      @pictures = pictures
+      blocks.map { |b| b.is_a?(List) ? list_html(b) : "<div>#{runs_html(b.runs).presence || "<br>"}</div>" }.join("\n")
+    end
 
     # Its twin, for the programs that only show text.
     def to_text = blocks.flat_map { |b| b.is_a?(List) ? list_lines(b) : [ words(b.runs) ] }.join("\n")
+
+    # The names of those the text shows.
+    def pictures
+      runs = ->(list) { list.items.flat_map { |i| i.runs + i.lists.flat_map(&runs) } }
+      blocks.flat_map { |b| b.is_a?(List) ? runs.(b) : b.runs }.filter_map { |r| r.picture&.name }.uniq
+    end
 
     def blocks
       # The lists the line above is in, the outermost first.
@@ -63,16 +78,20 @@ module Mailboxes
       until rest.eos?
         if rest.scan(NAMED_LINK)
           read(rest[1], parts, canonical(rest[2]))
+        elsif rest.scan(PICTURE)
+          parts << { text: "", stars: 0, marks: 0, picture: Picture.new(rest[1].gsub(ESCAPED, '\1'), rest[2]&.to_i) }
         elsif (stars = rest.scan(/\*+/))
           parts << starred(stars, rest)
         else
-          parts << written(rest.scan(/(?:#{ESCAPED}|[^*\[]|(?!#{NAMED_LINK})\[)+/))
+          parts << written(rest.scan(/(?:#{ESCAPED}|[^*\[!]|(?!#{NAMED_LINK})\[|(?!#{PICTURE})!)+/))
         end
       end
       [ ITALIC, BOLD ].each { |mark| pair(parts, mark) }
       on = 0
       parts.each_with_object([]) do |part, runs|
         on ^= part[:marks]
+        next runs << Run.new("", 0, nil, part[:picture]) if part[:picture]
+
         push(runs, part[:stars].positive? ? "*" * (part[:stars] - part[:marks]) : part[:text], on, part[:link])
       end
     end
@@ -128,12 +147,12 @@ module Mailboxes
       return if text.empty?
 
       last = runs.last
-      last && last.marks == marks && last.link == link ? last.text += text : runs << Run.new(+text, marks, link)
+      last && last.picture.nil? && last.marks == marks && last.link == link ? last.text += text : runs << Run.new(+text, marks, link)
     end
 
     # Runs written again as one line.
     def self.write(runs)
-      words = runs.flat_map { |r| r.text.split(/([[:space:]]+)/).reject(&:empty?).map { |text| Word.new(text, r.marks, r.link, r.marks) } }
+      words = runs.flat_map { |r| r.picture ? [ Word.new("", 0, nil, 0, r.picture) ] : r.text.split(/([[:space:]]+)/).reject(&:empty?).map { |text| Word.new(text, r.marks, r.link, r.marks) } }
       settle(words)
       on = 0
       line = +""
@@ -151,6 +170,8 @@ module Mailboxes
           line << "[" if word.link
         end
         to.(word.marks)
+        next line << "![#{word.picture.name.gsub(/[\\*\[\]]/) { |c| "\\#{c}" }}](attached#{" #{word.picture.width}" if word.picture.width})" if word.picture
+
         line << word.text.gsub(word.link ? /[\\*\[\]]/ : /[\\*]|\](?=\()/) { |c| "\\#{c}" }
       end
       line
@@ -197,7 +218,14 @@ module Mailboxes
       end.join
     end
 
+    def picture_html(picture)
+      source = @pictures[picture.name] or return ""
+      %(<img src="#{ERB::Util.html_escape(source)}" alt="#{ERB::Util.html_escape(picture.name)}"#{%( width="#{picture.width}") if picture.width} style="max-width:100%;height:auto">)
+    end
+
     def run_html(run)
+      return picture_html(run.picture) if run.picture
+
       html = ERB::Util.html_escape(run.text).to_str
       html = html.gsub(LINK) { |url| %(<a href="#{url}">#{url}</a>) } unless run.link
       html = "<i>#{html}</i>" if run.marks & ITALIC != 0
@@ -213,7 +241,7 @@ module Mailboxes
     # Without the formatting, the address of a link follows its words.
     def words(runs)
       runs.chunk_while { |a, b| a.link == b.link }.map do |chunk|
-        text, link = chunk.map(&:text).join, chunk.first.link
+        text, link = chunk.map { |r| r.picture ? "[image : #{r.picture.name}]" : r.text }.join, chunk.first.link
         link && !self.class.bare?(text, link) ? "#{text} (#{self.class.shown_address(link)})" : text
       end.join
     end

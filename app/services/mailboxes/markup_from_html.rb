@@ -1,6 +1,7 @@
 module Mailboxes
   # A formatted email, a draft of Gmail for instance, as the light Markdown the
-  # Mail space writes in (`Markup`): bold, italic, lists and links stay, what is
+  # Mail space writes in (`Markup`): bold, italic, lists, links and
+  # attached pictures stay, what is
   # quoted takes a « > ». The rest of the formatting goes.
   class MarkupFromHtml
     BLOCKS = %w[address article blockquote center dd div dl dt fieldset footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tbody td tfoot th thead tr ul].to_set.freeze
@@ -8,8 +9,10 @@ module Mailboxes
     CELLS = %w[td th].freeze
     IGNORED = %w[style script head title template].freeze
 
-    def initialize(html)
+    # `pictures`: { Content-ID => name of the file } of those that travel with it.
+    def initialize(html, pictures: {})
       @html = html.to_s
+      @pictures = pictures
     end
 
     def to_s
@@ -33,6 +36,7 @@ module Mailboxes
       return close(always: true) if node.name == "br"
       return walk(node, marked(node, marks)).then { add(" ", marks) } if CELLS.include?(node.name)
 
+      return picture(node) if node.name == "img"
       return linked(node, marks) if node.name == "a" && @link.nil?
 
       block = BLOCKS.include?(node.name)
@@ -62,6 +66,12 @@ module Mailboxes
       walk(node, marked(node, marks))
     ensure
       @link = nil
+    end
+
+    def picture(node)
+      name = @pictures[CGI.unescape(node["src"].to_s.strip[/\Acid:(.+)\z/im, 1].to_s)] or return
+      width = (node["width"].presence || node["style"].to_s[/(?<![\w-])width:\s*(\d+)px/i, 1]).to_i
+      @runs << Markup::Run.new("", 0, nil, Markup::Picture.new(name, width.between?(1, 9999) ? width : nil))
     end
 
     def add(text, marks)

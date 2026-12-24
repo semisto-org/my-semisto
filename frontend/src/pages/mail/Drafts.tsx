@@ -11,6 +11,7 @@ import { draftOfKept, keepDraft, keptDraftKey, sameEmail, type Draft } from "./d
 import { everyone, fileSize, sentTo, shortDate, subjectOf } from "./format";
 import { FormattedText } from "./FormattedText";
 import { plain } from "./markup";
+import { attachments, leaving } from "./pictures";
 import { draftPath } from "./paths";
 
 // The drafts that wait on the server: what Claude wrote when one asked for it,
@@ -79,10 +80,10 @@ export function DraftCard({ draft: d, me, mailbox, onOpen, onDrop }: { draft: Ma
       <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="brouillons" size={15} /><span className="min-w-0">{originOf(d, me)}</span></p>
       {d.gmail_only && <p className="m-0 mt-1 text-secondaire text-ton-attention">{LEFT_TO_GMAIL[d.gmail_only]}</p>}
       {d.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(d) || "Sans destinataire pour l'instant"}</p>}
-      {d.body ? <FormattedText body={d.body} className="mt-1.5 line-clamp-[12] text-corps leading-normal" /> : <p className="m-0 mt-1.5 text-corps leading-normal text-texte-discret">Sans texte pour l'instant</p>}
-      {d.files.length > 0 && (
+      {d.body ? <FormattedText body={d.body} files={d.files} className="mt-1.5 line-clamp-[12] text-corps leading-normal" /> : <p className="m-0 mt-1.5 text-corps leading-normal text-texte-discret">Sans texte pour l'instant</p>}
+      {attachments(d).length > 0 && (
         <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-secondaire">
-          {d.files.map((f, i) => <li key={i} className="flex min-w-0 items-center gap-1.5"><Icon name="trombone" size={14} /><span className="min-w-0 truncate font-bold">{f.filename}</span><span className="flex-none text-texte-discret">{fileSize(f.byte_size)}</span></li>)}
+          {attachments(d).map((f, i) => <li key={i} className="flex min-w-0 items-center gap-1.5"><Icon name="trombone" size={14} /><span className="min-w-0 truncate font-bold">{f.filename}</span><span className="flex-none text-texte-discret">{fileSize(f.byte_size)}</span></li>)}
         </ul>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -144,7 +145,7 @@ export function useDraftSaving(kept: MailDraft | null, me: number, text: Draft, 
       if (sameEmail(wanted, email)) return;
       setState("saving");
       try {
-        const saved = await mutateAsync({ id, version, to: wanted.to, cc: wanted.cc, bcc: wanted.bcc, subject: wanted.subject ?? "", body: wanted.body, mailbox_id: wanted.mailboxId, files: wanted.files.flatMap((f) => f.signed_id ?? []) });
+        const saved = await mutateAsync({ id, version, to: wanted.to, cc: wanted.cc, bcc: wanted.bcc, subject: wanted.subject ?? "", body: wanted.body, mailbox_id: wanted.mailboxId, files: leaving(wanted).flatMap((f) => f.signed_id ?? []) });
         keepDraft(me, keptDraftKey({ id, version }), null);
         base.current = { version: saved.version, email: wanted };
         setState("saved");

@@ -1,10 +1,14 @@
 // The text of an email is kept as light Markdown: `**bold**`, `*italic*`,
 // `[words](https://address)`, `- item` and `1. item`, sub-lists 3 spaces further.
-// An address on its own is written as it is. One line is one paragraph. The server
+// An address on its own is written as it is. One line is one paragraph.
+// `![photo.jpg](attached 480)` shows the attached picture of that name, 480 pixels
+// wide; the width may be left out. The server
 // reads it in the same way when the email leaves (`Mailboxes::Markup`): both are
 // tested on the same examples (`test/fixtures/files/mail_markup.json`).
 
-export type Run = { text: string; bold?: true; italic?: true; link?: string };
+/** `text` is empty when it is a picture. */
+export type Run = { text: string; bold?: true; italic?: true; link?: string; picture?: Picture };
+export type Picture = { name: string; width: number | null };
 export type List = { type: "list"; ordered: boolean; start: number; items: Item[] };
 export type Item = { runs: Run[]; lists: List[] };
 export type Block = { type: "line"; runs: Run[] } | List;
@@ -13,6 +17,7 @@ const ITEM = /^([ \t]*)([-•*]|\d{1,3}[.)])[ \t]+(.*)$/;
 const ESCAPED = /[\\*\-•.)[\]]/;
 const TARGET = "(?:https?://|mailto:|tel:)(?:[^\\s()<>]|\\([^\\s()<>]*\\))+";
 const LINK = new RegExp(`\\[((?:\\\\.|[^[\\]\\\\])+)\\]\\((${TARGET})\\)`, "iy");
+const PICTURE = /!\[((?:\\.|[^[\]\\])+)\]\(attached(?: (\d{1,4}))?\)/y;
 /** An address written in a text, without the full stop after it. */
 export const ADDRESS = /https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g;
 const ITALIC = 1;
@@ -69,7 +74,7 @@ export const isBare = (text: string, link: string) => sameAddress(text, link) &&
 
 /** Stars switch bold (two) and italic (one) on and off; those without a match stay stars. */
 export function parseInline(line: string): Run[] {
-  const parts: { text: string; stars: number; marks: number; opens: boolean; closes: boolean; link?: string }[] = [];
+  const parts: { text: string; stars: number; marks: number; opens: boolean; closes: boolean; link?: string; picture?: Picture }[] = [];
   const read = (from: number, end: number, link?: string) => {
     for (let i = from; i < end; ) {
       if (line[i] === "*") {
@@ -86,11 +91,18 @@ export function parseInline(line: string): Run[] {
         i += found[0].length;
         continue;
       }
+      PICTURE.lastIndex = i;
+      const shown = link || line[i] !== "!" ? null : PICTURE.exec(line);
+      if (shown) {
+        parts.push({ text: "", stars: 0, marks: 0, opens: false, closes: false, picture: { name: shown[1]!.replace(/\\([\\*\-•.)[\]])/g, "$1"), width: shown[2] ? Number(shown[2]) : null } });
+        i += shown[0].length;
+        continue;
+      }
       let text = "";
       do {
         if (line[i] === "\\" && ESCAPED.test(line[i + 1] ?? "")) i++;
         text += line[i++];
-      } while (i < end && line[i] !== "*" && line[i] !== "[");
+      } while (i < end && line[i] !== "*" && line[i] !== "[" && line[i] !== "!");
       parts.push({ text, stars: 0, marks: 0, opens: false, closes: false, link });
     }
   };
@@ -110,7 +122,8 @@ export function parseInline(line: string): Run[] {
   let on = 0;
   for (const part of parts) {
     on ^= part.marks;
-    push(runs, part.stars ? "*".repeat(part.stars - part.marks) : part.text, on, part.link);
+    if (part.picture) runs.push({ text: "", picture: part.picture });
+    else push(runs, part.stars ? "*".repeat(part.stars - part.marks) : part.text, on, part.link);
   }
   return runs;
 }
@@ -118,7 +131,7 @@ export function parseInline(line: string): Run[] {
 function push(runs: Run[], text: string, marks: number, link?: string) {
   if (!text) return;
   const last = runs.at(-1);
-  if (last && marksOf(last) === marks && last.link === link) last.text += text;
+  if (last && !last.picture && marksOf(last) === marks && last.link === link) last.text += text;
   else runs.push({ text, ...(marks & BOLD ? { bold: true as const } : {}), ...(marks & ITALIC ? { italic: true as const } : {}), ...(link ? { link } : {}) });
 }
 
@@ -132,10 +145,10 @@ const listLines = (list: List, depth: number): string[] =>
 /** A line that only looks like an item of a list is not one. */
 const serializeLine = (runs: Run[]) => serializeInline(runs).replace(/^([ \t]*)(?:([-•])|(\d{1,3})([.)]))(?=[ \t])/, (_, spaces, dash, number, dot) => (dash ? `${spaces}\\${dash}` : `${spaces}${number}\\${dot}`));
 
-type Word = { text: string; marks: number; blank: boolean; link?: string; /** Those of the whole link, which stay around it. */ around: number };
+type Word = { text: string; picture?: Picture; marks: number; blank: boolean; link?: string; /** Those of the whole link, which stay around it. */ around: number };
 
 export function serializeInline(runs: Run[]): string {
-  const words: Word[] = runs.flatMap((r) => r.text.split(/(\s+)/).filter(Boolean).map((text) => ({ text, marks: marksOf(r), blank: !text.trim(), link: r.link, around: marksOf(r) })));
+  const words: Word[] = runs.flatMap((r): Word[] => r.picture ? [{ text: "", picture: r.picture, marks: 0, blank: false, around: 0 }] : r.text.split(/(\s+)/).filter(Boolean).map((text) => ({ text, marks: marksOf(r), blank: !text.trim(), link: r.link, around: marksOf(r) })));
   const beside = (i: number, step: 1 | -1) => {
     let j = i + step;
     while (words[j]?.blank) j += step;
@@ -178,13 +191,35 @@ export function serializeInline(runs: Run[]): string {
       if (word.link) line += "[";
     }
     to(word.marks);
-    line += word.link ? word.text.replace(/[\\*[\]]/g, "\\$&") : word.text.replace(/[\\*]|\](?=\()/g, "\\$&");
+    line += word.picture ? `![${word.picture.name.replace(/[\\*[\]]/g, "\\$&")}](attached${word.picture.width ? ` ${word.picture.width}` : ""})`
+      : word.link ? word.text.replace(/[\\*[\]]/g, "\\$&") : word.text.replace(/[\\*]|\](?=\()/g, "\\$&");
     last = word;
   }
   return line;
 }
 
-const words = (runs: Run[]) => runs.map((r) => r.text).join("");
+/** A picture, where only text can show. */
+const named = (picture: Picture) => `[image : ${picture.name}]`;
+const words = (runs: Run[]) => runs.map((r) => (r.picture ? named(r.picture) : r.text)).join("");
+
+const everyRun = (body: string): Run[] => {
+  const inList = (list: List): Run[] => list.items.flatMap((i) => [...i.runs, ...i.lists.flatMap(inList)]);
+  return parse(body).flatMap((b) => (b.type === "line" ? b.runs : inList(b)));
+};
+/** The names of the pictures the text shows. */
+export const picturesIn = (body: string): string[] => [...new Set(everyRun(body).flatMap((r) => r.picture?.name ?? []))];
+
+/** The text without the pictures `keep` refuses; a line that held nothing else goes with them. */
+export function withoutPictures(body: string, keep: (name: string) => boolean = () => false): string {
+  if (picturesIn(body).every(keep)) return body;
+  const left = (runs: Run[]) => runs.filter((r) => !r.picture || keep(r.picture.name));
+  const inList = (list: List): List => ({ ...list, items: list.items.map((i) => ({ runs: left(i.runs), lists: i.lists.map(inList) })) });
+  return serialize(parse(body).flatMap((b): Block[] => {
+    if (b.type === "list") return [inList(b)];
+    const runs = left(b.runs);
+    return b.runs.length > runs.length && !words(runs).trim() && !runs.some((r) => r.picture) ? [] : [{ type: "line", runs }];
+  }));
+}
 
 /** Without the marks, for a line of a list or a search. */
 export const plain = (body: string): string => {
@@ -196,6 +231,8 @@ export const plain = (body: string): string => {
 export const byWord = (body: string): string => {
   const each = (runs: Run[]) =>
     runs.map(({ link, ...r }, i) => {
+      // One word, however its file is called.
+      if (r.picture) return serializeInline([{ text: named(r.picture).replace(/\s/g, "_") }]);
       const text = r.text.split(/(\s+)/).filter(Boolean).map((word) => serializeInline([{ ...r, text: word }])).join("");
       return link && runs[i + 1]?.link !== link && !isBare(r.text, link) ? `${text} (${serializeInline([{ text: shownAddress(link) }])})` : text;
     }).join("");

@@ -364,7 +364,8 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         title: "Répondre et écrire",
         points: [
           "L'email part de l'adresse de la boîte, signé de ton prénom ou de ta signature : « Compléter ma signature », sous le texte, la règle une fois pour toutes. « Envoyer et traiter » range la conversation, « Envoyer et attendre » la met en attente d'une réponse.",
-          "Sous le texte : gras, italique, liste à puces, liste numérotée, lien. Ou au clavier : ⌘ B, ⌘ I, ⌘ K, « - » ou « 1. » en début de ligne. Dans une liste, Tab décale d'un niveau.",
+          "Sous le texte : gras, italique, liste à puces, liste numérotée, image, lien. Ou au clavier : ⌘ B, ⌘ I, ⌘ K, « - » ou « 1. » en début de ligne. Dans une liste, Tab décale d'un niveau.",
+          "Glisse ou colle des fichiers sur le texte : une image s'y place, le reste part en pièce jointe. Tu peux ensuite déplacer l'image, ou la retirer avec sa croix. 18 Mo au plus par email.",
           "La flèche en haut d'un email le fait suivre à quelqu'un d'autre, en entier et avec ses pièces jointes. L'envoi ouvre sa propre conversation, et la première garde la trace.",
           "« Cci », à côté de « Cc », met en copie cachée : les autres destinataires ne voient pas ces adresses, l'équipe oui.",
           "Tu as 10 secondes pour annuler un envoi. Un email commencé reste en brouillon sur cet appareil.",

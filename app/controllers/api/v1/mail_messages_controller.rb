@@ -19,7 +19,7 @@ module Api
 
           ApiDirectUpload.store!(bytes, user: Current.user, hub: current_hub, filename: file.filename, content_type: file.content_type)
         end
-        render json: { files: copies.map { |b| { filename: b.filename.to_s, byte_size: b.byte_size, signed_id: b.signed_id } } }, status: :created
+        render json: { files: copies.map { |b| MailFileResource.new(b).as_json } }, status: :created
       rescue Mailboxes::ApiError
         render_error("gmail_unavailable", :bad_gateway)
       end

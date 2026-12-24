@@ -71,7 +71,15 @@ export type MailMessage = {
 
 
 /** What an email being written holds; `files` are already on the server. */
-export type MailFile = { filename: string; byte_size: number; signed_id: string | null };
+export type MailFile = {
+  filename: string;
+  byte_size: number;
+  signed_id: string | null;
+  /** Of what the text of an email can show. */
+  picture_url?: string | null;
+  /** In the editor: it was put in the text, not among the attachments. */
+  placed?: true;
+};
 export type MailDelivery = {
   id: number;
   status: "scheduled" | "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
