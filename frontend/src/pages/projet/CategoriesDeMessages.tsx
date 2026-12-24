@@ -29,7 +29,7 @@ export function CategoriesDeMessages() {
   return id ? <CategoriesDuProjet id={id} /> : <CategoriesDuCollectif />;
 }
 
-// La section « Messages » du collectif : ses catégories (celles du hub + « Veille ») ne se gèrent que
+// La section « Discussions » du collectif : ses catégories (celles du hub + « Veille ») ne se gèrent que
 // par les admins du hub ; les autres membres actifs les lisent.
 function CategoriesDuCollectif() {
   const messages = useMessagesDuCollectif();
@@ -54,7 +54,7 @@ function CategoriesDuCollectif() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link to="/messages" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          Messages
+          Discussions
         </Link>
       </nav>
       <h1 ref={titre} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
@@ -64,7 +64,7 @@ function CategoriesDuCollectif() {
         {annonce}
       </p>
       {refuse ? (
-        <p className="m-0 text-encre-douce">La section Messages est ouverte aux membres actifs du collectif.</p>
+        <p className="m-0 text-encre-douce">La section Discussions est ouverte aux membres actifs du collectif.</p>
       ) : messages.isPending || (tableau && requete.isPending) ? (
         <p role="status" className="text-texte-discret">
           Chargement des catégories…
@@ -85,7 +85,7 @@ function CategoriesDuCollectif() {
           ecrire={ecrire}
           annoncer={annoncer}
           intitule="Catégories des messages du collectif"
-          lecture="Seuls les admins du hub modifient les catégories de la section Messages."
+          lecture="Seuls les admins du hub modifient les catégories de la section Discussions."
           apres={() => void qc.invalidateQueries({ queryKey: hubMessagesKey })}
         />
       )}

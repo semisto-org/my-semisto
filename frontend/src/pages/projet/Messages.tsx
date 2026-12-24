@@ -79,7 +79,7 @@ export function Messages() {
   };
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
-  // « Déplacer vers Messages… » : null hors choix, sinon les messages cochés.
+  // « Déplacer vers Discussions… » : null hors choix, sinon les messages cochés.
   const [selection, setSelection] = useState<Set<number> | null>(null);
   const [erreurDeplacement, setErreurDeplacement] = useState<string | null>(null);
   const ranger = useRangerDansLesMessages(projetId);
@@ -210,7 +210,7 @@ export function Messages() {
                 onClick={() => setSelection(new Set())}
                 className="inline-flex min-h-11 items-center text-sm text-texte-discret underline decoration-encre/20 underline-offset-4 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
-                Déplacer vers Messages…
+                Déplacer vers Discussions…
               </button>
             )}
           </div>
@@ -233,7 +233,7 @@ export function Messages() {
                     onSuccess: () => {
                       setSelection(null);
                       setErreurDeplacement(null);
-                      annoncerArrivee(n === 1 ? "1 message déplacé vers la section Messages." : `${n} messages déplacés vers la section Messages.`);
+                      annoncerArrivee(n === 1 ? "1 message déplacé vers la section Discussions." : `${n} messages déplacés vers la section Discussions.`);
                     },
                     onError: () => setErreurDeplacement("Les messages n'ont pas pu être déplacés. Aucun n'a bougé."),
                   },
@@ -398,12 +398,12 @@ function Filtre({ actif, onClick, tous = false, children }: { actif: boolean; on
   );
 }
 
-// Choisir les messages à ranger dans la section Messages du collectif : tout ou rien.
+// Choisir les messages à ranger dans la section Discussions du collectif : tout ou rien.
 function BarreDeDeplacement({ nombre, envoi, erreur, annuler, deplacer }: { nombre: number; envoi: boolean; erreur: string | null; annuler: () => void; deplacer: () => void }) {
   return (
-    <div role="region" aria-label="Déplacer vers Messages" className="flex flex-col gap-2 rounded-xl bg-tuile-lavande/60 px-4 py-3">
+    <div role="region" aria-label="Déplacer vers Discussions" className="flex flex-col gap-2 rounded-xl bg-tuile-lavande/60 px-4 py-3">
       <p className="m-0 text-sm text-encre">
-        Coche les messages à déplacer vers la section Messages du collectif. Ils y seront visibles par tous les membres actifs, avec leurs commentaires ; leurs anciens liens y mèneront.
+        Coche les messages à déplacer vers la section Discussions du collectif. Ils y seront visibles par tous les membres actifs, avec leurs commentaires ; leurs anciens liens y mèneront.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-disabled={nombre === 0 || envoi || undefined} onClick={deplacer} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>

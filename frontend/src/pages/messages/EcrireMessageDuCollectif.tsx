@@ -17,7 +17,7 @@ import type { CategorieProposee } from "../../api/projectMessage";
 import { Icon } from "../../ui/Icon";
 import { Chargement, ChampTitre, Corps, Entete, Introuvable, bouton, carte, etiquette, focus, lienDiscret, refusServeur, titreManquant, useAlerte, type Erreurs } from "../projet/ecriture";
 
-// « Nouveau message » et « Modifier » de la section « Messages » du collectif
+// « Nouveau message » et « Modifier » de la section « Discussions » du collectif
 // (Michael, 2026-12-15). Le titre, la catégorie, le corps, puis « Qui peut le
 // lire » : tous les membres actifs (par défaut) ou un ou plusieurs groupes.
 // Publier prévient TOUJOURS toute l'audience : pas de choix « prévenir », pas de
@@ -253,15 +253,15 @@ export function NouveauMessageDuCollectif() {
   return (
     <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
       {!c && refusChargement && [403, 404].includes(refusChargement.status) ? (
-        <Introuvable h1={h1} lien="/messages" lienLibelle="Voir les messages" texte="Cette section est réservée aux membres actifs du collectif." />
+        <Introuvable h1={h1} lien="/messages" lienLibelle="Voir les discussions" texte="Cette section est réservée aux membres actifs du collectif." />
       ) : c ? (
         <>
-          <Entete retour="/messages" retourLibelle="Messages" titre="Nouveau message" h1={h1} pleinePage />
+          <Entete retour="/messages" retourLibelle="Discussions" titre="Nouveau message" h1={h1} pleinePage />
           <FormulaireNouveau composeur={c} />
         </>
       ) : (
         <>
-          <Entete retour="/messages" retourLibelle="Messages" titre="Nouveau message" h1={h1} pleinePage />
+          <Entete retour="/messages" retourLibelle="Discussions" titre="Nouveau message" h1={h1} pleinePage />
           <Chargement texte="Chargement du composeur…" erreur={requete.isError} reessayer={() => void requete.refetch()} />
         </>
       )}
@@ -362,7 +362,7 @@ export function ModifierMessageDuCollectif() {
   return (
     <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
       {introuvable ? (
-        <Introuvable h1={h1} lien="/messages" lienLibelle="Voir les messages" texte="Ce message est introuvable, ou tu n'y as pas accès." />
+        <Introuvable h1={h1} lien="/messages" lienLibelle="Voir les discussions" texte="Ce message est introuvable, ou tu n'y as pas accès." />
       ) : d ? (
         <>
           <Entete retour={page} retourLibelle={d.message.title} titre="Modifier le message" h1={h1} pleinePage />

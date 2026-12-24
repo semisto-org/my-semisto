@@ -65,7 +65,7 @@ class BibliothequeDuHub
   RECHERCHE_MAX = 100
 
   # Chercher par nom dans un dossier et tous ses sous-dossiers que la personne
-  # voit. Hors des dossiers (Tâches, Messages du collectif), rien n'est trouvé.
+  # voit. Hors des dossiers (Tâches, Discussions du collectif), rien n'est trouvé.
   def recherche(terme, dossier)
     terme = terme.to_s.strip
     return [] if terme.length < 2

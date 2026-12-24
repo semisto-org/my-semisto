@@ -73,7 +73,7 @@ module Bibliotheque
   def peut_voir?(user, recording)
     return false if recording.nil?
     return false unless recording.bucket.is_a?(Library)
-    # Hors des dossiers (Tâches et Messages du collectif) : tout membre actif,
+    # Hors des dossiers (Tâches et Discussions du collectif) : tout membre actif,
     # sauf un message restreint à des groupes (et ce qui vit sous lui).
     unless dans_les_dossiers?(recording)
       return membre_actif?(user, recording.bucket.hub) && message_ouvert?(user, recording)
@@ -98,7 +98,7 @@ module Bibliotheque
     false
   end
 
-  # ── Messages du collectif restreints à des groupes (`MessageGroupGrant`) ──
+  # ── Discussions du collectif restreints à des groupes (`MessageGroupGrant`) ──
   #
   # Un message sans restriction : tout membre actif. Restreint : les membres de
   # l'un de ses groupes, et toujours son auteur. Ses commentaires (et ce qui

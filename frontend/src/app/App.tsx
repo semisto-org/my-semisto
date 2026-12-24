@@ -316,7 +316,7 @@ export const routes = [
       { path: "tasks", element: <SectionTaches /> },
       { path: "tasks/todolists/:todolistId", element: <SectionTaches /> },
       { path: "tasks/todos/:todoId", element: <SectionTaches /> },
-      // « Messages » du collectif, hors projet.
+      // « Discussions » du collectif, hors projet.
       { path: "messages", element: <MessagesDuCollectif /> },
       { path: "messages/new", element: <NouveauMessageDuCollectif /> },
       { path: "messages/categories", element: <CategoriesDeMessages /> },

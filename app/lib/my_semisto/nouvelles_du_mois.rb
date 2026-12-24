@@ -55,7 +55,7 @@ module MySemisto
     # catégorie, elle, ne l'est qu'aux admins du hub. Ailleurs qu'au QG, le même
     # nom ne publie rien : il n'y a rien à réserver.
     #
-    # Depuis le 2026-12-15, les nouvelles s'écrivent dans la section « Messages »
+    # Depuis le 2026-12-15, les nouvelles s'écrivent dans la section « Discussions »
     # du collectif (la Bibliothèque) ; celles du QG restent lues et envoyées.
     def self.categorie?(category)
       return false if category.nil?

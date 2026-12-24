@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# v2 : la page d'un message de la section « Messages » du collectif. La forme
+# v2 : la page d'un message de la section « Discussions » du collectif. La forme
 # est celle de la page d'un message de projet (`MessageDuProjet`), le seau en
 # guise de projet, pour que les écrans React partagent le fil (commentaires,
 # abonnés, « Lu par »).
@@ -29,7 +29,7 @@ class MessageDuCollectif
   def as_json(*)
     {
       projet: MessagesDuCollectif.projet_json(library, user),
-      tableau: { id: @tableau.id, title: @tableau.title, premier: true },
+      tableau: { id: @tableau.id, title: MessagesDuCollectif.titre, premier: true },
       admin: MessagesDuCollectif.admin?(user, hub),
       message: corps_du_message,
       **fil(message, user),
