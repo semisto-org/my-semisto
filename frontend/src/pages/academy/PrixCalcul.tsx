@@ -17,7 +17,7 @@ const ENREGISTRE = "Calcul du prix enregistré.";
 const REPARTI = "Le calcul repart du modèle de coûts du type.";
 const MODELE_ENREGISTRE = "Modèle de coûts enregistré.";
 
-type Ligne = { cle: string; kind: string; per: "session" | "participant"; label: string; quantity: string; unit: string };
+type Ligne = { cle: string; id?: string; kind: string; per: "session" | "participant"; label: string; quantity: string; unit: string };
 
 // Le calcul en direct lit comme la v1 : virgule acceptée, ce qui n'est pas un
 // nombre vaut 0. L'envoi, lui, refuse une saisie qui n'est pas un nombre.
@@ -93,6 +93,7 @@ const seuilTexte = (s: Resultat["seuil"]) =>
 function lignesDe(calcul: Calcul): Ligne[] {
   return calcul.estimation.lines.map((l) => ({
     cle: nouvelleCle(),
+    id: l.id,
     kind: l.kind,
     per: l.per,
     label: l.label,
@@ -218,7 +219,7 @@ export function BlocCalcul({
       participants: participants.trim(),
       margin_percent: m === "" ? "0" : m,
       practiced_price_euros: pp,
-      lines: lues.map(({ l, q, u }) => ({ kind: l.kind, per: l.per, label: l.label.trim(), quantity: q ?? "1", unit_euros: u || "0" })),
+      lines: lues.map(({ l, q, u }) => ({ ...(l.id ? { id: l.id } : {}), kind: l.kind, per: l.per, label: l.label.trim(), quantity: q ?? "1", unit_euros: u || "0" })),
     };
   };
   const envoyer = (ev: FormEvent<HTMLFormElement>) => {

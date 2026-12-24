@@ -83,7 +83,7 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
 
     e = m["entete"]
     assert_equal @session.name, e.dig("session", "nom")
-    assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], e["onglets"].map { |o| o["cle"] }
+    assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails budget finances], e["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy/sessions/#{@liste.id}/presences", e["onglets"].find { |o| o["cle"] == "attendance" }["url"]
     assert_equal "/app/academy/sessions/#{@liste.id}/reglages", e["reglages"]
   end

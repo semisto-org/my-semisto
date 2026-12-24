@@ -49,12 +49,25 @@ class PriceEstimate
     { kind: "lodging",  per: "participant" }
   ].freeze
 
-  Line = Struct.new(:kind, :label, :per, :quantity, :unit_cents, keyword_init: true) do
+  # Une ligne est aussi une DÉPENSE PRÉVUE du budget de la session (2026-12-24,
+  # `Academio::SessionBudget`) : `id` la relie aux vraies dépenses, les autres
+  # détails (catégorie, fournisseur, date) se saisissent dans l'onglet Budget. Le
+  # calculateur ne les montre pas, et les garde (`keep_details_of`).
+  DETAILS = %i[category supplier supplier_contact_id due_on added_on].freeze
+
+  Line = Struct.new(:kind, :label, :per, :quantity, :unit_cents, :id, *DETAILS, keyword_init: true) do
     def per_participant? = per == "participant"
     def total_cents = (quantity.to_d * unit_cents.to_i).round.to_i
     def unit_euros = unit_cents.to_i / 100.0
 
-    def to_h = { "kind" => kind, "label" => label, "per" => per, "quantity" => quantity.to_d.to_s("F").sub(/\.0\z/, ""), "unit_cents" => unit_cents.to_i }
+    def details = DETAILS.index_with { |k| public_send(k) }.compact
+
+    def to_h
+      h = { "kind" => kind, "label" => label, "per" => per, "quantity" => quantity.to_d.to_s("F").sub(/\.0\z/, ""), "unit_cents" => unit_cents.to_i }
+      h["id"] = id if id
+      details.each { |k, v| h[k.to_s] = v.is_a?(Date) ? v.iso8601 : v }
+      h
+    end
   end
 
   attr_reader :lines, :participants, :margin_percent, :vat_rate, :practiced_price_incl_vat_cents
@@ -87,7 +100,9 @@ class PriceEstimate
   # LE CALCUL D'UNE SESSION : le sien s'il existe ; sinon le modèle de son type,
   # les nuits d'hébergement reprises des séances ; sinon le calcul vierge.
   # `source` dit d'où il vient : l'écran l'annonce.
-  def self.for_session(project)
+  def self.for_session(project) = session_estimate(project).identify_lines
+
+  def self.session_estimate(project)
     vat = session_vat(project)
     if project.price_estimate.present?
       return from(project.price_estimate, vat_rate: vat).tap { |e| e.source = "session" }
@@ -107,6 +122,10 @@ class PriceEstimate
       e.source = "blank"
     end
   end
+
+  private_class_method :session_estimate
+
+  def self.new_line_id = SecureRandom.hex(4)
 
   # Le modèle d'un type d'activité, ou le calcul vierge.
   def self.for_type(type)
@@ -145,9 +164,14 @@ class PriceEstimate
       l["unit_cents"].to_i
     end
     Line.new(kind: kind, label: label.first(120), per: PER.include?(l["per"]) ? l["per"] : "session",
-             quantity: [ decimal(l["quantity"].presence || 1), 0 ].max, unit_cents: [ unit_cents, 0 ].max)
+             quantity: [ decimal(l["quantity"].presence || 1), 0 ].max, unit_cents: [ unit_cents, 0 ].max,
+             id: l["id"].to_s[/\A\h{8}\z/], category: l["category"].presence, supplier: l["supplier"].presence,
+             supplier_contact_id: l["supplier_contact_id"].presence&.to_i, due_on: parse_date(l["due_on"]), added_on: parse_date(l["added_on"]))
   end
   private_class_method :parse_line
+
+  def self.parse_date(value) = value.present? ? Date.iso8601(value.to_s) : nil
+  private_class_method :parse_date
 
   def self.decimal(v) = v.to_s.tr(",", ".").gsub(/[^\d.\-]/, "").to_d
 
@@ -159,8 +183,36 @@ class PriceEstimate
     @practiced_price_incl_vat_cents = practiced.positive? ? practiced : nil
     self.participants = participants
     m = margin_percent.to_s.strip.empty? ? DEFAULT_MARGIN : self.class.decimal(margin_percent)
-    @margin_percent = m.clamp(0, 95)
+    @margin_percent = m.to_d.clamp(0, 95)
     @vat_rate = vat_rate.to_s.strip.empty? ? DEFAULT_VAT.to_d : self.class.decimal(vat_rate)
+  end
+
+  # Une ligne sans identifiant (modèle du type, calcul d'avant le budget) en
+  # reçoit un tiré de son contenu : le même à chaque lecture, tant que la session
+  # n'a pas enregistré le sien.
+  def identify_lines
+    seen = Hash.new(0)
+    lines.each do |l|
+      key = [ l.kind, l.per, l.label ]
+      l.id ||= Digest::SHA256.hexdigest([ *key, seen[key] += 1 ].join("|")).first(8)
+    end
+    self
+  end
+
+  # Le calculateur remplace toutes les lignes sans connaître les détails du
+  # budget : chaque ligne reconnue (par son id, sinon par son poste) les garde.
+  def keep_details_of(previous)
+    left = previous.lines.dup
+    match = lambda do |line, &test|
+      found = left.find(&test) or next
+      left.delete_at(left.index { |l| l.equal?(found) })
+      line.id = found.id
+      found.details.each { |k, v| line[k] = v if line[k].nil? }
+    end
+    with_id, without = lines.partition(&:id)
+    with_id.each { |line| match.call(line) { |l| l.id == line.id } }
+    without.each { |line| match.call(line) { |l| [ l.kind, l.per, l.label ] == [ line.kind, line.per, line.label ] } || line.id = self.class.new_line_id }
+    self
   end
 
   def participants=(v)

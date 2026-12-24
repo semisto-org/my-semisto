@@ -25,7 +25,7 @@ module Financio
     end
 
     # ISC-1547 — les formations : recettes (inscriptions payées + autres
-    # recettes liées, comme le bilan d'Academy) et dépenses ventilées, divisées
+    # recettes liées, hors TVA comme le bilan d'Academy) et dépenses ventilées, divisées
     # par les participant·es qui ont payé. Le bilan d'Academy fait foi : on le
     # lit, on ne le recalcule pas.
     def trainings
@@ -36,7 +36,7 @@ module Financio
         reports.filter_map do |report|
           next unless report.any?
           Training.new(project: report.activity, participants: paying[report.activity.id].to_i,
-                       revenues_cents: report.inscriptions_cents + report.other_revenue_cents,
+                       revenues_cents: report.revenue_excl_vat_cents,
                        expenses_cents: report.expenses_cents)
         end.sort_by { -_1.revenues_cents }
       end

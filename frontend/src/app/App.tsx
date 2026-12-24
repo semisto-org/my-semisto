@@ -71,6 +71,7 @@ import { Emails as AcademyEmails } from "../pages/academy/Emails";
 import { SessionDocuments as AcademySessionDocuments } from "../pages/academy/SessionDocuments";
 import { EmailEcrire as AcademyEmailEcrire } from "../pages/academy/EmailEcrire";
 import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessage";
+import { Budget as AcademyBudget } from "../pages/academy/Budget";
 import { Finances as AcademyBilan } from "../pages/academy/Finances";
 import { SessionTaches as AcademySessionTaches } from "../pages/academy/SessionTaches";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
@@ -494,6 +495,7 @@ export const routes = [
       { path: "academy/sessions/:id/documents", element: <AcademySessionDocuments /> },
       { path: "academy/sessions/:id/messages/new", element: <AcademyEmailEcrire /> },
       { path: "academy/sessions/:id/messages/:messageId", element: <AcademyEmailMessage /> },
+      { path: "academy/sessions/:id/budget", element: <AcademyBudget /> },
       { path: "academy/sessions/:id/finances", element: <AcademyBilan /> },
       { path: "academy/sessions/:id/taches", element: <AcademySessionTaches /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },

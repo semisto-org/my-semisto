@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_234000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_234500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -982,6 +982,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_234000) do
     t.string "note", default: "", null: false
     t.bigint "project_id", null: false
     t.datetime "updated_at", null: false
+    t.string "budget_line_id"
+    t.boolean "budget_line_settled", default: true, null: false
     t.index ["expense_id"], name: "index_expense_allocations_on_expense_id"
     t.index ["project_id"], name: "index_expense_allocations_on_project_id"
   end
