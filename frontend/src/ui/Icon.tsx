@@ -8,6 +8,11 @@ const PATHS = {
   // « Newsletters »: a newspaper; taken back: an arrow that turns round.
   newsletter: "M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2 2 2 0 0 1-2-2M7 8.5h6M7 12h6M7 15.5h6",
   undo: "M5 4.5v5h5M5.4 9.5a7.5 7.5 0 1 1-.9 4.5",
+  // Formatting: bold, italic, bulleted and numbered lists.
+  bold: "M7.5 5h5.25a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z",
+  italic: "M10.5 5H17M7 19h6.5M14 5l-4 14",
+  bullets: "M10 6.5h10M10 12h10M10 17.5h10M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01",
+  numbers: "M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4 5.5l1.5-1V9M3.9 15.6c.2-.8.8-1.1 1.5-1.1.8 0 1.4.5 1.4 1.2 0 1-1.6 1.6-2.9 3.3h3",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.

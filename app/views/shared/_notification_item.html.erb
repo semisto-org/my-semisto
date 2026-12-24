@@ -85,8 +85,8 @@
           notification se lit souvent après coup, et rejoindre une réunion
           finie depuis sept jours n'a pas de sens. Le bouton vit dans l'Agenda. %>
       <%# T10 (ISC-827) — l'appel à sujets : la ligne DIT ce qu'on attend. %>
-      <% if n.kind == "meeting_topics" %>
-        <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-topics-invite"><%= t("meeting_topics.invite") %></span>
+      <% if n.kind.in?(%w[meeting_topics meeting_tasks]) %>
+        <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-topics-invite"><%= t("#{n.kind}.invite") %></span>
       <% end %>
       <%# #1112 (ISC-1032) / #1259 (ISC-1298) — la CAUSE d'un échec, ou le geste
           qui reste quand c'est prêt. %>

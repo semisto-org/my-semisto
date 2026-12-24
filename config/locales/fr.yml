@@ -3094,6 +3094,8 @@ fr:
       # est celui qui a créé l'événement ; la phrase se lit « Maëlle prépare
       # « Semisto Day — hiver » ».
       meeting_topics: "prépare"
+      # 2026-12-24 — tes tâches encore ouvertes, 3 jours avant la réunion suivante.
+      meeting_tasks: "prépare"
       # ISC-1583 — un participant propose un point pour l'ordre du jour ; la phrase
       # se lit « Marie propose un point pour « Semisto Day — automne » ».
       agenda_proposal: "propose un point pour"
@@ -5156,6 +5158,9 @@ fr:
       todo_done: "Tâche terminée"
       todo_open: "Tâche en cours"
       outstanding: "Encore ouverte"
+      abandoned: "Abandonnée"
+    notee_le: "Notée le %{date}"
+    il_y_a: "il y a %{duree}"
   # T8 Réunions (ISC-815/831/832) — le compte rendu rédigé par Nova, son badge,
   # le geste de rédaction et les actions oubliées qu'elle suggère. Libellés du
   # mockup Après, au TUTOIEMENT (voix établie de l'app).
@@ -5251,6 +5256,9 @@ fr:
   # ISC-827 — l'appel à sujets, une semaine avant.
   meeting_topics:
     invite: "De quoi veux-tu qu'on parle ? Propose tes points sur la fiche de la réunion."
+
+  meeting_tasks:
+    invite: "Tu portes encore des tâches d'une réunion précédente. Mets-les à jour avant de vous retrouver."
 
   # ISC-1253→1265 (#1255) — LE MODE RÉUNION, une case qu'on active. Libellé de
   # la case : celui de Michael, mot pour mot. La confirmation dit ce qui se

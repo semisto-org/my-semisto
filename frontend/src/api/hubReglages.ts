@@ -155,6 +155,7 @@ export type TypeReunion = {
   description: string;
   appel_sujets: boolean;
   rappel_organisateurs: boolean;
+  rappel_taches: boolean;
   reunions: number;
   page: string;
   liens: LienUtile[];
@@ -209,7 +210,7 @@ export const useEnregistrerCategories = () =>
   useEcriture<Categorie[], unknown>((categories) => api("/hub_settings/message_categories", { method: "PUT", body: { categories } }));
 export const useCategoriesOrigine = () => useEcriture<void, unknown>(() => api("/hub_settings/message_categories", { method: "DELETE" }));
 
-export type ChampsType = { name: string; description: string; topics_call_enabled: boolean; organizer_reminder_enabled: boolean };
+export type ChampsType = { name: string; description: string; topics_call_enabled: boolean; organizer_reminder_enabled: boolean; tasks_reminder_enabled: boolean };
 export const useCreerType = () =>
   useEcriture<ChampsType, { meeting_type: { id: number } }>((meeting_type) => api("/meeting_types", { method: "POST", body: { meeting_type } }));
 export const useModifierType = () =>

@@ -106,15 +106,18 @@ class MeetingRecap
   # actions sans porteur ferment la marche. Un ordre explicable vaut mieux
   # qu'un ordre naturel de base de données, qui changerait sous les yeux.
   def tallies
-    @tallies ||= actions.group_by(&:owner).map { |owner, list|
+    @tallies ||= suivies.group_by(&:owner).map { |owner, list|
       Tally.new(owner: owner, total: list.size,
                 settled: list.count(&:settled?), outstanding: list.count(&:outstanding?))
     }.sort_by { |t| [ t.owner ? 0 : 1, -t.outstanding, -t.total, t.owner&.display_name.to_s ] }
   end
 
-  def total = actions.size
+  def total = suivies.size
   def settled_count = actions.count(&:settled?)
   def outstanding_count = outstanding_actions.size
+
+  # Une action abandonnée n'est ni faite ni à faire : elle sort du bilan.
+  def suivies = actions.reject(&:abandoned?)
 
   # SEULES les actions restées ouvertes — jamais les trente. C'est la liste que
   # l'encart montre en clair, et la seule qu'on propose de reprendre.

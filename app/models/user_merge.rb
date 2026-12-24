@@ -152,8 +152,10 @@ class UserMerge
     # comptes fusionnent. Aucun index unique sur ces colonnes : pas de dedupe.
     "meeting_actions.owner_id"              => {},
     "meeting_actions.created_by_id"         => {},
+    "meeting_actions.abandoned_by_id"       => {},
     # Qui a consigné une décision en séance : réécrit vers le survivant, la trace reste.
     "meeting_decisions.created_by_id"       => {},
+    "meeting_decisions.owner_id"            => {},
     # Les slides d'un point : qui les a jointes, qui a avancé, qui projette.
     "agenda_slide_decks.uploaded_by_id"     => {},
     "agenda_slide_decks.moved_by_id"        => {},

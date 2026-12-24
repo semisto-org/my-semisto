@@ -13,7 +13,12 @@ export function Meetings() {
       <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }]} current="Types de réunions" />
       <header>
         <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre">Types de réunions</h1>
-        <p className="m-0 mt-1 max-w-2xl text-texte-discret">Les réunions récurrentes du hub. Chaque type garde ses éditions et le registre de ses décisions.</p>
+        <p className="m-0 mt-1 max-w-2xl text-texte-discret">
+          Les réunions récurrentes du hub. Chaque type garde ses éditions et ses décisions.{" "}
+          <Link to="/decisions" className={`font-bold text-prune underline ${focus}`}>
+            Voir toutes les décisions
+          </Link>
+        </p>
       </header>
       <LoadState query={types} what="Cette page">
         {types.data && types.data.length === 0 ? (

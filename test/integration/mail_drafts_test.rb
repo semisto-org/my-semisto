@@ -198,6 +198,18 @@ class MailDraftsTest < ActionDispatch::IntegrationTest
     assert_equal "Écrit là-bas", text.call
   end
 
+  test "bold and lists come from Gmail with the draft, without the email it answers, and go back there" do
+    history = %(<div class="gmail_quote"><div class="gmail_attr">Le jeu. 24 déc. 2026 à 10:00, Hélène Marchal &lt;helene@ecole.exemple.org&gt; a écrit :<br></div><blockquote class="gmail_quote">On commence quand ?</blockquote></div>)
+    gmail_id = @gmail.draft(to: "helene@ecole.exemple.org", subject: "Visite", text: "Prends *ceci* :\n\n   - des bottes", html: %(<div dir="ltr">Prends <b>ceci</b> :<ul><li>des bottes</li></ul></div><br>#{history}))
+    sync
+    draft = drafts.sole
+    assert_equal "Prends **ceci** :\n- des bottes", draft["body"]
+
+    write :patch, "/drafts/#{draft["id"]}", version: 1, body: "Prends **ceci** :\n1. des *bottes*"
+    perform_enqueued_jobs
+    assert_match %r{<b>ceci</b>.*<ol [^>]+><li>des <i>bottes</i></li></ol>}m, Mailboxes::MessageParser.new(@gmail.message(@gmail.drafts[gmail_id])).html
+  end
+
   test "sent or thrown away here, it leaves Gmail too" do
     @gmail.draft("a", to: "helene@ecole.exemple.org", subject: "Un", text: "Bonjour")
     @gmail.draft("b", to: "helene@ecole.exemple.org", subject: "Deux", text: "Bonjour")

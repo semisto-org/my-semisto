@@ -31,9 +31,12 @@ module Api
           # Le registre à plat, prêt à lire : chaque décision garde SON édition
           # et SA date — une décision sans sa date n'est opposable à personne.
           decisions: ledger.decisions_register.flat_map { |e|
-            e.decisions.map { |ligne|
+            e.lines.map { |ligne|
               { recording_id: e.recording.id, edition_title: e.recording.title,
-                starts_at: e.entry.starts_at, decision: ligne }
+                starts_at: e.entry.starts_at, decision: ligne.text,
+                # Consignée au registre (nil : lue dans le compte rendu), et
+                # remplacée depuis par une autre.
+                id: ligne.record&.id, superseded: ligne.record&.superseded_by_id.present? }
             }
           }
         ) }
@@ -62,8 +65,8 @@ module Api
       private
 
       def type_params
-        attrs = params.fetch(:meeting_type, {}).permit(:name, :description, :topics_call_enabled, :organizer_reminder_enabled).to_h
-        %w[topics_call_enabled organizer_reminder_enabled].each { |k| attrs[k] = params[k] if params.key?(k) }
+        attrs = params.fetch(:meeting_type, {}).permit(:name, :description, :topics_call_enabled, :organizer_reminder_enabled, :tasks_reminder_enabled).to_h
+        %w[topics_call_enabled organizer_reminder_enabled tasks_reminder_enabled].each { |k| attrs[k] = params[k] if params.key?(k) }
         raise ActionController::ParameterMissing, :meeting_type if attrs.empty?
         attrs
       end
@@ -75,6 +78,7 @@ module Api
         { id: type.id, name: type.name, description: type.description,
           topics_call_enabled: type.topics_call_enabled,
           organizer_reminder_enabled: type.organizer_reminder_enabled,
+          tasks_reminder_enabled: type.tasks_reminder_enabled,
           links: type.links.map { |l| MeetingTypeLinksController.serialize(l, request.host) } }
       end
 

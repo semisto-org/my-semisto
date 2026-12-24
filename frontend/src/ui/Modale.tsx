@@ -82,7 +82,7 @@ export function Modale({
       onClick={(e) => {
         if (e.target === ref.current) fermer.current();
       }}
-      className={`m-0 mt-auto h-[calc(100dvh-24px)] max-h-none w-full max-w-none overflow-y-auto overscroll-contain rounded-t-carte bg-surface p-0 shadow-modal backdrop:bg-encre/40 focus:outline-none sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-80px)] sm:rounded-carte ${large ? "sm:max-w-[1000px]" : "sm:max-w-[760px]"}`}
+      className={`m-0 mt-auto h-[calc(100dvh-24px)] max-h-none w-full max-w-none overflow-y-auto overscroll-contain rounded-t-carte bg-surface p-0 shadow-modal backdrop:bg-encre/40 focus:outline-none sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-80px)] sm:rounded-carte ${large ? "sm:max-w-[1000px]" : "sm:max-w-[760px]"}`}
     >
       {barre && <div className="sticky top-0 z-10 border-b border-encre/8 bg-surface/95 backdrop-blur-sm">{barre}</div>}
       {/* Dans la modale, les cartes d'une page (`carte-page`) s'aplatissent : la modale est déjà la carte. */}

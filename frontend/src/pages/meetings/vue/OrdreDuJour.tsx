@@ -2,10 +2,12 @@ import { IconeEcran } from "./Slides";
 import { useId, useState, type DragEvent } from "react";
 import type { AgendaPoint, MeetingPage } from "../../../api/meetings";
 import { Modale } from "../../../ui/Modale";
+import { Button } from "../../../ui/Button";
 import { focus } from "../../academy/CadreAcademy";
 import type { Feedback } from "../Common";
 import { AjoutRapide } from "../MeetingAgenda";
 import { MeetingLastTime } from "../MeetingLastTime";
+import { MeetingTriage, tasksToSort } from "../MeetingTriage";
 import { MeetingProposals } from "../MeetingProposals";
 import { useMaintenant } from "./Chrono";
 import { budget, deplacer, duree, finPrevue, heure, prenom, termine } from "./calculs";
@@ -41,7 +43,7 @@ export function OrdreDuJour({
   const [glisse, setGlisse] = useState<number | null>(null);
   const [survol, setSurvol] = useState<number | null>(null);
   const [pose, setPose] = useState<{ id: number; n: number } | null>(null);
-  const [modale, setModale] = useState<"ajout" | "propositions" | "passe" | null>(null);
+  const [modale, setModale] = useState<"ajout" | "propositions" | "tri" | "passe" | null>(null);
   const idTermines = useId();
   const organise = m.can_organize;
 
@@ -49,6 +51,7 @@ export function OrdreDuJour({
   const restants = agenda.filter((p) => !termine(p));
   const segments = budget(agenda);
   const prevision = finPrevue(m, now);
+  const aTrier = tasksToSort(m);
   const propositions = m.proposals?.items.filter((i) => !i.refused).length ?? 0;
 
   // La zone « Terminés » sautille quand un point y tombe.
@@ -280,6 +283,18 @@ export function OrdreDuJour({
             {propositions > 0 && <span className="rounded-full bg-white px-2 py-0.5 text-xs">{propositions}</span>}
           </button>
         )}
+        {aTrier > 0 && (
+          <button
+            type="button"
+            onClick={() => setModale("tri")}
+            aria-haspopup="dialog"
+            className={`flex h-10 items-center justify-between rounded-xl bg-tuile-ble px-3 text-sm font-bold text-encre hover:bg-[#f3e2ad] ${focus}`}
+            data-testid="focus-triage"
+          >
+            Tâches à trier
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs">{aTrier}</span>
+          </button>
+        )}
         {m.last_time && (
           <button
             type="button"
@@ -294,7 +309,7 @@ export function OrdreDuJour({
       </div>
 
       {modale === "ajout" && (
-        <Modale titreId="focus-ajout-titre" onFermer={() => setModale(null)}>
+        <Modale titreId="focus-ajout-titre" onFermer={() => setModale(null)} barre={<CloseBar title={m.title} onClose={() => setModale(null)} />}>
           <h2 id="focus-ajout-titre" className="m-0 mb-4 text-xl font-black">
             Ajouter un point ou une pause
           </h2>
@@ -304,22 +319,40 @@ export function OrdreDuJour({
         </Modale>
       )}
       {modale === "propositions" && (
-        <Modale titreId="meeting-proposals" onFermer={() => setModale(null)}>
+        <Modale titreId="meeting-proposals" onFermer={() => setModale(null)} barre={<CloseBar title={m.title} onClose={() => setModale(null)} />}>
           <div className="pb-6">
             <MeetingProposals m={m} feedback={feedback} />
           </div>
         </Modale>
       )}
+      {modale === "tri" && (
+        <Modale titreId="meeting-triage" onFermer={() => setModale(null)} barre={<CloseBar title={m.title} onClose={() => setModale(null)} />}>
+          <div className="pb-6">
+            <MeetingTriage m={m} feedback={feedback} whole />
+          </div>
+        </Modale>
+      )}
       {modale === "passe" && (
-        <Modale titreId="focus-passe-titre" onFermer={() => setModale(null)}>
+        <Modale titreId="focus-passe-titre" onFermer={() => setModale(null)} barre={<CloseBar title={m.title} onClose={() => setModale(null)} />}>
           <h2 id="focus-passe-titre" className="sr-only">
             La dernière fois
           </h2>
           <div className="pb-6">
-            <MeetingLastTime m={m} feedback={feedback} />
+            <MeetingLastTime m={m} unfolded />
           </div>
         </Modale>
       )}
     </nav>
+  );
+}
+
+// The bar of this column's windows: which meeting is behind, and a way out
+// that a phone can reach (there, the window covers the whole screen).
+function CloseBar({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-7 sm:py-3">
+      <p className="m-0 min-w-0 truncate text-secondaire font-bold text-texte-discret">{title}</p>
+      <Button onClick={onClose}>Fermer</Button>
+    </div>
   );
 }

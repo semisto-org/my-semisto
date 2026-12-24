@@ -19,7 +19,7 @@
 # porté par la notification (`in_hub`, nil compris, comme la v1) ; on ne lit
 # jamais que les notifications de la personne, et que celles de ses hubs.
 class NotificationsPersonnelles
-  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics mail_message mail_reminder mail_unsent mail_review mail_reviewed].freeze
+  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics meeting_tasks mail_message mail_reminder mail_unsent mail_review mail_reviewed].freeze
   ECARTEES = %w[boost reminder chat created updated].freeze
   FRAICHEUR = 7.days
   LIGNES_MAX = 50
@@ -160,7 +160,7 @@ class NotificationsPersonnelles
     h = ApplicationController.helpers
     h.notification_transcript_hint(n).presence ||
       h.notification_upload_transcript_hint(n).presence ||
-      (I18n.t("meeting_topics.invite") if n.kind == "meeting_topics")
+      (I18n.t("#{n.kind}.invite") if n.kind.in?(%w[meeting_topics meeting_tasks]))
   end
 
   # Le rappel J-5 enrichi d'une réunion : la phrase et le lien vers l'ordre du

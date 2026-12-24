@@ -23,28 +23,16 @@
 # bornées à ce que CE lecteur peut voir (les éditions vivent dans des projets
 # différents du hub).
 class MeetingTypeLedger
-  # Une édition et son bilan. `decisions` = les lignes extraites de la section
-  # « Décisions » de SON compte rendu (vide quand il n'y en a pas).
-  Edition = Data.define(:entry, :recording, :total, :settled, :decisions) do
+  # Une édition et son bilan. `lines` = ses décisions, chacune une seule fois,
+  # consignées en séance ou lues dans SON compte rendu (`MeetingDecisionReader`).
+  Edition = Data.define(:entry, :recording, :total, :settled, :lines) do
+    def decisions = lines.map(&:text)
     def outstanding = total - settled
     def percent = total.zero? ? 0 : ((settled * 100.0) / total).round
     def complete? = total.positive? && outstanding.zero?
     def actions? = total.positive?
-    def decisions? = decisions.any?
+    def decisions? = lines.any?
   end
-
-  # Les titres qui ouvrent la section des décisions dans un compte rendu. Le
-  # gabarit par défaut écrit « ## Décisions » (`MeetingMinutes::GABARIT_DEFAUT`),
-  # un gabarit de hub peut écrire « Décisions prises » ou « Nos décisions » — on
-  # reconnaît le mot, pas la formule exacte, sinon le registre serait vide chez
-  # le premier hub qui a écrit son propre gabarit.
-  TITRE_DECISIONS = /d[ée]cision/i
-
-  # Ce qui N'EST PAS une décision, même écrit sous le titre « Décisions » : la
-  # phrase que le gabarit demande explicitement quand rien n'a été décidé. La
-  # laisser passerait remplirait le registre de non-décisions, et le registre ne
-  # vaut que par ce qu'il refuse d'y mettre.
-  NON_DECISION = /\Aaucune d[ée]cision/i
 
   attr_reader :type, :viewer
 
@@ -65,12 +53,12 @@ class MeetingTypeLedger
       entries = type.editions_visible_to(viewer).includes(:recording).to_a
       par_entree = MeetingAction.where(schedule_entry_id: entries.map(&:id))
                                 .includes(todo_recording: :recordable).group_by(&:schedule_entry_id)
-      ActiveRecord::Associations::Preloader.new(records: entries, associations: :meeting_decisions).call
+      ActiveRecord::Associations::Preloader.new(records: entries, associations: { register_decisions: :superseded_by }).call
       entries.map do |entry|
-        actions = par_entree[entry.id] || []
+        actions = (par_entree[entry.id] || []).reject(&:abandoned?)
         Edition.new(entry: entry, recording: entry.recording,
                     total: actions.size, settled: actions.count(&:settled?),
-                    decisions: decisions_de(entry))
+                    lines: MeetingDecisionReader.lines(entry))
       end
     end
   end
@@ -88,45 +76,4 @@ class MeetingTypeLedger
   # Le bilan CUMULÉ, celui de l'en-tête : « 34 actions relevées, 27 soldées ».
   def total_actions = editions.sum(&:total)
   def settled_actions = editions.sum(&:settled)
-
-  private
-
-  # L'extraction, sur le HTML d'ActionText : on descend les enfants du fragment
-  # jusqu'à un titre qui parle de décisions, puis on récolte les puces (à défaut
-  # les paragraphes) jusqu'au titre suivant. Sur le markdown de Nova converti
-  # par `NovaHtml`, les titres sont des `h2`/`h3` et les décisions des `li` —
-  # mais un compte rendu écrit à la main a le droit d'être plus rustique, d'où
-  # le repli sur les paragraphes.
-  # Les décisions CONSIGNÉES en séance d'abord (Michael, 2026-12-17), puis
-  # celles du compte rendu qui ne les répètent pas.
-  def decisions_de(entry)
-    consignees = entry.meeting_decisions.map(&:to_line)
-    vues = consignees.map { |l| l.downcase.squish }
-    consignees + decisions_du_compte_rendu(entry).reject { |l| vues.include?(l.downcase.squish) }
-  end
-
-  def decisions_du_compte_rendu(entry)
-    return [] unless entry.minutes?
-
-    fragment = Nokogiri::HTML.fragment(entry.minutes.body.to_html)
-    dedans = false
-    lignes = []
-    fragment.children.each do |node|
-      next unless node.element?
-
-      if node.name.match?(/\Ah[1-6]\z/)
-        # Un nouveau titre ferme la section précédente : on s'arrête dès qu'on a
-        # récolté, sinon « Par sujet » viendrait grossir le registre.
-        break if dedans
-        dedans = node.text.match?(TITRE_DECISIONS)
-        next
-      end
-      next unless dedans
-
-      lignes.concat(node.name.in?(%w[ul ol]) ? textes(node.css("li")) : textes([ node ]))
-    end
-    lignes.reject { |l| l.match?(NON_DECISION) }
-  end
-
-  def textes(noeuds) = noeuds.map { |n| n.text.squish }.reject(&:blank?)
 end

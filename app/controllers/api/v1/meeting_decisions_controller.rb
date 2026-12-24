@@ -8,22 +8,22 @@ module Api
       before_action { require_scope!(:projecto) }
 
       def index
-        render json: { meeting_decisions: entry.meeting_decisions.includes(:created_by).map { |d| serialize(d) } }
+        render json: { meeting_decisions: entry.meeting_decisions.includes(:created_by, :owner, :pole).map { |d| serialize(d) } }
       end
 
       def create
-        decision = entry.meeting_decisions.create!(decision_params.merge(created_by: Current.user))
+        decision = entry.register_decisions.create!(decision_params.merge(created_by: Current.user))
         render json: { meeting_decision: serialize(decision) }, status: :created
       end
 
       def update
-        decision = entry.meeting_decisions.find(params[:id])
+        decision = entry.register_decisions.find(params[:id])
         decision.update!(decision_params)
         render json: { meeting_decision: serialize(decision) }
       end
 
       def destroy
-        entry.meeting_decisions.find(params[:id]).destroy!
+        entry.register_decisions.find(params[:id]).destroy!
         head :no_content
       end
 
@@ -34,13 +34,28 @@ module Api
                                      .find(params[:recording_id]).recordable
       end
 
-      def decision_params = params.permit(:subject, :outcome)
+      # `minutes_line` : la ligne du compte rendu dont la décision est tirée, pour
+      # qu'elle ne revienne pas à côté. `dismissed` : ce n'est pas une décision.
+      def decision_params
+        attrs = params.permit(:subject, :outcome, :owner_id, :pole_id, :minutes_line).to_h
+        attrs[:dismissed_at] = (Time.current if ActiveModel::Type::Boolean.new.cast(params[:dismissed])) if params.key?(:dismissed)
+        # On ne remplace que par une décision que la personne voit (404 sinon).
+        if params.key?(:superseded_by_id)
+          attrs[:superseded_by] = params[:superseded_by_id].presence &&
+                                  MeetingDecision.visible_to(Current.user, current_hub).find(params[:superseded_by_id])
+        end
+        attrs
+      end
 
       def serialize(decision)
         {
           id: decision.id,
           subject: decision.subject,
           outcome: decision.outcome,
+          owner_id: decision.owner_id,
+          pole_id: decision.pole_id,
+          superseded_by_id: decision.superseded_by_id,
+          dismissed: decision.dismissed?,
           created_by_id: decision.created_by_id,
           created_by: decision.created_by&.display_name,
           position: decision.position,

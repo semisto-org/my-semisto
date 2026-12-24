@@ -38,7 +38,7 @@ module HubSettings
     # sujets J-7 et le rappel J-5 aux organisateurs, éteints par défaut. Un seul `update`, un seul permit.
     def update
       if @type.update(type_params)
-        notice = (type_params.keys - %w[topics_call_enabled organizer_reminder_enabled]).empty? ? t("meeting_type_links.admin.topics_call.saved") : t("meeting_types.admin.flash.updated")
+        notice = (type_params.keys - %w[topics_call_enabled organizer_reminder_enabled tasks_reminder_enabled]).empty? ? t("meeting_type_links.admin.topics_call.saved") : t("meeting_types.admin.flash.updated")
         redirect_to hub_settings_meeting_type_path(@type), notice: notice
       else
         @renaming = true
@@ -74,7 +74,7 @@ module HubSettings
     end
 
     def type_params
-      params.require(:meeting_type).permit(:name, :description, :topics_call_enabled, :organizer_reminder_enabled)
+      params.require(:meeting_type).permit(:name, :description, :topics_call_enabled, :organizer_reminder_enabled, :tasks_reminder_enabled)
     end
   end
 end

@@ -23,7 +23,7 @@ export function Cloture({ m, feedback, onFermer, decisions }: { m: MeetingPage; 
   const reportPossible = Boolean(m.proposals?.postpone_to);
   const [garder, setGarder] = useState<Set<number>>(() => new Set(reportPossible ? restants.map((p) => p.id) : []));
   // Still in the list born with the meeting (or without any task): to file.
-  const aRanger = m.actions.filter((a) => (!a.todo || a.todo.in_meeting_list !== false) && a.state !== "done_inline" && a.state !== "todo_done");
+  const aRanger = m.actions.filter((a) => (!a.todo || a.todo.in_meeting_list !== false) && a.state !== "done_inline" && a.state !== "todo_done" && a.state !== "abandoned");
   const peutNova = Boolean(m.minutes_gestures?.can_request ?? m.can_organize) && !m.minutes_gestures?.by_hand;
   const [envoyer, setEnvoyer] = useState(peutNova);
   const [range, setRange] = useState<number | null>(null);

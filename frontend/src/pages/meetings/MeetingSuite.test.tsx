@@ -54,9 +54,12 @@ const LAST: NonNullable<MeetingPage["last_time"]> = {
     },
     { owner_id: null, owner: null, total: 1, settled: 0, outstanding: 1, percent: 0, count_label: "aucune faite sur 1", open_label: "1 ouverte", actions: [] },
   ],
-  outstanding: [
-    { id: 8, body: "Écrire le protocole d'accueil", owner: "Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière", carried: false },
-    { id: 9, body: "Planifier la fête", owner: null, carried: false },
+  open_tasks: [
+    {
+      id: 8, body: "Écrire le protocole d'accueil", kept: false, owner_id: 2, assignees: ["Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière"],
+      since: { url: "/app/meetings/31", label: "Notée le 2 septembre 2026" }, age_label: "il y a 3 mois",
+    },
+    { id: 9, body: "Planifier la fête", kept: false, owner_id: null, assignees: [], since: { url: "/app/meetings/39", label: "Notée le 3 novembre 2026" }, age_label: "il y a un mois" },
   ],
   can_carry: true,
 };
@@ -82,15 +85,18 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
       if (method === "GET" && path === "/recordings/40/transcript" && transcriptKo) return ok({ error: { code: "boom" } }, 500);
       if (method === "GET" && path === "/recordings/40/transcript")
         return ok({ transcript: { voices_total: 2, lines: [{ speaker: "A", speaker_name: "Léa Martin", text: "On commence." }, { speaker: "B", speaker_name: "Tom Exemple", text: "Le budget d'abord." }] } });
-      const carry = path.match(/^\/recordings\/40\/last_time\/carry\/(\d+)$/);
-      if (method === "POST" && carry) {
-        state.last_time!.outstanding = state.last_time!.outstanding.map((a) => (a.id === Number(carry[1]) ? { ...a, carried: true } : a));
+      const keep = (id: number) => state.last_time!.open_tasks.filter((a) => a.id === id).forEach((a) => (a.kept = true));
+      const sort = path.match(/^\/recordings\/40\/last_time\/(carry|settle|abandon)\/(\d+)$/);
+      if (sort) {
+        const n = Number(sort[2]);
+        if (sort[1] === "carry") keep(n);
+        else state.last_time!.open_tasks = method === "POST" ? state.last_time!.open_tasks.filter((a) => a.id !== n) : structuredClone(base.last_time!.open_tasks);
         return ok({ meeting_action: {} }, 201);
       }
       if (method === "POST" && path === "/recordings/40/last_time/carry_all") {
-        const n = state.last_time!.outstanding.filter((a) => !a.carried).length;
-        state.last_time!.outstanding = state.last_time!.outstanding.map((a) => ({ ...a, carried: true }));
-        return ok({ meeting_actions: Array.from({ length: n }, () => ({})) }, 201);
+        const left = state.last_time!.open_tasks.filter((a) => !a.kept);
+        left.forEach((a) => keep(a.id));
+        return ok({ meeting_actions: left.map(() => ({})) }, 201);
       }
       return ok({ error: { code: "not_found" } }, 404);
     }),
@@ -153,7 +159,7 @@ describe("Meeting page, the rest of v1", () => {
   });
 
   it("« La dernière fois »: the summary, each person's tally and tasks, and carrying the open ones one by one", async () => {
-    const calls = serve({ ...BASE, last_time: LAST });
+    serve({ ...BASE, last_time: LAST });
     renderPage();
     const encart = within(await screen.findByRole("region", { name: "La dernière fois" }));
     expect(encart.getByRole("button", { name: "La dernière fois" })).toHaveAttribute("aria-expanded", "true");
@@ -162,44 +168,64 @@ describe("Meeting page, the rest of v1", () => {
     expect(encart.getByRole("link", { name: "Voir le compte rendu" })).toHaveAttribute("href", "/meetings/39");
 
     const tom = encart.getByRole("button", { name: "Les tâches de Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière, 1 faite sur 2, 1 ouverte" });
-    expect(encart.getByText("(Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière)")).not.toHaveClass("whitespace-nowrap");
     expect(tom).toHaveAttribute("aria-expanded", "false");
     press(tom);
     expect(tom).toHaveAttribute("aria-expanded", "true");
     expect(encart.getByText("Réglée en séance")).toBeVisible();
     expect(encart.getByText("Sans porteur", { selector: "span" })).toBeInTheDocument();
-
-    press(encart.getByRole("button", { name: "Reprendre « Écrire le protocole d'accueil »" }));
-    await waitFor(() => expect(said()).toHaveTextContent("« Écrire le protocole d'accueil » rejoint les tâches de cette réunion."));
-    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/last_time/carry/8", body: undefined });
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Reprise"));
-    expect(encart.queryByRole("button", { name: "Reprendre « Écrire le protocole d'accueil »" })).not.toBeInTheDocument();
   });
 
-  it("« Tout reprendre » carries every open task and puts the focus on the list", async () => {
+  it("sorts every task still open: done and dropped can be undone, kept and handed over join the meeting", async () => {
+    const calls = serve({ ...BASE, people: [{ id: 5, name: "Tom Exemple" }], last_time: LAST });
+    renderPage();
+    const tri = within(await screen.findByRole("region", { name: /Tâches encore ouvertes/ }));
+    expect(tri.getByRole("heading", { level: 2 })).toHaveTextContent("2 à trier");
+    expect(tri.getByRole("link", { name: "Notée le 2 septembre 2026" })).toHaveAttribute("href", "/meetings/31");
+    expect(tri.getByRole("heading", { level: 3, name: "Sans porteur" })).toBeInTheDocument();
+
+    press(tri.getByRole("button", { name: "Abandonner « Planifier la fête »" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Planifier la fête » est abandonnée"));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/last_time/abandon/9" });
+    press(await tri.findByRole("button", { name: "Annuler « Planifier la fête »" }));
+    await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/last_time/abandon/9" }));
+    press(await tri.findByRole("button", { name: "Faite « Planifier la fête »" }));
+    await tri.findByText("Faite", { selector: "span" });
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/last_time/settle/9" });
+
+    press(tri.getByRole("button", { name: "Confier « Écrire le protocole d'accueil »" }));
+    fireEvent.click(tri.getByRole("combobox"));
+    fireEvent.click(await tri.findByRole("option", { name: "Tom Exemple" }));
+    await tri.findByText("Confiée à Tom Exemple");
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/last_time/carry/8", body: { assignee_id: 5 } });
+    expect(tri.getByText("Tout est trié, vous pouvez commencer.")).toBeInTheDocument();
+  });
+
+  it("« Tout garder » keeps every open task and puts the focus on the title", async () => {
     const calls = serve({ ...BASE, last_time: LAST });
     renderPage();
-    press(await screen.findByRole("button", { name: "Tout reprendre" }));
-    await waitFor(() => expect(said()).toHaveTextContent("2 tâches rejoignent les tâches de cette réunion."));
+    press(await screen.findByRole("button", { name: "Tout garder" }));
+    await waitFor(() => expect(said()).toHaveTextContent("2 tâches rejoignent celles de cette réunion."));
     expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/last_time/carry_all" });
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Encore ouvertes"));
-    expect(screen.queryByRole("button", { name: "Tout reprendre" })).not.toBeInTheDocument();
-    expect(screen.getAllByText("Reprise")).toHaveLength(2);
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Tâches encore ouvertes"));
+    expect(screen.getAllByText("Gardée")).toHaveLength(2);
   });
 
-  it("a carry refused by the server is an alert that takes the focus; a reader gets no gesture", async () => {
+  it("a refusal is an alert that takes the focus; a reader gets no gesture; six tasks at first", async () => {
     serve({ ...BASE, last_time: LAST }, { "POST /recordings/40/last_time/carry/9": [409, "already_settled"] });
     renderPage();
-    press(await screen.findByRole("button", { name: "Reprendre « Planifier la fête »" }));
+    press(await screen.findByRole("button", { name: "Garder « Planifier la fête »" }));
     const alerte = await screen.findByTestId("meeting-alert");
     expect(alerte).toHaveTextContent("Cette tâche a été soldée entre-temps : la page vient d'être relue.");
     expect(document.activeElement).toBe(alerte);
     cleanup();
 
-    serve({ ...BASE, can_write: false, last_time: { ...LAST, can_carry: false } });
+    const many = Array.from({ length: 9 }, (_, i) => ({ ...LAST.open_tasks[1]!, id: 100 + i, body: `Tâche ${i}` }));
+    serve({ ...BASE, can_write: false, last_time: { ...LAST, can_carry: false, open_tasks: many } });
     renderPage();
-    await screen.findByRole("region", { name: "La dernière fois" });
-    expect(screen.queryByRole("button", { name: /Reprendre/ })).not.toBeInTheDocument();
+    expect(await screen.findAllByTestId("triage-row")).toHaveLength(6);
+    expect(screen.queryByRole("button", { name: /Garder/ })).not.toBeInTheDocument();
+    press(screen.getByRole("button", { name: "Voir les 3 autres tâches" }));
+    expect(screen.getAllByTestId("triage-row")).toHaveLength(9);
   });
 
   it("folded once the meeting has ended, it opens on demand", async () => {
