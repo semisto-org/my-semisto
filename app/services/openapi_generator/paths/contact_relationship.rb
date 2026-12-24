@@ -20,6 +20,17 @@ class OpenapiGenerator
                          "registrations {id, type: registration, at, title, url, from, status} with the Academy lens; and {type: created, at}), kinds, sources {mail, academy}}}. #{LENS}",
             "parameters" => [ ID ]
           } },
+          "/my/contacts/{id}/nova-summary" => {
+            "get" => {
+              "summary" => "« Où en est-on » written by Nova: {nova_summary {state (null: never asked, working, ready, failed), body (when ready), at, asker #{PERSON}, " \
+                           "outdated (something was noted since), available (Nova is configured)}}. She reads the notes, requests, next actions and organisations only. #{LENS}",
+              "parameters" => [ ID ]
+            },
+            "post" => {
+              "summary" => "Ask Nova for it again: 202 {nova_summary} (state working). 503 nova_unavailable. Nothing is written on the card. #{WRITE} #{LENS}",
+              "parameters" => [ ID ]
+            }
+          },
           "/my/contacts/{id}/interactions" => { "post" => {
             "summary" => "Note what was said with them. Body: {kind (call, meeting, email, visit, note), occurred_at (a day, or a time; now by default), body (HTML; « @name » notifies a colleague)}. " \
                          "201 {interaction #{INTERACTION}}. 422 invalid. #{WRITE} #{LENS}",
