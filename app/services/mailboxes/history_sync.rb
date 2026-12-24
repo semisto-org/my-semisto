@@ -13,9 +13,11 @@ module Mailboxes
 
     # Returns how many conversations were looked at.
     def call
+      @drafts = @mailbox.drafts_synced_at.nil?
       threads, history_id = changes
       sync = ThreadSync.new(@mailbox, gmail: @gmail)
       threads.each { |id| safely { sync.call(id) } }
+      safely { DraftsSync.new(@mailbox, gmail: @gmail).call } if @drafts
       @mailbox.update!(history_id: history_id, synced_at: Time.current, last_error: nil)
       threads.size
     end
@@ -44,12 +46,16 @@ module Mailboxes
 
     def touched(entry)
       moved = %w[messagesAdded messagesDeleted].flat_map { |k| Array(entry[k]) }
+      @drafts ||= moved.any? { |c| Array(c.dig("message", "labelIds")).include?("DRAFT") || known_drafts.include?(c.dig("message", "id")) }
       relabelled = %w[labelsAdded labelsRemoved].flat_map { |k| Array(entry[k]) }.select { |c| Array(c["labelIds"]).intersect?(LABELS) }
       (moved + relabelled).filter_map { |c| c.dig("message", "threadId") }
     end
 
+    def known_drafts = @known_drafts ||= MailDraft.where(gmail_mailbox: @mailbox).pluck(:gmail_message_id).to_set
+
     # The log's position is read BEFORE the list: nothing falls in between.
     def everything_recent
+      @drafts = true
       history_id = @gmail.profile["historyId"].to_s
       since = (@mailbox.synced_at || @mailbox.created_at) - OVERLAP
       threads = []

@@ -12,15 +12,18 @@ module Api
 
       def show = render(json: opened)
 
-      # POST {conversation_id | mailbox_id + subject, reviewer_id, note, to, cc, body, files}
+      # POST {conversation_id | mailbox_id + subject, reviewer_id, note, to, cc, body, files, draft_id + draft_version}
       def create
         conversation = params[:conversation_id].present? ? space.conversations.find(params[:conversation_id]) : nil
         raise Refused, "personal_mailbox" if conversation&.personal?
 
         mailbox = conversation ? nil : space.mailboxes.find(params.require(:mailbox_id))
+        draft = written_draft
         @review = MailReview.new(mail_conversation: conversation, mailbox: mailbox, author: Current.user)
         in_turn(conversation) do
-          ask
+          take!(draft) if draft
+          ask(draft)
+          draft&.finish!
           conversation&.nova_draft&.destroy!
         end
         render json: opened, status: :created
@@ -67,11 +70,11 @@ module Api
 
       def opened = { review: MailReviewResource.new(@review, viewer: Current.user).as_json, comments: space.comments(@review) }
 
-      def ask
+      def ask(kept = @review)
         reviewer = space.people.where.not(id: Current.user.id).find_by(id: params[:reviewer_id])
         raise Refused, "invalid_reviewer" if reviewer.nil?
 
-        @review.ask!(reviewer: reviewer, note: params[:note].to_s.strip.truncate(MailReview::NOTE_MAX), email: email(@review))
+        @review.ask!(reviewer: reviewer, note: params[:note].to_s.strip.truncate(MailReview::NOTE_MAX), email: email(kept))
       end
 
       # One review at a time in a conversation.

@@ -5,9 +5,10 @@ import type { MailStatus, MailView } from "../../api/mail";
 //   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…&mailbox=3
 //   · /mail/newsletters?commented=1&newsletter=4
 //   · /mail/reviews · /mail/reviews/7 (a new email being read)
+//   · /mail/drafts · /mail/drafts/7 (a draft, in its conversation when it answers one)
 //   and any of them followed by /conversations/12, or /mail/new to write an email
 
-export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; /** A new email being read. */ reviewId: number | null; writing: boolean };
+export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; /** A new email being read. */ reviewId: number | null; draftId: number | null; writing: boolean };
 
 export const NEW_EMAIL = "/mail/new";
 
@@ -25,9 +26,9 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
     mailboxId !== null ? { kind: "mailbox", mailboxId }
     : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim(), mailboxId: positive(params.get("mailbox") ?? undefined) ?? undefined }
     : name === "newsletters" ? { kind: "newsletters", commented: params.get("commented") === "1", newsletterId: positive(params.get("newsletter") ?? undefined) ?? undefined }
-    : name === "unassigned" || name === "sent" || name === "reviews" ? { kind: name }
+    : name === "unassigned" || name === "sent" || name === "reviews" || name === "drafts" ? { kind: name }
     : { kind: "mine" };
-  return { view, status, conversationId, reviewId: name === "reviews" ? positive(id) : null, writing: name === "new" };
+  return { view, status, conversationId, reviewId: name === "reviews" ? positive(id) : null, draftId: name === "drafts" ? positive(id) : null, writing: name === "new" };
 }
 
 /** Whether a view is split by status: only those where someone has work to do. */
@@ -44,6 +45,8 @@ export function pathOf(view: MailView, status: MailStatus = "to_handle", convers
   const query = params.toString();
   return `${base}${reviewId === null ? "" : `/${reviewId}`}${conversationId === null ? "" : `/conversations/${conversationId}`}${query ? `?${query}` : ""}`;
 }
+
+export const draftPath = (id: number) => `/mail/drafts/${id}`;
 
 /** The filters of the newsletters aside. */
 export const sameView = (a: MailView, b: MailView) => (a.kind === "newsletters" ? b.kind === a.kind : pathOf(a) === pathOf(b));

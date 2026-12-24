@@ -16,8 +16,10 @@ module Mailboxes
     end
 
     # `fetch_body` reads a body too long to travel with the message (attachment id → bytes).
-    def initialize(payload, fetch_body: nil)
+    # `links`: a text drawn from the formatted body keeps the address of its links.
+    def initialize(payload, fetch_body: nil, links: false)
       @payload = payload
+      @links = links
       @fetch_body = fetch_body
       @texts = []
       @htmls = []
@@ -26,6 +28,7 @@ module Mailboxes
     end
 
     def gmail_id = @payload["id"]
+    def thread_id = @payload["threadId"]
     def labels = Array(@payload["labelIds"])
     def draft? = labels.include?("DRAFT")
     def chat? = labels.include?("CHAT")
@@ -63,6 +66,7 @@ module Mailboxes
     def reply_to = people("Reply-To").first
     def to = people("To")
     def cc = people("Cc")
+    def bcc = people("Bcc")
 
     def html
       body = @htmls.join("\n")
@@ -75,6 +79,18 @@ module Mailboxes
     end
 
     attr_reader :attachments
+
+    # The bytes of a file, found by its place in the email; `fetch` reads those
+    # that did not travel with it.
+    def self.file(payload, part_id, &fetch)
+      return nil if payload.nil?
+      return Array(payload["parts"]).each { |part| file(part, part_id, &fetch)&.then { |found| return found } } && nil unless payload["partId"].to_s == part_id
+
+      body = payload["body"] || {}
+      return decode(body["data"]) if body["data"].present?
+
+      body["attachmentId"].present? ? fetch.call(body["attachmentId"]) : nil
+    end
 
     private
 
@@ -163,6 +179,7 @@ module Mailboxes
 
       doc = Nokogiri::HTML5.fragment(html)
       doc.css("style, script, head, title").remove
+      doc.css("a[href]").each { |a| a.add_child(" (#{a["href"]})") if a["href"].match?(/\Ahttps?:/i) && a.text.squish != a["href"] } if @links
       doc.css("br").each { |node| node.replace("\n") }
       doc.css("p, div, tr, li, h1, h2, h3, h4, blockquote").each { |node| node.add_child("\n") }
       doc.text.gsub(/[ \t\u00a0]+/, " ").gsub(/ *\n */, "\n").gsub(/\n{3,}/, "\n\n").strip

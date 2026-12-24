@@ -3276,6 +3276,9 @@ end
             post "take-back", action: :take_back
           end
         end
+        resources :mail_drafts, path: "drafts", only: %i[index show create update destroy] do
+          post :restore, on: :member
+        end
         post "reviews/:review_id/comments", to: "mail_comments#create"
         resources :mail_deliveries, path: "deliveries", only: %i[create destroy] do
           post :retry, on: :member

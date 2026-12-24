@@ -10,24 +10,10 @@ module Mailboxes
     # nil when Gmail no longer has it.
     def read
       gmail = @message.mailbox.gmail
-      body = part(gmail.message(@message.gmail_id)["payload"])&.fetch("body", nil)
-      return nil if body.nil?
-      return MessageParser.decode(body["data"]) if body["data"].present?
-
-      body["attachmentId"].present? ? gmail.attachment(@message.gmail_id, body["attachmentId"]) : nil
+      MessageParser.file(gmail.message(@message.gmail_id)["payload"], @attachment.part_id) { |id| gmail.attachment(@message.gmail_id, id) }
     rescue ApiError => e
       raise unless e.not_found?
 
-      nil
-    end
-
-    private
-
-    def part(node)
-      return nil if node.nil?
-      return node if node["partId"].to_s == @attachment.part_id
-
-      Array(node["parts"]).each { |child| part(child)&.then { |found| return found } }
       nil
     end
   end

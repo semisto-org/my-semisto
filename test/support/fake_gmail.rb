@@ -38,6 +38,16 @@ class FakeGmail
     id
   end
 
+  # A draft someone leaves in Gmail, or writes again: another email in its place.
+  def draft(id = "d#{drafts.size + 1}", thread: nil, **email)
+    purge(drafts[id]) if drafts[id]
+    drafts[id] = deliver(thread: thread || "draft-#{id}", from: address, labels: %w[DRAFT], id: "dm#{@log.size + 1}", **email)
+    id
+  end
+
+  def drop_draft(id) = purge(drafts.delete(id) || not_found)
+  def drafts = @drafts ||= {}
+
   def add_labels(id, *labels) = relabel(id, "labelsAdded", labels) { |now| now | labels }
   def remove_labels(id, *labels) = relabel(id, "labelsRemoved", labels) { |now| now - labels }
   def archive(thread) = thread_messages(thread).each { |m| remove_labels(m["id"], "INBOX") }
@@ -68,6 +78,8 @@ class FakeGmail
     when "threads" then list(params)
     when "labels" then { "labels" => label_names.map { |id, name| { "id" => id, "name" => name } } }
     when "history" then history(params)
+    when "drafts" then { "drafts" => drafts.map { |id, email| { "id" => id, "message" => { "id" => email, "threadId" => message(email)["threadId"] } } } }
+    when %r{\Adrafts/(.+)\z} then { "id" => $1, "message" => message(drafts[$1] || not_found) }
     when %r{\Athreads/(.+)\z}
       found = thread_messages($1)
       not_found if found.empty?
@@ -116,9 +128,17 @@ class FakeGmail
     end
   end
 
-  # The email as Gmail would receive it, kept in `sent` for the tests to open.
-  def post_email(url, message, metadata, bearer:, params: {})
+  def delete(url, bearer:)
     raise "no token" if bearer.blank?
+
+    drop_draft(url[%r{/drafts/([^/]+)\z}, 1])
+    {}
+  end
+
+  # The email as Gmail would receive it, kept in `sent` for the tests to open.
+  def post_email(url, message, metadata, bearer:, params: {}, verb: :post)
+    raise "no token" if bearer.blank?
+    return rewrite(url[%r{/drafts/(.+)\z}, 1], Mail.new(message), metadata.dig(:message, :threadId)) if verb == :put
     return insert(message, metadata, params) if url.end_with?("/messages")
     raise sending_error if sending_error
 
@@ -136,6 +156,12 @@ class FakeGmail
   attr_accessor :insert_errors
 
   private
+
+  def rewrite(id, email, thread)
+    not_found unless drafts.key?(id)
+    draft(id, thread: thread, to: email[:to]&.decoded.to_s, subject: email.subject, text: (email.text_part || email.parts.first.text_part).decoded.force_encoding("UTF-8"))
+    { "id" => id, "message" => { "id" => drafts[id] } }
+  end
 
   # `messages.insert`: the same email, under another id, at its own date.
   def insert(message, metadata, params)
@@ -177,7 +203,7 @@ class FakeGmail
   def not_found = raise(Mailboxes::ApiError.new("404 Requested entity was not found.", code: "notFound", http_status: 404))
 
   def log(kind, id, extra = {})
-    @log << { "id" => (@log.size + 1).to_s, kind => [ { "message" => { "id" => id, "threadId" => @messages[id]["threadId"] } }.merge(extra) ] }
+    @log << { "id" => (@log.size + 1).to_s, kind => [ { "message" => { "id" => id, "threadId" => @messages[id]["threadId"], "labelIds" => @messages[id]["labelIds"].dup } }.merge(extra) ] }
   end
 
   def relabel(id, kind, labels)
@@ -208,5 +234,5 @@ class FakeGoogle
     box.post_form(url, params).merge("access_token" => params["refresh_token"])
   end
 
-  %i[get post post_email].each { |name| define_method(name) { |*args, bearer:, **rest| @boxes.fetch(bearer).public_send(name, *args, bearer: bearer, **rest) } }
+  %i[get post delete post_email].each { |name| define_method(name) { |*args, bearer:, **rest| @boxes.fetch(bearer).public_send(name, *args, bearer: bearer, **rest) } }
 end

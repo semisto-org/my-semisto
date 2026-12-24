@@ -69,6 +69,7 @@ module Mailboxes
     end
 
     def file
+      @delivery.mail_draft&.finish!
       conversation = ThreadSync.new(@mailbox).call(@delivery.gmail_thread_id)
       if conversation.nil?
         @delivery.mail_review&.finish!(nil, sender: @delivery.author)

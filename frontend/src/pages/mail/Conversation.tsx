@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
+import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
@@ -10,6 +10,7 @@ import { CommentBox, Comments } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { draftOf, keepDraft, keyOfDelivery, readDraft, readNote } from "./draft";
+import { DraftCard } from "./Drafts";
 import { Entry } from "./Entry";
 import { addressName, subjectOf } from "./format";
 import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
@@ -36,6 +37,9 @@ type Props = {
   /** Given to read, or read. */
   onPassed: (review: MailReview) => void;
   onDropped: () => void;
+  onDropDraft: (draft: MailDraft) => void;
+  /** The draft one comes for. */
+  draftId?: number | null;
 };
 
 // An issue of a newsletter is read and commented; nobody has to deal with it.
@@ -46,7 +50,7 @@ export function Conversation(props: Props) {
   return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onLeave={props.onLeave} />;
 }
 
-function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped }: Props) {
+function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped, onDropDraft, draftId = null }: Props) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,8 +65,16 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const transfers = opened.data?.transfers ?? [];
   const tasks = opened.data?.tasks ?? [];
   // An answer or a comment already begun is there when one comes back.
-  const [mode, setMode] = useState<"answer" | "comment" | null>(() => (readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
-  const answering = mode === "answer";
+  const [mode, setMode] = useState<"answer" | "comment" | null>(() => (draftId !== null || readDraft(overview.me, id) ? "answer" : readNote(overview.me, id) ? "comment" : null));
+  // Which draft of the server is in the editor; without one, what one writes oneself.
+  const [draftOpen, setDraftOpen] = useState(draftId);
+  const drafts = opened.data?.drafts ?? [];
+  const kept = drafts.find((d) => d.id === draftOpen && !d.gmail_only) ?? null;
+  const write = (draft: number | null = null) => { setDraftOpen(draft); setMode("answer"); };
+  // Gone meanwhile, sent by a colleague for instance: the editor closes.
+  const lost = draftOpen !== null && !kept && opened.isFetchedAfterMount && !opened.isFetching;
+  useEffect(() => { if (lost) { setDraftOpen(null); setMode(null); } }, [lost]);
+  const answering = mode === "answer" && (draftOpen === null || !!kept);
   // One's own mailbox: nobody to give it to, nobody to talk to.
   const personal = !!conversation?.mailbox.personal;
   const [writing, setWriting] = useState(false);
@@ -76,7 +88,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const given = !!review && !held && review.author?.id === overview.me;
   const turn = held && `${held.id}.${held.turn}`;
   const calledByComment = useLocation().hash === "#comments";
-  useEffect(() => { if (turn && !calledByComment) setMode("answer"); }, [turn, calledByComment]);
+  useEffect(() => { if (turn && !calledByComment && draftId === null) write(); }, [turn, calledByComment, draftId]);
   const begun = !held && !answering && readDraft(overview.me, id) !== null;
   const prepared = opened.data?.nova_draft?.status === "ready";
   const show = (messageId: number | undefined) => pane.current?.querySelector(`[data-message="${messageId}"]`)?.scrollIntoView({ block: "start" });
@@ -211,25 +223,29 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                 );
               })}
               {deliveries.map((d) => (
-                <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { keepDraft(overview.me, keyOfDelivery(taken), draftOf(taken)); if (!taken.review) setMode("answer"); }} />
+                <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { if (taken.draft) return write(taken.draft.id); keepDraft(overview.me, keyOfDelivery(taken), draftOf(taken)); if (!taken.review) write(); }} />
               ))}
               {review && !(held && answering && canAnswer) && <ReviewCard review={review} me={overview.me} />}
+              {drafts.filter((d) => !(answering && canAnswer && d === kept)).map((d) => (
+                <DraftCard key={d.id} draft={d} me={overview.me} mailbox={conversation.mailbox} onOpen={canAnswer && !leaving && !given ? () => write(d.id) : undefined} onDrop={() => onDropDraft(d)} />
+              ))}
             </div>
             {mode === "comment" && !personal ? (
               <CommentBox
                 place={id}
                 answerLabel={held ? (held.status === "asked" ? "Relire" : "Écrire") : undefined}
                 overview={overview}
-                onAnswer={canAnswer && !leaving && !given ? () => setMode("answer") : undefined}
+                onAnswer={canAnswer && !leaving && !given ? () => (kept ? setMode("answer") : write()) : undefined}
                 onClose={() => setMode(null)}
                 onAdded={(comment) => { setMode(null); setAdded(comment.id); }}
               />
             ) : answering && canAnswer && !given ? (
               <Composer
-                key={turn ?? "answer"}
-                review={held}
+                key={kept ? `draft-${kept.id}` : (turn ?? "answer")}
+                kept={kept}
+                review={kept ? null : held}
                 onPassed={(r) => { setMode(null); setPassed(r.turn); onPassed(r); }}
-                onDropped={() => { setMode(null); onDropped(); }}
+                onDropped={() => { setMode(null); if (kept) onDropDraft(kept); else onDropped(); }}
                 overview={overview}
                 answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), nova: opened.data!.nova_draft, onShowLatest: () => show(latest), onComment: personal ? undefined : () => setMode("comment") }}
                 onWriting={setWriting}
@@ -240,7 +256,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
               <Entry
                 answer={canAnswer && !leaving && !given ? (held ? (held.status === "asked" ? `Relire la réponse de ${nameOf(held.author)}` : "Reprendre ta réponse") : begun ? "Reprendre ton brouillon" : prepared ? "Relire le brouillon de Nova" : null) : undefined}
                 to={addressName(conversation.correspondent)}
-                onAnswer={() => setMode("answer")}
+                onAnswer={() => write()}
                 onComment={personal ? undefined : () => setMode("comment")}
               />
             )}

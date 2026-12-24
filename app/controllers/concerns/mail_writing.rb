@@ -19,13 +19,13 @@ module MailWriting
 
   private
 
-  # {to_people, cc_people, subject, body_text, files} as asked. `review`: the one
-  # it is written in, whose files come from its author.
-  def email(review = nil)
+  # {to_people, cc_people, subject, body_text, files} as asked. `kept`: the
+  # review or the draft it is written in, whose files are there already.
+  def email(kept = nil, blank: false)
     body = params[:body].to_s.strip.truncate(200_000)
-    raise Refused, "empty_body" if body.blank?
+    raise Refused, "empty_body" if body.blank? && !blank
 
-    { to_people: people(:to), cc_people: people(:cc), subject: params[:subject].to_s.squish.truncate(500), body_text: body, files: blobs(review) }.tap do |e|
+    { to_people: people(:to), cc_people: people(:cc), subject: params[:subject].to_s.squish.truncate(500), body_text: body, files: blobs(kept) }.tap do |e|
       raise Refused, "too_many_recipients" if e[:to_people].size + e[:cc_people].size > MailDelivery::RECIPIENTS_MAX
     end
   end
@@ -41,8 +41,25 @@ module MailWriting
     end.uniq { |p| p["email"] }
   end
 
-  def blobs(review)
-    known = review ? review.files.map(&:blob).index_by(&:id) : {}
+  # The draft an email comes out of, as its writer last saw it.
+  def written_draft
+    return nil if params[:draft_id].blank?
+
+    draft = space.drafts.kept.find(params[:draft_id])
+    raise Refused, "finish_in_gmail" if draft.gmail_only
+
+    draft
+  end
+
+  # Under its lock, for the one who takes it.
+  def take!(draft)
+    draft.lock!
+    raise Refused.new("gone", :conflict) unless MailDraft.standing.exists?(draft.id)
+    raise Refused.new("draft_changed", :conflict) unless draft.version == params[:draft_version].to_i
+  end
+
+  def blobs(kept)
+    known = kept ? kept.files.map(&:blob).index_by(&:id) : {}
     files = Array(params[:files]).map do |id|
       known[ActiveStorage::Blob.find_signed(id.to_s)&.id] || ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub)
     end

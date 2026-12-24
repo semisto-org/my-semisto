@@ -352,6 +352,16 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Les brouillons de Claude",
+        points: [
+          "Demande à Claude d'écrire un email depuis ta boîte ou une boîte partagée : il laisse un brouillon dans « Brouillons », et te donne le lien. Rien ne part sans toi.",
+          "Corrige directement dans le texte, il s'enregistre tout seul. Puis envoie, fais relire, ou « Supprimer ».",
+          "Les brouillons laissés dans Gmail ces 30 derniers jours arrivent au même endroit. Ce que tu corriges ici change aussi dans Gmail.",
+          "Le brouillon d'une boîte partagée est visible par toute l'équipe, celui de ta boîte personnelle par toi uniquement.",
+          "Claude ne trouve pas les boîtes mail ? Déconnecte puis reconnecte My Semisto une fois dans les réglages de Claude.",
+        ],
+      },
+      {
         title: "Les réponses types",
         points: [
           "L'icône à côté du trombone, dans une réponse ou un nouvel email, propose les textes que l'équipe réutilise dans cette boîte. Le prénom se remplit tout seul.",

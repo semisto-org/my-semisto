@@ -1,13 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { everyMailbox, useAskReview, useReviewGesture, useSendMail, type MailAddress, type MailDelivery, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
+import { everyMailbox, useAskReview, useReviewGesture, useSendMail, type MailAddress, type MailDelivery, type MailDraft, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
-import { draftOfReview, keepDraft, readDraft, reviewDraftKey, type Draft } from "./draft";
+import { draftOfKept, draftOfReview, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
+import { DraftBanner, useDraftSaving } from "./Drafts";
 import { emptied, fillIn } from "./firstName";
 import { addressName, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
@@ -39,6 +40,8 @@ const PROBLEMS: Record<string, string> = {
   mailbox_inactive: "Google a coupé l'accès à cette boîte. Un admin du hub peut la reconnecter.",
   in_review: "Une réponse est déjà en relecture dans cette conversation.",
   not_your_turn: "Ce n'est plus à toi d'écrire dans cet email.",
+  draft_changed: "Ce brouillon a changé ailleurs. Relis-le avant d'envoyer.",
+  gone: "Ce brouillon est déjà parti, ou a été supprimé.",
   invalid_reviewer: "Cette personne n'a pas accès aux boîtes mail.",
   impersonation_refused: "On n'envoie pas d'email au nom de quelqu'un d'autre.",
 };
@@ -54,6 +57,8 @@ type Props = {
   onPassed: (review: MailReview) => void;
   /** The one being read; `onComment` for a new email, `under` when comments show above it. */
   review?: MailReview | null;
+  /** The draft of the server one goes on writing. */
+  kept?: MailDraft | null;
   onComment?: () => void;
   under?: boolean;
   onDropped?: () => void;
@@ -61,17 +66,21 @@ type Props = {
   answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; nova: MailNovaDraft | null; onShowLatest: () => void; onComment?: () => void };
 };
 
-export function Composer({ overview, answer, review = null, under = false, onSent, onClose, onWriting, onPassed, onComment, onDropped }: Props) {
+export function Composer({ overview, answer, review = null, kept = null, under = false, onSent, onClose, onWriting, onPassed, onComment, onDropped }: Props) {
   const me = overview.me;
-  const draftKey = review ? reviewDraftKey(review) : (answer?.conversationId ?? null);
+  const openedKey = kept ? keptDraftKey(kept) : review ? reviewDraftKey(review) : (answer?.conversationId ?? null);
   // The one who reads it corrects it in the name of its author.
   const reading = review?.status === "asked";
   const firstName = (review?.author ?? overview.people.find((p) => p.id === me))?.short_name ?? "";
-  const signature = `\n\n${firstName}`.trimEnd();
+  // Whoever wrote the draft has signed it.
+  const signature = kept ? "" : `\n\n${firstName}`.trimEnd();
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
-  const blank = (): Draft => review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
+  const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
-  const [draft, setDraft] = useState<Draft>(() => readDraft(me, draftKey) ?? blank());
+  const [draft, setDraft] = useState<Draft>(() => readDraft(me, openedKey) ?? blank());
+  const saving = useDraftSaving(kept, me, draft, setDraft);
+  // It moves on each time the server has it.
+  const draftKey = kept ? saving.key() : openedKey;
   const [seen, setSeen] = useState(answer?.latest?.id);
   const [people, setPeople] = useState(!answer);
   const [copy, setCopy] = useState(draft.cc.length > 0);
@@ -95,7 +104,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
-  const written = review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || !!draft.subject));
+  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || !!draft.subject));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
   const change = (part: Partial<Draft>) => {
     setProblem(null);
@@ -114,7 +123,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
 
   // One starts at the top, above the signature.
   useEffect(() => {
-    if (!answer || review) return;
+    if (!answer || review || kept) return;
     const at = draft.body === signature ? 0 : draft.body.length;
     text.current?.focus({ preventScroll: true });
     text.current?.setSelectionRange(at, at);
@@ -177,13 +186,15 @@ export function Composer({ overview, answer, review = null, under = false, onSen
       return setProblem("no_recipient");
     }
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
-    send.mutateAsync(
+    if (saving.other) return setProblem("draft_changed");
+    settled().then((from) => send.mutateAsync(
       {
+        ...from,
         ...(review && { review_id: review.id }),
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
         to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
-    ).then(
+    )).then(
       (delivery) => {
         keepDraft(me, draftKey, null);
         onSent(delivery);
@@ -191,17 +202,20 @@ export function Composer({ overview, answer, review = null, under = false, onSen
       refused,
     );
   };
+  // The draft it comes out of, once the last words are in it.
+  const settled = async () => (kept ? { draft_id: kept.id, draft_version: await saving.settle() } : {});
   const refused = (e: unknown) => setProblem(e instanceof ApiError ? e.code : "unknown");
 
   // To the colleague who reads it, or back to its author.
   const passTo = (to: { reviewer: MailPerson; note: string } | "author") => {
     if (busy || uploads.length) return;
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
+    if (saving.other) return setProblem("draft_changed");
     const email = { to: draft.to, cc: draft.cc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
     const asked = to !== "author" && { ...email, reviewer_id: to.reviewer.id, note: to.note };
     const passed = !asked ? pass.mutateAsync({ gesture: "approve", email })
       : review ? pass.mutateAsync({ gesture: "ask", email: asked })
-      : ask.mutateAsync({ ...asked, ...(answer ? { conversation_id: answer.conversationId } : { mailbox_id: draft.mailboxId }) });
+      : settled().then((from) => ask.mutateAsync({ ...asked, ...from, ...(answer ? { conversation_id: answer.conversationId } : { mailbox_id: draft.mailboxId }) }));
     passed.then((opened) => {
       keepDraft(me, draftKey, null);
       if (opened) onPassed(opened.review);
@@ -239,7 +253,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
   const docked = !!answer;
   const comment = answer?.onComment ?? onComment;
   const tab = reading ? "Relire" : review ? "Écrire" : "Répondre";
-  const title = reading ? "Relire" : answer ? "Répondre" : review ? "Ton email" : "Nouvel email";
+  const title = reading ? "Relire" : answer ? "Répondre" : review ? "Ton email" : kept ? "Brouillon" : "Nouvel email";
 
   return (
     <section
@@ -267,6 +281,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
       <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 ${answer ? "@min-[44rem]/mail:px-3.5" : "@min-[44rem]/mail:px-6"}`}>
         {answer && <p className="m-0 flex-none truncate text-secondaire text-texte-discret @min-[44rem]/mail:hidden">De {from}</p>}
         {review && <ReviewBanner review={review} corrections={corrections} onCorrections={setCorrections} onDropped={() => { keepDraft(me, draftKey, null); onDropped?.(); }} />}
+        {kept && <DraftBanner draft={kept} me={me} saving={saving} onDrop={() => void saving.settle().then(() => onDropped?.())} />}
         {corrections && review ? <Corrections review={review} /> : <>
         {people ? (
           <div className="relative z-10 flex-none">
@@ -278,7 +293,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
                 </div>
               </div>
             )}
-            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !draft.to.length}>
+            <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !kept && !draft.to.length}>
               {!copy && <button type="button" onClick={() => setCopy(true)} className={`min-h-8 flex-none rounded px-1 text-secondaire font-bold text-prune hover:text-encre ${FOCUS}`}>Cc</button>}
             </RecipientField>
             {copy && <RecipientField label="Cc" value={draft.cc} onChange={(cc) => change({ cc })} />}
@@ -295,7 +310,7 @@ export function Composer({ overview, answer, review = null, under = false, onSen
             <Icon name="chevronBas" size={13} />
           </button>
         )}
-        {answer && !review && overview.nova && (
+        {answer && !review && !kept && overview.nova && (
           <NovaRow
             conversationId={answer.conversationId}
             prepared={answer.nova}
@@ -368,8 +383,3 @@ export function Composer({ overview, answer, review = null, under = false, onSen
     </section>
   );
 }
-
-const sameEmail = (a: Draft, b: Draft) => {
-  const part = (d: Draft) => JSON.stringify([d.to.map((p) => p.email), d.cc.map((p) => p.email), d.subject, d.body, d.files.map((f) => f.signed_id)]);
-  return part(a) === part(b);
-};
