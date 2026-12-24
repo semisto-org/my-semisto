@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_234000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1700,7 +1700,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
     t.bigint "mail_review_id"
     t.bigint "mail_draft_id"
     t.jsonb "bcc_people", default: [], null: false
+    t.bigint "forwards_id"
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
+    t.index ["forwards_id"], name: "index_mail_deliveries_on_forwards_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
     t.index ["mail_draft_id"], name: "index_mail_deliveries_on_mail_draft_id"
@@ -1759,7 +1761,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
     t.datetime "updated_at", null: false
     t.jsonb "unsubscribe"
     t.jsonb "bcc_people", default: [], null: false
+    t.bigint "forwards_id"
     t.index ["author_id"], name: "index_mail_messages_on_author_id"
+    t.index ["forwards_id"], name: "index_mail_messages_on_forwards_id"
     t.index ["from_email"], name: "index_mail_messages_on_from_email"
     t.index ["list_id"], name: "index_mail_messages_on_list_id", where: "(list_id IS NOT NULL)"
     t.index ["mail_conversation_id", "sent_at"], name: "index_mail_messages_on_mail_conversation_id_and_sent_at"
@@ -5239,6 +5243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
   add_foreign_key "mail_drafts", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_drafts", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_messages", "mail_messages", column: "forwards_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_messages", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_newsletters", "hubs", on_delete: :cascade

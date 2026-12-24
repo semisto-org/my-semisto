@@ -152,6 +152,11 @@ class ApiDirectUpload
     )
   end
 
+  # Bytes the server already holds, kept for this person as if they had sent them.
+  def self.store!(bytes, user:, hub:, filename:, content_type:)
+    ActiveStorage::Blob.create_and_upload!(io: StringIO.new(bytes), filename: filename, content_type: bare_type(content_type), metadata: { MARKER => { "user_id" => user.id, "hub_id" => hub.id } })
+  end
+
   # Le type sans ses paramètres : Chrome annonce une note vocale `audio/webm;codecs=opus`,
   # et le service Disk compare le type réservé au type NU du PUT. Gardé tel quel, il
   # faisait refuser (422) les octets de toute note vocale.

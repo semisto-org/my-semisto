@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { everyMailbox, useAskReview, useReviewGesture, useSendMail, type MailAddress, type MailDelivery, type MailDraft, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
+import { everyMailbox, useAskReview, useCopyMailFiles, useReviewGesture, useSendMail, type MailAddress, type MailConversation, type MailDelivery, type MailDraft, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
 import { BodyEditor, FormatBar, NOWHERE, type BodyHandle } from "./BodyEditor";
-import { draftOfKept, draftOfReview, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
+import { draftOfKept, draftOfReview, forwardDraftKey, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
 import { DraftBanner, useDraftSaving } from "./Drafts";
 import { emptied, fillIn } from "./firstName";
-import { addressName, everyone, fileSize } from "./format";
+import { addressName, everyone, fileSize, forwardSubject } from "./format";
+import { Original } from "./Forward";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
 import { LaterButton } from "./Later";
@@ -45,6 +46,7 @@ const PROBLEMS: Record<string, string> = {
   draft_changed: "Ce brouillon a changé ailleurs. Relis-le avant d'envoyer.",
   gone: "Ce brouillon est déjà parti, ou a été supprimé.",
   invalid_reviewer: "Cette personne n'a pas accès aux boîtes mail.",
+  being_moved: "Cette conversation est en cours de transfert. Réessaie dans un instant.",
   impersonation_refused: "On n'envoie pas d'email au nom de quelqu'un d'autre.",
 };
 
@@ -64,13 +66,15 @@ type Props = {
   onComment?: () => void;
   under?: boolean;
   onDropped?: () => void;
+  /** The email this one carries to someone else. */
+  forward?: { message: MailMessage; conversation: MailConversation };
   /** An answer; without it, a new email. */
   answer?: { conversationId: number; mailbox: { id: number; email_address: string }; to: MailAddress[]; cc: MailAddress[]; latest: MailMessage | undefined; nova: MailNovaDraft | null; onShowLatest: () => void; onComment?: () => void };
 };
 
-export function Composer({ overview, answer, review = null, kept = null, under = false, onSent, onClose, onWriting, onPassed, onComment, onDropped }: Props) {
+export function Composer({ overview, answer, review = null, kept = null, forward, under = false, onSent, onClose, onWriting, onPassed, onComment, onDropped }: Props) {
   const me = overview.me;
-  const openedKey = kept ? keptDraftKey(kept) : review ? reviewDraftKey(review) : (answer?.conversationId ?? null);
+  const openedKey = kept ? keptDraftKey(kept) : review ? reviewDraftKey(review) : forward ? forwardDraftKey(forward.message.id) : (answer?.conversationId ?? null);
   // The one who reads it corrects it in the name of its author.
   const reading = review?.status === "asked";
   const author = overview.people.find((p) => p.id === (review ? review.author?.id : me));
@@ -79,7 +83,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   // Whoever wrote the draft has signed it.
   const signature = kept ? "" : signedBy(author?.signature);
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
-  const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], bcc: [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
+  const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], bcc: [], body: signature, files: [], subject: forward ? forwardSubject(forward.conversation.subject) : "", mailboxId: (answer ?? forward?.conversation)?.mailbox.id ?? boxes[0]?.id });
 
   const [draft, setDraft] = useState<Draft>(() => readDraft(me, openedKey) ?? blank());
   const saving = useDraftSaving(kept, me, draft, setDraft);
@@ -109,7 +113,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
-  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || !!draft.subject));
+  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || (!forward && draft.files.length > 0) || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || (!forward && !!draft.subject)));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
   const change = (part: Partial<Draft>) => {
     setProblem(null);
@@ -125,6 +129,17 @@ export function Composer({ overview, answer, review = null, kept = null, under =
     open.current = true;
     return () => { open.current = false; };
   }, []);
+
+  // The files of the email it carries come along, once: one may then take some out.
+  const carrying = useCopyMailFiles();
+  const toCarry = forward && !draft.carried && forward.message.attachments.length > 0 ? forward.message.id : null;
+  const carry = () => {
+    if (toCarry === null || carrying.isPending) return;
+    carrying.mutate(toCarry, { onSuccess: (files) => setDraft((d) => (d.carried ? d : { ...d, files: [...files, ...d.files], carried: true })) });
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(carry, []);
+  const waitingFiles = uploads.length > 0 || toCarry !== null;
 
   // One starts at the top, above the signature.
   useEffect(() => {
@@ -159,19 +174,19 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   };
 
   const leave = (then: "done" | "waiting", waiting_until: string | null = null, send_at: string | null = null) => {
-    if (busy || uploads.length) return;
+    if (busy || waitingFiles) return;
     if (news) return setProblem("newer_message");
     if (!draft.to.length && !draft.bcc.length) {
       setPeople(true);
       return setProblem("no_recipient");
     }
-    if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
+    if (!forward && draft.body.trim() === signature.trim()) return setProblem("empty_body");
     if (saving.other) return setProblem("draft_changed");
     settled().then((from) => send.mutateAsync(
       {
         ...from,
         ...(review && { review_id: review.id }),
-        ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
+        ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : forward ? { forward_message_id: forward.message.id, subject: draft.subject } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
         to: draft.to, cc: draft.cc, bcc: draft.bcc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
     )).then(
@@ -188,7 +203,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
 
   // To the colleague who reads it, or back to its author.
   const passTo = (to: { reviewer: MailPerson; note: string } | "author") => {
-    if (busy || uploads.length) return;
+    if (busy || waitingFiles) return;
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
     if (saving.other) return setProblem("draft_changed");
     const email = { to: draft.to, cc: draft.cc, bcc: draft.bcc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
@@ -237,7 +252,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const docked = !!answer;
   const comment = answer?.onComment ?? onComment;
   const tab = reading ? "Relire" : review ? "Écrire" : "Répondre";
-  const title = reading ? "Relire" : answer ? "Répondre" : review ? "Ton email" : kept ? "Brouillon" : "Nouvel email";
+  const title = reading ? "Relire" : answer ? "Répondre" : review ? "Ton email" : forward ? "Faire suivre" : kept ? "Brouillon" : "Nouvel email";
 
   return (
     <section
@@ -272,9 +287,9 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             {!answer && !review && (
               <div className="flex min-h-11 items-center gap-2 border-b border-encre/8 py-1">
                 <span id={`${ids}-from`} className="w-10 flex-none text-secondaire text-texte-discret">De</span>
-                <div className="min-w-0 flex-1 @min-[44rem]/mail:max-w-sm">
+                {forward ? <span className="min-w-0 truncate text-courant text-encre">{forward.conversation.mailbox.email_address}</span> : <div className="min-w-0 flex-1 @min-[44rem]/mail:max-w-sm">
                   <SearchSelect etiquette="Boîte d'envoi" options={boxes.map((m) => ({ valeur: String(m.id), libelle: `${m.name} (${m.email_address})` }))} valeur={String(draft.mailboxId ?? "")} onChoisir={(id) => id && change({ mailboxId: Number(id) })} />
-                </div>
+                </div>}
               </div>
             )}
             <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !kept && !draft.to.length}>
@@ -318,7 +333,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
           onChange={(body) => change({ body })}
           onHere={setHere}
           onLink={() => askLink.current?.()}
-          className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : "min-h-52"}`}
+          className={`w-full flex-none pb-1 pt-2 text-base leading-normal text-encre @min-[44rem]/mail:text-corps ${answer ? "min-h-40 @min-[44rem]/mail:min-h-[6.5rem]" : forward ? "min-h-28" : "min-h-52"}`}
         />
         {author?.id === me && !kept && (
           <button type="button" onClick={() => setSigning(true)} className={`mb-1.5 min-h-11 flex-none self-start rounded text-secondaire text-texte-discret underline hover:text-encre @min-[44rem]/mail:min-h-6 ${FOCUS}`}>
@@ -345,6 +360,14 @@ export function Composer({ overview, answer, review = null, kept = null, under =
             ))}
           </ul>
         )}
+        {toCarry !== null && (
+          <p role="status" className="m-0 flex-none py-2 text-secondaire text-texte-discret">
+            {carrying.isError
+              ? <>Les pièces jointes n'ont pas suivi. <button type="button" onClick={carry} className={`min-h-6 rounded font-bold text-prune underline ${FOCUS}`}>Réessayer</button></>
+              : forward!.message.attachments.length > 1 ? "Les pièces jointes arrivent…" : "La pièce jointe arrive…"}
+          </p>
+        )}
+        {forward && <Original message={forward.message} />}
         </>}
       </div>
       {news && (
@@ -368,15 +391,15 @@ export function Composer({ overview, answer, review = null, kept = null, under =
       <footer className={`flex flex-none flex-wrap items-center gap-2 px-4 pb-3 pt-2.5 ${answer ? "@min-[44rem]/mail:pb-2.5 @min-[44rem]/mail:pl-3.5 @min-[44rem]/mail:pr-2.5" : "@min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5"}`}>
         {reading ? (
           <>
-            <Button variant="primary" aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => passTo("author")}>{pass.isPending ? "Un instant…" : "C'est bon"}</Button>
-            <Button aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : "Envoyer"}</Button>
+            <Button variant="primary" aria-disabled={busy || waitingFiles || undefined} onClick={() => passTo("author")}>{pass.isPending ? "Un instant…" : "C'est bon"}</Button>
+            <Button aria-disabled={busy || waitingFiles || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : "Envoyer"}</Button>
           </>
         ) : <>
-        <Button variant="primary" aria-disabled={busy || uploads.length > 0 || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : answer ? "Envoyer et traiter" : "Envoyer"}</Button>
+        <Button variant="primary" aria-disabled={busy || waitingFiles || undefined} onClick={() => leave("done")}>{send.isPending ? "Envoi…" : answer ? "Envoyer et traiter" : "Envoyer"}</Button>
         <Popover label="Envoyer et attendre" side="top" align="right" className="inline-flex h-[38px] items-center whitespace-nowrap rounded-full border border-encre/15 bg-white px-[13px] text-secondaire font-bold text-encre hover:bg-canevas" trigger="Envoyer et attendre">
           {(close) => <WaitingChoices waiting={false} onPick={(c) => { close(); leave("waiting", c.waiting_until ?? null); }} />}
         </Popover>
-        {box && !box.personal && <ReviewButton overview={overview} busy={busy} onAsk={(reviewer, note) => passTo({ reviewer, note })} />}
+        {box && !box.personal && !forward && <ReviewButton overview={overview} busy={busy} onAsk={(reviewer, note) => passTo({ reviewer, note })} />}
         </>}
         <span className="flex-1" />
         <span className="hidden flex-none @min-[44rem]/mail:block">{templatesButton("top", "h-[29px] w-[29px] rounded-icone border border-encre/14 bg-white hover:bg-canevas")}</span>

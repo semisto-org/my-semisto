@@ -4,7 +4,12 @@ class MailMessage < ApplicationRecord
   belongs_to :mailbox
   belongs_to :mail_conversation
   belongs_to :author, class_name: "User", optional: true
+  # The email it carried to someone else.
+  belongs_to :forwards, class_name: "MailMessage", optional: true
   has_many :mail_attachments, dependent: :delete_all
+
+  # The pictures its text shows itself, by Content-ID.
+  def pictures = mail_attachments.select { |a| a.inline && a.content_id.present? }.index_by(&:content_id)
 
   scope :visible, -> { where(hidden: false) }
 

@@ -17,9 +17,11 @@ type Props = {
   onSender?: (sender: Sender) => void;
   /** They have no contact card yet. */
   onCreateContact?: (sender: Sender) => void;
+  /** Carry it to someone else. */
+  onForward?: () => void;
 };
 
-export function Message({ message, mailbox, onSender, onCreateContact }: Props) {
+export function Message({ message, mailbox, onSender, onCreateContact, onForward }: Props) {
   const [asked, setAsked] = useState(false);
   const older = useMailMessage(message.id, asked && !message.body);
   const body = message.body ?? older.data?.body ?? null;
@@ -71,6 +73,11 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
               )}
               <span className="hidden flex-1 @min-[44rem]/mail:block" />
               <span className="basis-full text-secondaire text-texte-discret @min-[44rem]/mail:basis-auto">{longDate(message.at)}</span>
+              {onForward && (
+                <button type="button" onClick={onForward} aria-label={`Faire suivre l'email de ${name}`} data-hint="Faire suivre" className={`-my-1 hidden h-[29px] w-[29px] flex-none items-center justify-center self-center rounded-icone text-prune hover:bg-survol-liste @min-[44rem]/mail:inline-flex ${FOCUS}`}>
+                  <Icon name="forward" size={16} />
+                </button>
+              )}
             </div>
             {people.some(([, list]) => list.length > 0) && (
               <p className="m-0 mt-0.5 truncate text-secondaire text-texte-discret" title={[...to, ...cc, ...bcc].map((a) => a.email).join(", ")}>
@@ -78,6 +85,11 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
               </p>
             )}
           </div>
+          {onForward && (
+            <button type="button" onClick={onForward} aria-label={`Faire suivre l'email de ${name}`} data-hint="Faire suivre" className={`-mr-2.5 inline-flex h-11 w-11 flex-none items-center justify-center self-start rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:hidden ${FOCUS}`}>
+              <Icon name="forward" size={18} />
+            </button>
+          )}
         </div>
       </header>
       <div className="min-w-0 @min-[44rem]/mail:col-start-2">
