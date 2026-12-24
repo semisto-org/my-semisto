@@ -85,12 +85,12 @@
         </label>
       <% end %>
     </div>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2 group-has-[#gift_voucher_delivery_buyer:checked]/bon:hidden">
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 group-has-[[value=buyer]:checked]/bon:hidden">
       <label class="block">
         <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.recipient_email") %></span>
         <%= f.email_field :recipient_email, autocomplete: "off", class: "input", data: { testid: "field-recipient-email" } %>
       </label>
-      <label class="hidden group-has-[#gift_voucher_delivery_scheduled:checked]/bon:block">
+      <label class="hidden group-has-[[value=scheduled]:checked]/bon:block">
         <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.deliver_at") %></span>
         <%= f.datetime_local_field :deliver_at, value: @voucher.deliver_at&.strftime("%Y-%m-%dT%H:%M"), min: Time.current.strftime("%Y-%m-%dT%H:%M"), class: "input", data: { testid: "field-deliver-at" } %>
       </label>
