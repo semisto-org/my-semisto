@@ -19,14 +19,14 @@ module MailWriting
 
   private
 
-  # {to_people, cc_people, subject, body_text, files} as asked. `kept`: the
+  # {to_people, cc_people, bcc_people, subject, body_text, files} as asked. `kept`: the
   # review or the draft it is written in, whose files are there already.
   def email(kept = nil, blank: false)
     body = params[:body].to_s.strip.truncate(200_000)
     raise Refused, "empty_body" if body.blank? && !blank
 
-    { to_people: people(:to), cc_people: people(:cc), subject: params[:subject].to_s.squish.truncate(500), body_text: body, files: blobs(kept) }.tap do |e|
-      raise Refused, "too_many_recipients" if e[:to_people].size + e[:cc_people].size > MailDelivery::RECIPIENTS_MAX
+    { to_people: people(:to), cc_people: people(:cc), bcc_people: people(:bcc), subject: params[:subject].to_s.squish.truncate(500), body_text: body, files: blobs(kept) }.tap do |e|
+      raise Refused, "too_many_recipients" if e.values_at(:to_people, :cc_people, :bcc_people).sum(&:size) > MailDelivery::RECIPIENTS_MAX
     end
   end
 

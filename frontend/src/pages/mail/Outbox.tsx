@@ -5,7 +5,7 @@ import { useRetryMail, useTakeBackMail } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
-import { addressName, calledName, leavingTime, subjectOf } from "./format";
+import { calledName, everyone, leavingTime, sentTo, subjectOf } from "./format";
 import { pathOf } from "./paths";
 
 // What has been written and is not in its conversation yet: ten seconds to take
@@ -55,7 +55,7 @@ export function StoppedMails({ deliveries, onTakeBack }: { deliveries: MailDeliv
   return deliveries.filter((d) => d.conversation_id === null).map((d) => (
     <section key={d.id} aria-label="Email arrêté" className="mx-3 mb-3 flex-none rounded-champ border border-alerte/40 px-3 py-2.5 @min-[44rem]/mail:mx-4">
       <p className="m-0 truncate text-courant font-bold">{subjectOf(d.subject)}</p>
-      <p className="m-0 truncate text-secondaire text-texte-discret">À {d.to.map(addressName).join(", ")}</p>
+      <p className="m-0 truncate text-secondaire text-texte-discret">{everyone(d)}</p>
       <p className="m-0 mt-1 text-secondaire font-bold text-alerte">{problemOf(d)}</p>
       <PendingActions delivery={d} onTakeBack={onTakeBack} />
     </section>
@@ -72,7 +72,7 @@ export function ScheduledMails({ overview, onTakeBack }: { overview: MailOvervie
         {overview.scheduled.map((d) => (
           <li key={d.id} className="border-t border-encre/7 py-3 first:border-0 first:pt-1.5 last:pb-0">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold"><span className="font-normal">À </span>{d.to.map(addressName).join(", ")}</span>
+              <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold"><span className="font-normal">{sentTo(d).label} </span>{sentTo(d).names}</span>
               {d.author && <Avatar name={d.author.name} size={22} outline={false} annoncer />}
             </div>
             {d.conversation_id === null

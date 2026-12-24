@@ -134,6 +134,7 @@ export function Corrections({ review: r }: { review: MailReview }) {
   const parts: [string, string, string][] = [
     ["À", names(r.before.to), names(r.to)],
     ["Cc", names(r.before.cc), names(r.cc)],
+    ["Cci", names(r.before.bcc), names(r.bcc)],
     ["Objet", r.before.subject ?? "", r.subject ?? ""],
     ["Fichiers", r.before.files.join(", "), r.files.map((f) => f.filename).join(", ")],
     ["Texte", r.before.body, r.body],

@@ -72,6 +72,28 @@ class MailSendingTest < ActionDispatch::IntegrationTest
     assert_equal "t", @gmail.message(MailDelivery.last.gmail_id)["threadId"]
   end
 
+  test "copie cachée: Gmail is told, the team sees it, and an answer to all never names them" do
+    answer(bcc: [ { name: "Odile", email: "Odile@exemple.org" } ])
+    leave
+    email = @gmail.sent.sole
+    assert_equal [ [ "helene@ecole.exemple.org" ], [ "odile@exemple.org" ] ], [ email.to, email.bcc ]
+    refute_includes email.text_part.decoded + email.html_part.decoded, "odile@"
+    after = opened
+    assert_equal [ [ "odile@exemple.org" ], [] ], [ after["messages"].last, after["messages"].first ].map { |m| m["bcc"].pluck("email") }
+    refute_includes after["reply"].to_json, "odile@"
+  end
+
+  test "hidden recipients alone are enough, nobody is not" do
+    write :post, "/deliveries", mailbox_id: @mailbox.id, to: [], bcc: [ { name: "Odile", email: "odile@exemple.org" } ], subject: "Portes ouvertes", body: "Bienvenue", files: []
+    assert_response :created
+    leave
+    assert_equal [ nil, [ "odile@exemple.org" ] ], [ @gmail.sent.sole.to, @gmail.sent.sole.bcc ]
+    assert_equal "odile@exemple.org", MailConversation.order(:id).last.correspondent_email
+
+    write :post, "/deliveries", mailbox_id: @mailbox.id, to: [], subject: "Portes ouvertes", body: "Bienvenue", files: []
+    assert_equal "no_recipient", json.dig("error", "code")
+  end
+
   test "« Envoyer et attendre », and an assigned conversation keeps its person" do
     @conversation.update!(assignee: @colleague)
     answer(then: "waiting", waiting_until: 3.days.from_now.to_date.iso8601)
@@ -178,7 +200,7 @@ class MailSendingTest < ActionDispatch::IntegrationTest
 
   test "what cannot leave is refused at once" do
     { { to: [] } => "no_recipient", { to: [ { email: "pas une adresse" } ] } => "invalid_address", { body: " \n" } => "empty_body",
-      { to: Array.new(51) { |i| { email: "p#{i}@exemple.org" } } } => "too_many_recipients", { files: [ "faux" ] } => "invalid_signed_id",
+      { to: Array.new(501) { |i| { email: "p#{i}@exemple.org" } } } => "too_many_recipients", { files: [ "faux" ] } => "invalid_signed_id",
       { then: "waiting", waiting_until: Date.current.iso8601 } => "invalid_date",
       { send_at: 1.hour.ago.iso8601 } => "invalid_hour", { send_at: 2.years.from_now.iso8601 } => "invalid_hour", { send_at: "demain" } => "invalid_hour" }.each do |params, error|
       answer(**params)

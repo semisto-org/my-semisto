@@ -36,7 +36,7 @@ class MailReview < ApplicationRecord
   def people = [ author, reviewer ].compact
   def subject = mail_conversation ? mail_conversation.reply_subject : super
 
-  # `email`: { to_people:, cc_people:, subject:, body_text:, files: }
+  # `email`: { to_people:, cc_people:, bcc_people:, subject:, body_text:, files: }
   def ask!(reviewer:, note:, email:)
     update!(email.merge(reviewer: reviewer, note: note.presence, status: "asked", turn: persisted? ? turn + 1 : 1, before: nil))
     update!(before: snapshot)
@@ -62,7 +62,13 @@ class MailReview < ApplicationRecord
   end
 
   # What it was when the review was asked, nil when nothing changed since.
-  def corrected_from = before.present? && before != snapshot ? before : nil
+  def corrected_from
+    return nil if before.blank?
+
+    # Those asked before hidden recipients were kept say nothing of them.
+    was = { "bcc" => [] }.merge(before)
+    was unless was == snapshot
+  end
 
   # Nobody waits for the reviewer any more.
   def withdraw! = MailNotice.withdraw!(place, reviewer, kinds: %w[mail_review])
@@ -78,6 +84,6 @@ class MailReview < ApplicationRecord
   def tell(kind, to:, actor:) = MailNotice.tell(place, kind: kind, to: to, actor: actor)
 
   def snapshot
-    { "to" => to_people, "cc" => cc_people, "subject" => subject, "body" => body_text, "files" => files.map { |f| f.filename.to_s } }
+    { "to" => to_people, "cc" => cc_people, "bcc" => bcc_people, "subject" => subject, "body" => body_text, "files" => files.map { |f| f.filename.to_s } }
   end
 end

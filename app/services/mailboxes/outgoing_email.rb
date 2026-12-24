@@ -16,8 +16,9 @@ module Mailboxes
     def mail
       email = ::Mail.new(charset: "UTF-8")
       email.from = address(@sender_name || @delivery.mailbox.name, @delivery.mailbox.email_address)
-      email.to = people(@delivery.to_people)
+      email.to = people(@delivery.to_people) if @delivery.to_people.any?
       email.cc = people(@delivery.cc_people) if @delivery.cc_people.any?
+      hide(email)
       email.subject = @delivery.subject.to_s.squish
       thread(email)
       if @delivery.files.any?
@@ -28,6 +29,15 @@ module Mailboxes
         both(email)
       end
       email
+    end
+
+    # Gmail reads who is hidden in the email it is handed, and takes them out
+    # before it leaves.
+    def hide(email)
+      return if @delivery.bcc_people.empty?
+
+      email.bcc = people(@delivery.bcc_people)
+      email[:bcc].include_in_headers = true
     end
 
     def both(part)

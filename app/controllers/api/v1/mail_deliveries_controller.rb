@@ -9,7 +9,7 @@ module Api
       before_action { render_error("impersonation_refused", :forbidden) if impersonating? }
       before_action :set_delivery, except: :create
 
-      # POST {conversation_id | mailbox_id + subject, to, cc, body, files, then, waiting_until, send_at, seen_message_id, review_id, draft_id + draft_version}
+      # POST {conversation_id | mailbox_id + subject, to, cc, bcc, body, files, then, waiting_until, send_at, seen_message_id, review_id, draft_id + draft_version}
       def create
         review = params[:review_id].present? ? space.reviews.find(params[:review_id]) : nil
         draft = review ? nil : written_draft
@@ -25,7 +25,7 @@ module Api
           waiting_until: reminder, send_at: MailDelivery::UNDO.from_now
         )
         at = hour
-        raise Refused, "no_recipient" if delivery.to_people.empty?
+        raise Refused, "no_recipient" if delivery.to_people.empty? && delivery.bcc_people.empty?
 
         delivery.files.attach(written[:files])
         in_turn(conversation, later: at) do

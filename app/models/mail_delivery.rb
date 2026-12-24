@@ -14,7 +14,8 @@ class MailDelivery < ApplicationRecord
   UNDO = 10.seconds
   # Gmail takes 25 MB once encoded, which adds a third.
   FILES_MAX = 18.megabytes
-  RECIPIENTS_MAX = 50
+  # What Gmail takes in one email, hidden ones included.
+  RECIPIENTS_MAX = 500
   LATEST = 1.year
   # The files are in Gmail by then.
   KEPT = 3.days

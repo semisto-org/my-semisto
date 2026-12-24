@@ -212,11 +212,38 @@ class MailDraftsTest < ActionDispatch::IntegrationTest
     assert_equal 0, MailDraft.count
   end
 
-  test "hidden recipients cannot be shown: that one is finished in Gmail" do
-    @gmail.draft(to: "helene@ecole.exemple.org", subject: "Visite", text: "Bonjour", headers: { "Bcc" => "lucas@exemple.org" })
+  test "hidden recipients come from Gmail with the draft, and stay hidden when it leaves" do
+    gmail_id = @gmail.draft(to: "wallonie@exemple.org", subject: "Visite", text: "Bonjour", headers: { "Bcc" => "Lucas <lucas@exemple.org>, odile@exemple.org" })
     sync
     draft = drafts.sole
-    assert_equal "hidden_recipients", draft["gmail_only"]
+    assert_equal [ nil, %w[lucas@exemple.org odile@exemple.org] ], [ draft["gmail_only"], draft["bcc"].pluck("email") ]
+
+    write :patch, "/drafts/#{draft["id"]}", version: 1, body: "Bonjour à tous"
+    perform_enqueued_jobs
+    assert_match(/lucas@exemple.org.*odile@exemple.org/, @gmail.message(@gmail.drafts[gmail_id]).dig("payload", "headers").find { |h| h["name"] == "Bcc" }["value"])
+
+    write :post, "/deliveries", draft_id: draft["id"], draft_version: 2, mailbox_id: @mailbox.id, to: draft["to"], bcc: draft["bcc"], subject: "Visite", body: "Bonjour à tous", files: []
+    assert_response :created
+    settle
+    assert_equal %w[lucas@exemple.org odile@exemple.org], @gmail.sent.sole.bcc
+  end
+
+  test "a draft brought before hidden recipients were kept is read again" do
+    @gmail.draft(to: "helene@ecole.exemple.org", subject: "Visite", text: "Bonjour", headers: { "Bcc" => "lucas@exemple.org" })
+    sync
+    MailDraft.last.update_columns(gmail_only: "hidden_recipients", bcc_people: [])
+    sync
+    assert_equal [ [ nil, [ "lucas@exemple.org" ] ] ], drafts.map { |d| [ d["gmail_only"], d["bcc"].pluck("email") ] }
+    asked = @gmail.requests.count("drafts")
+    sync
+    assert_equal asked, @gmail.requests.count("drafts")
+  end
+
+  test "files too heavy for an email from here: that one is finished in Gmail" do
+    @gmail.draft(to: "helene@ecole.exemple.org", subject: "Visite", text: "Bonjour", attachments: [ { filename: "plan.pdf", size: 19.megabytes } ])
+    sync
+    draft = drafts.sole
+    assert_equal "too_large", draft["gmail_only"]
     write :patch, "/drafts/#{draft["id"]}", version: 1, body: "Autre"
     assert_equal "finish_in_gmail", code
     write :post, "/deliveries", draft_id: draft["id"], draft_version: 1, mailbox_id: @mailbox.id, to: [ HELENE ], subject: "Visite", body: "Autre", files: []

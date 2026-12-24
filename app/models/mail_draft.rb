@@ -9,9 +9,9 @@
 # Whoever opens the mailbox opens its drafts. `version` tells two writers apart.
 class MailDraft < ApplicationRecord
   SOURCES = %w[claude gmail].freeze
-  # hidden_recipients  we would lose them
   # too_large          more than an email from here carries
-  GMAIL_ONLY = %w[hidden_recipients too_large].freeze
+  # hidden_recipients  brought here before we kept them; read again at the next sync
+  GMAIL_ONLY = %w[too_large hidden_recipients].freeze
   # The time to take it back once it is thrown away.
   GRACE = 12.seconds
   # What one types reaches Gmail in one go.
@@ -32,15 +32,18 @@ class MailDraft < ApplicationRecord
   # Not those whose email is leaving, or was stopped: it shows as such.
   scope :standing, -> { kept.where.not(id: MailDelivery.pending.where.not(mail_draft_id: nil).select(:mail_draft_id)) }
 
+  scope :recipients_missing, -> { where(gmail_only: "hidden_recipients") }
+
   scope :recent_first, -> { with_attached_files.includes(:author, :mailbox, mail_conversation: :mailbox).order(updated_at: :desc, id: :desc) }
 
   def mailbox = mail_conversation&.mailbox || super
   def subject = mail_conversation ? mail_conversation.reply_subject : super
+  def recipients_missing? = gmail_only == "hidden_recipients"
   def gmail? = gmail_draft_id.present?
   # Changed here since Gmail's was last the same.
   def ahead? = gmail? && gmail_version != version
 
-  # `email`: { to_people:, cc_people:, subject:, body_text:, files: }
+  # `email`: { to_people:, cc_people:, bcc_people:, subject:, body_text:, files: }
   def write!(email)
     update!(email.merge(version: version + 1))
     MailDraftJob.set(wait: SETTLED).perform_later(self) if gmail?

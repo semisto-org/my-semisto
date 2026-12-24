@@ -8,7 +8,7 @@ import { Skeleton } from "../../ui/Retours";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { draftOfKept, keepDraft, keptDraftKey, sameEmail, type Draft } from "./draft";
-import { addressName, fileSize, shortDate, subjectOf } from "./format";
+import { everyone, fileSize, sentTo, shortDate, subjectOf } from "./format";
 import { draftPath } from "./paths";
 
 // The drafts that wait on the server: what Claude wrote when one asked for it,
@@ -23,7 +23,7 @@ function originOf(d: MailDraft, me: number): string {
   return d.author?.id === me ? "Claude a préparé ce brouillon pour toi" : `Brouillon de Claude pour ${d.author?.short_name ?? "un ancien membre"}`;
 }
 
-const LEFT_TO_GMAIL = { hidden_recipients: "Il a des destinataires en copie cachée : termine-le dans Gmail.", too_large: "Ses fichiers dépassent 18 Mo : termine-le dans Gmail." };
+const LEFT_TO_GMAIL = { too_large: "Ses fichiers dépassent 18 Mo : termine-le dans Gmail." };
 const gmailOf = (address: string) => `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#drafts`;
 
 /** « Brouillons »: one's own first, then those of the shared mailboxes. */
@@ -48,7 +48,7 @@ export function DraftList({ overview, openId }: { overview: MailOverview; openId
                   <li key={d.id} className="border-t border-encre/7 first:border-t-0">
                     <Link to={draftPath(d.id)} aria-current={open ? "true" : undefined} className={`block px-4 py-3 text-encre no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${open ? "bg-tuile-lavande" : "hover:bg-survol-liste"}`}>
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold">{d.to.length ? <><span className="font-normal">À </span>{d.to.map(addressName).join(", ")}</> : "Sans destinataire"}</span>
+                        <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold">{sentTo(d).names ? <><span className="font-normal">{sentTo(d).label} </span>{sentTo(d).names}</> : "Sans destinataire"}</span>
                         <span className={`flex-none text-libelle ${open ? "text-encre-douce" : "text-texte-discret"}`}>{shortDate(d.at)}</span>
                       </span>
                       <span className="mt-[3px] block truncate text-courant">{subjectOf(d.subject)}</span>
@@ -76,7 +76,7 @@ export function DraftCard({ draft: d, me, mailbox, onOpen, onDrop }: { draft: Ma
     <article aria-label={originOf(d, me)} data-draft={d.id} className="flex-none rounded-champ border border-dashed border-encre/25 px-3.5 py-3">
       <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="brouillons" size={15} /><span className="min-w-0">{originOf(d, me)}</span></p>
       {d.gmail_only && <p className="m-0 mt-1 text-secondaire text-ton-attention">{LEFT_TO_GMAIL[d.gmail_only]}</p>}
-      {d.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{d.to.length ? `À ${[...d.to, ...d.cc].map(addressName).join(", ")}` : "Sans destinataire pour l'instant"}</p>}
+      {d.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(d) || "Sans destinataire pour l'instant"}</p>}
       <p className="m-0 mt-1.5 line-clamp-[12] whitespace-pre-wrap text-corps leading-normal [overflow-wrap:anywhere]">{d.body || <span className="text-texte-discret">Sans texte pour l'instant</span>}</p>
       {d.files.length > 0 && (
         <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-secondaire">
@@ -142,7 +142,7 @@ export function useDraftSaving(kept: MailDraft | null, me: number, text: Draft, 
       if (sameEmail(wanted, email)) return;
       setState("saving");
       try {
-        const saved = await mutateAsync({ id, version, to: wanted.to, cc: wanted.cc, subject: wanted.subject ?? "", body: wanted.body, mailbox_id: wanted.mailboxId, files: wanted.files.flatMap((f) => f.signed_id ?? []) });
+        const saved = await mutateAsync({ id, version, to: wanted.to, cc: wanted.cc, bcc: wanted.bcc, subject: wanted.subject ?? "", body: wanted.body, mailbox_id: wanted.mailboxId, files: wanted.files.flatMap((f) => f.signed_id ?? []) });
         keepDraft(me, keptDraftKey({ id, version }), null);
         base.current = { version: saved.version, email: wanted };
         setState("saved");

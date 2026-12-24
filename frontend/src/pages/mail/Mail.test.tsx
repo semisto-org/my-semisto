@@ -22,7 +22,7 @@ const conversation = (id: number, o: Partial<MailConversation> = {}): MailConver
   mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
-  id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [],
+  id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [], bcc: [],
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
@@ -31,7 +31,7 @@ const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
   id: 900, mailbox_id: 3, conversation_id: 10, review: null, draft: null, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
-  send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
+  send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], bcc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
 const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id, body: `Commentaire ${id}`, at: "2026-12-23T16:00:00Z", edited: false, mine: false, nova: false, thinking: false, author: lucas, ...o });
@@ -43,12 +43,12 @@ const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
 
 const review = (o: Partial<MailReview> = {}): MailReview => ({
   id: 7, status: "asked", turn: 1, held: true, author: lucas, reviewer: camille, note: "Le ton te va ?", at: "2026-12-23T16:00:00Z", mailbox_id: 3, conversation_id: null,
-  to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nLucas", before: null, files: [], ...o,
+  to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], bcc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nLucas", before: null, files: [], ...o,
 });
 
 const kept = (o: Partial<MailDraft> = {}): MailDraft => ({
   id: 12, source: "claude", version: 1, gmail_only: null, author: camille, at: "2026-12-24T09:00:00Z", mailbox_id: 3, conversation_id: null,
-  to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [], ...o,
+  to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], bcc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [], ...o,
 });
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
@@ -235,8 +235,8 @@ describe("Mail", () => {
     });
 
     it("leaves to Gmail what cannot be finished here", async () => {
-      open("/mail/drafts/12", { space: overview({ drafts: [kept({ source: "gmail", author: null, gmail_only: "hidden_recipients" })] }) });
-      expect(await screen.findByText("Il a des destinataires en copie cachée : termine-le dans Gmail.")).toBeInTheDocument();
+      open("/mail/drafts/12", { space: overview({ drafts: [kept({ source: "gmail", author: null, gmail_only: "too_large" })] }) });
+      expect(await screen.findByText("Ses fichiers dépassent 18 Mo : termine-le dans Gmail.")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Ouvrir Gmail" })).toHaveAttribute("href", "https://mail.google.com/mail/?authuser=wallonie%40exemple.org#drafts");
       expect(screen.queryByRole("textbox", { name: "Ton message" })).toBeNull();
     });
@@ -263,7 +263,7 @@ describe("Mail", () => {
   });
 
   it("never replaces what one is writing with Nova's draft without asking", async () => {
-    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], files: [], body: "Mon texte", at: Date.now() }));
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], bcc: [], files: [], body: "Mon texte", at: Date.now() }));
     open("/mail/conversations/10", { space: overview({ nova: NOVA }), nova: { id: 40, status: "ready", body: "Le sien", sources: [] } });
     const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
     expect(text.value).toBe("Mon texte");
@@ -272,7 +272,7 @@ describe("Mail", () => {
   });
 
   it("reuses a text of the mailbox, with the first name filled in", async () => {
-    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], files: [], body: "\n\nCamille", at: Date.now() }));
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], bcc: [], files: [], body: "\n\nCamille", at: Date.now() }));
     open("/mail/conversations/10", { templates: [{ id: 60, name: "Tarifs", body: "Voici nos tarifs." }, { id: 61, name: "Visite de terrain", body: "Bonjour {prénom},\n\nPassons te voir." }] });
     const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
     fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
@@ -286,7 +286,7 @@ describe("Mail", () => {
   });
 
   it("keeps what one has just written for the next time, without the name nor the signature", async () => {
-    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], files: [], body: "Bonjour Hélène,\n\nVoici.\n\nCamille", at: Date.now() }));
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }], cc: [], bcc: [], files: [], body: "Bonjour Hélène,\n\nVoici.\n\nCamille", at: Date.now() }));
     const { writes } = open("/mail/conversations/10");
     await screen.findByRole("textbox", { name: "Ton message" });
     fireEvent.click(screen.getAllByRole("button", { name: "Réponses types" })[1]!);
@@ -570,7 +570,7 @@ describe("Mail", () => {
   it("shows an email and marks it read, once", async () => {
     const { writes } = open("/mail/conversations/10", {
       opened: { unread: true },
-      messages: [message(100, { body: { text: "Bonjour,\n\nVoir https://exemple.org/plan.", quoted: "Avant" }, cc: [{ name: "Marc", email: "marc@exemple.org" }], attachments: [{ id: 7, filename: "plan.pdf", content_type: "application/pdf", byte_size: 1_200_000, url: "/api/v1/mail/attachments/7" }] })],
+      messages: [message(100, { body: { text: "Bonjour,\n\nVoir https://exemple.org/plan.", quoted: "Avant" }, cc: [{ name: "Marc", email: "marc@exemple.org" }], bcc: [], attachments: [{ id: 7, filename: "plan.pdf", content_type: "application/pdf", byte_size: 1_200_000, url: "/api/v1/mail/attachments/7" }] })],
     });
     const pane = within(await screen.findByRole("region", { name: "Conversation" }));
     expect(await pane.findByRole("heading", { name: "Sujet 10" })).toBeInTheDocument();
@@ -660,13 +660,27 @@ describe("Mail", () => {
     };
     const posted = (calls: Call[]) => calls.find((c) => c.url === "/mail/deliveries")?.body;
 
+    it("hides from the others who is in « Cci »", async () => {
+      const { calls } = open("/mail/conversations/10");
+      await answer("Bonjour\n\nCamille");
+      fireEvent.click(screen.getByRole("button", { name: "À Personne 10" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cci" }));
+      const hidden = screen.getByRole("combobox", { name: "Cci" });
+      expect(hidden).toHaveFocus();
+      fireEvent.change(hidden, { target: { value: "odile@exemple.org, marc@exemple.org," } });
+      expect(readDraft(1, 10)?.bcc.map((p) => p.email)).toEqual(["odile@exemple.org", "marc@exemple.org"]);
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
+      await screen.findByText("Email envoyé");
+      expect(posted(calls)).toMatchObject({ to: [{ email: "p10@exemple.org" }], cc: [], bcc: [{ email: "odile@exemple.org" }, { email: "marc@exemple.org" }] });
+    });
+
     it("answers, moves on to the next one, and can take it back", async () => {
       const { calls, router } = open("/mail/conversations/10");
       await answer("Bonjour\n\nCamille");
       expect(readDraft(1, 10)?.body).toBe("Bonjour\n\nCamille");
       fireEvent.click(screen.getByRole("button", { name: "Envoyer et traiter" }));
       await screen.findByText("Email envoyé");
-      expect(posted(calls)).toEqual({ conversation_id: 10, seen_message_id: 100, to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], body: "Bonjour\n\nCamille", files: [], then: "done", waiting_until: null });
+      expect(posted(calls)).toEqual({ conversation_id: 10, seen_message_id: 100, to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], bcc: [], body: "Bonjour\n\nCamille", files: [], then: "done", waiting_until: null });
       expect(at(router)).toBe("/mail/conversations/11");
       expect(readDraft(1, 10)).toBeNull();
       expect(within(screen.getByTestId("mail-list")).queryByRole("link", { name: /Personne 10/ })).toBeNull();
@@ -729,7 +743,7 @@ describe("Mail", () => {
       expect(await screen.findByText("L'email de Lucas part…")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Répondre/ })).toBeNull();
       cleanup();
-      window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], body: "Commencé", files: [], at: Date.now() }));
+      window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], bcc: [], body: "Commencé", files: [], at: Date.now() }));
       open("/mail/conversations/10", { deliveries: [delivery({ mine: false, author: lucas })] });
       expect(await screen.findByRole("textbox", { name: "Ton message" })).toHaveValue("Commencé");
     });
@@ -944,7 +958,7 @@ describe("Mail", () => {
       fireEvent.change(screen.getByRole("textbox", { name: "Un mot pour Lucas" }), { target: { value: " Le ton te va ? " } });
       fireEvent.click(screen.getByRole("button", { name: "Demander la relecture" }));
       expect(await screen.findByRole("article", { name: "Lucas relit ta réponse" })).toHaveTextContent("On passe mardi.");
-      expect(writes().find((c) => c.url === "/mail/reviews")!.body).toEqual({ conversation_id: 10, reviewer_id: 2, note: "Le ton te va ?", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "", body: "On passe mardi.\n\nCamille", files: [] });
+      expect(writes().find((c) => c.url === "/mail/reviews")!.body).toEqual({ conversation_id: 10, reviewer_id: 2, note: "Le ton te va ?", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], bcc: [], subject: "", body: "On passe mardi.\n\nCamille", files: [] });
       expect(readDraft(1, 10)).toBeNull();
       // Its author waits, or takes it back.
       expect(screen.queryByRole("button", { name: /^Répondre/ })).toBeNull();
@@ -988,7 +1002,7 @@ describe("Mail", () => {
     });
 
     it("its author sees what was corrected, and sends it or gives it up", async () => {
-      const read = review({ status: "approved", turn: 2, author: camille, reviewer: lucas, body: "Bonjour Odile,\n\nOn passe jeudi.\n\nCamille", before: { to: review().to, cc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [] } });
+      const read = review({ status: "approved", turn: 2, author: camille, reviewer: lucas, body: "Bonjour Odile,\n\nOn passe jeudi.\n\nCamille", before: { to: review().to, cc: [], bcc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [] } });
       const { writes, router } = open("/mail/reviews/7", { reviewed: read, space: overview({ reviews: [read] }) });
       await written();
       fireEvent.click(screen.getByRole("button", { name: "Voir les corrections" }));

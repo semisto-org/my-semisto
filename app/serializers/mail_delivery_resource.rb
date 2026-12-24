@@ -11,7 +11,7 @@ class MailDeliveryResource
     mine = d.author_id == @viewer.id
     {
       id: d.id, status: d.status, problem: d.problem, mine: mine, author: d.author && MailSpace.person(d.author),
-      mailbox_id: d.mailbox_id, conversation_id: d.mail_conversation_id, to: d.to_people, cc: d.cc_people, subject: d.subject, body: d.body_text,
+      mailbox_id: d.mailbox_id, conversation_id: d.mail_conversation_id, to: d.to_people, cc: d.cc_people, bcc: d.bcc_people, subject: d.subject, body: d.body_text,
       # Where it returns when it is taken back.
       review: d.mail_review && { id: d.mail_review_id, turn: d.mail_review.turn },
       draft: d.mail_draft && { id: d.mail_draft_id, version: d.mail_draft.version },
