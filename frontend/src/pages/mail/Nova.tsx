@@ -82,7 +82,7 @@ export function NovaRow({ conversationId, prepared, body, blank, used, onUse, on
 
   if (said === null) {
     return (
-      <button type="button" onClick={start} title="Nova lit la conversation et propose une réponse, à partir de tes notes si tu en as écrit" className={`mt-1.5 flex min-h-11 flex-none items-center gap-2 self-start rounded-ligne pr-1.5 text-secondaire font-bold text-prune hover:text-encre @min-[44rem]/mail:min-h-7 ${FOCUS}`}>
+      <button type="button" onClick={start} data-hint="Nova lit la conversation et propose une réponse, à partir de tes notes si tu en as écrit" className={`mt-1.5 flex min-h-11 flex-none items-center gap-2 self-start rounded-ligne pr-1.5 text-secondaire font-bold text-prune hover:text-encre @min-[44rem]/mail:min-h-7 ${FOCUS}`}>
         <NovaMark />
         Rédiger avec Nova
       </button>

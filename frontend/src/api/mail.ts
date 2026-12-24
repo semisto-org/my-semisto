@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What waits to be read again and sent. */ drafts: MailDraft[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: (MailPerson & { /** null: they sign with their first name. */ signature: string | null })[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What waits to be read again and sent. */ drafts: MailDraft[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -71,11 +71,19 @@ export type MailMessage = {
 
 
 /** What an email being written holds; `files` are already on the server. */
-export type MailFile = { filename: string; byte_size: number; signed_id: string | null };
+export type MailFile = {
+  filename: string;
+  byte_size: number;
+  signed_id: string | null;
+  /** Of what the text of an email can show. */
+  picture_url?: string | null;
+  /** In the editor: it was put in the text, not among the attachments. */
+  placed?: true;
+};
 export type MailDelivery = {
   id: number;
   status: "scheduled" | "queued" | "sending" | "sent" | "held" | "failed" | "cancelled";
-  problem: "not_sent" | "unsure" | "access_lost" | "refused" | null;
+  problem: "not_sent" | "unsure" | "access_lost" | "refused" | "original_gone" | null;
   mine: boolean;
   author: MailPerson | null;
   mailbox_id: number;
@@ -83,6 +91,8 @@ export type MailDelivery = {
   /** Where it returns when it is taken back. */
   review: { id: number; turn: number } | null;
   draft: { id: number; version: number } | null;
+  /** The email it carries to someone else. */
+  forward: { message_id: number; conversation_id: number } | null;
   to: MailAddress[];
   cc: MailAddress[];
   /** Hidden from the others. */
@@ -139,6 +149,8 @@ export type MailDraft = {
   body: string;
   files: MailFile[];
 };
+/** An email carried to someone else, in a conversation of its own. */
+export type MailForward = { id: number; message_id: number; conversation_id: number; at: string; author: MailPerson | null; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
 export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; /** null: someone's own mailbox. */ from: string | null; to: string | null };
 type Signed = { at: string; by: MailPerson | null };
 /** The letter an issue belongs to. */
@@ -171,6 +183,7 @@ type Opened = {
   review: MailReview | null;
   drafts: MailDraft[];
   transfers: MailTransfer[];
+  forwards: MailForward[];
   newsletter: MailNewsletter | null;
   /** Who wrote here and has no contact card. */
   strangers: string[];
@@ -218,6 +231,9 @@ export const useMailConversation = (id: number) =>
 // An older email of a long conversation, fetched when someone opens it.
 export const useMailMessage = (id: number, enabled: boolean) =>
   useQuery({ queryKey: [KEY, "message", id], enabled, staleTime: Infinity, queryFn: ({ signal }) => api<{ message: MailMessage }>(`/mail/messages/${id}`, { signal }).then((r) => r.message) });
+
+/** The files of an email, copied to leave again with it. */
+export const useCopyMailFiles = () => useMutation({ mutationFn: (messageId: number) => api<{ files: MailFile[] }>(`/mail/messages/${messageId}/files`, { method: "POST" }).then((r) => r.files) });
 
 const refreshLists = (client: QueryClient) =>
   Promise.all([client.invalidateQueries({ queryKey: [KEY, "overview"] }), client.invalidateQueries({ queryKey: [KEY, "list"] })]);
@@ -328,6 +344,7 @@ export type NewDelivery = {
   draft_id?: number;
   draft_version?: number;
   mailbox_id?: number;
+  forward_message_id?: number;
   subject?: string;
   to: MailAddress[];
   cc: MailAddress[];
@@ -473,6 +490,20 @@ export function useSaveMailTemplate(mailboxId: number) {
 export function useDeleteMailTemplate(mailboxId: number) {
   const client = useQueryClient();
   return useMutation({ mutationFn: (id: number) => api(`/mail/templates/${id}`, { method: "DELETE" }), onSuccess: () => void client.invalidateQueries({ queryKey: templatesKey(mailboxId) }) });
+}
+
+/** What I sign with, and where to start from. */
+export const useMailSignature = () => useQuery({ queryKey: [KEY, "signature"], queryFn: ({ signal }) => api<{ signature: string | null; suggestion: string }>("/mail/signature", { signal }) });
+
+export function useSaveMailSignature() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => api<{ signature: string | null }>("/mail/signature", { method: "PATCH", body: { body } }).then((r) => r.signature),
+    onSuccess: (signature) => {
+      client.setQueryData<MailOverview>([KEY, "overview"], (o) => o && { ...o, people: o.people.map((p) => (p.id === o.me ? { ...p, signature } : p)) });
+      void client.invalidateQueries({ queryKey: [KEY, "signature"] });
+    },
+  });
 }
 
 /** « Qui m'écrit ». A part the person has no access to is null. */

@@ -9,18 +9,23 @@ module Api
       before_action { render_error("impersonation_refused", :forbidden) if impersonating? }
       before_action :set_delivery, except: :create
 
-      # POST {conversation_id | mailbox_id + subject, to, cc, bcc, body, files, then, waiting_until, send_at, seen_message_id, review_id, draft_id + draft_version}
+      # POST {conversation_id | mailbox_id + subject, to, cc, bcc, body, files, then, waiting_until, send_at, seen_message_id, review_id, draft_id + draft_version, forward_message_id}
       def create
         review = params[:review_id].present? ? space.reviews.find(params[:review_id]) : nil
         draft = review ? nil : written_draft
         kept = review || draft
         conversation = kept&.mail_conversation || (space.conversations.find(params[:conversation_id]) if params[:conversation_id].present? && kept.nil?)
-        mailbox = (review || conversation)&.mailbox || space.open_mailboxes.find(params.require(:mailbox_id))
+        forwards = space.messages.find(params[:forward_message_id]) if params[:forward_message_id].present? && kept.nil? && conversation.nil?
+        mailbox = (review || conversation || forwards)&.mailbox || space.open_mailboxes.find(params.require(:mailbox_id))
         raise Refused, "mailbox_inactive" unless mailbox.active?
+        raise Refused.new("being_moved", :conflict) if forwards&.mail_conversation&.moving?
 
-        written = email(kept)
+        # The original speaks for itself.
+        written = email(kept, blank: forwards.present?)
+        raise Refused, "too_large" if forwards && written[:files].sum(&:byte_size) + forwards.pictures.values.sum(&:byte_size) > MailDelivery::FILES_MAX
+
         delivery = mailbox.deliveries.new(
-          **written.except(:subject, :files), mail_conversation: conversation, mail_review: review, mail_draft: draft, author: Current.user,
+          **written.except(:subject, :files), mail_conversation: conversation, mail_review: review, mail_draft: draft, forwards: forwards, author: Current.user,
           subject: conversation ? conversation.reply_subject : written[:subject], then_status: params[:then] == "waiting" ? "waiting" : "done",
           waiting_until: reminder, send_at: MailDelivery::UNDO.from_now
         )

@@ -13,7 +13,7 @@ export function DrawerHead({ titleId, title, avatar, children, onClose }: { titl
         <h2 id={titleId} className="m-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere]">{title}</h2>
         {children}
       </div>
-      <button type="button" aria-label="Fermer" title="Fermer" onClick={onClose} className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border border-encre/14 bg-white text-encre hover:bg-canevas md:h-9 md:w-9 ${FOCUS}`}>
+      <button type="button" aria-label="Fermer" data-hint="Fermer" onClick={onClose} className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border border-encre/14 bg-white text-encre hover:bg-canevas md:h-9 md:w-9 ${FOCUS}`}>
         <Icon name="fermer" size={16} />
       </button>
     </header>

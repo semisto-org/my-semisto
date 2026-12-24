@@ -6,9 +6,9 @@ import type { MailStatus, MailView } from "../../api/mail";
 //   · /mail/newsletters?commented=1&newsletter=4
 //   · /mail/reviews · /mail/reviews/7 (a new email being read)
 //   · /mail/drafts · /mail/drafts/7 (a draft, in its conversation when it answers one)
-//   and any of them followed by /conversations/12, or /mail/new to write an email
+//   and any of them followed by /conversations/12 (then /forward/345 to carry one of its emails to someone else), or /mail/new to write an email
 
-export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; /** A new email being read. */ reviewId: number | null; draftId: number | null; writing: boolean };
+export type MailPlace = { view: MailView; status: MailStatus; conversationId: number | null; /** The email being carried to someone else. */ forwardId: number | null; /** A new email being read. */ reviewId: number | null; draftId: number | null; writing: boolean };
 
 export const NEW_EMAIL = "/mail/new";
 
@@ -18,6 +18,7 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
   const parts = splat.split("/").filter(Boolean);
   const at = parts.indexOf("conversations");
   const conversationId = at < 0 ? null : positive(parts[at + 1]);
+  const forwardId = conversationId !== null && parts[at + 2] === "forward" ? positive(parts[at + 3]) : null;
   const [name, id] = at < 0 ? parts : parts.slice(0, at);
   const raw = params.get("status");
   const status: MailStatus = raw === "waiting" || raw === "done" ? raw : "to_handle";
@@ -28,13 +29,13 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
     : name === "newsletters" ? { kind: "newsletters", commented: params.get("commented") === "1", newsletterId: positive(params.get("newsletter") ?? undefined) ?? undefined }
     : name === "unassigned" || name === "sent" || name === "reviews" || name === "drafts" ? { kind: name }
     : { kind: "mine" };
-  return { view, status, conversationId, reviewId: name === "reviews" ? positive(id) : null, draftId: name === "drafts" ? positive(id) : null, writing: name === "new" };
+  return { view, status, conversationId, forwardId, reviewId: name === "reviews" ? positive(id) : null, draftId: name === "drafts" ? positive(id) : null, writing: name === "new" };
 }
 
 /** Whether a view is split by status: only those where someone has work to do. */
 export const hasStatus = (view: MailView) => view.kind === "mine" || view.kind === "unassigned" || view.kind === "mailbox";
 
-export function pathOf(view: MailView, status: MailStatus = "to_handle", conversationId: number | null = null, reviewId: number | null = null): string {
+export function pathOf(view: MailView, status: MailStatus = "to_handle", conversationId: number | null = null, reviewId: number | null = null, forwardId: number | null = null): string {
   const base = view.kind === "mine" ? "/mail" : view.kind === "mailbox" ? `/mail/mailboxes/${view.mailboxId}` : `/mail/${view.kind}`;
   const params = new URLSearchParams();
   if (hasStatus(view) && status !== "to_handle") params.set("status", status);
@@ -43,7 +44,7 @@ export function pathOf(view: MailView, status: MailStatus = "to_handle", convers
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter", String(view.newsletterId));
   const query = params.toString();
-  return `${base}${reviewId === null ? "" : `/${reviewId}`}${conversationId === null ? "" : `/conversations/${conversationId}`}${query ? `?${query}` : ""}`;
+  return `${base}${reviewId === null ? "" : `/${reviewId}`}${conversationId === null ? "" : `/conversations/${conversationId}${forwardId === null ? "" : `/forward/${forwardId}`}`}${query ? `?${query}` : ""}`;
 }
 
 export const draftPath = (id: number) => `/mail/drafts/${id}`;

@@ -55,7 +55,8 @@ class MailSpace
       mailboxes: mailboxes.map { |m| entry(m, by_mailbox) },
       # nil: none yet, and `can_connect` says whether one may be connected.
       personal: { can_connect: @private && Mailboxes::Config.available?, mailbox: personal_mailbox&.then { |m| entry(m, by_mailbox) } },
-      people: people.map { |u| self.class.person(u) },
+      # Whoever corrects a colleague's email finds their signature under it.
+      people: signed_people,
       # Whom to call for a summary or a draft, nil when she is not set up.
       nova: MailNova.available? ? self.class.person(User.nova) : nil,
       # What I wrote and did not leave, wherever it was written.
@@ -70,7 +71,7 @@ class MailSpace
   end
 
   def deliveries(scope)
-    scope.pending.with_attached_files.includes(:author, :mail_review, :mail_draft).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
+    scope.pending.with_attached_files.includes(:author, :mail_review, :mail_draft, :forwards).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
   end
 
   def review(review) = MailReviewResource.new(review, viewer: @user).as_json
@@ -99,6 +100,14 @@ class MailSpace
       { id: t.id, status: t.status, at: t.created_at.iso8601, author: t.author && self.class.person(t.author),
         # A personal mailbox is known by nobody but its owner.
         from: t.from_mailbox.personal? ? nil : t.from_mailbox.name, to: t.to_mailbox.personal? ? nil : t.to_mailbox.name }
+    end
+  end
+
+  # « Camille a fait suivre cet email à Odile »: what left with one of its emails,
+  # in a conversation this person opens.
+  def forwards(conversation)
+    messages.where(forwards_id: conversation.messages.select(:id)).includes(:author).order(:sent_at, :id).map do |m|
+      { id: m.id, message_id: m.forwards_id, conversation_id: m.mail_conversation_id, at: m.sent_at.iso8601, author: m.author && self.class.person(m.author), to: m.to_people, cc: m.cc_people, bcc: m.bcc_people }
     end
   end
 
@@ -166,6 +175,11 @@ class MailSpace
   end
 
   private
+
+  def signed_people
+    signatures = MailSignature.where(hub: @hub).pluck(:user_id, :body).to_h
+    people.map { |u| self.class.person(u).merge(signature: signatures[u.id]) }
+  end
 
   def entry(mailbox, to_handle)
     m = mailbox

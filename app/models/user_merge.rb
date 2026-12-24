@@ -139,6 +139,7 @@ class UserMerge
     "mail_newsletters.author_id"            => {},
     "mail_newsletters.unsubscribed_by_id"   => {},
     "mail_presences.user_id"                => { dedupe: %w[mail_conversation_id] },
+    "mail_signatures.user_id"               => { dedupe: %w[hub_id] },
     "mail_reads.user_id"                    => { dedupe: %w[mail_conversation_id] },
     # T4 Réunions (ISC-812) — la note de réunion par personne. Se réécrit vers
     # le survivant ; l'index unique (événement × personne) impose le
