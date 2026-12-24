@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_180100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1936,6 +1936,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.bigint "schedule_entry_id", null: false
     t.bigint "todo_recording_id"
     t.datetime "updated_at", null: false
+    t.datetime "abandoned_at"
+    t.bigint "abandoned_by_id"
+    t.index ["abandoned_by_id"], name: "index_meeting_actions_on_abandoned_by_id"
     t.index ["carried_from_id"], name: "index_meeting_actions_on_carried_from_id"
     t.index ["created_by_id"], name: "index_meeting_actions_on_created_by_id"
     t.index ["owner_id"], name: "index_meeting_actions_on_owner_id"
@@ -1951,9 +1954,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "owner_id"
+    t.bigint "pole_id"
+    t.bigint "superseded_by_id"
+    t.datetime "dismissed_at"
+    t.text "minutes_line"
     t.index ["created_by_id"], name: "index_meeting_decisions_on_created_by_id"
+    t.index ["owner_id"], name: "index_meeting_decisions_on_owner_id"
+    t.index ["pole_id"], name: "index_meeting_decisions_on_pole_id"
     t.index ["schedule_entry_id", "position"], name: "index_meeting_decisions_on_schedule_entry_id_and_position"
     t.index ["schedule_entry_id"], name: "index_meeting_decisions_on_schedule_entry_id"
+    t.index ["superseded_by_id"], name: "index_meeting_decisions_on_superseded_by_id"
   end
 
   create_table "meeting_notes", force: :cascade do |t|
@@ -2033,6 +2044,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.boolean "organizer_reminder_enabled", default: false, null: false
     t.boolean "topics_call_enabled", default: false, null: false
     t.datetime "updated_at", null: false
+    t.boolean "tasks_reminder_enabled", default: false, null: false
     t.index ["hub_id", "name"], name: "index_meeting_types_on_hub_id_and_name", unique: true
     t.index ["hub_id"], name: "index_meeting_types_on_hub_id"
   end
@@ -3956,6 +3968,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.bigint "pole_id"
     t.bigint "recap_summary_edited_by_id"
     t.datetime "recap_summary_edited_at"
+    t.datetime "tasks_reminded_at"
     t.index ["cancelled_at"], name: "index_schedule_entries_on_cancelled_at", where: "(cancelled_at IS NOT NULL)"
     t.index ["cancelled_by_id"], name: "index_schedule_entries_on_cancelled_by_id"
     t.index ["current_agenda_item_id"], name: "index_schedule_entries_on_current_agenda_item_id"
@@ -5155,10 +5168,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "meeting_actions", "meeting_actions", column: "carried_from_id", on_delete: :nullify
   add_foreign_key "meeting_actions", "recordings", column: "todo_recording_id", on_delete: :nullify
   add_foreign_key "meeting_actions", "schedule_entries", on_delete: :cascade
+  add_foreign_key "meeting_actions", "users", column: "abandoned_by_id", on_delete: :nullify
   add_foreign_key "meeting_actions", "users", column: "created_by_id"
   add_foreign_key "meeting_actions", "users", column: "owner_id"
+  add_foreign_key "meeting_decisions", "meeting_decisions", column: "superseded_by_id", on_delete: :nullify
+  add_foreign_key "meeting_decisions", "poles", on_delete: :nullify
   add_foreign_key "meeting_decisions", "schedule_entries", on_delete: :cascade
   add_foreign_key "meeting_decisions", "users", column: "created_by_id"
+  add_foreign_key "meeting_decisions", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "meeting_notes", "schedule_entries"
   add_foreign_key "meeting_notes", "users"
   add_foreign_key "meeting_presences", "schedule_entries", on_delete: :cascade

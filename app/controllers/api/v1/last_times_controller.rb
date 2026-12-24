@@ -23,31 +23,35 @@ module Api
         render json: { last_time: recap && serialize(recap) }
       end
 
-      # ISC-817 — la REPRISE. `meeting_action_id` désigne une action de
-      # l'édition PRÉCÉDENTE ; la garde vit au modèle (`carry_forward!`) et ce
-      # contrôleur la traduit : 403 `not_previous_edition` si l'action ne vient
-      # pas de la dernière fois visible, 409 `already_settled` si elle est
-      # soldée. Idempotent : reprendre deux fois rend la même ligne.
+      # ISC-817 — la REPRISE. `meeting_action_id` désigne une action d'une
+      # édition ANTÉRIEURE, la dernière ou une plus ancienne (2026-12-24) ; la
+      # garde vit au modèle (`carry_forward!`) et ce contrôleur la traduit : 403
+      # `not_previous_edition` si l'action ne vient pas d'une édition visible, 409
+      # `already_settled` si elle est soldée. Idempotent : reprendre deux fois rend
+      # la même ligne. `assignee_id` la confie au passage à quelqu'un d'autre.
       def carry
         head :not_found and return if recap.nil?
 
-        source = recap.actions.find { |a| a.id == params[:meeting_action_id].to_i }
-        raise MeetingAction::NotPreviousEdition if source.nil?
-
-        reprise = source.carry_forward!(to: entry, by: Current.user)
+        reprise = earlier_action.carry_forward!(to: entry, by: Current.user, assignee_id: params[:assignee_id])
         render json: { meeting_action: serialize_action(reprise, carried: true) }, status: :created
       end
 
-      # Parité interface ↔ API — « Tout reprendre » : la reprise de chaque action
-      # restée ouverte et pas encore reprise, en une fois. Même méthode que
-      # l'écran (`MeetingRecap#carry_all!`), donc mêmes gardes que `carry`.
+      # « Tout garder » : la reprise de chaque tâche encore ouverte des éditions
+      # d'avant et pas encore gardée, en une fois, avec les gardes de `carry`.
       # Idempotent : rejouer ne reprend rien de plus (liste vide).
       def carry_all
         head :not_found and return if recap.nil?
 
-        reprises = recap.carry_all!(by: Current.user)
+        reprises = backlog.keep_all!(by: Current.user)
         render json: { meeting_actions: reprises.map { |a| serialize_action(a, carried: true) } }, status: :created
       end
+
+      # Le tri d'ouverture (2026-12-24) : « Faite » termine la tâche, « Abandonner »
+      # la met à la corbeille. Les deux se défont (DELETE).
+      def settle    = sorted { |action| action.complete_task!(by: Current.user) }
+      def unsettle  = sorted(&:reopen_task!)
+      def abandon   = sorted { |action| action.abandon!(by: Current.user) }
+      def take_back = sorted(&:take_back!)
 
       private
 
@@ -60,6 +64,19 @@ module Api
         return @recap if defined?(@recap)
 
         @recap = MeetingRecap.for(entry: entry, viewer: Current.user)
+      end
+
+      def backlog = @backlog ||= MeetingBacklog.for(entry: entry, viewer: Current.user)
+
+      def earlier_action
+        MeetingAction.where(schedule_entry_id: entry.earlier_meetings(Current.user).select(:id))
+                     .find_by(id: params[:meeting_action_id]) || raise(MeetingAction::NotPreviousEdition)
+      end
+
+      def sorted
+        action = earlier_action
+        yield action
+        render json: { meeting_action: serialize_action(action.reload) }
       end
 
       def not_previous_edition = render_error("not_previous_edition", :forbidden)
@@ -88,7 +105,14 @@ module Api
           },
           # `carried` dit si CETTE édition l'a déjà reprise — de quoi rendre un
           # client idempotent sans le faire deviner.
-          outstanding_actions: recap.outstanding_actions.map { |a| serialize_action(a, carried: recap.carried?(a)) }
+          outstanding_actions: recap.outstanding_actions.map { |a| serialize_action(a, carried: recap.carried?(a)) },
+          # Toutes les tâches encore ouvertes, de TOUTES les éditions d'avant, avec
+          # la réunion où chacune a été notée la première fois.
+          open_tasks: backlog.tasks.map { |t|
+            serialize_action(t.action, carried: t.kept).merge(
+              assignee_ids: t.action.assignee_ids, since_recording_id: t.since.recording.id, since: t.since.starts_at
+            )
+          }
         }
       end
 

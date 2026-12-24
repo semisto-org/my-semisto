@@ -709,12 +709,16 @@ class OpenapiGenerator
                                 "a narrative summary of its minutes (one or two paragraphs — summary, " \
                                 "summary_paragraphs, summary_by_nova), per-person action tally (never the raw " \
                                 "list), and the actions still outstanding. Bounded to what the bearer can see; " \
-                                "200 with last_time: null when there is no previous edition." }
+                                "200 with last_time: null when there is no previous edition. " \
+                                "open_tasks lists every task still open from ALL earlier editions of the type, " \
+                                "each with the meeting it was first noted in (since, since_recording_id) and " \
+                                "whether this meeting already keeps it (carried)." }
       },
       "/recordings/{recording_id}/last_time/carry/{meeting_action_id}" => {
-        "post" => { "summary" => "Carry one still-outstanding action of the previous edition into this one " \
-                                 "(same body and owner, provenance kept in carried_from_id). Idempotent. " \
-                                 "403 not_previous_edition if the action does not come from the visible previous " \
+        "post" => { "summary" => "Carry one still-outstanding action of ANY earlier edition into this one " \
+                                 "(same body, same task, provenance kept in carried_from_id). Idempotent. " \
+                                 "assignee_id hands it to someone else on the way. " \
+                                 "403 not_previous_edition if the action does not come from a visible earlier " \
                                  "edition; 409 already_settled if it is already done." }
       },
       # T8 (ISC-815/831/832/822) — le compte rendu rédigé par Nova, et les
@@ -737,7 +741,7 @@ class OpenapiGenerator
       },
       # T10 Réunions (ISC-834/822) — la page du TYPE de réunion.
       "/meeting_types" => {
-        "get" => { "summary" => "Meeting types of the current hub (id, name, description, topics_call_enabled, organizer_reminder_enabled, links)." },
+        "get" => { "summary" => "Meeting types of the current hub (id, name, description, topics_call_enabled, organizer_reminder_enabled, tasks_reminder_enabled, links)." },
         "post" => { "summary" => "Create a meeting type (hub ADMINS only, 403 forbidden). Body: {meeting_type: {name, description}}. " \
                                  "Names are unique per hub (422). Events only PICK existing types." }
       },
@@ -764,13 +768,14 @@ class OpenapiGenerator
         "delete" => { "summary" => "Delete a meeting type (hub ADMINS only). Its events are kept and simply lose their type; its useful links go with it." },
         "get" => { "summary" => "One meeting type with its editions (bounded to what the bearer can see): " \
                                 "per-edition action completion (actions_total/settled/outstanding/completion_percent) " \
-                                "and the DECISIONS register — the Decisions sections of every edition's minutes, " \
-                                "extracted verbatim, newest first." },
+                                "and the DECISIONS register: recorded decisions (id) and the lines only written in the " \
+                                "minutes (id null), each once, newest first." },
         "patch" => { "summary" => "Update a meeting type (hub ADMINS only, 403 forbidden). Body: {meeting_type: {name, description, " \
-                                  "topics_call_enabled, organizer_reminder_enabled}} (the two booleans may also be sent at the root). " \
+                                  "topics_call_enabled, organizer_reminder_enabled, tasks_reminder_enabled}} (the three booleans may also be sent at the root). " \
                                   "Renaming: every edition follows the new name (unique per hub, 422). topics_call_enabled turns " \
                                   "the 7-day CALL FOR TOPICS notification (kind meeting_topics) on or off; organizer_reminder_enabled " \
-                                  "the 5-day reminder to the organizers (kind reminder). Both off by default; events without a type get neither." }
+                                  "the 5-day reminder to the organizers (kind reminder); tasks_reminder_enabled the 3-day reminder to whoever still " \
+                                  "carries an open task (kind meeting_tasks). All off by default; events without a type get none." }
       },
       # ISC-407 (solde) — activité, journal d'un recording, « la totale ».
       "/activity" => { "get" => { "summary" => "Activity feed, same access rule as the screen (filter: project_id, offset)" } },

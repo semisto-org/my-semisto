@@ -8,6 +8,8 @@ class OpenapiGenerator
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
       RECORDING_ID = { "name" => "recording_id", "in" => "path", "required" => true,
                        "schema" => { "type" => "integer" } }.freeze
+      MEETING_ACTION_ID = { "name" => "meeting_action_id", "in" => "path", "required" => true,
+                            "schema" => { "type" => "integer" } }.freeze
       AGENDA_ITEM_ID = { "name" => "agenda_item_id", "in" => "path", "required" => true,
                          "schema" => { "type" => "integer" } }.freeze
       RECURRING_SCOPE = { "name" => "recurring_scope", "in" => "query", "required" => false,
@@ -159,7 +161,10 @@ class OpenapiGenerator
             "delete" => { "summary" => "Stop projecting.", "parameters" => [ RECORDING_ID, AGENDA_ITEM_ID ] }
           },
           "/recordings/{recording_id}/meeting_decisions/{id}" => {
-            "patch" => { "summary" => "Edit a decision (`subject`, `outcome`). Same access as recording one.",
+            "patch" => { "summary" => "Edit a decision (`subject`, `outcome`, `owner_id`, `pole_id`, `superseded_by_id`: the decision " \
+                                      "that replaced it, in any meeting you see). `dismissed: true` takes a line that is no " \
+                                      "decision out of the register. POST accepts the same, plus `minutes_line`: the line of the " \
+                                      "minutes it is recorded from. Same access as recording one.",
                          "parameters" => [ RECORDING_ID, ID ] },
             "delete" => { "summary" => "Delete a decision. Same access as recording one. 204.",
                           "parameters" => [ RECORDING_ID, ID ] }
@@ -168,10 +173,34 @@ class OpenapiGenerator
           # ── « La dernière fois » ──────────────────────────────────────────────
           "/recordings/{recording_id}/last_time/carry_all" => {
             "post" => {
-              "summary" => "Carry EVERY still-outstanding, not-yet-carried action of the previous visible edition " \
+              "summary" => "Carry EVERY still-outstanding, not-yet-carried action of all earlier visible editions " \
                            "into this one. Idempotent (a replay carries nothing more). 404 when there is no " \
                            "previous edition. 201 with the carried actions.",
               "parameters" => [ RECORDING_ID ]
+            }
+          },
+
+          "/recordings/{recording_id}/last_time/settle/{meeting_action_id}" => {
+            "post" => { "summary" => "Mark a task of an earlier edition as done (completes its todo). 403 not_previous_edition, " \
+                                     "409 already_settled.", "parameters" => [ RECORDING_ID, MEETING_ACTION_ID ] },
+            "delete" => { "summary" => "Undo: the task is open again.", "parameters" => [ RECORDING_ID, MEETING_ACTION_ID ] }
+          },
+          "/recordings/{recording_id}/last_time/abandon/{meeting_action_id}" => {
+            "post" => { "summary" => "Drop a task of an earlier edition: nobody will do it. Its todo goes to the trash. " \
+                                     "403 not_previous_edition, 409 already_settled.",
+                        "parameters" => [ RECORDING_ID, MEETING_ACTION_ID ] },
+            "delete" => { "summary" => "Undo: the task is open again, its todo restored.",
+                          "parameters" => [ RECORDING_ID, MEETING_ACTION_ID ] }
+          },
+
+          # ── Le registre des décisions ─────────────────────────────────────────
+          "/decisions" => {
+            "get" => {
+              "summary" => "The collective's register of decisions, across every meeting the bearer sees, newest first: " \
+                           "recorded ones (id) and the lines only written in the minutes (id null, text in minutes_line), " \
+                           "each once. With pole, owner, meeting, meeting type, superseded_by. Edit through " \
+                           "/recordings/{recording_id}/meeting_decisions.",
+              "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
             }
           },
 

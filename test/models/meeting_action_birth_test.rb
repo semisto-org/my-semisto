@@ -148,7 +148,9 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_not action.promoted?
   end
 
-  test "une action REPRISE crée sa propre tâche neuve, et garde sa provenance" do
+  # Renversé le 2026-12-24 (Michael) : une tâche gardée de réunion en réunion
+  # apparaissait en double dans « Mes tâches ».
+  test "une action REPRISE porte la MÊME tâche, passée dans la liste de la nouvelle réunion" do
     type = @hub.meeting_types.create!(name: "Weekly Academy")
     @entry.assign_meeting_type!(id: type.id)
     suivante_rec = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
@@ -158,14 +160,18 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
     source = creer!(owner: @orga)
     reprise = nil
-    assert_difference -> { Todo.count } => 1 do
+    assert_no_difference -> { Todo.count } do
       reprise = source.carry_forward!(to: suivante, by: @orga)
     end
 
     assert_equal source.id, reprise.carried_from_id, "la provenance est intacte"
     assert reprise.promoted?
-    assert_not_equal source.todo_recording_id, reprise.todo_recording_id, "une tâche NEUVE, pas la même"
-    assert_equal "Weekly Academy du 16 septembre 2026", reprise.todo_recording.parent.title
+    assert_equal source.todo_recording_id, reprise.todo_recording_id
+    assert_equal "Weekly Academy du 16 septembre 2026", reprise.todo_recording.reload.parent.title
+    assert_equal [ @orga.id ], reprise.assignee_ids
+
+    reprise.destroy!
+    assert_equal "active", source.todo_recording.reload.status, "la réunion d'avant suit encore cette tâche"
   end
 
   # ── ISC-1055 — ranger la tâche ─────────────────────────────────────────────

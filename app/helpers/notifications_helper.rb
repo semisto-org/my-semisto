@@ -84,6 +84,7 @@ module NotificationsHelper
     "cancelled"                   => [ "agenda",     :dash, "calendar" ],
     "reinstated"                  => [ "agenda",     :dash, "calendar" ],
     "meeting_topics"              => [ "agenda",     :nav,  "schedule" ],
+    "meeting_tasks"               => [ "agenda",     :nav,  "schedule" ],
     "agenda_proposal"             => [ "agenda",     :nav,  "schedule" ],
     "agenda_proposal_accepted"    => [ "agenda",     :nav,  "schedule" ],
     "agenda_proposal_postponed"   => [ "agenda",     :nav,  "calendar" ],

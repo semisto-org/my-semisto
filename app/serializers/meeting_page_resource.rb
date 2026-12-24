@@ -660,7 +660,20 @@ class MeetingPageResource
         tallies_title: (I18n.t("meeting_recap.par_personne", quand: I18n.l(precedente.starts_at.to_date, format: "%B %Y")) if recap.total.positive?),
         tallies: recap.tallies.map { |t| bilan(recap, t) },
         outstanding: recap.outstanding_actions.map { |a| { id: a.id, body: a.body, owner: a.owner&.display_name, carried: recap.carried?(a) } },
+        # Les tâches encore ouvertes de TOUTES les éditions d'avant, à trier à
+        # l'ouverture (`MeetingBacklog`). Une réunion terminée n'a plus rien à trier.
+        open_tasks: entry.meeting_ended? ? [] : MeetingBacklog.for(entry: entry, viewer: viewer).tasks.map { |t| tache_ouverte(t) },
         can_carry: reprend
+      }
+    end
+
+    def tache_ouverte(t)
+      jour = t.since.starts_at.to_date
+      {
+        id: t.action.id, body: t.action.body, kept: t.kept,
+        owner_id: t.action.owner_id, assignees: t.action.assignees.map(&:display_name),
+        since: { url: "/app/meetings/#{t.since.recording.id}", label: I18n.t("meeting_recap.notee_le", date: I18n.l(jour, format: :long)) },
+        age_label: (I18n.t("meeting_recap.il_y_a", duree: HELPERS.distance_of_time_in_words(jour, Date.current)) if jour < Date.current)
       }
     end
 

@@ -33,6 +33,7 @@ class MeetingAction < ApplicationRecord
   belongs_to :owner, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User"
   belongs_to :todo_recording, class_name: "Recording", optional: true
+  belongs_to :abandoned_by, class_name: "User", optional: true
 
   # T6 (ISC-817) — la PROVENANCE : l'action de l'édition précédente dont
   # celle-ci est la reprise. `nullify` et pas `destroy` : effacer l'édition
@@ -89,13 +90,17 @@ class MeetingAction < ApplicationRecord
   # de compte du tout.
   def todo_done? = promoted? && todo_recording&.recordable&.completed? || false
   def settled?     = done_inline? || todo_done?
-  def outstanding? = !settled?
+  # ABANDONNÉE (Michael, 2026-12-24) = on a dit en réunion que personne ne la
+  # ferait, ou sa tâche a été jetée. Ni faite, ni ouverte : elle sort des bilans.
+  def abandoned?   = !settled? && (abandoned_at.present? || todo_recording&.status == "trashed")
+  def outstanding? = !settled? && !abandoned?
 
   # L'état LISIBLE, en un mot — la clé i18n de la pastille de la modale de
   # détail. Quatre cas exclusifs, dans l'ordre où on les lit.
   def state
     return :done_inline if done_inline?
     return :todo_done if todo_done?
+    return :abandoned if abandoned?
     return :todo_open if promoted?
 
     :outstanding
@@ -106,7 +111,10 @@ class MeetingAction < ApplicationRecord
   # to-do terminé » : la seconde branche passe par une sous-requête sur les
   # recordings, jamais par une jointure mergée (leçon `meeting_siblings`).
   scope :settled, -> { where.not(done_inline_at: nil).or(where(todo_recording_id: completed_todo_recordings)) }
-  scope :outstanding, -> { where.not(id: settled.select(:id)) }
+  scope :outstanding, -> { where.not(id: settled.select(:id)).where.not(id: dropped.select(:id)) }
+  scope :dropped, lambda {
+    where.not(abandoned_at: nil).or(where(todo_recording_id: Recording.where(recordable_type: "Todo", status: "trashed").select(:id)))
+  }
 
   def self.completed_todo_recordings
     Recording.where(recordable_type: "Todo", recordable_id: Todo.where(completed: true).select(:id)).select(:id)
@@ -116,6 +124,42 @@ class MeetingAction < ApplicationRecord
   # déjà cochée ne rajeunit pas son horodatage (deux onglets, deux clics).
   def settle!   = update!(done_inline_at: done_inline_at || Time.current)
   def unsettle! = update!(done_inline_at: nil)
+
+  # ── LE TRI d'ouverture de réunion (Michael, 2026-12-24) ─────────────────────
+  # « Faite » : la tâche elle-même est terminée, pas seulement sa ligne, sinon
+  # elle resterait à faire dans « Mes tâches ». Sans tâche née, la ligne suffit.
+  def complete_task!(by:)
+    raise AlreadySettled unless outstanding?
+
+    todo = todo_recording&.recordable
+    todo ? todo.complete!(by: by) : settle!
+    touch
+  end
+
+  def reopen_task!
+    todo = todo_recording&.recordable
+    todo.reopen! if todo&.completed?
+    unsettle!
+    touch
+  end
+
+  # « Abandonnée » : personne ne la fera. Sa tâche part à la corbeille (elle s'en
+  # restaure), la ligne garde qui l'a décidé et quand.
+  def abandon!(by:)
+    raise AlreadySettled unless outstanding?
+
+    transaction do
+      todo_recording&.trash!
+      update!(abandoned_at: Time.current, abandoned_by: by)
+    end
+  end
+
+  def take_back!
+    transaction do
+      todo_recording.restore! if todo_recording&.status == "trashed"
+      update!(abandoned_at: nil, abandoned_by: nil)
+    end
+  end
 
   # ── Promotion en to-do (ISC-814, D14) ──────────────────────────────────────
   # LA porte de la promotion — écran, API et console passent toutes ici (règle
@@ -325,7 +369,8 @@ class MeetingAction < ApplicationRecord
   #
   # Deux gardes, AU MODÈLE comme le reste de la vague (l'écran, l'API et la
   # console passent toutes ici) :
-  #   • on ne reprend QUE depuis L'ÉDITION PRÉCÉDENTE de la cible, telle que
+  #   • on ne reprend QUE depuis une ÉDITION ANTÉRIEURE de la cible (toutes, et
+  #     plus seulement la précédente : Michael, 2026-12-24), telle que
   #     CE LECTEUR la voit — un id d'action forgé, pris dans une réunion d'un
   #     projet fermé, ne franchit pas la porte (l'isolation ne se délègue pas à
   #     la liste que l'écran a bien voulu proposer, #876) ;
@@ -339,21 +384,33 @@ class MeetingAction < ApplicationRecord
   # Le porteur ne voyage que s'il est encore un humain du hub de la cible :
   # quelqu'un qui a quitté l'équipe entre deux éditions laisse une action sans
   # porteur, pas une action impossible à créer.
-  def carry_forward!(to:, by:)
-    raise NotPreviousEdition unless to&.previous_meeting(by)&.id == schedule_entry_id
+  #
+  # C'est la MÊME tâche qui continue (2026-12-24) : la reprise porte le to-do de
+  # sa source au lieu d'en faire naître un second, sinon la personne voyait sa
+  # tâche en double dans « Mes tâches » à chaque réunion. Encore dans la liste de
+  # la réunion source, la tâche passe dans celle d'aujourd'hui ; rangée ailleurs,
+  # elle y reste. `assignee_id` : la confier à quelqu'un d'autre au passage.
+  def carry_forward!(to:, by:, assignee_id: nil)
+    raise NotPreviousEdition unless to&.earlier_meetings(by)&.exists?(id: schedule_entry_id)
     raise AlreadySettled unless outstanding?
 
     existante = MeetingAction.find_by(schedule_entry_id: to.id, carried_from_id: id)
     return existante if existante
 
-    reprise = MeetingAction.create!(
-      schedule_entry: to, body: body, created_by: by, carried_from: self,
-      owner_id: to.designatable_ids([ owner_id ]).first,
-      position: (MeetingAction.where(schedule_entry_id: to.id).maximum(:position) || -1) + 1
-    )
-    # Tous les assignés voyagent, pas seulement le porteur (2026-10-13).
-    reprise.assign!(assignee_ids) if assignee_ids.size > 1
-    reprise
+    voulus = assignee_id.present? ? [ assignee_id.to_i ] : [ owner_id, *assignee_ids ].compact.uniq
+    personnes = voulus & to.designatable_ids(voulus)
+    transaction do
+      changer_de_liste_de_reunion!(to, by)
+      reprise = MeetingAction.create!(
+        schedule_entry: to, body: body, created_by: by, carried_from: self,
+        owner_id: personnes.first,
+        todo_recording: todo_recording,
+        position: (MeetingAction.where(schedule_entry_id: to.id).maximum(:position) || -1) + 1
+      )
+      # Tous les assignés voyagent, pas seulement le porteur (2026-10-13).
+      reprise.assign!(personnes) if reprise.assignee_ids.sort != personnes.sort
+      reprise
+    end
   end
 
   # « Est-elle déjà reprise dans CETTE édition ? » — la question que pose
@@ -538,8 +595,23 @@ class MeetingAction < ApplicationRecord
 
   # ISC-1057 — la tâche suit sa ligne à la corbeille. `trash!` et pas
   # `destroy` : elle se restaure depuis la corbeille du projet, comme tout.
+  #
+  # Une tâche reprise est portée par les lignes de plusieurs réunions : retirer
+  # l'une d'elles ne jette pas la tâche que les autres suivent encore.
   def mettre_le_todo_a_la_corbeille
-    todo_recording&.trash!
+    return if todo_recording.nil? || MeetingAction.where(todo_recording_id: todo_recording_id).where.not(id: id).exists?
+
+    todo_recording.trash!
+  end
+
+  def changer_de_liste_de_reunion!(suivante, by)
+    liste = todo_recording&.parent&.recordable
+    return unless liste.is_a?(Todolist) && liste.schedule_entry_id == schedule_entry_id
+
+    cible = suivante.meeting_todolist!(creator: by)
+    todo_recording.move_to_list!(cible, actor: by, borner_assignes: false)
+  rescue NoTodolist
+    nil # Ce projet n'a pas de tâches : elle reste où elle est.
   end
 
   # La liste d'arrivée. Deux chemins :

@@ -43,6 +43,14 @@ post  "recordings/:recording_id/meeting_actions/:id/new_todolist", to: "meeting_
 # « Tout reprendre » de « La dernière fois ».
 post "recordings/:recording_id/last_time/carry_all", to: "last_times#carry_all",
                                                      as: :reunions_last_time_carry_all
+# Le tri des tâches des éditions d'avant : faite, abandonnée, et leur annulation.
+post   "recordings/:recording_id/last_time/settle/:meeting_action_id", to: "last_times#settle", as: :reunions_last_time_settle
+delete "recordings/:recording_id/last_time/settle/:meeting_action_id", to: "last_times#unsettle"
+post   "recordings/:recording_id/last_time/abandon/:meeting_action_id", to: "last_times#abandon", as: :reunions_last_time_abandon
+delete "recordings/:recording_id/last_time/abandon/:meeting_action_id", to: "last_times#take_back"
+
+# Le registre des décisions du collectif, toutes réunions confondues.
+resources :decisions, only: :index
 
 # Le compte rendu écrit À LA MAIN (la rédaction par Nova est `POST …/minutes`).
 patch "recordings/:recording_id/minutes", to: "minutes#update", as: :reunions_minutes
