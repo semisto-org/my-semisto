@@ -30,6 +30,12 @@ class Contact < ApplicationRecord
   has_many :tags, through: :contact_tags
   has_many :other_emails, class_name: "ContactEmail", dependent: :destroy
 
+  # The internal CRM (Michael, 2026-12-24): who follows the relationship, what
+  # was said with the person, and the next things to do with them.
+  belongs_to :referent, class_name: "User", optional: true
+  has_many :interactions, class_name: "ContactInteraction", dependent: :destroy
+  has_many :contact_tasks, dependent: :destroy
+
   has_many :participants # Academy ; les Participant sont réassignés à la fusion (#29)
 
   # #1381 (ISC-1471) — ce qui INTERDIT la purge automatique d'un contact, même
@@ -515,6 +521,7 @@ class Contact < ApplicationRecord
       reassign_session_feedbacks!(other)
       reassign_recording_thread!(other)
       reassign_listes_ids!(other)
+      reassign_relationship!(other)
       coordonnees = coordonnees_a_reprendre(other)
       member_repris = other.member_id if member_id.nil?
       notes_reprises = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordonnees) ].compact.join("<br>")
@@ -788,6 +795,14 @@ class Contact < ApplicationRecord
     existing_person_ids = ContactLink.where(organisation_contact_id: id).pluck(:person_contact_id)
     ContactLink.where(organisation_contact_id: loser.id, person_contact_id: existing_person_ids).delete_all
     ContactLink.where(organisation_contact_id: loser.id).update_all(organisation_contact_id: id)
+  end
+
+  # The CRM (2026-12-24): what was said with the loser and what is to be done
+  # with them follow the person; the winner's referent stays, else the loser's.
+  def reassign_relationship!(loser)
+    ContactInteraction.where(contact_id: loser.id).update_all(contact_id: id)
+    ContactTask.where(contact_id: loser.id).update_all(contact_id: id)
+    self.referent_id ||= loser.referent_id
   end
 
   # Trace « Fusions récentes » : Event horodaté ciblant le Recording du gagnant

@@ -11,6 +11,8 @@ import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche"
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
 import { Acces } from "./Acces";
+import { RelationshipTab } from "./Relationship";
+import { useRelationship } from "../../api/contactRelationship";
 import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Commun";
 
 // v2 (C2) : la fiche d'un contact, d'après l'écran v1 `/contacto/contacts/:id`
@@ -20,7 +22,7 @@ import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Com
 // l'Accès (C4, admins du hub : `Acces.tsx`). En tête :
 // Modifier, Fusionner (v2, la fiche présélectionnée) et Supprimer (confirmé dans la page).
 
-type Onglet = "fiche" | "academy" | "commentaires" | "activite" | "acces";
+type Onglet = "relation" | "fiche" | "academy" | "commentaires" | "activite" | "acces";
 
 const titreSection = "m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret";
 const lienTexte = `inline-flex min-h-11 items-center text-prune underline underline-offset-2 ${focus}`;
@@ -76,7 +78,9 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
   const c = d.contact;
   const [params] = useSearchParams();
   const { hash } = useLocation();
+  const relation = useRelationship(c.id);
   const onglets: { cle: Onglet; libelle: string }[] = [
+    { cle: "relation", libelle: "Relation" },
     { cle: "fiche", libelle: "Fiche" },
     ...(d.academy ? [{ cle: "academy" as const, libelle: "Academy" }] : []),
     ...(d.commentable
@@ -90,7 +94,8 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
   // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
   // même sans `?onglet=commentaires`.
   const demande = params.get("onglet") ?? (lienVersUnCommentaire(hash) ? "commentaires" : null);
-  const actif: Onglet = onglets.find((o) => o.cle === demande)?.cle ?? "fiche";
+  const actif: Onglet = onglets.find((o) => o.cle === demande)?.cle ?? "relation";
+  const role = relation.data?.organisations[0];
 
   return (
     <>
@@ -111,6 +116,14 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
             >
               {c.nom}
             </h1>
+            {role && (
+              <p className="m-0 mt-1 text-encre-douce [overflow-wrap:anywhere]">
+                {role.role ? `${role.role}, ` : ""}
+                <Lien url={role.url} className="text-encre-douce underline underline-offset-2 hover:text-encre">
+                  {role.name}
+                </Lien>
+              </p>
+            )}
           </div>
         </div>
         <Gestes d={d} />
@@ -121,7 +134,7 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
           {onglets.map((o) => (
             <li key={o.cle} className="flex-none">
               <Link
-                to={o.cle === "fiche" ? "?" : `?onglet=${o.cle}`}
+                to={o.cle === "relation" ? "?" : `?onglet=${o.cle}`}
                 replace
                 aria-current={o.cle === actif ? "true" : undefined}
                 data-testid={`onglet-${o.cle}`}
@@ -136,6 +149,7 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
         </ul>
       </nav>
 
+      {actif === "relation" && <RelationshipTab d={d} />}
       {actif === "fiche" && <Identite d={d} />}
       {actif === "academy" && d.academy && <Historique h={d.academy} />}
       {actif === "commentaires" && <Commentaires d={d} />}
@@ -222,11 +236,11 @@ function Champ({ terme, children, testId }: { terme: string; children: ReactNode
   );
 }
 
-export function Coordonnees({ c }: { c: FicheContactCrm["contact"] }) {
+export function Coordonnees({ c, column = false }: { c: FicheContactCrm["contact"]; column?: boolean }) {
   const champs = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
   if (!champs) return <p className="m-0 text-sm text-texte-discret">Aucune coordonnée.</p>;
   return (
-    <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <dl className={`m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${column ? "" : "sm:grid-cols-2"}`}>
       {c.email && (
         <Champ terme="E-mail">
           <a href={`mailto:${c.email}`} className={`${lienTexte} break-all`}>

@@ -3306,6 +3306,16 @@ end
       get "my/contacts/fusion", to: "my_contacts#comparaison"
       post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
+      get "my/contacts/:id/relationship", to: "my_contact_relationships#show", constraints: { id: /\d+/ }
+      post "my/contacts/:id/interactions", to: "my_contact_relationships#create_interaction", constraints: { id: /\d+/ }
+      patch "my/contacts/:id/interactions/:interaction_id", to: "my_contact_relationships#update_interaction", constraints: { id: /\d+/, interaction_id: /\d+/ }
+      delete "my/contacts/:id/interactions/:interaction_id", to: "my_contact_relationships#destroy_interaction", constraints: { id: /\d+/, interaction_id: /\d+/ }
+      patch "my/contacts/:id/referent", to: "my_contact_relationships#referent", constraints: { id: /\d+/ }
+      patch "my/contacts/:id/organisations/:organisation_id", to: "my_contact_relationships#organisation_role", constraints: { id: /\d+/, organisation_id: /\d+/ }
+      get "my/contacts/task-places", to: "my_contact_relationships#places"
+      get "my/contacts/task-people", to: "my_contact_relationships#people"
+      post "my/contacts/:id/tasks", to: "my_contact_relationships#create_task", constraints: { id: /\d+/ }
+      post "my/contacts/:id/tasks/:task_id/done", to: "my_contact_relationships#complete_task", constraints: { id: /\d+/, task_id: /\d+/ }
       get "my/contacts/:id/acces", to: "my_contact_acces#show", constraints: { id: /\d+/ }
       post "my/contacts/:id/acces/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }
       post "my/contacts/:id/acces/projets", to: "my_contact_acces#ajouter_projet", constraints: { id: /\d+/ }

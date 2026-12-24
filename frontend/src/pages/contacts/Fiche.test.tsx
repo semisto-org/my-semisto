@@ -103,6 +103,25 @@ const ACCES = {
   voit: { espace_membre: false, application: false, admin: false, projets: 0, projets_lisibles: 0, lentilles: [] },
 };
 
+const RELATION = {
+  contact: { id: 5, first_name: "Alice", person: true },
+  referent: { id: 2, name: "Camille Exemple", short_name: "Camille", handle: "camille" },
+  people: [
+    { id: 1, name: "Léa Martin", short_name: "Léa", handle: "lea" },
+    { id: 2, name: "Camille Exemple", short_name: "Camille", handle: "camille" },
+  ],
+  me: 1,
+  organisations: [{ id: 20, name: "Ferme Exemple", url: "/app/contacts/20", role: "Directrice", people: 2 }],
+  tasks: [{ id: 7, title: "Rappeler Alice pour fixer une visite", done: false, due_on: "2027-01-08", url: "/app/taches", place: null, assignee: { id: 1, name: "Léa Martin", short_name: "Léa", handle: "lea" }, created_at: "2026-12-20T10:00:00Z" }],
+  feed: [
+    { id: "email-3", type: "email", kind: "email", at: "2026-12-12T15:42:00Z", title: "Notre cour d'école", snippet: "140 élèves, plantation à l'automne", mailbox: "Wallonie", messages: 2, url: "/app/mail/conversations/3", automatic: true },
+    { id: "interaction-4", interaction_id: 4, type: "interaction", kind: "call", at: "2026-12-10T11:00:00Z", author: { id: 1, name: "Léa Martin", short_name: "Léa", handle: "lea" }, body_html: "<p>Budget de 3 000 €</p>", body_source_html: "<p>Budget de 3 000 €</p>", mine: true, automatic: false },
+    { id: "created", type: "created", kind: "created", at: "2026-11-02T09:00:00Z", automatic: true },
+  ],
+  kinds: ["call", "meeting", "email", "visit", "note"],
+  sources: { mail: true, academy: false },
+};
+
 type Appel = { url: string; method: string; body: unknown };
 
 function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200, commentaires = [] }: { grants?: string[]; fiche?: number; deleteStatus?: number; commentaires?: FicheContactCrm["commentaires"] } = {}) {
@@ -125,6 +144,9 @@ function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200, commenta
       if (url.endsWith("/my/contacts") && method === "POST")
         return ok({ contact: { id: 9, nom: "Ferme Nouvelle", url: "/app/contacts/9" }, message: "Contact créé." }, 201);
       if (url.endsWith("/my/contacts/5/acces")) return ok({ contact_acces: ACCES });
+      if (url.endsWith("/my/contacts/5/relationship")) return ok({ contact_relationship: RELATION });
+      if (url.endsWith("/my/contacts/5/interactions") && method === "POST") return ok({ interaction: RELATION.feed[1] }, 201);
+      if (url.endsWith("/my/contacts/5/tasks/7/done")) return ok({ task: { ...RELATION.tasks[0], done: true } });
       if (url.endsWith("/my/contacts/5")) return fiche === 200 ? ok({ contacts_fiche: { ...FICHE, commentaires } }) : ok({ error: { code: "not_found" } }, fiche);
       if (url.endsWith("/my/contacts/9")) return ok({ contacts_fiche: { ...FICHE, contact: { ...FICHE.contact, id: 9, nom: "Ferme Nouvelle" } } });
       if (url.includes("/my/contacts")) return ok({ contacts_liste: null }, 500);
@@ -153,7 +175,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("la fiche : fil d'Ariane, coordonnées, liens, onglets dans l'adresse, l'onglet Accès", async () => {
     stub();
-    const router = renderPage("/contacts/5");
+    const router = renderPage("/contacts/5?onglet=fiche");
     expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Contacts" })).toHaveAttribute("href", "/contacts");
@@ -165,11 +187,28 @@ describe("Contacts, la fiche et son formulaire", () => {
     expect(document.body.textContent).toContain("Préfère le matin");
 
     const onglets = within(screen.getByRole("navigation", { name: "Sections de la fiche" })).getAllByRole("link");
-    expect(onglets.map((o) => o.textContent)).toEqual(["Fiche", "Commentaires", "Activité", "Accès"]);
-    expect(onglets[0]).toHaveAttribute("aria-current", "true");
-    fireEvent.click(onglets[3]!);
+    expect(onglets.map((o) => o.textContent)).toEqual(["Relation", "Fiche", "Commentaires", "Activité", "Accès"]);
+    expect(onglets[1]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(onglets[4]!);
     await waitFor(() => expect(router.state.location.search).toBe("?onglet=acces"));
     expect(await screen.findByTestId("acces-hub")).toHaveTextContent("Hub Semisto Wallonie");
+  });
+
+  it("la relation, onglet par défaut : le fil, la prochaine action faite d'ici, noter un appel daté", async () => {
+    const appels = stub();
+    renderPage("/contacts/5");
+    expect(await screen.findByText("Rappeler Alice pour fixer une visite")).toBeInTheDocument();
+    expect(screen.getByText(/Directrice,/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ouvrir la conversation dans Mail" })).toHaveAttribute("href", "/mail/conversations/3");
+    expect(screen.getByText("Appel, par Léa")).toBeInTheDocument();
+    expect(screen.getByText("Camille Exemple")).toBeInTheDocument();
+    expect(screen.getByText("Directrice · 2 autres personnes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Faite" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/tasks/7/done"))).toBe(true));
+    fireEvent.click(screen.getByRole("radio", { name: "Visite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Noter" }));
+    expect(await screen.findByText("Écris ce qui s'est dit avant de le noter.")).toBeInTheDocument();
+    expect(appels.some((a) => a.url.endsWith("/interactions"))).toBe(false);
   });
 
   it("sans la lentille contacto : accès réservé, aucune requête ; un contact absent est introuvable", async () => {
@@ -186,7 +225,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("une autre adresse se retire après confirmation", async () => {
     const appels = stub();
-    renderPage("/contacts/5");
+    renderPage("/contacts/5?onglet=fiche");
     expect(await screen.findByRole("link", { name: "lea@travail.exemple.org" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retirer lea@travail.exemple.org" }));
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);

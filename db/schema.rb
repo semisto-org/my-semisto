@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -666,11 +666,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.index ["email"], name: "index_contact_emails_on_email"
   end
 
+  create_table "contact_interactions", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.bigint "author_id"
+    t.string "kind", default: "note", null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_contact_interactions_on_author_id"
+    t.index ["contact_id", "occurred_at"], name: "index_contact_interactions_on_contact_id_and_occurred_at"
+    t.index ["contact_id"], name: "index_contact_interactions_on_contact_id"
+  end
+
   create_table "contact_links", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "organisation_contact_id", null: false
     t.bigint "person_contact_id", null: false
     t.datetime "updated_at", null: false
+    t.string "role"
     t.index ["organisation_contact_id"], name: "index_contact_links_on_organisation_contact_id"
     t.index ["person_contact_id", "organisation_contact_id"], name: "index_contact_links_on_pair", unique: true
     t.index ["person_contact_id"], name: "index_contact_links_on_person_contact_id"
@@ -684,6 +697,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.index ["contact_id", "tag_id"], name: "index_contact_tags_on_contact_id_and_tag_id", unique: true
     t.index ["contact_id"], name: "index_contact_tags_on_contact_id"
     t.index ["tag_id"], name: "index_contact_tags_on_tag_id"
+  end
+
+  create_table "contact_tasks", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.bigint "author_id"
+    t.bigint "recording_id"
+    t.bigint "personal_reminder_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_contact_tasks_on_author_id"
+    t.index ["contact_id"], name: "index_contact_tasks_on_contact_id"
+    t.index ["personal_reminder_id"], name: "index_contact_tasks_on_personal_reminder_id"
+    t.index ["recording_id"], name: "index_contact_tasks_on_recording_id"
+    t.check_constraint "num_nonnulls(recording_id, personal_reminder_id) = 1", name: "contact_tasks_one_task"
   end
 
   create_table "contacts", force: :cascade do |t|
@@ -706,12 +733,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.string "postal_code", default: "", null: false
     t.string "city", default: "", null: false
     t.string "country", default: "", null: false
+    t.bigint "referent_id"
     t.index ["demo"], name: "index_contacts_on_demo", where: "demo"
     t.index ["hub_id", "email"], name: "index_contacts_on_hub_id_and_email"
     t.index ["hub_id", "member_id"], name: "index_contacts_on_hub_and_member", unique: true
     t.index ["hub_id", "vat_number"], name: "index_contacts_on_hub_id_and_vat_number"
     t.index ["hub_id"], name: "index_contacts_on_hub_id"
     t.index ["member_id"], name: "index_contacts_on_member_id"
+    t.index ["referent_id"], name: "index_contacts_on_referent_id"
   end
 
   create_table "contribution_closings", force: :cascade do |t|
@@ -4970,12 +4999,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "concept_backgrounds", "concepts"
   add_foreign_key "concepts", "concept_backgrounds", column: "default_background_id", on_delete: :nullify
   add_foreign_key "contact_emails", "contacts", on_delete: :cascade
+  add_foreign_key "contact_interactions", "contacts", on_delete: :cascade
+  add_foreign_key "contact_interactions", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "contact_links", "contacts", column: "organisation_contact_id"
   add_foreign_key "contact_links", "contacts", column: "person_contact_id"
   add_foreign_key "contact_tags", "contacts"
   add_foreign_key "contact_tags", "tags"
+  add_foreign_key "contact_tasks", "contacts", on_delete: :cascade
+  add_foreign_key "contact_tasks", "personal_reminders", on_delete: :cascade
+  add_foreign_key "contact_tasks", "recordings", on_delete: :cascade
+  add_foreign_key "contact_tasks", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "contacts", "hubs"
   add_foreign_key "contacts", "members"
+  add_foreign_key "contacts", "users", column: "referent_id", on_delete: :nullify
   add_foreign_key "contribution_closings", "contribution_rules"
   add_foreign_key "contribution_closings", "experience_share_rules"
   add_foreign_key "contribution_closings", "hubs"
