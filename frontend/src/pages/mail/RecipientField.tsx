@@ -93,7 +93,7 @@ export function RecipientField({ label, value, onChange, autoFocus = false, chil
             take();
           }}
           onKeyDown={onKeyDown}
-          className="h-8 min-w-20 flex-1 border-0 bg-transparent p-0 text-base text-encre focus:outline-none @min-[44rem]/mail:h-[26px] @min-[44rem]/mail:text-courant"
+          className="h-8 min-w-8 flex-1 focus:min-w-32 border-0 bg-transparent p-0 text-base text-encre focus:outline-none @min-[44rem]/mail:h-[26px] @min-[44rem]/mail:text-courant"
         />
       </div>
       {children}

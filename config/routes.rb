@@ -3272,6 +3272,15 @@ end
           post :unsubscribe, on: :member
         end
         resources :mail_comments, path: "comments", only: %i[update destroy]
+        resources :mail_reviews, path: "reviews", only: %i[show create destroy] do
+          member do
+            put  :seen
+            post :ask, action: :ask_again
+            post :approve
+            post "take-back", action: :take_back
+          end
+        end
+        post "reviews/:review_id/comments", to: "mail_comments#create"
         resources :mail_deliveries, path: "deliveries", only: %i[create destroy] do
           post :retry, on: :member
         end

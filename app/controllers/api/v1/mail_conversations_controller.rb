@@ -16,7 +16,7 @@ module Api
         messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
-                       deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation), nova_draft: space.nova_draft(@conversation),
+                       deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation), nova_draft: space.nova_draft(@conversation), review: reviewed,
                        transfers: space.transfers(@conversation), newsletter: space.newsletter(@conversation), strangers: strangers(messages), tasks: space.tasks(@conversation),
                        messages: messages.map { |m| MailMessageResource.new(m, body: with_body.include?(m.id)).as_json } }
       end
@@ -70,6 +70,8 @@ module Api
       def set_conversation
         @conversation = space.conversations.includes(:mailbox, :assignee).find(params[:id])
       end
+
+      def reviewed = space.reviews.standing.find_by(mail_conversation: @conversation)&.then { |r| space.review(r) }
 
       # Whom one may add to the contacts.
       def strangers(messages)

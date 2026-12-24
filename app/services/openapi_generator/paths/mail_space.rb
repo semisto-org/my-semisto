@@ -20,16 +20,52 @@ class OpenapiGenerator
       COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
 
       DELIVERY = "{id, status (scheduled: leaves at the hour chosen, send_at; queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
-                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, to, cc, subject, body, " \
+                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, review (null, or {id, turn} of the review it comes out of), to, cc, subject, body, " \
                  "then (done, waiting), waiting_until, send_at, files [{filename, byte_size, signed_id (for the author)}]}".freeze
 
-      def self.paths = settings.merge(space)
+      REVIEW = "{id, status (asked: the reviewer reads it; approved: its author sends it; taken_back: its author writes again), turn (one more each time it changes hands), " \
+               "held (it is the caller's turn to write in it), author, reviewer, note, at, mailbox_id, conversation_id (null: a new email), to, cc, subject, body, " \
+               "before (null, or what it was when the review was asked: {to, cc, subject, body, files [filename]}), files [{filename, byte_size, signed_id (when held)}]}".freeze
+      WRITTEN = "to [{name, email}], cc, subject, body (plain text), files [signed_id]".freeze
+
+      def self.paths = settings.merge(reviews).merge(space)
+
+      def self.reviews
+        opened = "Returns {review #{REVIEW}, comments [#{COMMENT}] (of a new email; an answer is discussed in its conversation)}"
+        {
+          "/mail/reviews" => { "post" => {
+            "summary" => "Give a colleague an email to read before it leaves. Body: {conversation_id to answer, or mailbox_id for a new one, reviewer_id, note, #{WRITTEN}}. 201. #{opened}. " \
+                         "409 in_review, being_moved, 422 invalid_reviewer, empty_body, invalid_address, too_many_recipients, too_large, personal_mailbox. It then leaves by " \
+                         "POST /mail/deliveries with its review_id. #{SCREEN} #{LENS}"
+          } },
+          "/mail/reviews/{id}" => {
+            "get" => { "summary" => "One email being read. #{opened}. A Bearer token gets 403 screen_only. #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Give it up, for its author: the email and its comments are gone. 204. 409 not_your_turn. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/reviews/{id}/ask" => { "post" => {
+            "summary" => "Have it read again, for its author. Body: {reviewer_id, note, #{WRITTEN}}. #{opened}. 409 not_your_turn. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/reviews/{id}/approve" => { "post" => {
+            "summary" => "The reviewer agrees, with their corrections: its author is told and sends it. Body: {#{WRITTEN}}. #{opened}. 409 not_your_turn. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/reviews/{id}/take-back" => { "post" => {
+            "summary" => "Its author writes in it again, without waiting. #{opened}. 403 not_yours, 409 not_your_turn. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/reviews/{id}/seen" => { "put" => {
+            "summary" => "The caller has opened it: {notifications_read}. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/reviews/{review_id}/comments" => { "post" => {
+            "summary" => "Comment a new email being read. Body: {body}. 201 {comment #{COMMENT}}. 422 invalid_body, 403 impersonation_refused. #{LENS}",
+            "parameters" => [ ID.merge("name" => "review_id") ]
+          } }
+        }
+      end
 
       def self.space
         {
           "/mail" => { "get" => {
-            "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
-                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave), scheduled [{…}] (the same, for the emails that wait for their hour, whoever wrote them)}. #{LENS}"
+            "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read), reviews (emails to read or read, whose next step is the caller's)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
+                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave), reviews [#{REVIEW}] (those the caller asked for or was asked), scheduled [{…}] (the same, for the emails that wait for their hour, whoever wrote them)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/personal-mailbox/authorization" => { "post" => {
@@ -57,7 +93,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), review (null, or #{REVIEW}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens), tasks [{id, title, done, url, place, at, author}] (created from it, and that you may open)}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
@@ -159,7 +195,7 @@ class OpenapiGenerator
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
                          "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, body (plain text), files [signed_id of " \
-                         "POST /direct_uploads], then (done, waiting), waiting_until, send_at (« 2027-01-04T08:00 », an hour in Brussels: leaves then, unless someone writes in the conversation before)}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered, already_scheduled or being_moved, 422 no_recipient, " \
+                         "POST /direct_uploads], then (done, waiting), waiting_until, send_at (« 2027-01-04T08:00 », an hour in Brussels: leaves then, unless someone writes in the conversation before), review_id (it comes out of a review, whose turn is the caller's)}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered, already_scheduled, being_moved or not_your_turn, 422 no_recipient, " \
                          "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, invalid_hour, mailbox_inactive. #{SCREEN} #{LENS}"
           } },
           "/mail/deliveries/{id}" => { "delete" => {

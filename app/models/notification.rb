@@ -4,6 +4,8 @@ class Notification < ApplicationRecord
   belongs_to :recording, optional: true
   # 2026-12-23: a conversation of the Mail space, outside the spine (`MailNotice`).
   belongs_to :mail_conversation, optional: true
+  # A new email that a colleague reads before it leaves: it has no conversation yet.
+  belongs_to :mail_review, optional: true
   # #797 — le hub est une COLONNE et non plus une déduction par jointure. Une
   # notification hors spine (le boost d'un ping) n'a pas de recording : sans ce
   # rattachement direct, elle était invisible dans la sidebar, exclue par la
@@ -18,11 +20,14 @@ class Notification < ApplicationRecord
   # `mail: false`, for a token without that scope: no email at all. Whoever borrows
   # an account learns nothing of its personal mailbox.
   scope :with_mail_of, lambda { |user, mail: true|
-    elsewhere = where(mail_conversation_id: nil)
+    elsewhere = where(mail_conversation_id: nil, mail_review_id: nil)
     next elsewhere unless mail
 
     emails = where(hub_id: InterfaceGrant.for_interface("mail").where(user: user).select(:hub_id))
-    emails = emails.where.not(mail_conversation_id: MailConversation.where(mailbox_id: Mailbox.personal.select(:id)).select(:id)) if Current.impersonation
+    if Current.impersonation
+      private_ones = MailConversation.where(mailbox_id: Mailbox.personal.select(:id)).select(:id)
+      emails = emails.where.not(mail_conversation_id: private_ones).or(emails.where(mail_conversation_id: nil))
+    end
     elsewhere.or(emails)
   }
 
@@ -57,7 +62,11 @@ class Notification < ApplicationRecord
   scope :in_hub, ->(hub) { where(hub_id: [ hub&.id, nil ]) }
 
   # What it speaks of.
-  def title = recording&.title || mail_conversation&.subject.presence || (I18n.t("notifications.mail.no_subject") if mail_conversation_id)
+  # Speaks of an email, for the Mail lens only.
+  def email? = mail_conversation_id.present? || mail_review_id.present?
+  def mailbox = (mail_conversation || mail_review)&.mailbox
+
+  def title = recording&.title || (mail_conversation || mail_review)&.subject.presence || (I18n.t("notifications.mail.no_subject") if email?)
 
   def read? = read_at.present?
   def unread? = read_at.nil?

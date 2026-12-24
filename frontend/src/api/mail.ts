@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number; reviews: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[]; /** What I gave a colleague to read, or they gave me. */ reviews: MailReview[]; /** What leaves later, whoever wrote it. */ scheduled: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -78,6 +78,8 @@ export type MailDelivery = {
   author: MailPerson | null;
   mailbox_id: number;
   conversation_id: number | null;
+  /** Where it returns when it is taken back. */
+  review: { id: number; turn: number } | null;
   to: MailAddress[];
   cc: MailAddress[];
   subject: string | null;
@@ -85,6 +87,28 @@ export type MailDelivery = {
   then: "done" | "waiting";
   waiting_until: string | null;
   send_at: string;
+  files: MailFile[];
+};
+/** An email a colleague reads before it leaves. `held`: it is one's turn to write in it. */
+export type MailReview = {
+  id: number;
+  status: "asked" | "approved" | "taken_back";
+  /** One more each time it changes hands. */
+  turn: number;
+  held: boolean;
+  author: MailPerson | null;
+  reviewer: MailPerson | null;
+  note: string | null;
+  at: string;
+  mailbox_id: number;
+  /** null: a new email. */
+  conversation_id: number | null;
+  to: MailAddress[];
+  cc: MailAddress[];
+  subject: string | null;
+  body: string;
+  /** What it was when the review was asked, null when nothing changed. */
+  before: { to: MailAddress[]; cc: MailAddress[]; subject: string | null; body: string; files: string[] } | null;
   files: MailFile[];
 };
 export type MailTransfer = { id: number; status: "moving" | "done" | "failed"; at: string; author: MailPerson | null; /** null: someone's own mailbox. */ from: string | null; to: string | null };
@@ -105,7 +129,7 @@ export type MailNewsletter = {
 export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
+export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -116,6 +140,7 @@ type Opened = {
   deliveries: MailDelivery[];
   comments: MailComment[];
   nova_draft: MailNovaDraft | null;
+  review: MailReview | null;
   transfers: MailTransfer[];
   newsletter: MailNewsletter | null;
   /** Who wrote here and has no contact card. */
@@ -138,7 +163,8 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
   return useInfiniteQuery({
     queryKey: [KEY, "list", params.toString()],
-    enabled: view.kind !== "search" || view.query !== "",
+    // The reviews come with the overview.
+    enabled: view.kind !== "reviews" && (view.kind !== "search" || view.query !== ""),
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) => api<Page>(`/mail/conversations?${params}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`, { signal }),
     getNextPageParam: (last) => last.next,
@@ -269,6 +295,7 @@ export function useMailReadMark() {
 export type NewDelivery = {
   conversation_id?: number;
   seen_message_id?: number;
+  review_id?: number;
   mailbox_id?: number;
   subject?: string;
   to: MailAddress[];
@@ -290,6 +317,51 @@ export function useSendMail() {
     // Refused because the conversation moved on: show what is new. Not waited
     // for: the screen first hears that the email left.
     onSettled: () => void refreshMail(client),
+  });
+}
+
+const reviewKey = (id: number) => [KEY, "review", id];
+type OpenedReview = { review: MailReview; comments: MailComment[] };
+type Written = Pick<NewDelivery, "to" | "cc" | "subject" | "body" | "files">;
+
+export const useMailReview = (id: number) =>
+  useQuery({ queryKey: reviewKey(id), retry: false, queryFn: ({ signal }) => api<OpenedReview>(`/mail/reviews/${id}`, { signal }) });
+
+/** « Faire relire », for an answer or a new email. */
+export function useAskReview() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (email: Written & { conversation_id?: number; mailbox_id?: number; reviewer_id: number; note: string }) => api<OpenedReview>("/mail/reviews", { method: "POST", body: email }),
+    onSuccess: (opened) => {
+      client.setQueryData(reviewKey(opened.review.id), opened);
+      if (opened.review.conversation_id !== null) client.setQueryData<Opened>(conversationKey(opened.review.conversation_id), (o) => o && { ...o, review: opened.review });
+    },
+    onSettled: () => void refreshMail(client),
+  });
+}
+
+type ReviewGesture = { gesture: "approve"; email: Written } | { gesture: "ask"; email: Written & { reviewer_id: number; note: string } } | { gesture: "take-back" } | { gesture: "drop" };
+
+export function useReviewGesture({ id, conversation_id }: Pick<MailReview, "id" | "conversation_id">) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (g: ReviewGesture) => (g.gesture === "drop" ? api<null>(`/mail/reviews/${id}`, { method: "DELETE" }) : api<OpenedReview>(`/mail/reviews/${id}/${g.gesture}`, { method: "POST", body: "email" in g ? g.email : {} })),
+    onSuccess: (opened) => {
+      if (opened) client.setQueryData(reviewKey(id), opened);
+      if (conversation_id !== null) client.setQueryData<Opened>(conversationKey(conversation_id), (o) => o && { ...o, review: opened?.review ?? null });
+    },
+    onSettled: () => void refreshMail(client),
+  });
+}
+
+/** Opened: what the bell said about it has been seen. */
+export function useReviewSeen() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ notifications_read: number }>(`/mail/reviews/${id}/seen`, { method: "PUT" }),
+    onSuccess: ({ notifications_read }) => {
+      if (notifications_read > 0) void Promise.all([client.invalidateQueries({ queryKey: ["my-notifications"] }), client.invalidateQueries({ queryKey: homeQueryKey })]);
+    },
   });
 }
 
@@ -404,30 +476,35 @@ export function useCreateMailTask(id: number) {
 export const useFileMailAttachment = () =>
   useMutation({ mutationFn: ({ id, place }: { id: number; place: string }) => api(`/mail/attachments/${id}/file`, { method: "POST", body: { place } }) });
 
+/** What a comment speaks of: a conversation, or a new email being read. */
+export type Discussed = number | `review-${number}`;
+const discussedPath = (place: Discussed) => (typeof place === "number" ? `/mail/conversations/${place}` : `/mail/reviews/${place.slice("review-".length)}`);
+const discussedKey = (place: Discussed) => (typeof place === "number" ? conversationKey(place) : reviewKey(Number(place.slice("review-".length))));
+
 // What someone just wrote or removed is there at once; the count on the rows follows.
-function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {
+function useMailCommentGesture<T, R>(place: Discussed, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ask,
     onSuccess: (answer, input) => {
-      client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, comments: apply(o.comments, input, answer) });
+      client.setQueryData<{ comments: MailComment[] }>(discussedKey(place), (o) => o && { ...o, comments: apply(o.comments, input, answer) });
       // Nova, called in it, has taken her place.
-      if (typeof answer === "object" && /@nova\b/i.test((answer as { body?: string } | null)?.body ?? "")) void client.invalidateQueries({ queryKey: conversationKey(id) });
+      if (typeof answer === "object" && /@nova\b/i.test((answer as { body?: string } | null)?.body ?? "")) void client.invalidateQueries({ queryKey: discussedKey(place) });
       void client.invalidateQueries({ queryKey: [KEY, "list"] });
     },
   });
 }
 
-export const useAddMailComment = (id: number) =>
-  useMailCommentGesture(id, (body: string) => api<{ comment: MailComment }>(`/mail/conversations/${id}/comments`, { method: "POST", body: { body } }).then((r) => r.comment),
+export const useAddMailComment = (place: Discussed) =>
+  useMailCommentGesture(place, (body: string) => api<{ comment: MailComment }>(`${discussedPath(place)}/comments`, { method: "POST", body: { body } }).then((r) => r.comment),
     (comments, _, comment) => [...comments.filter((c) => c.id !== comment.id), comment]);
 
-export const useEditMailComment = (id: number) =>
-  useMailCommentGesture(id, ({ comment, body }: { comment: number; body: string }) => api<{ comment: MailComment }>(`/mail/comments/${comment}`, { method: "PATCH", body: { body } }).then((r) => r.comment),
+export const useEditMailComment = (place: Discussed) =>
+  useMailCommentGesture(place, ({ comment, body }: { comment: number; body: string }) => api<{ comment: MailComment }>(`/mail/comments/${comment}`, { method: "PATCH", body: { body } }).then((r) => r.comment),
     (comments, _, edited) => comments.map((c) => (c.id === edited.id ? edited : c)));
 
-export const useRemoveMailComment = (id: number) =>
-  useMailCommentGesture(id, (comment: number) => api(`/mail/comments/${comment}`, { method: "DELETE" }), (comments, comment) => comments.filter((c) => c.id !== comment));
+export const useRemoveMailComment = (place: Discussed) =>
+  useMailCommentGesture(place, (comment: number) => api(`/mail/comments/${comment}`, { method: "DELETE" }), (comments, comment) => comments.filter((c) => c.id !== comment));
 
 export const useRefreshMail = () => {
   const client = useQueryClient();

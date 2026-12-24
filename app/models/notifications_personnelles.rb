@@ -19,7 +19,7 @@
 # porté par la notification (`in_hub`, nil compris, comme la v1) ; on ne lit
 # jamais que les notifications de la personne, et que celles de ses hubs.
 class NotificationsPersonnelles
-  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics mail_message mail_reminder mail_unsent].freeze
+  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics mail_message mail_reminder mail_unsent mail_review mail_reviewed].freeze
   ECARTEES = %w[boost reminder chat created updated].freeze
   FRAICHEUR = 7.days
   LIGNES_MAX = 50
@@ -54,7 +54,7 @@ class NotificationsPersonnelles
 
   def historique(hub)
     base = Notification.where(recipient: user).in_hub(hub).outside_messaging.with_mail_of(user, mail: @mail)
-                       .includes(:actor, mail_conversation: :mailbox, recording: [ :bucket, :recordable ]).recent
+                       .includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent
     {
       hub: { id: hub.id, name: hub.name },
       nouveautes: base.unread.limit(HISTORIQUE_MAX).map { |n| ligne_historique(n) },
@@ -100,13 +100,14 @@ class NotificationsPersonnelles
       choisies = bloc.where(id: ids)
       fils = choisies.where.not(recording_id: nil).distinct.pluck(:recording_id)
       emails = choisies.where.not(mail_conversation_id: nil).distinct.pluck(:mail_conversation_id)
-      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id) + bloc.where(mail_conversation_id: emails).pluck(:id)
+      reviews = choisies.where.not(mail_review_id: nil).distinct.pluck(:mail_review_id)
+      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id) + bloc.where(mail_conversation_id: emails).pluck(:id) + bloc.where(mail_review_id: reviews).pluck(:id)
     end.uniq
   end
 
   def lignes(scope)
-    notifs = scope.includes(:actor, mail_conversation: :mailbox, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
-    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id ? "mail#{n.mail_conversation_id}" : "n#{n.id}") }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
+    notifs = scope.includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
+    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id && "mail#{n.mail_conversation_id}") || (n.mail_review_id && "review#{n.mail_review_id}") || "n#{n.id}" }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
   end
 
   # `lot` : les notifications d'un même fil, la plus récente d'abord.
@@ -115,7 +116,7 @@ class NotificationsPersonnelles
     recording = n.recording
     projet = recording&.bucket
     phrase = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
-    phrase = I18n.t("notifications.mail.kinds.#{n.kind}", default: phrase) if n.mail_conversation_id
+    phrase = I18n.t("notifications.mail.kinds.#{n.kind}", default: phrase) if n.email?
     # Seul sur la ligne (une archive que j'ai demandée) : la phrase sans sujet.
     if lot.all? { _1.actor_id == user.id }
       phrase = I18n.t("notifications.sans_sujet.#{n.kind}", default: phrase)
@@ -135,7 +136,8 @@ class NotificationsPersonnelles
       title: n.title,
       recording_id: recording&.id,
       mail_conversation_id: n.mail_conversation_id,
-      project: projet&.name || n.mail_conversation&.mailbox&.name,
+      mail_review_id: n.mail_review_id,
+      project: projet&.name || n.mailbox&.name,
       hub_id: n.hub_id || ([ projet&.hub_id ] & hubs.map(&:id)).first,
       created_at: n.created_at.iso8601,
       count: lot.size

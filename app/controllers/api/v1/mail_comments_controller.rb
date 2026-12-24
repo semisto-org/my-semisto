@@ -7,11 +7,12 @@ module Api
       before_action :set_comment, except: :create
 
       # POST /mail/conversations/:id/comments {body} ; « @Nova » : her comment comes next.
+      # POST /mail/reviews/:review_id/comments, under a new email being read.
       def create
-        conversation = space.conversations.includes(:mailbox).find(params[:id])
-        return render_error("personal_mailbox", :unprocessable_content) if conversation.personal?
+        place = params[:review_id] ? space.reviews.find(params[:review_id]) : space.conversations.includes(:mailbox).find(params[:id])
+        return render_error("personal_mailbox", :unprocessable_content) if place.mailbox.personal?
 
-        comment = conversation.comments.new(creator: Current.user, body: body)
+        comment = place.comments.new(creator: Current.user, body: body)
         return render_error("invalid_body", :unprocessable_content) unless comment.save
 
         comment.tell!
@@ -32,7 +33,7 @@ module Api
       private
 
       def set_comment
-        @comment = MailComment.where(mail_conversation_id: space.conversations.select(:id)).find(params[:id])
+        @comment = MailComment.where(mail_conversation_id: space.conversations.select(:id)).or(MailComment.where(mail_review_id: space.reviews.select(:id))).find(params[:id])
         # What Nova said, anyone may remove.
         mine = @comment.creator_id == Current.user.id || (action_name == "destroy" && @comment.creator&.ai?)
         render_error("not_yours", :forbidden) unless mine

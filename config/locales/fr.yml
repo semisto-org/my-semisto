@@ -3148,6 +3148,9 @@ fr:
       mail_message: "Nouvel email :"
       mail_reminder: "À reprendre aujourd'hui :"
       mail_unsent: "Ton email programmé n'est pas parti :"
+      mail_review: "te demande de relire"
+      mail_reviewed: "a relu ton email"
+      mail_review_sent: "a envoyé ton email"
     push:
       registration: "Nouvelle inscription"
       mail_message: "Nouvel email"

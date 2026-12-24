@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ApiError } from "../../api/client";
-import { useAddMailComment, useEditMailComment, useRemoveMailComment, type MailAddress, type MailComment, type MailOverview, type MailPerson } from "../../api/mail";
+import { useAddMailComment, useEditMailComment, useRemoveMailComment, type Discussed, type MailAddress, type MailComment, type MailOverview, type MailPerson } from "../../api/mail";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
@@ -27,7 +27,7 @@ export function refusal(e: unknown): string {
   return e instanceof ApiError && e.code === "impersonation_refused" ? "On ne commente pas au nom de quelqu'un d'autre." : "Ça n'a pas marché. Réessaie.";
 }
 
-export function Comments({ conversationId, comments, correspondent, overview }: { conversationId: number; comments: MailComment[]; correspondent: MailAddress; overview: MailOverview }) {
+export function Comments({ place, comments, correspondent, overview }: { place: Discussed; comments: MailComment[]; correspondent: MailAddress; overview: MailOverview }) {
   const outsider = calledName(correspondent);
   const what = comments.length > 1 ? "ces commentaires" : "ce commentaire";
   return (
@@ -37,17 +37,17 @@ export function Comments({ conversationId, comments, correspondent, overview }: 
         <span className="min-w-0 [overflow-wrap:anywhere]">{outsider ? `Entre nous, ${outsider} ne voit pas ${what}` : "Entre nous"}</span>
       </p>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {comments.map((c) => <Comment key={c.id} comment={c} conversationId={conversationId} overview={overview} />)}
+        {comments.map((c) => <Comment key={c.id} comment={c} place={place} overview={overview} />)}
       </ul>
     </section>
   );
 }
 
 /** `plain`: beside a newsletter, where nobody answers anyone, away from the yellow. */
-export function Comment({ comment: c, conversationId, overview, plain = false }: { comment: MailComment; conversationId: number; overview: MailOverview; plain?: boolean }) {
+export function Comment({ comment: c, place, overview, plain = false }: { comment: MailComment; place: Discussed; overview: MailOverview; plain?: boolean }) {
   const [doing, setDoing] = useState<"edit" | "remove" | null>(null);
-  const edit = useEditMailComment(conversationId);
-  const remove = useRemoveMailComment(conversationId);
+  const edit = useEditMailComment(place);
+  const remove = useRemoveMailComment(place);
   const [text, setText] = useState(c.body);
   const problem = edit.error ?? remove.error;
   const row = useRef<HTMLLIElement>(null);
@@ -122,7 +122,7 @@ function WithMentions({ text, people }: { text: string; people: MailPerson[] }) 
 }
 
 /** Tabs of the place where one writes: to the correspondent, or between us. */
-export function WritingTabs({ current, onSwitch }: { current: "answer" | "comment"; onSwitch?: () => void }) {
+export function WritingTabs({ current, answerLabel = "Répondre", onSwitch }: { current: "answer" | "comment"; answerLabel?: string; onSwitch?: () => void }) {
   const tab = (mode: "answer" | "comment", label: string) => (
     <button
       type="button"
@@ -135,24 +135,24 @@ export function WritingTabs({ current, onSwitch }: { current: "answer" | "commen
   );
   return (
     <div role="group" aria-label="Écrire" className="hidden flex-none gap-1 @min-[44rem]/mail:flex">
-      {(current === "answer" || onSwitch) && tab("answer", "Répondre")}
+      {(current === "answer" || onSwitch) && tab("answer", answerLabel)}
       {(current === "comment" || onSwitch) && tab("comment", "Commenter")}
     </div>
   );
 }
 
 // Docked under the conversation on every screen: one comments what one is reading.
-export function CommentBox({ conversationId, overview, onAnswer, onClose, onAdded }: { conversationId: number; overview: MailOverview; onAnswer?: () => void; onClose: () => void; onAdded: (comment: MailComment) => void }) {
-  const [text, setText] = useState(() => readNote(overview.me, conversationId));
-  const add = useAddMailComment(conversationId);
+export function CommentBox({ place, overview, answerLabel, onAnswer, onClose, onAdded }: { place: Discussed; overview: MailOverview; /** What one writes to the correspondent, when it is not « Répondre ». */ answerLabel?: string; onAnswer?: () => void; onClose: () => void; onAdded: (comment: MailComment) => void }) {
+  const [text, setText] = useState(() => readNote(overview.me, place));
+  const add = useAddMailComment(place);
   const keyboard = useHauteurClavier();
-  useEffect(() => keepNote(overview.me, conversationId, text), [overview.me, conversationId, text]);
+  useEffect(() => keepNote(overview.me, place, text), [overview.me, place, text]);
 
   const send = () => {
     if (add.isPending || !text.trim()) return;
     add.mutateAsync(text).then(
       (comment) => {
-        keepNote(overview.me, conversationId, "");
+        keepNote(overview.me, place, "");
         onAdded(comment);
       },
       () => undefined,
@@ -166,7 +166,7 @@ export function CommentBox({ conversationId, overview, onAnswer, onClose, onAdde
       className="flex max-h-[62%] flex-none flex-col rounded-b-carte bg-tuile-ble @min-[44rem]/mail:mx-6 @min-[44rem]/mail:mb-5 @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-[1.5px] @min-[44rem]/mail:border-ton-attention/40"
     >
       <header className="flex flex-none items-center gap-2 pl-4 pr-2 pt-1 @min-[44rem]/mail:px-2.5 @min-[44rem]/mail:pt-2">
-        <WritingTabs current="comment" onSwitch={onAnswer} />
+        <WritingTabs current="comment" answerLabel={answerLabel} onSwitch={onAnswer} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-secondaire font-bold text-ton-attention @min-[44rem]/mail:justify-end @min-[44rem]/mail:font-normal">
           <Icon name="cadenas" size={14} />
           <span className="truncate">Visible par l'équipe seulement</span>

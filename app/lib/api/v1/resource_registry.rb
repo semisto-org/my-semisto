@@ -417,6 +417,7 @@ module Api
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
         "MailDelivery"     => "an email on its way out: written by POST /mail/deliveries, screen only, read inside its conversation",
+        "MailReview"       => "an email a colleague reads before it leaves: /mail/reviews, screen only, read inside its conversation too",
         "MailPresence"     => "who has a conversation open right now: PUT /mail/conversations/{id}/presence, read inside the conversation",
         "MailMessage"      => "an email inside its conversation, written by Gmail only",
         "MailAttachment"   => "a file of an email, described inside it; the bytes stay in Gmail",

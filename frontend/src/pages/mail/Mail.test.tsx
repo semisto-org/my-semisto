@@ -2,8 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
+import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
+import { compare } from "./diff";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { emptied, fillIn, firstNameOf } from "./firstName";
 import { dayIn, fileSize, leavingTime, longDate, shortDate } from "./format";
@@ -25,11 +26,11 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], scheduled: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0, reviews: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], scheduled: [], reviews: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
-  id: 900, mailbox_id: 3, conversation_id: 10, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
+  id: 900, mailbox_id: 3, conversation_id: 10, review: null, author: camille, mine: true, status: "queued", problem: null, then: "done", waiting_until: null,
   send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
@@ -40,19 +41,25 @@ const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
   unsubscribe: [{ mailbox: "Wallonie", way: "automatic", url: null }, { mailbox: "Academy", way: "page", url: "https://lettres.exemple.org/adieu" }], unsubscribed: null, ...o,
 });
 
+const review = (o: Partial<MailReview> = {}): MailReview => ({
+  id: 7, status: "asked", turn: 1, held: true, author: lucas, reviewer: camille, note: "Le ton te va ?", at: "2026-12-23T16:00:00Z", mailbox_id: 3, conversation_id: null,
+  to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nLucas", before: null, files: [], ...o,
+});
+
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, templates = [], strangers = [], tasks = [], person, likely = [], refusal, refusedFile }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; strangers?: string[]; tasks?: MailTask[]; person?: Partial<MailCorrespondent>; likely?: MailContactDraft["likely"]; refusal?: string; refusedFile?: number;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, templates = [], strangers = [], tasks = [], person, likely = [], reviewed = null, refusal, refusedFile }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; strangers?: string[]; tasks?: MailTask[]; person?: Partial<MailCorrespondent>; likely?: MailContactDraft["likely"]; reviewed?: MailReview | null; refusal?: string; refusedFile?: number;
 } = {}) {
   const calls: Call[] = [];
   let prepared = nova;
+  let read = reviewed;
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
   vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string, init?: RequestInit) => {
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter, nova_draft: prepared, strangers, tasks });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter, nova_draft: prepared, review: read, strangers, tasks });
     if (/^\/mail\/conversations\/\d+\/newsletter$/.test(call.url)) {
       if (refusal) return json({ error: { code: refusal } }, 422);
       return json({ newsletter: call.method === "POST" ? { id: 70, name: letter().name, issues: 8 } : { name: letter().name, by: "list", sender: "lettre@haies.exemple.org", issues: 8, mailboxes: [{ name: "Wallonie", issues: 6 }, { name: "Academy", issues: 2 }] } });
@@ -75,6 +82,17 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     }
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
+    const [, step] = /^\/mail\/reviews(?:\/7(\/ask|\/approve|\/take-back|\/seen)?)?$/.exec(call.url) ?? [];
+    if (call.url.startsWith("/mail/reviews") && !call.url.endsWith("/comments")) {
+      if (step === "/seen") return json({ notifications_read: 1 });
+      if (call.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
+      if (refusal) return json({ error: { code: refusal } }, refusal === "not_found" ? 404 : 409);
+      const { reviewer_id, ...email } = (call.body ?? {}) as { reviewer_id?: number };
+      if (call.url === "/mail/reviews") read = review({ ...email, held: false, author: camille, reviewer: reviewer_id === 2 ? lucas : camille });
+      if (step === "/approve") read = review({ ...read, ...email, status: "approved", turn: 2, held: false });
+      if (step === "/take-back") read = review({ ...read, status: "taken_back", turn: 2, held: true });
+      return json({ review: read, comments });
+    }
     if (/\/comments$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ comment: comment(501, { mine: true, author: camille, body: call.body?.body as string }) }, 201);
     if (/^\/mail\/comments\/\d+$/.test(call.url)) return call.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ comment: comment(500, { mine: true, author: camille, edited: true, body: call.body?.body as string }) });
     if (call.url === "/mail/deliveries") return refusal ? json({ error: { code: refusal } }, 422) : json({ delivery: delivery({ conversation_id: (call.body?.conversation_id as number) ?? null, body: call.body?.body as string, then: call.body?.then as "done", ...(call.body?.send_at ? { status: "scheduled", send_at: `${call.body.send_at as string}:00+01:00` } : {}) }) }, 201);
@@ -821,6 +839,88 @@ describe("Mail", () => {
     expect(asked().at(-1)).toBe("/mail/attachments/72/file");
   });
 
+  describe("an email a colleague reads before it leaves", () => {
+    const written = () => screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+
+    it("is given to someone, with a word, and shows as being read", async () => {
+      const { writes } = open("/mail/conversations/10");
+      fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+      fireEvent.change(await written(), { target: { value: "On passe mardi.\n\nCamille" } });
+      fireEvent.click(screen.getByRole("button", { name: "Faire relire" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Un mot pour Lucas" }), { target: { value: " Le ton te va ? " } });
+      fireEvent.click(screen.getByRole("button", { name: "Demander la relecture" }));
+      expect(await screen.findByRole("article", { name: "Lucas relit ta réponse" })).toHaveTextContent("On passe mardi.");
+      expect(writes().find((c) => c.url === "/mail/reviews")!.body).toEqual({ conversation_id: 10, reviewer_id: 2, note: "Le ton te va ?", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "", body: "On passe mardi.\n\nCamille", files: [] });
+      expect(readDraft(1, 10)).toBeNull();
+      // Its author waits, or takes it back.
+      expect(screen.queryByRole("button", { name: /^Répondre/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Reprendre le texte" }));
+      expect((await written()).value).toBe("On passe mardi.\n\nCamille");
+    });
+
+    it("asks who reads it when several can, and remembers the last one", async () => {
+      const odile = { id: 5, name: "Odile Garnier", short_name: "Odile" };
+      open("/mail/conversations/10", { space: overview({ people: [camille, lucas, odile] }) });
+      fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+      fireEvent.change(await written(), { target: { value: "Oui.\n\nCamille" } });
+      fireEvent.click(screen.getByRole("button", { name: "Faire relire" }));
+      expect(screen.queryByText("Camille Lambert")).toBeNull();
+      fireEvent.click(screen.getByText("Odile Garnier"));
+      fireEvent.click(screen.getByRole("button", { name: "Demander la relecture" }));
+      await screen.findByRole("article", { name: /relit ta réponse/ });
+      expect(window.localStorage.getItem("my-semisto:mail-reviewer:1")).toBe("5");
+    });
+
+    it("the reviewer corrects a new email and says it is good", async () => {
+      const { writes } = open("/mail/reviews/7", { reviewed: review(), space: overview({ reviews: [review()], counts: { mine: 0, unassigned: 0, newsletters: 0, reviews: 1 } }) });
+      const list = within(await screen.findByRole("region", { name: "Relectures" }));
+      expect(list.getByRole("link", { name: /Visite du verger/ })).toHaveTextContent("Lucas attend ta relecture");
+      const text = await written();
+      expect(screen.getByRole("textbox", { name: "Objet" })).toHaveValue("Visite du verger");
+      expect(screen.getByRole("region", { name: "Relire" })).toHaveTextContent("Lucas te demande de relire cet email.« Le ton te va ? »");
+      expect(screen.queryByRole("button", { name: "Faire relire" })).toBeNull();
+      fireEvent.change(text, { target: { value: text.value.replace("mardi", "jeudi") } });
+      fireEvent.click(screen.getByRole("button", { name: "C'est bon" }));
+      expect(await screen.findByRole("article", { name: "Relu, Lucas peut l'envoyer" })).toBeInTheDocument();
+      expect(writes().find((c) => c.url === "/mail/reviews/7/approve")!.body).toMatchObject({ body: "Bonjour Odile,\n\nOn passe jeudi.\n\nLucas", subject: "Visite du verger" });
+      expect(writes().some((c) => c.url === "/mail/reviews/7/seen")).toBe(true);
+    });
+
+    it("the reviewer may send it, from the conversation it answers", async () => {
+      const { writes } = open("/mail/conversations/10", { reviewed: review({ conversation_id: 10, subject: "Re: Sujet 10" }) });
+      await written();
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+      await waitFor(() => expect(writes().find((c) => c.url === "/mail/deliveries")!.body).toMatchObject({ review_id: 7, conversation_id: 10, seen_message_id: 100, then: "done" }));
+    });
+
+    it("its author sees what was corrected, and sends it or gives it up", async () => {
+      const read = review({ status: "approved", turn: 2, author: camille, reviewer: lucas, body: "Bonjour Odile,\n\nOn passe jeudi.\n\nCamille", before: { to: review().to, cc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [] } });
+      const { writes, router } = open("/mail/reviews/7", { reviewed: read, space: overview({ reviews: [read] }) });
+      await written();
+      fireEvent.click(screen.getByRole("button", { name: "Voir les corrections" }));
+      const changes = screen.getByRole("group", { name: "Corrections" });
+      expect(changes.querySelector("del")).toHaveTextContent("mardi.");
+      expect(changes.querySelector("ins")).toHaveTextContent("jeudi.");
+      fireEvent.click(screen.getByRole("button", { name: "Revenir au texte" }));
+      expect((await written()).value).toContain("jeudi");
+      fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+      fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+      await waitFor(() => expect(at(router)).toBe("/mail/reviews"));
+      expect(writes().some((c) => c.url === "/mail/reviews/7" && c.method === "DELETE")).toBe(true);
+    });
+
+    it("says why it is no longer one's turn, or that it is over", async () => {
+      open("/mail/reviews/7", { reviewed: review(), refusal: "not_found" });
+      expect(await screen.findByText("Cet email n'est plus en relecture.")).toBeInTheDocument();
+    });
+
+    it("is not offered in one's own mailbox", async () => {
+      open("/mail/conversations/10", { space: overview({ personal: { can_connect: true, mailbox: { ...mine, status: "active", to_handle: 1, importing: false } } }), opened: { mailbox: mine } });
+      fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+      expect(screen.queryByRole("button", { name: "Faire relire" })).toBeNull();
+    });
+  });
+
   it("without a mailbox, an admin is taken to the settings", async () => {
     open("/mail", { space: overview({ mailboxes: [] }), role: "admin" });
     expect(await screen.findByRole("link", { name: "Connecter une boîte" })).toHaveAttribute("href", "/hub/settings/mailboxes");
@@ -849,13 +949,22 @@ describe("Mail, dates, sizes and addresses", () => {
     expect(emptied("Bonjour Marc, Marcel arrive.", [marc])).toBe("Bonjour {prénom}, Marcel arrive.");
   });
 
+  it("tells word by word what changed", () => {
+    const told = (a: string, b: string) => compare(a, b).map((p) => (p.kind === "same" ? p.text : p.kind === "added" ? `[+${p.text}]` : `[-${p.text}]`)).join("");
+    expect(told("On passe mardi matin.", "On passe jeudi matin.")).toBe("On passe [-mardi][+jeudi] matin.");
+    expect(told("un deux trois quatre", "un cinq six quatre")).toBe("un [-deux trois][+cinq six] quatre");
+    expect(told("Bonjour", "Bonjour Odile")).toBe("Bonjour[+ Odile]");
+    expect(told("même texte", "même texte")).toBe("même texte");
+    expect(told("", "nouveau")).toBe("[+nouveau]");
+  });
+
   it("reads every address it writes", () => {
-    for (const [path, status] of [["/mail", "to_handle"], ["/mail/unassigned/conversations/12?status=done", "done"], ["/mail/mailboxes/3/conversations/12", "to_handle"], ["/mail/search/conversations/4?q=a+b", "to_handle"], ["/mail/sent", "to_handle"]] as const) {
+    for (const [path, status] of [["/mail", "to_handle"], ["/mail/unassigned/conversations/12?status=done", "done"], ["/mail/mailboxes/3/conversations/12", "to_handle"], ["/mail/search/conversations/4?q=a+b", "to_handle"], ["/mail/sent", "to_handle"], ["/mail/reviews/7", "to_handle"], ["/mail/reviews/conversations/12", "to_handle"]] as const) {
       const url = new URL(path, "http://x");
       const place = readPlace(url.pathname.replace(/^\/mail\/?/, ""), url.searchParams);
       expect(place.status).toBe(status);
-      expect(pathOf(place.view, place.status, place.conversationId)).toBe(path);
+      expect(pathOf(place.view, place.status, place.conversationId, place.reviewId)).toBe(path);
     }
-    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, writing: false });
+    expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, reviewId: null, writing: false });
   });
 });

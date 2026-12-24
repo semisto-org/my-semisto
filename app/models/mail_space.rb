@@ -33,6 +33,11 @@ class MailSpace
   def conversations = MailConversation.visible.where(mailbox_id: open_mailboxes.select(:id))
   def messages = MailMessage.visible.where(mail_conversation_id: conversations.select(:id))
   def people = self.class.people_of(@hub)
+  # The emails of the team that a colleague reads before they leave.
+  def reviews
+    shared = mailboxes.unscope(:order).select(:id)
+    MailReview.where(mailbox_id: shared).or(MailReview.where(mail_conversation_id: MailConversation.visible.where(mailbox_id: shared).select(:id)))
+  end
 
   # The left column: the mailboxes and how much waits in each.
   def overview
@@ -40,7 +45,7 @@ class MailSpace
     by_mailbox = waiting.group(:mailbox_id).count
     {
       me: @user.id,
-      counts: { mine: waiting.where(assignee: @user).count, unassigned: unassigned(waiting).count, newsletters: new_issues.count },
+      counts: { mine: waiting.where(assignee: @user).count, unassigned: unassigned(waiting).count, newsletters: new_issues.count, reviews: reviews.standing.awaiting(@user).count },
       mailboxes: mailboxes.map { |m| entry(m, by_mailbox) },
       # nil: none yet, and `can_connect` says whether one may be connected.
       personal: { can_connect: @private && Mailboxes::Config.available?, mailbox: personal_mailbox&.then { |m| entry(m, by_mailbox) } },
@@ -49,21 +54,26 @@ class MailSpace
       nova: MailNova.available? ? self.class.person(User.nova) : nil,
       # What I wrote and did not leave, wherever it was written.
       stopped: deliveries(MailDelivery.stopped.where(author: @user, mailbox_id: open_mailboxes.select(:id))),
+      # What I give a colleague to read, or they give me.
+      reviews: reviews.standing.of(@user).with_attached_files.includes(:author, :reviewer, :mailbox, mail_conversation: :mailbox).order(updated_at: :desc, id: :desc).map { |r| review(r) },
       # What leaves later, whoever wrote it: it stands above what was sent.
       scheduled: deliveries(MailDelivery.waiting_for_their_hour.where(mailbox_id: open_mailboxes.select(:id)))
     }
   end
 
   def deliveries(scope)
-    scope.pending.with_attached_files.includes(:author).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
+    scope.pending.with_attached_files.includes(:author, :mail_review).order(:created_at, :id).map { |d| MailDeliveryResource.new(d, viewer: @user).as_json }
   end
+
+  def review(review) = MailReviewResource.new(review, viewer: @user).as_json
 
   def presences(conversation)
     conversation.presences.alive.where.not(user: @user).includes(:user).order(:id).map { |p| self.class.person(p.user).merge(writing: p.writing) }
   end
 
-  def comments(conversation)
-    conversation.comments.includes(:creator).order(:created_at, :id).map { |c| MailCommentResource.new(c, viewer: @user).as_json }
+  # Of a conversation, or of a review.
+  def comments(place)
+    place.comments.includes(:creator).order(:created_at, :id).map { |c| MailCommentResource.new(c, viewer: @user).as_json }
   end
 
   # What Nova has prepared, as long as it answers the last email.

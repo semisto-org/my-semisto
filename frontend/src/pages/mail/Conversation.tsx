@@ -1,22 +1,24 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence } from "../../api/mail";
+import { everyMailbox, useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
-import { Button } from "../../ui/Button";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { CommentBox, Comments } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
-import { keepDraft, draftOf, readDraft, readNote } from "./draft";
+import { draftOf, keepDraft, keyOfDelivery, readDraft, readNote } from "./draft";
+import { Entry } from "./Entry";
 import { addressName, subjectOf } from "./format";
 import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
 import { Message } from "./Message";
 import { FileQuestion, Issue, NewsletterButton } from "./Newsletters";
 import { PendingMail } from "./Outbox";
 import { CorrespondentDrawer, NewContactDrawer, type Sender } from "./People";
+import { nameOf } from "./ReviewParts";
+import { ReviewCard } from "./Reviews";
 import { NewTaskDrawer, TaskLine } from "./Tasks";
 import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
@@ -31,6 +33,9 @@ type Props = {
   /** It has joined the newsletters. */
   onFiled: () => void;
   onSent: (delivery: MailDelivery) => void;
+  /** Given to read, or read. */
+  onPassed: (review: MailReview) => void;
+  onDropped: () => void;
 };
 
 // An issue of a newsletter is read and commented; nobody has to deal with it.
@@ -41,7 +46,7 @@ export function Conversation(props: Props) {
   return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onLeave={props.onLeave} />;
 }
 
-function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent }: Props) {
+function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped }: Props) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -65,7 +70,14 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const canAnswer = everyMailbox(overview).find((m) => m.id === conversation?.mailbox.id)?.status === "active" && !conversation?.moving;
   // While one leaves, no other is begun; what a colleague is writing stays open.
   const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
-  const begun = !answering && readDraft(overview.me, id) !== null;
+  // An answer a colleague reads before it leaves: open for the one whose turn it is.
+  const review = opened.data?.review ?? null;
+  const held = review?.held ? review : null;
+  const given = !!review && !held && review.author?.id === overview.me;
+  const turn = held && `${held.id}.${held.turn}`;
+  const calledByComment = useLocation().hash === "#comments";
+  useEffect(() => { if (turn && !calledByComment) setMode("answer"); }, [turn, calledByComment]);
+  const begun = !held && !answering && readDraft(overview.me, id) !== null;
   const prepared = opened.data?.nova_draft?.status === "ready";
   const show = (messageId: number | undefined) => pane.current?.querySelector(`[data-message="${messageId}"]`)?.scrollIntoView({ block: "start" });
 
@@ -80,7 +92,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   // comment (`#comments`), on the latest one, until the emails above it have
   // taken their height.
   const landed = useRef(false);
-  const called = useLocation().hash === "#comments" && comments.length > 0;
+  const called = calledByComment && comments.length > 0;
   useEffect(() => {
     const el = pane.current;
     if (!called || !latest || !el) return;
@@ -122,6 +134,12 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
     if (nova) pane.current?.querySelector(`[data-comment="${nova.id}"]`)?.scrollIntoView({ block: "nearest" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nova?.id, nova?.thinking]);
+
+  // Given to read, or read: one sees where it stands.
+  const [passed, setPassed] = useState(0);
+  useEffect(() => {
+    if (passed) pane.current?.querySelector("[data-review]")?.scrollIntoView({ block: "nearest" });
+  }, [passed]);
 
   const [filing, setFiling] = useState(false);
   const [tasking, setTasking] = useState(false);
@@ -186,26 +204,32 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                       onSender={(sender) => setPerson({ sender, creating: false })}
                       onCreateContact={strangers.includes(m.from.email?.toLowerCase() ?? "") ? (sender) => setPerson({ sender, creating: true }) : undefined}
                     />
-                    {said.length > 0 && <Comments conversationId={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
+                    {said.length > 0 && <Comments place={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
                     {moved.map((t) => <TransferLine key={t.id} transfer={t} />)}
                     {after(tasks, messages, i).map((t) => <TaskLine key={t.id} task={t} me={overview.me} />)}
                   </Fragment>
                 );
               })}
               {deliveries.map((d) => (
-                <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { keepDraft(overview.me, id, draftOf(taken)); setMode("answer"); }} />
+                <PendingMail key={d.id} delivery={d} onTakeBack={(taken) => { keepDraft(overview.me, keyOfDelivery(taken), draftOf(taken)); if (!taken.review) setMode("answer"); }} />
               ))}
+              {review && !(held && answering && canAnswer) && <ReviewCard review={review} me={overview.me} />}
             </div>
             {mode === "comment" && !personal ? (
               <CommentBox
-                conversationId={id}
+                place={id}
+                answerLabel={held ? (held.status === "asked" ? "Relire" : "Écrire") : undefined}
                 overview={overview}
-                onAnswer={canAnswer && !leaving ? () => setMode("answer") : undefined}
+                onAnswer={canAnswer && !leaving && !given ? () => setMode("answer") : undefined}
                 onClose={() => setMode(null)}
                 onAdded={(comment) => { setMode(null); setAdded(comment.id); }}
               />
-            ) : answering && canAnswer ? (
+            ) : answering && canAnswer && !given ? (
               <Composer
+                key={turn ?? "answer"}
+                review={held}
+                onPassed={(r) => { setMode(null); setPassed(r.turn); onPassed(r); }}
+                onDropped={() => { setMode(null); onDropped(); }}
                 overview={overview}
                 answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), nova: opened.data!.nova_draft, onShowLatest: () => show(latest), onComment: personal ? undefined : () => setMode("comment") }}
                 onWriting={setWriting}
@@ -214,7 +238,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
               />
             ) : (
               <Entry
-                answer={canAnswer && !leaving ? (begun ? "Reprendre ton brouillon" : prepared ? "Relire le brouillon de Nova" : null) : undefined}
+                answer={canAnswer && !leaving && !given ? (held ? (held.status === "asked" ? `Relire la réponse de ${nameOf(held.author)}` : "Reprendre ta réponse") : begun ? "Reprendre ton brouillon" : prepared ? "Relire le brouillon de Nova" : null) : undefined}
                 to={addressName(conversation.correspondent)}
                 onAnswer={() => setMode("answer")}
                 onComment={personal ? undefined : () => setMode("comment")}
@@ -237,34 +261,6 @@ function after<T extends { at: string }>(events: T[], messages: MailMessage[], i
   const from = i === 0 ? "" : messages[i]!.at;
   const until = messages[i + 1]?.at;
   return events.filter((c) => Date.parse(c.at) >= (from ? Date.parse(from) : -Infinity) && (!until || Date.parse(c.at) < Date.parse(until)));
-}
-
-// Where one starts writing. `answer`: what the button says instead of « Répondre »,
-// undefined when one cannot answer now.
-function Entry({ answer, to, onAnswer, onComment }: { answer: string | null | undefined; to: string; onAnswer: () => void; onComment?: () => void }) {
-  if (answer === undefined && !onComment) return null;
-  const field = "hidden h-12 items-center rounded-2xl border border-encre/20 bg-white px-4 text-corps hover:border-filet-champ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:flex";
-  return (
-    <div className="flex flex-none items-center gap-2 border-t border-encre/10 px-3 pb-3 pt-2.5 @min-[44rem]/mail:border-0 @min-[44rem]/mail:px-6 @min-[44rem]/mail:pb-5 @min-[44rem]/mail:pt-0">
-      {answer !== undefined && (
-        <>
-          <Button variant="primary" className="min-w-0 flex-1 justify-between! @max-[44rem]/mail:h-11 @min-[44rem]/mail:hidden" onClick={onAnswer}>{answer ?? "Répondre"}</Button>
-          <button type="button" onClick={onAnswer} className={`${field} min-w-0 flex-1 cursor-text text-left text-texte-discret`}>
-            <span className="truncate">{answer ?? `Répondre à ${to}`}</span>
-          </button>
-        </>
-      )}
-      {onComment && <button
-        type="button"
-        data-comment-button=""
-        onClick={onComment}
-        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-encre/15 bg-white text-courant font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-12 @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-encre/20 @min-[44rem]/mail:px-4 ${answer === undefined ? "flex-1 px-4" : "w-11 flex-none @min-[44rem]/mail:w-auto"}`}
-      >
-        <Icon name="fil" size={18} />
-        <span className={answer === undefined ? "" : "sr-only @min-[44rem]/mail:not-sr-only"}>Commenter</span>
-      </button>}
-    </div>
-  );
 }
 
 // « Lucas lit aussi », « Lucas écrit une réponse » : one of them stops in time.

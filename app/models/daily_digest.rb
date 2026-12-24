@@ -131,9 +131,9 @@ class DailyDigest
   def unread_notifications
     @unread_notifications ||= begin
       recentes = non_lues.where("notifications.created_at >= ?", FRAICHEUR.ago)
-                         .includes(:actor, :mail_conversation, recording: :bucket).recent.limit(100).to_a
+                         .includes(:actor, :mail_conversation, :mail_review, recording: :bucket).recent.limit(100).to_a
       recentes.reject { |n| n.kind == "chat" || rappel_perime?(n) || (n.actor_id == @user.id && n.kind != "reminder") }
-              .uniq { |n| [ n.kind, n.recording_id || n.mail_conversation_id || n.id ] }
+              .uniq { |n| [ n.kind, n.recording_id || n.mail_conversation_id || n.mail_review_id || n.id ] }
     end
   end
 
