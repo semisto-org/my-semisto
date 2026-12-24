@@ -269,7 +269,7 @@ describe("Retours", () => {
     vi.useRealTimers();
   });
 
-  it("un toast avec « Annuler » reste jusqu'à ce qu'on le ferme", () => {
+  it("un toast avec « Annuler » part après 8 s, et attend sous la souris", () => {
     vi.useFakeTimers();
     const annuler = vi.fn();
     render(
@@ -278,8 +278,15 @@ describe("Retours", () => {
       </ToastProvider>,
     );
     fireEvent.click(screen.getByText("Déplacer"));
+    act(() => vi.advanceTimersByTime(7900));
+    const toast = screen.getByText("Événement déplacé").parentElement!;
+    fireEvent.pointerEnter(toast, { pointerType: "mouse" });
     act(() => vi.advanceTimersByTime(30000));
-    expect(screen.getByText("Événement déplacé")).toBeInTheDocument();
+    expect(toast).toBeInTheDocument();
+    fireEvent.pointerLeave(toast);
+    act(() => vi.advanceTimersByTime(8100));
+    expect(screen.queryByText("Événement déplacé")).toBeNull();
+    fireEvent.click(screen.getByText("Déplacer"));
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
     expect(annuler).toHaveBeenCalled();
     expect(screen.queryByText("Événement déplacé")).toBeNull();

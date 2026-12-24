@@ -11,9 +11,10 @@ type Annoncer = (message: string, annuler?: () => void, topic?: string) => void;
 
 const ContexteToast = createContext<Annoncer | null>(null);
 
-// Sans action : 5 s, en pause sous la souris ou le focus. Avec « Annuler » : il
-// reste jusqu'à ce qu'on le ferme (WCAG 2.2.1), sans jamais prendre le focus.
+// Five seconds, eight with « Annuler », waiting under the mouse or the focus; it
+// never takes the focus itself. What it undoes can always be undone elsewhere.
 const DUREE = 5000;
+const DUREE_ANNULER = 8000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -35,7 +36,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ContexteToast.Provider value={annoncer}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4">
+      {/* On a phone, above a floating « new » button. */}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-38 z-50 flex flex-col items-center gap-2 px-4 md:bottom-24">
         {toasts.map((t) => (
           <ToastVisible key={t.id} toast={t} onFin={retirer} />
         ))}
@@ -45,18 +47,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 // `onFin` est stable (useCallback) : ajouter un toast ne relance pas le minuteur des autres.
-export function ToastVisible({ toast, onFin }: { toast: Toast; onFin: (id: number) => void }) {
+// `stays`: for a page that shows it without announcing anything.
+export function ToastVisible({ toast, onFin, stays = false }: { toast: Toast; onFin: (id: number) => void; stays?: boolean }) {
   const fin = () => onFin(toast.id);
   const [pause, setPause] = useState(false);
   useEffect(() => {
-    if (pause || toast.annuler) return;
-    const t = window.setTimeout(() => onFin(toast.id), DUREE);
+    if (pause || stays) return;
+    const t = window.setTimeout(() => onFin(toast.id), toast.annuler ? DUREE_ANNULER : DUREE);
     return () => window.clearTimeout(t);
-  }, [pause, onFin, toast.id, toast.annuler]);
+  }, [pause, stays, onFin, toast.id, toast.annuler]);
   return (
     <div
-      onMouseEnter={() => setPause(true)}
-      onMouseLeave={() => setPause(false)}
+      // A finger never leaves: only a mouse holds it.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPause(true)}
+      onPointerLeave={() => setPause(false)}
       onFocus={() => setPause(true)}
       onBlur={() => setPause(false)}
       className="sur-encre pointer-events-auto inline-flex items-center gap-3.5 rounded-menu bg-encre px-4 py-3 text-bouton text-white shadow-toast"
