@@ -31,6 +31,7 @@ class ContactFicheResource
             initiales: a.initiales(contact),
             organisation: contact.organisation?,
             email: contact.email.presence,
+            autres_emails: contact.other_emails.order(:id).map { |e| { id: e.id, email: e.email } },
             telephone: contact.phone.presence,
             tva: contact.vat_number.presence,
             linkedin: personne ? UrlWeb.sure(contact.linkedin_url) : nil,

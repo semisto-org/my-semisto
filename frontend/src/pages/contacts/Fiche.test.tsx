@@ -31,6 +31,7 @@ const FICHE: FicheContactCrm = {
     initiales: "AE",
     organisation: false,
     email: "alice@exemple.org",
+    autres_emails: [{ id: 5, email: "lea@travail.exemple.org" }],
     telephone: "0470 00 00 00",
     tva: null,
     linkedin: "https://www.linkedin.com/in/exemple",
@@ -181,6 +182,16 @@ describe("Contacts, la fiche et son formulaire", () => {
     stub({ fiche: 404 });
     renderPage("/contacts/5");
     expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
+  });
+
+  it("une autre adresse se retire après confirmation", async () => {
+    const appels = stub();
+    renderPage("/contacts/5");
+    expect(await screen.findByRole("link", { name: "lea@travail.exemple.org" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer lea@travail.exemple.org" }));
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/api/v1/my/contacts/5/emails/5"))).toBe(true));
   });
 
   it("supprimer : confirmé dans la page, Annuler rend le focus, puis la liste", async () => {

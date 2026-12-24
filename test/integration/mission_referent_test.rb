@@ -45,6 +45,7 @@ class MissionReferentTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire propose le référent par défaut, et la case le nomme" do
+    memberships(:one_catalunya).delete # Admin d'un seul hub : aucun à choisir.
     sign_in_portal(@admin)
     get "/my/missions/new"
     assert_select "[data-testid=mission-default-referent-input]:not([checked])"

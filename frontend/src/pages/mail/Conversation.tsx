@@ -16,6 +16,7 @@ import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gesture
 import { Message } from "./Message";
 import { FileQuestion, Issue, NewsletterButton } from "./Newsletters";
 import { PendingMail } from "./Outbox";
+import { CorrespondentDrawer, NewContactDrawer, type Sender } from "./People";
 import { TransferButton, TransferLine, type TransferTo } from "./Transfer";
 
 type Props = {
@@ -121,6 +122,8 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   }, [nova?.id, nova?.thinking]);
 
   const [filing, setFiling] = useState(false);
+  const [person, setPerson] = useState<{ sender: Sender; creating: boolean } | null>(null);
+  const strangers = opened.data?.strangers ?? [];
   const received = !personal && messages.some((m) => !m.outgoing) && !conversation?.moving;
 
   const actions = (compact: boolean) =>
@@ -170,7 +173,12 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                 const moved = after(transfers, messages, i);
                 return (
                   <Fragment key={m.id}>
-                    <Message message={m} mailbox={conversation.mailbox} />
+                    <Message
+                      message={m}
+                      mailbox={conversation.mailbox}
+                      onSender={(sender) => setPerson({ sender, creating: false })}
+                      onCreateContact={strangers.includes(m.from.email?.toLowerCase() ?? "") ? (sender) => setPerson({ sender, creating: true }) : undefined}
+                    />
                     {said.length > 0 && <Comments conversationId={id} comments={said} correspondent={conversation.correspondent} overview={overview} />}
                     {moved.map((t) => <TransferLine key={t.id} transfer={t} />)}
                   </Fragment>
@@ -204,6 +212,9 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                 onComment={personal ? undefined : () => setMode("comment")}
               />
             )}
+            {person && (person.creating
+              ? <NewContactDrawer sender={person.sender} onClose={() => setPerson(null)} />
+              : <CorrespondentDrawer sender={person.sender} conversationId={id} onCreate={() => setPerson({ ...person, creating: true })} onClose={() => setPerson(null)} />)}
             {filing && <FileQuestion conversation={conversation} onClose={() => setFiling(false)} onFiled={onFiled} />}
           </>
         )}

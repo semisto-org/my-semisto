@@ -116,6 +116,8 @@ type Opened = {
   nova_draft: MailNovaDraft | null;
   transfers: MailTransfer[];
   newsletter: MailNewsletter | null;
+  /** Who wrote here and has no contact card. */
+  strangers: string[];
 };
 
 const KEY = "mail";
@@ -336,6 +338,38 @@ export function useDeleteMailTemplate(mailboxId: number) {
   const client = useQueryClient();
   return useMutation({ mutationFn: (id: number) => api(`/mail/templates/${id}`, { method: "DELETE" }), onSuccess: () => void client.invalidateQueries({ queryKey: templatesKey(mailboxId) }) });
 }
+
+/** « Qui m'écrit ». A part the person has no access to is null. */
+export type MailCorrespondent = {
+  email: string;
+  contact: { id: number; name: string; organisation: boolean; emails: string[]; phone: string | null; place: string | null; related: { id: number; name: string }[]; tags: string[] } | null;
+  can_create: boolean;
+  registrations: { id: number; name: string; url: string; from: string | null; to: string | null; status: string; due_cents: number | null }[] | null;
+  projects: { id: number; name: string }[] | null;
+  exchanges: { total: number; latest: MailConversation[] };
+};
+export type MailContactFields = { first_name: string; last_name: string; email: string; organisation: string; phone: string; city: string };
+export type MailContactDraft = { [K in keyof MailContactFields]: string | null } & { likely: { id: number; name: string; email: string | null }[] };
+type SavedContact = { id: number; name: string };
+
+export const useMailCorrespondent = (email: string, except: number) =>
+  useQuery({ queryKey: [KEY, "correspondent", email, except], queryFn: ({ signal }) => api<{ correspondent: MailCorrespondent }>(`/mail/correspondent?${new URLSearchParams({ email, except: String(except) })}`, { signal }).then((r) => r.correspondent) });
+
+export const useMailContactDraft = (messageId: number) =>
+  useQuery({ queryKey: [KEY, "contact-draft", messageId], staleTime: Infinity, queryFn: ({ signal }) => api<{ contact_draft: MailContactDraft }>(`/mail/messages/${messageId}/contact-draft`, { signal }).then((r) => r.contact_draft) });
+
+function useSaveMailContact<T>(save: (input: T) => Promise<{ contact: SavedContact }>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: T) => save(input).then((r) => r.contact),
+    onSuccess: () => {
+      for (const queryKey of [[KEY, "conversation"], [KEY, "correspondent"], [KEY, "contact-draft"], ["contacts"]]) void client.invalidateQueries({ queryKey });
+    },
+  });
+}
+
+export const useCreateMailContact = () => useSaveMailContact((fields: MailContactFields) => api("/mail/contacts", { method: "POST", body: fields }));
+export const useAddContactEmail = () => useSaveMailContact(({ id, email }: { id: number; email: string }) => api(`/mail/contacts/${id}/emails`, { method: "POST", body: { email } }));
 
 // What someone just wrote or removed is there at once; the count on the rows follows.
 function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {

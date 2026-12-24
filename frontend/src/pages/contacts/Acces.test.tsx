@@ -30,6 +30,7 @@ const FICHE = {
     initiales: "AE",
     organisation: false,
     email: "alice@exemple.org",
+    autres_emails: [],
     telephone: null,
     tva: null,
     linkedin: null,

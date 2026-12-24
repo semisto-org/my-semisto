@@ -389,6 +389,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Qui m'écrit",
+        points: [
+          "Clique sur le nom de l'expéditeur pour voir sa fiche, ses inscriptions, ses projets et ses autres conversations.",
+          "« Créer le contact » apparaît à côté de son adresse quand la personne n'est pas dans nos contacts. La fiche se remplit avec sa signature. Si quelqu'un porte déjà ce nom, tu peux ajouter l'adresse à sa fiche.",
+          "Il faut l'accès aux Contacts pour voir et créer les fiches, et l'accès à l'Academy pour les inscriptions.",
+        ],
+      },
+      {
         title: "En parler entre nous",
         points: [
           "« Commenter » ouvre un échange sur fond jaune, sous l'email. Seule l'équipe le voit.",

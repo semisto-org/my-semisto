@@ -128,14 +128,14 @@ class EnvoiDurciTest < ActionDispatch::IntegrationTest
     sign_in_as @admin_user
     assert_no_difference -> { Mission.count } do
       post "/api/v1/my/missions", headers: ORIGINE.dup, as: :json,
-           params: { mission: { title: "Nouvelle", places: 1, photos: [ { image: reserver!(user: @autre_user) } ] } }
+           params: { mission: { hub_id: @hub.id, title: "Nouvelle", places: 1, photos: [ { image: reserver!(user: @autre_user) } ] } }
     end
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
 
     assert_difference -> { Mission.count }, 1 do
       post "/api/v1/my/missions", headers: ORIGINE.dup, as: :json,
-           params: { mission: { title: "Nouvelle", places: 1, photos: [ { image: reserver!, caption: "Ok" } ] } }
+           params: { mission: { hub_id: @hub.id, title: "Nouvelle", places: 1, photos: [ { image: reserver!, caption: "Ok" } ] } }
     end
     assert_response :created, response.body
   end

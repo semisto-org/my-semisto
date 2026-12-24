@@ -10,6 +10,7 @@ module Api
     #   POST   /my/contacts                 créer, comme `#create`
     #   PATCH  /my/contacts/:id             modifier, comme `#update`
     #   DELETE /my/contacts/:id             supprimer, comme `#destroy`
+    #   DELETE /my/contacts/:id/emails/:id  retirer une autre adresse
     #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
     #   GET    /my/contacts/tva?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
     #   GET    /my/contacts/doublons        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
@@ -88,6 +89,14 @@ module Api
         end
 
         render json: { message: I18n.t("flash.contacts.deleted") }
+      end
+
+      # Une autre adresse de la fiche (`ContactEmail`) ; la principale se corrige dans le formulaire.
+      def remove_email
+        contact = current_hub.contacts.find(params[:id])
+        contact.other_emails.find(params[:email_id]).destroy!
+        contact.recording_for_spine&.record_event!(actor: Current.user, action: "updated", details: { "fields" => [ "email" ], "source" => "contacto" })
+        head :no_content
       end
 
       # `ContactsManageable#comment` : le fil du Recording du contact.
