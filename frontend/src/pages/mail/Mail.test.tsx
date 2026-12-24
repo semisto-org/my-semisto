@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailConversation, MailDelivery, MailMessage, MailNewsletter, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
+import type { MailComment, MailConversation, MailDelivery, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPresence, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { dayIn, fileSize, longDate, shortDate } from "./format";
@@ -23,7 +23,7 @@ const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   author: null, excerpt: `Extrait ${id}`, attachments: [], body: { text: `Texte ${id}`, quoted: null }, ...o,
 });
 const overview = (o: Partial<MailOverview> = {}): MailOverview => ({
-  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], stopped: [], ...o,
+  me: 1, counts: { mine: 2, unassigned: 3, newsletters: 0 }, mailboxes: [{ ...wallonie, status: "active", to_handle: 5, importing: false }], personal: { can_connect: false, mailbox: null }, people: [camille, lucas], nova: null, stopped: [], ...o,
 });
 
 const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
@@ -31,7 +31,7 @@ const delivery = (o: Partial<MailDelivery> = {}): MailDelivery => ({
   send_at: "2026-12-23T15:42:10Z", to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [], subject: "Re: Sujet 10", body: "Bonjour\n\nCamille", files: [], ...o,
 });
 
-const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id, body: `Commentaire ${id}`, at: "2026-12-23T16:00:00Z", edited: false, mine: false, author: lucas, ...o });
+const comment = (id: number, o: Partial<MailComment> = {}): MailComment => ({ id, body: `Commentaire ${id}`, at: "2026-12-23T16:00:00Z", edited: false, mine: false, nova: false, thinking: false, author: lucas, ...o });
 
 const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
   id: 70, name: "Réseau des haies vives", issues: 8, since: "2026-01-12T08:00:00Z", received_in: ["Wallonie", "Academy"], filed: { at: "2026-12-23T16:00:00Z", by: camille },
@@ -40,19 +40,26 @@ const letter = (o: Partial<MailNewsletter> = {}): MailNewsletter => ({
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, refusal }: {
-  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; refusal?: string;
+function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], gone = [], newsletter = null, nova = null, refusal }: {
+  space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; refusal?: string;
 } = {}) {
   const calls: Call[] = [];
+  let prepared = nova;
   const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
   vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string, init?: RequestInit) => {
     const call: Call = { url: url.replace("/api/v1", ""), method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined };
     if (call.url.startsWith("/mail")) calls.push(call);
     const [, id] = /^\/mail\/conversations\/(\d+)$/.exec(call.url) ?? [];
-    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter });
+    if (id) return json({ conversation: { ...conversation(Number(id), opened), ...call.body, ...(call.body?.assignee_id === 2 ? { assignee: lucas } : {}) }, messages, reply: { to: [{ name: "Personne 10", email: "p10@exemple.org" }], cc: [] }, deliveries, presences, comments, transfers, newsletter, nova_draft: prepared });
     if (/^\/mail\/conversations\/\d+\/newsletter$/.test(call.url)) {
       if (refusal) return json({ error: { code: refusal } }, 422);
       return json({ newsletter: call.method === "POST" ? { id: 70, name: letter().name, issues: 8 } : { name: letter().name, by: "list", sender: "lettre@haies.exemple.org", issues: 8, mailboxes: [{ name: "Wallonie", issues: 6 }, { name: "Academy", issues: 2 }] } });
+    }
+    if (/\/nova-draft$/.test(call.url)) {
+      if (refusal) return json({ error: { code: refusal } }, 503);
+      if (call.method === "DELETE") { prepared = null; return Promise.resolve(new Response(null, { status: 204 })); }
+      prepared = { id: 41, status: "ready", body: "Bonjour Hélène,\n\nVoici.\n\nÀ bientôt,", sources: ["academy"] };
+      return json({ nova_draft: { id: 41, status: "working", body: null, sources: [] } }, 202);
     }
     if (call.url === "/mail/personal-mailbox/authorization") return new Promise(() => {});
     if (call.url === "/mail/personal-mailbox") return Promise.resolve(new Response(null, { status: 204 }));
@@ -79,6 +86,8 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
   return { calls, router, writes: () => calls.filter((c) => c.method !== "GET" && c.url !== "/mail/sync" && !c.url.endsWith("/presence")) };
 }
 
+const NOVA = { id: 99, name: "Nova", short_name: "Nova" };
+
 const at = (router: ReturnType<typeof createMemoryRouter>) => router.state.location.pathname + router.state.location.search;
 
 describe("Mail", () => {
@@ -104,6 +113,56 @@ describe("Mail", () => {
     expect(nav.getAllByRole("link", { name: /^À attribuer ?3 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/unassigned");
     expect(nav.getAllByRole("link", { name: /^Wallonie ?5 ?à traiter$/ })[0]).toHaveAttribute("href", "/mail/mailboxes/3");
     expect(calls.some((c) => c.url === "/mail/sync" && c.method === "POST")).toBe(true);
+  });
+
+  it("lets Nova prepare an answer, from one's notes, to read again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { writes } = open("/mail/conversations/10", { space: overview({ nova: NOVA }) });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    const text = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    fireEvent.change(text, { target: { value: "dire oui" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rédiger avec Nova" }));
+    expect(await screen.findByText("Nova prépare un brouillon…")).toBeInTheDocument();
+    expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/nova-draft", method: "POST", body: { notes: "dire oui" } });
+    await act(() => vi.advanceTimersByTimeAsync(3500));
+    await waitFor(() => expect(text.value).toBe("Bonjour Hélène,\n\nVoici.\n\nÀ bientôt,\nCamille"));
+    expect(screen.getByText(/à relire/)).toHaveTextContent("Brouillon de Nova, à relire. Source : agenda de l'Academy");
+    expect(readDraft(1, 10)?.nova).toEqual({ id: 41, sources: ["academy"] });
+    fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
+    expect(text.value).toBe("\n\nCamille");
+    await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/nova-draft", method: "DELETE" }));
+    expect(await screen.findByRole("button", { name: "Rédiger avec Nova" })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("never replaces what one is writing with Nova's draft without asking", async () => {
+    window.localStorage.setItem("my-semisto:mail-draft:1:10", JSON.stringify({ to: [], cc: [], files: [], body: "Mon texte", at: Date.now() }));
+    open("/mail/conversations/10", { space: overview({ nova: NOVA }), nova: { id: 40, status: "ready", body: "Le sien", sources: [] } });
+    const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Ton message" });
+    expect(text.value).toBe("Mon texte");
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer mon texte" }));
+    expect(text.value).toBe("Le sien\nCamille");
+  });
+
+  it("says when Nova could not, and offers to try again", async () => {
+    open("/mail/conversations/10", { space: overview({ nova: NOVA }), refusal: "nova_unavailable" });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Répondre/ }))[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Rédiger avec Nova" }));
+    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  it("calls Nova in a comment, who takes her place while she looks", async () => {
+    open("/mail/conversations/10", {
+      space: overview({ nova: NOVA }), nova: { id: 40, status: "ready", body: "Le sien", sources: [] },
+      comments: [comment(500, { body: "@Nova résume", mine: true, author: camille }), comment(501, { nova: true, thinking: true, author: NOVA, body: "…" }), comment(502, { nova: true, author: NOVA, body: "Voilà." })],
+    });
+    expect(await screen.findByText("@Nova")).toHaveClass("bg-tuile-lavande");
+    expect(screen.getByText("Je regarde…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Relire le brouillon de Nova" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Ton commentaire" }), { target: { value: "@no" } });
+    expect(await screen.findByRole("option", { name: "Nova" })).toBeInTheDocument();
   });
 
   it("shows what the team said, after the email it follows, and its count on the row", async () => {

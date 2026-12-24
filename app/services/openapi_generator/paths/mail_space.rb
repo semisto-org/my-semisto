@@ -16,7 +16,7 @@ class OpenapiGenerator
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
 
-      COMMENT = "{id, body, at, edited, mine, author}".freeze
+      COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
 
       DELIVERY = "{id, status (queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
                  "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, to, cc, subject, body, " \
@@ -28,7 +28,7 @@ class OpenapiGenerator
         {
           "/mail" => { "get" => {
             "summary" => "The Mail space: mail {me, counts {mine, unassigned, newsletters (new issues the caller has not read)}, mailboxes [{id, name, color, email_address, status, to_handle, importing, personal}], personal {can_connect, mailbox (the caller's own, which nobody else sees, or null)}, " \
-                         "people [{id, name, short_name}] (who can be assigned), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
+                         "people [{id, name, short_name}] (who can be assigned), nova (whom to call in a comment, or null), stopped [#{DELIVERY}] (what the caller wrote and did not leave)}. #{LENS}"
           } },
           "/mail/sync" => { "post" => { "summary" => "Ask Gmail what is new, at most every 15 seconds per mailbox. 202. #{LENS}" } },
           "/mail/personal-mailbox/authorization" => { "post" => {
@@ -56,7 +56,7 @@ class OpenapiGenerator
           "/mail/conversations/{id}" => {
             "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
-                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
+                                    "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, knowledge]}), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}})}. Only the last 3 come with their body. #{LENS}",
                        "parameters" => [ ID ] },
             "patch" => { "summary" => "Assign it or change its status. Body: {assignee_id (null: nobody), status, waiting_until (a future day, for waiting)}. " \
@@ -73,10 +73,15 @@ class OpenapiGenerator
             "delete" => { "summary" => "The caller has left it. #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/conversations/{id}/comments" => { "post" => {
-            "summary" => "Comment an email for the team; nobody outside reads it. Body: {body (plain text; « @First name » calls someone who has the lens)}. " \
+            "summary" => "Comment an email for the team; nobody outside reads it. Body: {body (plain text; « @First name » calls someone who has the lens, « @Nova » asks her: her comment comes next)}. " \
                          "201 {comment #{COMMENT}}. 422 invalid_body, 403 impersonation_refused. #{LENS}",
             "parameters" => [ ID ]
           } },
+          "/mail/conversations/{id}/nova-draft" => {
+            "post" => { "summary" => "Ask Nova for an answer; she never sends. Body: {notes (what is already in the editor)}. 202 {nova_draft {id, status, body, sources}}, then " \
+                                     "read in the conversation. 422 personal_mailbox, 503 nova_unavailable. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Drop what she prepared. 204. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
+          },
           "/mail/conversations/{id}/transfer" => { "post" => {
             "summary" => "Move it to another mailbox, in Gmail too: its emails are placed there as they are, then go to the trash of the first one; nobody " \
                          "outside is told. Body: {mailbox_id, assignee_id (null: nobody; left out: unchanged)}. Returns {conversation}. 409 being_moved or " \

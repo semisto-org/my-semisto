@@ -409,6 +409,7 @@ module Api
         "Mailbox"          => "shared mailbox: read at /my/hub/settings/mailboxes, written at /hub_settings/mailboxes, screen only because connecting one goes through Google's sign-in",
         "MailConversation" => "private correspondence of the Mail lens: read and handled at /mail/conversations",
         "MailComment"      => "what the team says to itself under an email: /mail/conversations/{id}/comments and /mail/comments/{id}, read inside the conversation",
+        "MailNovaDraft"    => "the answer Nova prepares: asked by POST /mail/conversations/{id}/nova-draft, screen only, read inside the conversation",
         "MailTransfer"     => "a conversation changing mailbox: written by POST /mail/conversations/{id}/transfer, read inside the conversation",
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",

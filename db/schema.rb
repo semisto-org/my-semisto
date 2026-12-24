@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1538,6 +1538,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_040000) do
     t.datetime "edited_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "thinking_since"
     t.index ["creator_id"], name: "index_mail_comments_on_creator_id"
     t.index ["mail_conversation_id"], name: "index_mail_comments_on_mail_conversation_id"
   end
@@ -1644,6 +1645,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_040000) do
     t.index ["hub_id", "sender_email"], name: "index_mail_newsletters_on_hub_id_and_sender_email", unique: true
     t.index ["hub_id"], name: "index_mail_newsletters_on_hub_id"
     t.index ["unsubscribed_by_id"], name: "index_mail_newsletters_on_unsubscribed_by_id"
+  end
+
+  create_table "mail_nova_drafts", force: :cascade do |t|
+    t.bigint "mail_conversation_id", null: false
+    t.bigint "asker_id"
+    t.bigint "last_seen_id"
+    t.string "status", default: "working", null: false
+    t.text "notes"
+    t.text "body"
+    t.jsonb "sources", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asker_id"], name: "index_mail_nova_drafts_on_asker_id"
+    t.index ["last_seen_id"], name: "index_mail_nova_drafts_on_last_seen_id"
+    t.index ["mail_conversation_id"], name: "index_mail_nova_drafts_on_mail_conversation_id", unique: true
   end
 
   create_table "mail_presences", force: :cascade do |t|
@@ -4976,6 +4992,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_040000) do
   add_foreign_key "mail_newsletters", "hubs", on_delete: :cascade
   add_foreign_key "mail_newsletters", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "mail_newsletters", "users", column: "unsubscribed_by_id", on_delete: :nullify
+  add_foreign_key "mail_nova_drafts", "mail_conversations", on_delete: :cascade
+  add_foreign_key "mail_nova_drafts", "mail_messages", column: "last_seen_id", on_delete: :nullify
+  add_foreign_key "mail_nova_drafts", "users", column: "asker_id", on_delete: :nullify
   add_foreign_key "mail_presences", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_presences", "users", on_delete: :cascade
   add_foreign_key "mail_reads", "mail_conversations", on_delete: :cascade

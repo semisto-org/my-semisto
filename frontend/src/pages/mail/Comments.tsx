@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { keepNote, readNote } from "./draft";
 import { calledName, commentDate, longDate } from "./format";
 import { withLinks } from "./MessageBody";
+import { NovaMark } from "./Nova";
 import { Popover, popoverItem } from "./Popover";
 
 // What the team says to itself under the emails, always on yellow: nobody can
@@ -16,6 +17,9 @@ import { Popover, popoverItem } from "./Popover";
 
 /** `MailComment::BODY_MAX` on the server. */
 const BODY_MAX = 5000;
+
+/** Everyone a comment may call. */
+const callable = ({ people, nova }: MailOverview) => (nova ? [...people, nova] : people);
 
 const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -61,13 +65,15 @@ export function Comment({ comment: c, conversationId, overview, plain = false }:
 
   return (
     <li ref={row} data-comment={c.id} className="group flex scroll-mb-7 items-start gap-2.5">
-      <Avatar name={c.author?.name ?? "Ancien membre"} size={plain ? 28 : 24} outline={false} />
+      {c.nova ? <NovaMark size={plain ? 28 : 24} /> : <Avatar name={c.author?.name ?? "Ancien membre"} size={plain ? 28 : 24} outline={false} />}
       <div className="min-w-0 flex-1">
         <p className="m-0 text-courant leading-6 text-encre">
           <strong className="font-black">{c.author?.short_name ?? "Ancien membre"}</strong>{" "}
           <span className="text-encre-douce" title={longDate(c.at)}>{commentDate(c.at)}{c.edited && " · modifié"}</span>
         </p>
-        {doing === "edit" ? (
+        {c.thinking ? (
+          <p role="status" className="m-0 animate-pulse text-courant leading-normal text-encre-douce motion-reduce:animate-none">Je regarde…</p>
+        ) : doing === "edit" ? (
           <div className="mt-1 flex flex-col gap-2">
             <div className={`rounded-champ border bg-white px-3 py-1.5 ${plain ? "border-filet-champ" : "border-ton-attention/40"}`}>
               <CommentField label="Modifier ton commentaire" value={text} onChange={setText} overview={overview} onSubmit={save} onEscape={stop} />
@@ -78,7 +84,7 @@ export function Comment({ comment: c, conversationId, overview, plain = false }:
             </div>
           </div>
         ) : (
-          <p className="m-0 whitespace-pre-wrap text-courant leading-normal text-encre [overflow-wrap:anywhere]"><WithMentions text={c.body} people={overview.people} /></p>
+          <p className="m-0 whitespace-pre-wrap text-courant leading-normal text-encre [overflow-wrap:anywhere]"><WithMentions text={c.body} people={callable(overview)} /></p>
         )}
         {doing === "remove" && (
           <div className="mt-2">
@@ -87,12 +93,12 @@ export function Comment({ comment: c, conversationId, overview, plain = false }:
         )}
         {problem && <p role="alert" className="m-0 mt-1 text-secondaire font-bold text-alerte">{refusal(problem)}</p>}
       </div>
-      {c.mine && doing === null && (
+      {(c.mine || (c.nova && !c.thinking)) && doing === null && (
         <span className="-my-2.5 -mr-2.5 flex-none transition-opacity @min-[44rem]/mail:my-[-3px] @min-[44rem]/mail:mr-0 [@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-          <Popover label="Modifier ou supprimer" width="w-48" className={`inline-flex h-11 w-11 items-center justify-center rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${plain ? "text-prune hover:bg-tuile-lavande" : "text-ton-attention hover:bg-ton-attention/10"}`} trigger={<Icon name="points" size={16} />}>
+          <Popover label={c.mine ? "Modifier ou supprimer" : "Supprimer"} width="w-48" className={`inline-flex h-11 w-11 items-center justify-center rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${plain ? "text-prune hover:bg-tuile-lavande" : "text-ton-attention hover:bg-ton-attention/10"}`} trigger={<Icon name="points" size={16} />}>
             {(close) => (
               <>
-                <button type="button" className={popoverItem} onClick={() => { close(); setText(c.body); setDoing("edit"); }}><Icon name="crayon" size={16} />Modifier</button>
+                {c.mine && <button type="button" className={popoverItem} onClick={() => { close(); setText(c.body); setDoing("edit"); }}><Icon name="crayon" size={16} />Modifier</button>}
                 <button type="button" className={popoverItem} onClick={() => { close(); setDoing("remove"); }}><Icon name="corbeille" size={16} />Supprimer</button>
               </>
             )}
@@ -199,7 +205,7 @@ export function CommentField({ label, placeholder, value, onChange, overview, on
   const [asked, setAsked] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const caret = useRef<number | null>(null);
-  const others = overview.people.filter((p) => p.id !== overview.me);
+  const others = callable(overview).filter((p) => p.id !== overview.me);
   const found = asked === null ? [] : others.filter((p) => flat(p.name).split(/\s+/).some((w) => w.startsWith(flat(asked))) || flat(p.name).startsWith(flat(asked))).slice(0, SUGGESTIONS_MAX);
   const open = found.length > 0;
   const chosen = Math.min(active, found.length - 1);
@@ -282,7 +288,7 @@ export function CommentField({ label, placeholder, value, onChange, overview, on
               onPointerMove={() => setActive(i)}
               className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-courant text-encre md:min-h-10 ${i === chosen ? "bg-tuile-lavande" : ""}`}
             >
-              <Avatar name={p.name} size={24} outline={false} />
+              {p.id === overview.nova?.id ? <NovaMark size={24} /> : <Avatar name={p.name} size={24} outline={false} />}
               <span className="min-w-0 truncate">{p.name}</span>
             </li>
           ))}

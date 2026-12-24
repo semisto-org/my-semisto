@@ -1,0 +1,5 @@
+fr:
+  mail_nova:
+    thinking: "…"
+    draft_ready: "Le brouillon t'attend dans « Répondre »."
+    failed: "Je n'ai pas réussi à répondre. Appelle-moi à nouveau dans un moment."

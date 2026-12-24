@@ -39,6 +39,7 @@ module Api
         in_turn(conversation) do
           delivery.last_seen = conversation&.latest_message
           delivery.save!
+          conversation&.nova_draft&.destroy!
         end
         delivery.queue!
         render json: { delivery: resource(delivery) }, status: :created

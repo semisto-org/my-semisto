@@ -63,6 +63,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   // While one leaves, no other is begun; what a colleague is writing stays open.
   const leaving = deliveries.some((d) => d.status === "queued" || d.status === "sending");
   const begun = !answering && readDraft(overview.me, id) !== null;
+  const prepared = opened.data?.nova_draft?.status === "ready";
   const show = (messageId: number | undefined) => pane.current?.querySelector(`[data-message="${messageId}"]`)?.scrollIntoView({ block: "start" });
 
   // Seen once it is shown, and again when a new email arrives in front of us.
@@ -111,6 +112,13 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
     pane.current?.querySelector(`[data-comment="${added}"]`)?.scrollIntoView({ block: "nearest" });
     root.current?.querySelector<HTMLElement>("[data-comment-button]")?.focus({ preventScroll: true });
   }, [added]);
+
+  // Nova's place under it, then her answer.
+  const nova = added === null ? undefined : comments.find((c) => c.nova && c.id > added);
+  useEffect(() => {
+    if (nova) pane.current?.querySelector(`[data-comment="${nova.id}"]`)?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nova?.id, nova?.thinking]);
 
   const [filing, setFiling] = useState(false);
   const received = !personal && messages.some((m) => !m.outgoing) && !conversation?.moving;
@@ -183,14 +191,14 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
             ) : answering && canAnswer ? (
               <Composer
                 overview={overview}
-                answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), onShowLatest: () => show(latest), onComment: personal ? undefined : () => setMode("comment") }}
+                answer={{ conversationId: id, mailbox: conversation.mailbox, to: opened.data!.reply.to, cc: opened.data!.reply.cc, latest: messages.at(-1), nova: opened.data!.nova_draft, onShowLatest: () => show(latest), onComment: personal ? undefined : () => setMode("comment") }}
                 onWriting={setWriting}
                 onClose={() => setMode(null)}
                 onSent={(d) => { setMode(null); onSent(d); }}
               />
             ) : (
               <Entry
-                answer={canAnswer && !leaving ? (begun ? "Reprendre ton brouillon" : null) : undefined}
+                answer={canAnswer && !leaving ? (begun ? "Reprendre ton brouillon" : prepared ? "Relire le brouillon de Nova" : null) : undefined}
                 to={addressName(conversation.correspondent)}
                 onAnswer={() => setMode("answer")}
                 onComment={personal ? undefined : () => setMode("comment")}

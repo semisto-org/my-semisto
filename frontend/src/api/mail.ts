@@ -20,7 +20,7 @@ export type MailboxEntry = {
   importing: boolean;
   personal: boolean;
 };
-export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; stopped: MailDelivery[] };
+export type MailOverview = { me: number; counts: { mine: number; unassigned: number; newsletters: number }; mailboxes: MailboxEntry[]; /** One's own, that nobody else sees. */ personal: { can_connect: boolean; mailbox: MailboxEntry | null }; people: MailPerson[]; /** Whom to call in a comment; null when she is not set up. */ nova: MailPerson | null; stopped: MailDelivery[] };
 
 /** The shared mailboxes, then one's own. */
 export const everyMailbox = ({ mailboxes, personal }: MailOverview) => (personal.mailbox ? [...mailboxes, personal.mailbox] : mailboxes);
@@ -45,7 +45,9 @@ export type MailConversation = {
   newsletter: number | null;
 };
 /** What a colleague wrote under the emails, for the team only. */
-export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; author: MailPerson | null };
+export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; /** She wrote it; `thinking` until her answer comes. */ nova: boolean; thinking: boolean; author: MailPerson | null };
+/** The answer Nova prepares, never sent by her. */
+export type MailNovaDraft = { id: number; status: "working" | "ready" | "failed"; body: string | null; sources: ("academy" | "exchanges" | "comments" | "knowledge")[] };
 export type MailAttachment = { id: number; filename: string; content_type: string | null; byte_size: number | null; url: string };
 export type MailBody = { html: string } | { text: string; quoted: string | null };
 export type MailMessage = {
@@ -109,6 +111,7 @@ type Opened = {
   presences: MailPresence[];
   deliveries: MailDelivery[];
   comments: MailComment[];
+  nova_draft: MailNovaDraft | null;
   transfers: MailTransfer[];
   newsletter: MailNewsletter | null;
 };
@@ -135,15 +138,16 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   });
 }
 
-// A transfer takes a few seconds.
-const MOVED_EVERY = 3_000;
+// A transfer takes a few seconds, and so does Nova.
+const EXPECTED_EVERY = 3_000;
+const expected = (o: Opened | undefined) => !!o && (o.conversation.moving || o.nova_draft?.status === "working" || o.comments.some((c) => c.thinking));
 
 export const useMailConversation = (id: number) =>
   useQuery({
     queryKey: conversationKey(id),
     retry: false,
     queryFn: ({ signal }) => api<Opened>(`/mail/conversations/${id}`, { signal }),
-    refetchInterval: (q) => (q.state.data?.conversation.moving ? MOVED_EVERY : false),
+    refetchInterval: (q) => (expected(q.state.data) ? EXPECTED_EVERY : false),
   });
 
 // An older email of a long conversation, fetched when someone opens it.
@@ -294,6 +298,23 @@ export function useRetryMail() {
   });
 }
 
+/** `notes`: what is already in the editor. */
+export function useAskNova(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (notes: string) => api<{ nova_draft: MailNovaDraft }>(`/mail/conversations/${id}/nova-draft`, { method: "POST", body: { notes } }).then((r) => r.nova_draft),
+    onSuccess: (nova_draft) => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, nova_draft }),
+  });
+}
+
+export function useDropNovaDraft(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(`/mail/conversations/${id}/nova-draft`, { method: "DELETE" }),
+    onMutate: () => client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, nova_draft: null }),
+  });
+}
+
 // What someone just wrote or removed is there at once; the count on the rows follows.
 function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, apply: (comments: MailComment[], input: T, answer: R) => MailComment[]) {
   const client = useQueryClient();
@@ -301,6 +322,8 @@ function useMailCommentGesture<T, R>(id: number, ask: (input: T) => Promise<R>, 
     mutationFn: ask,
     onSuccess: (answer, input) => {
       client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, comments: apply(o.comments, input, answer) });
+      // Nova, called in it, has taken her place.
+      if (typeof answer === "object" && /@nova\b/i.test((answer as { body?: string } | null)?.body ?? "")) void client.invalidateQueries({ queryKey: conversationKey(id) });
       void client.invalidateQueries({ queryKey: [KEY, "list"] });
     },
   });
