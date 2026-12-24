@@ -277,8 +277,8 @@ export function Trash() {
               </h2>
               <ul className={list}>
                 {data.projects.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3" data-testid="trash-project">
-                    <div className="flex min-w-0 flex-col">
+                  <li key={p.id} className="flex items-center justify-between gap-x-3 px-4 py-3" data-testid="trash-project">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <span className="font-bold text-encre [overflow-wrap:anywhere]">{p.name}</span>
                       <span className="text-sm text-texte-discret">
                         Projet entier
@@ -288,14 +288,14 @@ export function Trash() {
                           </>
                         )}
                       </span>
-                      {p.kept && <span className="text-sm font-bold text-ton-attention">Gardé : la purge ne le prendra pas (comptabilité).</span>}
+                      {p.kept && <span className="text-sm font-bold text-ton-attention">Gardé : la purge ne le prendra pas (comptabilité, paiements ou présences).</span>}
                     </div>
                     <button
                       type="button"
                       onClick={() => restoreOne("project", p.id, p.name)}
                       aria-disabled={restore.isPending || undefined}
                       aria-label={`Restaurer le projet ${p.name}`}
-                      className={secondaryButton}
+                      className={`${secondaryButton} shrink-0`}
                     >
                       Restaurer
                     </button>
@@ -316,8 +316,8 @@ export function Trash() {
             ) : (
               <ul className={list}>
                 {data.items.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3" data-testid="trash-item">
-                    <div className="flex min-w-0 flex-col">
+                  <li key={r.id} className="flex items-center justify-between gap-x-3 px-4 py-3" data-testid="trash-item">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <span className="font-bold text-encre [overflow-wrap:anywhere]">{r.title}</span>
                       <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">
                         {r.type}
@@ -336,7 +336,7 @@ export function Trash() {
                       onClick={() => restoreOne("item", r.id, r.title)}
                       aria-disabled={restore.isPending || undefined}
                       aria-label={`Restaurer ${r.title}`}
-                      className={secondaryButton}
+                      className={`${secondaryButton} shrink-0`}
                     >
                       Restaurer
                     </button>

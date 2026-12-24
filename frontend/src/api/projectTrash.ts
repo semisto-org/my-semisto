@@ -9,7 +9,7 @@ import { api } from "./client";
 // « Projets archivés » du hub : GET /api/v1/my/project_archives
 // (app/models/archives_des_projets.rb). Désarchiver : PATCH /projects/:id.
 
-export type ElementJete = { id: number; title: string; kind: string; trashed_at: string | null };
+export type ElementJete = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
 export type ElementArchive = { id: number; title: string; kind: string; archived_at: string | null; avec_parent: string | null };
 type Projet = { id: number; name: string; hub_id: number };
 

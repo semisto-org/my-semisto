@@ -92,6 +92,19 @@ class ScheduleEntry < ApplicationRecord
   # une ligne d'heures est du travail réel qui survit à sa réunion.
   has_many :timesheets
 
+  # Purge de la corbeille (Sentry TERRANOVA-2026-17) : une séance dont on a noté
+  # des présences ou reçu des retours a EU LIEU. La purge automatique la laisse à
+  # la corbeille, restaurable (`Recording#purge_kept_reason`). Le journal des
+  # emails survit à la séance, il perd seulement le lien.
+  has_many :attendances, dependent: :delete_all
+  has_many :session_feedbacks
+  has_many :academy_email_deliveries, dependent: :nullify
+  scope :with_history, -> {
+    where(id: Attendance.where(present: true).select(:schedule_entry_id))
+      .or(where(id: SessionFeedback.select(:schedule_entry_id)))
+  }
+  def purgeable? = !self.class.with_history.exists?(id)
+
   # 2026-11-27 (Michael) — le formulaire d'inscription PUBLIQUE, créé à la
   # demande (chantiers participatifs, journées bénévoles).
   has_one :registration_form, class_name: "EventRegistrationForm", dependent: :destroy

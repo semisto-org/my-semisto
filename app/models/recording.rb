@@ -83,6 +83,28 @@ class Recording < ApplicationRecord
 
   delegated_type :recordable, types: RECORDABLE_TYPES, dependent: :destroy
 
+  # Pourquoi la purge de la corbeille ne prendra PAS cet élément, en clair, ou nil
+  # s'il partira. Une seule règle pour `TrashPurgeJob` et les écrans de corbeille.
+  # Une liste d'inscriptions ou un calendrier jeté emporterait ses enfants par
+  # cascade : il est donc gardé dès que l'un d'eux l'est.
+  def purge_kept_reason
+    case recordable
+    when nil then nil
+    when Contact
+      I18n.t("ui.hub_trash_contact_kept", count: recordable.participants.count) unless recordable.purgeable?
+    when Participant then I18n.t("ui.trash_registration_kept") unless recordable.purgeable?
+    when ScheduleEntry then I18n.t("ui.trash_session_kept") unless recordable.purgeable?
+    when ParticipantList then I18n.t("ui.trash_registration_list_kept") if child_with_history?(Participant)
+    when Schedule then I18n.t("ui.trash_calendar_kept") if child_with_history?(ScheduleEntry)
+    else I18n.t("ui.trash_kept") if recordable.respond_to?(:purgeable?) && !recordable.purgeable?
+    end
+  end
+
+  def child_with_history?(type)
+    children.where(recordable_type: type.name, recordable_id: type.with_history.select(:id)).exists?
+  end
+  private :child_with_history?
+
   has_many :boosts, as: :boostable, dependent: :destroy
   has_many :subscriptions, as: :subscribable, dependent: :destroy
   has_many :mentions, as: :mentionable, dependent: :destroy

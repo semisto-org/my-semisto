@@ -86,15 +86,14 @@ class HubDataView
   private
 
   def item(r)
-    contact = r.recordable.is_a?(Contact) && !r.recordable.purgeable? ? r.recordable : nil
     {
       id: r.id,
       title: r.title.presence || type_label(r),
       type: type_label(r),
       project: r.bucket && { id: r.bucket.id, name: r.bucket.name },
       trashed_at: r.trashed_at&.iso8601,
-      # #1381 : un contact inscrit à une formation, la purge ne le prendra pas.
-      kept: contact ? I18n.t("ui.hub_trash_contact_kept", count: contact.participants.count) : nil
+      # #1381 : ce que la purge ne prendra pas (contact inscrit, inscription payée…).
+      kept: r.purge_kept_reason
     }
   end
 
