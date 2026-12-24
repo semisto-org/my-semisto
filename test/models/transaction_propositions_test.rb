@@ -243,6 +243,7 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     paiement = lina.payments.order(:id).last
     assert paiement.paid?
     assert_equal "balance", paiement.kind
+    assert_equal "transfer", paiement.payment_method
     assert_equal 0, lina.expected_cents - lina.paid_cents
     assert_equal paiement.amount_cents, tx.reload.reconciled_document.total_incl_vat_cents
     assert_equal @act, tx.reconciled_document.project

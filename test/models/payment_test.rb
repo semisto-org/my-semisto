@@ -52,6 +52,7 @@ class PaymentTest < ActiveSupport::TestCase
     end
     assert_equal "cs_new", session.id
     assert_equal "cs_new", payment.reload.stripe_checkout_session_id
+    assert_equal "bancontact", payment.payment_method
     assert_equal [ "bancontact" ], captured[:allowed_payment_method_types]
     assert_equal 29000, captured.dig(:line_items, 0, :price_data, :unit_amount)
     assert_equal "sami@example.com", captured[:customer_email]
@@ -147,5 +148,30 @@ class PaymentTest < ActiveSupport::TestCase
       end
     end
     assert_equal "cs_2", session.id
+  end
+
+  # ── 2026-12-24 : comment l'argent est arrivé ──────────────────────────────
+
+  test "payé par Stripe garde le moyen du Checkout ; marqué à la main, il s'oublie" do
+    en_ligne = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
+    en_ligne.mark_paid!(payment_intent_id: "pi_moyen")
+    assert_equal "bancontact", en_ligne.reload.method_key
+
+    a_la_main = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
+    a_la_main.mark_paid!(by_hand: true)
+    assert_nil a_la_main.reload.payment_method
+    assert_equal "other", a_la_main.method_key
+
+    rapproche = @participant.payments.create!(amount_cents: 5000, status: "pending")
+    rapproche.mark_paid!(payment_method: "transfer")
+    assert_equal "transfer", rapproche.reload.method_key
+  end
+
+  test "un ancien paiement Stripe lit le moyen du formulaire, sinon « en ligne »" do
+    payment = @participant.payments.create!(amount_cents: 5000, status: "paid", stripe_payment_intent_id: "pi_ancien")
+    assert_equal "online", payment.method_key
+    @participant.update!(form_data: { "payment_method" => "card" })
+    assert_equal "card", payment.reload.method_key
+    assert_not payment.tap { |p| p.payment_method = "paypal" }.valid?
   end
 end

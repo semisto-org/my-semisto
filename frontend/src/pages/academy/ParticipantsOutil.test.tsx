@@ -50,6 +50,7 @@ const PAGE: PageSession = {
     tarifs: [{ id: 31, libelle: "Plein tarif" }],
     statuts: [{ cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" }],
     genres_paiement: [{ cle: "full", libelle: "Total" }],
+    payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
   },
@@ -106,6 +107,11 @@ function renderPage(entree: string) {
   );
 }
 
+const ouvrirEcheancier = (ligne: HTMLElement, nom: string) => {
+  fireEvent.click(within(ligne).getByRole("button", { name: `Plus de gestes pour ${nom}` }));
+  fireEvent.click(within(ligne).getByRole("menuitem", { name: "Échéancier" }));
+};
+
 describe("Participants d'un projet (ancien outil), liste", () => {
   afterEach(() => {
     cleanup();
@@ -130,8 +136,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
     expect(screen.queryByTestId("emails-auto")).not.toBeInTheDocument();
 
     // Les chiffres, les lignes, et la fiche de chacune dans l'écran de l'outil.
-    expect(screen.getByTestId("places")).toHaveTextContent("2 inscriptions");
-    expect(screen.getByTestId("resume")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Toutes 2" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", `${FICHE_URL}/101`.slice(4));
   });
 
@@ -139,7 +144,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
     stub();
     renderPage("/projets/11/participants/4");
     expect(await screen.findByRole("button", { name: "Inscrire quelqu'un" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Encaisser pour Alice EXEMPLE" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" })).toBeInTheDocument();
     cleanup();
     vi.unstubAllGlobals();
     vi.stubGlobal(
@@ -223,7 +228,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
   it("« Encaisser » refusé en prise d'identité : le message du serveur est dit dans l'alerte du geste", async () => {
     refuserLesEcritures(REFUS_IDENTITE);
     renderPage("/projets/11/participants/4");
-    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
     const encaisser = await screen.findByTestId("encaisser");
     const alerte = await within(encaisser).findByRole("alert");
@@ -234,7 +239,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
   it("sans texte du serveur, le refus garde sa phrase en français, jamais « Réessaie dans un instant »", async () => {
     refuserLesEcritures();
     renderPage("/projets/11/participants/4");
-    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
     const alerte = await within(await screen.findByTestId("encaisser")).findByRole("alert");
     expect(alerte).toHaveTextContent(REFUS_IDENTITE);
@@ -254,7 +259,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
       );
       renderPage("/projets/11/participants/4");
       const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
-      fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+      ouvrirEcheancier(bruno, "Bruno EXEMPLE");
 
       fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
       await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
@@ -284,7 +289,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
     );
     renderPage("/projets/11/participants/4");
     const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
-    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    ouvrirEcheancier(bruno, "Bruno EXEMPLE");
     fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
     await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent("Tu ne fais que lire cette liste"));
   });

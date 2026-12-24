@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -2860,6 +2860,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.string "stripe_payment_intent_id"
     t.string "stripe_refund_id"
     t.datetime "updated_at", null: false
+    t.string "payment_method"
     t.index ["participant_id"], name: "index_payments_on_participant_id"
     t.index ["pay_token"], name: "index_payments_on_pay_token", unique: true
     t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"

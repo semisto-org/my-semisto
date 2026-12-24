@@ -9,6 +9,8 @@ export type OngletSession = { cle: string; libelle: string; url: string; compte:
 
 export type EtatPaiement = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
 
+export type PaymentMethodKey = "bancontact" | "card" | "transfer" | "sepa_debit" | "cash" | "gift_voucher" | "online" | "other";
+
 export type Echeance = {
   id: number;
   libelle: string | null;
@@ -34,6 +36,8 @@ export type Inscription = {
   telephone: string | null;
   covoiturage: { cle: string; libelle: string; depart: string | null } | null;
   photos: boolean;
+  // Said no on the public form (someone registered by hand was never asked).
+  photo_refused?: boolean;
   tarif: string | null;
   promo: { code: string; remise_cents: number; avant_cents: number } | null;
   question: string | null;
@@ -49,8 +53,9 @@ export type Inscription = {
     // Le lien de paiement encore ouvert hors échéancier : à annuler quand
     // l'argent arrive autrement, sinon la personne peut payer deux fois.
     lien_ouvert: { id: number; montant_cents: number } | null;
-    // Le moyen choisi au formulaire public, tant que l'argent manque (« Virement bancaire »).
-    moyen?: string | null;
+    // How the last payment came in; while nothing is received, the method chosen
+    // on the public form (`received_on` is then null). Null when nobody knows.
+    method?: { key: PaymentMethodKey; label: string; received_on: string | null } | null;
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };
@@ -124,6 +129,8 @@ export type PageSession = {
     tarifs: { id: number; libelle: string }[];
     statuts: { cle: Inscription["statut"]; libelle: string }[];
     genres_paiement: { cle: string; libelle: string }[];
+    // How a payment recorded by hand can have come in.
+    payment_methods: { key: PaymentMethodKey; label: string }[];
     plan_reminder_days: { before: number; after: number };
     plan_cc_email: string;
   } | null;
@@ -176,10 +183,10 @@ export function useChangerStatut(listeId: number) {
 export function useEncaisser(listeId: number) {
   const relire = useRelire(listeId);
   return useMutation({
-    mutationFn: async (c: { participantId: number; montantCents: number; genre: string; recu: boolean }) => {
+    mutationFn: async (c: { participantId: number; montantCents: number; genre: string; methode: PaymentMethodKey }) => {
       const r = await api<{ payment: { id: number } }>(`/payments`, {
         method: "POST",
-        body: { participant_id: c.participantId, amount_cents: c.montantCents, kind: c.genre, status: c.recu ? "paid" : "pending" },
+        body: { participant_id: c.participantId, amount_cents: c.montantCents, kind: c.genre, status: "paid", payment_method: c.methode },
       });
       return r.payment;
     },

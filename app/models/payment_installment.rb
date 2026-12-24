@@ -57,7 +57,7 @@ class PaymentInstallment < ApplicationRecord
       pay = payment if payment&.status == "pending"
       if pay
         pay.update!(amount_cents: remaining_cents) if pay.amount_cents != remaining_cents
-        pay.mark_paid!
+        pay.mark_paid!(by_hand: true)
       else
         pay = payment_plan.participant.payments.create!(amount_cents: remaining_cents, status: "paid",
                                                         kind: "balance", paid_at: Time.current)
@@ -77,7 +77,7 @@ class PaymentInstallment < ApplicationRecord
     raise NotMarkable, I18n.t("echeancier.errors.not_unmarkable") unless unmarkable?
 
     transaction do
-      payment.update!(status: "pending", paid_at: nil)
+      payment.update!(status: "pending", paid_at: nil, payment_method: nil)
       update!(marked_paid_at: nil)
     end
     payment_plan.reset_coverage!

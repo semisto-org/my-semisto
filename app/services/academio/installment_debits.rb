@@ -119,7 +119,8 @@ module Academio
       }
       params[:off_session] = true if params[:allowed_payment_method_types] == [ "card" ]
       intent = Stripe::PaymentIntent.create(params, { idempotency_key: "installment-#{installment.id}-debit-#{attempt}" })
-      payment.update!(stripe_payment_intent_id: intent.id)
+      payment.update!(stripe_payment_intent_id: intent.id,
+                      payment_method: plan.stripe_payment_method_type == "sepa_debit" ? "sepa_debit" : "card")
 
       case intent.status
       when "succeeded" then succeeded!(installment, intent.id)
