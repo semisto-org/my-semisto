@@ -757,7 +757,7 @@ app/services/nova_brain.rb: 11
 app/services/nova_files.rb: 3
 app/services/nova_seed_skills.rb: 7
 app/services/nova_tools.rb: 8
-app/services/openapi_generator.rb: 128
+app/services/openapi_generator.rb: 127
 app/services/openapi_generator/paths/academy.rb: 23
 app/services/openapi_generator/paths/administratio.rb: 17
 app/services/openapi_generator/paths/contenu.rb: 4
