@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1607,6 +1607,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.boolean "programmed", default: false, null: false
     t.bigint "mail_review_id"
     t.bigint "mail_draft_id"
+    t.jsonb "bcc_people", default: [], null: false
     t.index ["author_id"], name: "index_mail_deliveries_on_author_id"
     t.index ["last_seen_id"], name: "index_mail_deliveries_on_last_seen_id"
     t.index ["mail_conversation_id"], name: "index_mail_deliveries_on_mail_conversation_id"
@@ -1634,6 +1635,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "bcc_people", default: [], null: false
     t.index ["author_id"], name: "index_mail_drafts_on_author_id"
     t.index ["gmail_mailbox_id", "gmail_draft_id"], name: "index_mail_drafts_on_gmail_mailbox_id_and_gmail_draft_id", unique: true
     t.index ["mail_conversation_id"], name: "index_mail_drafts_on_mail_conversation_id"
@@ -1664,6 +1666,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "unsubscribe"
+    t.jsonb "bcc_people", default: [], null: false
     t.index ["author_id"], name: "index_mail_messages_on_author_id"
     t.index ["from_email"], name: "index_mail_messages_on_from_email"
     t.index ["list_id"], name: "index_mail_messages_on_list_id", where: "(list_id IS NOT NULL)"
@@ -1737,6 +1740,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.jsonb "before"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "bcc_people", default: [], null: false
     t.index ["author_id"], name: "index_mail_reviews_on_author_id"
     t.index ["mail_conversation_id"], name: "index_mail_reviews_on_mail_conversation_id", unique: true
     t.index ["mailbox_id"], name: "index_mail_reviews_on_mailbox_id"

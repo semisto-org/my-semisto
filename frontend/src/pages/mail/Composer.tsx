@@ -10,7 +10,7 @@ import { SearchSelect } from "../../ui/SearchSelect";
 import { draftOfKept, draftOfReview, keepDraft, readDraft, keptDraftKey, reviewDraftKey, sameEmail, type Draft } from "./draft";
 import { DraftBanner, useDraftSaving } from "./Drafts";
 import { emptied, fillIn } from "./firstName";
-import { addressName, fileSize } from "./format";
+import { addressName, everyone, fileSize } from "./format";
 import { WritingTabs } from "./Comments";
 import { WaitingChoices } from "./Gestures";
 import { LaterButton } from "./Later";
@@ -34,7 +34,7 @@ const PROBLEMS: Record<string, string> = {
   invalid_hour: "Choisis un moment à venir.",
   no_recipient: "Ajoute au moins une adresse.",
   invalid_address: "Une des adresses n'est pas valable.",
-  too_many_recipients: "50 adresses au plus.",
+  too_many_recipients: "500 adresses au plus.",
   empty_body: "Écris ton message d'abord.",
   too_large: "Les fichiers dépassent 18 Mo en tout.",
   mailbox_inactive: "Google a coupé l'accès à cette boîte. Un admin du hub peut la reconnecter.",
@@ -75,7 +75,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   // Whoever wrote the draft has signed it.
   const signature = kept ? "" : `\n\n${firstName}`.trimEnd();
   const boxes = everyMailbox(overview).filter((m) => m.status === "active");
-  const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
+  const blank = (): Draft => kept ? draftOfKept(kept) : review ? draftOfReview(review) : ({ to: answer?.to ?? [], cc: answer?.cc ?? [], bcc: [], body: signature, files: [], subject: "", mailboxId: answer?.mailbox.id ?? boxes[0]?.id });
 
   const [draft, setDraft] = useState<Draft>(() => readDraft(me, openedKey) ?? blank());
   const saving = useDraftSaving(kept, me, draft, setDraft);
@@ -84,6 +84,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const [seen, setSeen] = useState(answer?.latest?.id);
   const [people, setPeople] = useState(!answer);
   const [copy, setCopy] = useState(draft.cc.length > 0);
+  const [hidden, setHidden] = useState(draft.bcc.length > 0);
   const [uploads, setUploads] = useState<Sending[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [template, setTemplate] = useState<TemplateForm | null>(null);
@@ -104,7 +105,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   latest.current = draft;
   const keyboard = useHauteurClavier();
   const ids = useId();
-  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || !!draft.subject));
+  const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || draft.files.length > 0 || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || !!draft.subject));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
   const change = (part: Partial<Draft>) => {
     setProblem(null);
@@ -181,7 +182,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   const leave = (then: "done" | "waiting", waiting_until: string | null = null, send_at: string | null = null) => {
     if (busy || uploads.length) return;
     if (news) return setProblem("newer_message");
-    if (!draft.to.length) {
+    if (!draft.to.length && !draft.bcc.length) {
       setPeople(true);
       return setProblem("no_recipient");
     }
@@ -192,7 +193,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
         ...from,
         ...(review && { review_id: review.id }),
         ...(answer ? { conversation_id: answer.conversationId, seen_message_id: seen } : { mailbox_id: draft.mailboxId, subject: draft.subject }),
-        to: draft.to, cc: draft.cc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
+        to: draft.to, cc: draft.cc, bcc: draft.bcc, body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []), then, waiting_until, ...(send_at && { send_at }),
       },
     )).then(
       (delivery) => {
@@ -211,7 +212,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
     if (busy || uploads.length) return;
     if (draft.body.trim() === signature.trim()) return setProblem("empty_body");
     if (saving.other) return setProblem("draft_changed");
-    const email = { to: draft.to, cc: draft.cc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
+    const email = { to: draft.to, cc: draft.cc, bcc: draft.bcc, subject: draft.subject ?? "", body: fillIn(draft.body, draft.to), files: draft.files.flatMap((f) => f.signed_id ?? []) };
     const asked = to !== "author" && { ...email, reviewer_id: to.reviewer.id, note: to.note };
     const passed = !asked ? pass.mutateAsync({ gesture: "approve", email })
       : review ? pass.mutateAsync({ gesture: "ask", email: asked })
@@ -239,7 +240,11 @@ export function Composer({ overview, answer, review = null, kept = null, under =
   };
 
   const from = answer ? answer.mailbox.email_address : boxes.find((m) => m.id === draft.mailboxId)?.email_address;
-  const who = [...draft.to, ...draft.cc].map(addressName).join(", ");
+  const who = everyone(draft);
+  // They may also come with a draft that changed elsewhere.
+  const showCopy = copy || draft.cc.length > 0;
+  const showHidden = hidden || draft.bcc.length > 0;
+  const more = `min-h-8 min-w-9 rounded px-1 text-secondaire font-bold text-prune hover:text-encre @min-[44rem]/mail:min-w-0 @min-[44rem]/mail:px-1.5 ${FOCUS}`;
   // Beside « Fermer » on a phone, at the end of the foot otherwise.
   const attachButton = (look: string) => (
     <button type="button" aria-label="Joindre un fichier" title="Joindre un fichier" onClick={() => picker.current?.click()} className={`flex-none items-center justify-center text-prune ${look} ${FOCUS}`}>
@@ -294,9 +299,15 @@ export function Composer({ overview, answer, review = null, kept = null, under =
               </div>
             )}
             <RecipientField label="À" value={draft.to} onChange={(to) => change({ to, body: fillIn(draft.body, to) })} autoFocus={!answer && !review && !kept && !draft.to.length}>
-              {!copy && <button type="button" onClick={() => setCopy(true)} className={`min-h-8 flex-none rounded px-1 text-secondaire font-bold text-prune hover:text-encre ${FOCUS}`}>Cc</button>}
+              {(!showCopy || !showHidden) && (
+                <span className="-mr-1 flex flex-none">
+                  {!showCopy && <button type="button" title="Mettre en copie" onClick={() => setCopy(true)} className={more}>Cc</button>}
+                  {!showHidden && <button type="button" title="Mettre en copie cachée : les autres ne le voient pas" onClick={() => setHidden(true)} className={more}>Cci</button>}
+                </span>
+              )}
             </RecipientField>
-            {copy && <RecipientField label="Cc" value={draft.cc} onChange={(cc) => change({ cc })} />}
+            {showCopy && <RecipientField label="Cc" value={draft.cc} onChange={(cc) => change({ cc })} autoFocus={copy && !draft.cc.length} />}
+            {showHidden && <RecipientField label="Cci" value={draft.bcc} onChange={(bcc) => change({ bcc })} autoFocus={hidden && !draft.bcc.length} />}
             {!answer && (
               <div className="flex min-h-11 items-center gap-2 border-b border-encre/8 @min-[44rem]/mail:min-h-9">
                 <label htmlFor={`${ids}-subject`} className="w-10 flex-none text-secondaire text-texte-discret">Objet</label>
@@ -306,7 +317,7 @@ export function Composer({ overview, answer, review = null, kept = null, under =
           </div>
         ) : (
           <button type="button" onClick={() => setPeople(true)} title="Changer les destinataires" className={`mt-1.5 flex min-h-9 flex-none items-center gap-1.5 self-start rounded-ligne text-left text-secondaire text-texte-discret hover:text-encre @min-[44rem]/mail:mt-2 @min-[44rem]/mail:min-h-6 ${FOCUS} max-w-full`}>
-            <span className="min-w-0 truncate">{who ? `À ${who}` : "Ajouter une adresse"}</span>
+            <span className="min-w-0 truncate">{who || "Ajouter une adresse"}</span>
             <Icon name="chevronBas" size={13} />
           </button>
         )}

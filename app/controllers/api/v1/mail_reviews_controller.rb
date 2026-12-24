@@ -12,7 +12,7 @@ module Api
 
       def show = render(json: opened)
 
-      # POST {conversation_id | mailbox_id + subject, reviewer_id, note, to, cc, body, files, draft_id + draft_version}
+      # POST {conversation_id | mailbox_id + subject, reviewer_id, note, to, cc, bcc, body, files, draft_id + draft_version}
       def create
         conversation = params[:conversation_id].present? ? space.conversations.find(params[:conversation_id]) : nil
         raise Refused, "personal_mailbox" if conversation&.personal?

@@ -11,7 +11,7 @@ import { Comments, CommentBox } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { Entry } from "./Entry";
-import { addressName, fileSize, shortDate, subjectOf } from "./format";
+import { everyone, fileSize, shortDate, subjectOf } from "./format";
 import { pathOf } from "./paths";
 import { nameOf, yours } from "./ReviewParts";
 
@@ -31,7 +31,7 @@ export function ReviewCard({ review: r, me }: { review: MailReview; me: number }
       <div className="min-w-0 flex-1 rounded-champ border border-dashed border-encre/25 px-3.5 py-3">
         <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="oeil" size={15} /><span className="min-w-0">{state}</span></p>
         {mine && asked && r.note && <p className="m-0 mt-1 whitespace-pre-wrap text-secondaire text-encre-douce [overflow-wrap:anywhere]">« {r.note} »</p>}
-        {r.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{r.to.length ? `À ${[...r.to, ...r.cc].map(addressName).join(", ")}` : "Sans destinataire pour l'instant"}</p>}
+        {r.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(r) || "Sans destinataire pour l'instant"}</p>}
         <p className="m-0 mt-1.5 whitespace-pre-wrap text-corps leading-normal [overflow-wrap:anywhere]">{r.body}</p>
         {r.files.length > 0 && (
           <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-secondaire">

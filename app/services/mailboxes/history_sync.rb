@@ -13,7 +13,7 @@ module Mailboxes
 
     # Returns how many conversations were looked at.
     def call
-      @drafts = @mailbox.drafts_synced_at.nil?
+      @drafts = @mailbox.drafts_synced_at.nil? || MailDraft.recipients_missing.exists?(gmail_mailbox: @mailbox)
       threads, history_id = changes
       sync = ThreadSync.new(@mailbox, gmail: @gmail)
       threads.each { |id| safely { sync.call(id) } }

@@ -14,7 +14,7 @@ module Api
       def index = render(json: { drafts: space.drafts.standing.recent_first.map { |d| resource(d) } })
       def show = render(json: { draft: resource(@draft) })
 
-      # POST {conversation_id | mailbox_id + subject, to, cc, body, files}
+      # POST {conversation_id | mailbox_id + subject, to, cc, bcc, body, files}
       def create
         conversation = params[:conversation_id].present? ? space.conversations.find(params[:conversation_id]) : nil
         mailbox = conversation ? nil : space.open_mailboxes.find(params.require(:mailbox_id))
@@ -30,7 +30,7 @@ module Api
         render json: { draft: resource(draft) }, status: :created
       end
 
-      # PATCH {version, and any of mailbox_id (of a new email), to, cc, subject, body, files}
+      # PATCH {version, and any of mailbox_id (of a new email), to, cc, bcc, subject, body, files}
       # The screen says which version it changes; two writers never erase each other.
       def update
         raise Refused.new("not_yours", :forbidden) unless screen_session? || (@draft.source == "claude" && @draft.author_id == Current.user.id)
@@ -75,7 +75,7 @@ module Api
       # A text one has emptied is still a draft.
       def changes
         asked = email(@draft, blank: true)
-        { to: :to_people, cc: :cc_people, subject: :subject, body: :body_text, files: :files }.filter_map { |key, column| [ column, asked[column] ] if params.key?(key) }.to_h
+        { to: :to_people, cc: :cc_people, bcc: :bcc_people, subject: :subject, body: :body_text, files: :files }.filter_map { |key, column| [ column, asked[column] ] if params.key?(key) }.to_h
       end
 
       def resource(draft) = MailDraftResource.new(draft, base_url: request.base_url).as_json

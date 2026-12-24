@@ -61,6 +61,8 @@ export type MailMessage = {
   from: MailAddress;
   to: MailAddress[];
   cc: MailAddress[];
+  /** Hidden from the others. */
+  bcc: MailAddress[];
   author: MailPerson | null;
   excerpt: string;
   attachments: MailAttachment[];
@@ -83,6 +85,8 @@ export type MailDelivery = {
   draft: { id: number; version: number } | null;
   to: MailAddress[];
   cc: MailAddress[];
+  /** Hidden from the others. */
+  bcc: MailAddress[];
   subject: string | null;
   body: string;
   then: "done" | "waiting";
@@ -106,10 +110,12 @@ export type MailReview = {
   conversation_id: number | null;
   to: MailAddress[];
   cc: MailAddress[];
+  /** Hidden from the others. */
+  bcc: MailAddress[];
   subject: string | null;
   body: string;
   /** What it was when the review was asked, null when nothing changed. */
-  before: { to: MailAddress[]; cc: MailAddress[]; subject: string | null; body: string; files: string[] } | null;
+  before: { to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[]; subject: string | null; body: string; files: string[] } | null;
   files: MailFile[];
 };
 /** An email left to be read again: by Claude for `author`, or in the mailbox's Gmail. */
@@ -119,7 +125,7 @@ export type MailDraft = {
   /** One more each time it changes, wherever that is. */
   version: number;
   /** Why it can only be finished in Gmail. */
-  gmail_only: "hidden_recipients" | "too_large" | null;
+  gmail_only: "too_large" | null;
   author: MailPerson | null;
   at: string;
   mailbox_id: number;
@@ -127,6 +133,8 @@ export type MailDraft = {
   conversation_id: number | null;
   to: MailAddress[];
   cc: MailAddress[];
+  /** Hidden from the others. */
+  bcc: MailAddress[];
   subject: string | null;
   body: string;
   files: MailFile[];
@@ -323,6 +331,8 @@ export type NewDelivery = {
   subject?: string;
   to: MailAddress[];
   cc: MailAddress[];
+  /** Hidden from the others. */
+  bcc: MailAddress[];
   body: string;
   files: string[];
   then: "done" | "waiting";
@@ -345,7 +355,7 @@ export function useSendMail() {
 
 const reviewKey = (id: number) => [KEY, "review", id];
 type OpenedReview = { review: MailReview; comments: MailComment[] };
-type Written = Pick<NewDelivery, "to" | "cc" | "subject" | "body" | "files">;
+type Written = Pick<NewDelivery, "to" | "cc" | "bcc" | "subject" | "body" | "files">;
 
 export const useMailReview = (id: number) =>
   useQuery({ queryKey: reviewKey(id), retry: false, queryFn: ({ signal }) => api<OpenedReview>(`/mail/reviews/${id}`, { signal }) });

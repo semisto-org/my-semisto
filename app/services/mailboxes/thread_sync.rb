@@ -160,7 +160,7 @@ module Mailboxes
     # Who wrote to us last, or who we wrote to. A form of our own website writes
     # from our address: the person is then in « Reply-To ».
     def correspondent(inbound, visible)
-      return visible.first.to.first if inbound.nil?
+      return visible.first.then { |m| [ *m.to, *m.cc, *m.bcc ].first } if inbound.nil?
 
       ours = inbound.from.email.nil? || inbound.from.email.in?(@mailbox.sister_addresses)
       ours && inbound.reply_to ? inbound.reply_to : inbound.from
@@ -172,9 +172,10 @@ module Mailboxes
         mailbox: @mailbox, gmail_id: parsed.gmail_id, message_id_header: parsed.message_id&.truncate(998), references_header: parsed.references,
         list_id: parsed.list_id, unsubscribe: parsed.unsubscribe, from_name: parsed.from.name&.truncate(255), from_email: parsed.from.email&.truncate(255),
         reply_to_email: parsed.reply_to&.email&.truncate(255), to_people: parsed.to.map(&:to_h), cc_people: parsed.cc.map(&:to_h),
+        bcc_people: parsed.bcc.map(&:to_h),
         subject: parsed.subject&.truncate(998), body_text: text, body_html: parsed.html, outgoing: parsed.outgoing?, hidden: parsed.hidden?,
         sent_at: parsed.sent_at,
-        search_vector: MailMessage.search_words(parsed.subject, [ parsed.from, *parsed.to, *parsed.cc ].flat_map { |p| [ p.name, p.email ] },
+        search_vector: MailMessage.search_words(parsed.subject, [ parsed.from, *parsed.to, *parsed.cc, *parsed.bcc ].flat_map { |p| [ p.name, p.email ] },
                                                 parsed.attachments.map(&:filename), text).join(" ")
       )
       parsed.attachments.each { |a| message.mail_attachments.create!(a.to_h) }

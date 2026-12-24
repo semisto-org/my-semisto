@@ -27,6 +27,8 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
   const others = (list: MailMessage["to"]) => list.filter((a) => a.email !== mailbox.email_address);
   const to = others(message.to);
   const cc = others(message.cc);
+  const bcc = others(message.bcc);
+  const people = [["À", to], ["Cc", cc], ["Cci", bcc]] as const;
   const sender = !message.outgoing && message.from.email ? { email: message.from.email, name, messageId: message.id } : null;
 
   if (!body) {
@@ -70,11 +72,9 @@ export function Message({ message, mailbox, onSender, onCreateContact }: Props) 
               <span className="hidden flex-1 @min-[44rem]/mail:block" />
               <span className="basis-full text-secondaire text-texte-discret @min-[44rem]/mail:basis-auto">{longDate(message.at)}</span>
             </div>
-            {(to.length > 0 || cc.length > 0) && (
-              <p className="m-0 mt-0.5 truncate text-secondaire text-texte-discret" title={[...to, ...cc].map((a) => a.email).join(", ")}>
-                {to.length > 0 && `À ${to.map(addressName).join(", ")}`}
-                {to.length > 0 && cc.length > 0 && " · "}
-                {cc.length > 0 && `Cc ${cc.map(addressName).join(", ")}`}
+            {people.some(([, list]) => list.length > 0) && (
+              <p className="m-0 mt-0.5 truncate text-secondaire text-texte-discret" title={[...to, ...cc, ...bcc].map((a) => a.email).join(", ")}>
+                {people.filter(([, list]) => list.length > 0).map(([label, list]) => `${label} ${list.map(addressName).join(", ")}`).join(" · ")}
               </p>
             )}
           </div>

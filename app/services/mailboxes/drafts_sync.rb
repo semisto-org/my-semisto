@@ -16,7 +16,7 @@ module Mailboxes
       known = rows.index_by(&:gmail_draft_id)
       listed.each do |id, message_id|
         row = known[id]
-        next if row && (row.gmail_message_id == message_id || row.discarded_at || row.ahead? || leaving?(row))
+        next if row && ((row.gmail_message_id == message_id && !row.recipients_missing?) || row.discarded_at || row.ahead? || leaving?(row))
 
         read(id, row)
       end
@@ -53,11 +53,9 @@ module Mailboxes
       row ||= rows.new(gmail_draft_id: id, source: "gmail", version: 0)
       place(row, email)
       files = email.attachments.reject(&:inline)
-      row.gmail_only = if email.bcc.any? then "hidden_recipients"
-      elsif files.sum(&:byte_size) > MailDelivery::FILES_MAX then "too_large"
-      end
-      row.assign_attributes(to_people: people(email.to), cc_people: people(email.cc), body_text: TextBody.new(email.text).text, version: row.version + 1,
-                            gmail_version: row.version + 1, gmail_message_id: payload["id"])
+      row.gmail_only = files.sum(&:byte_size) > MailDelivery::FILES_MAX ? "too_large" : nil
+      row.assign_attributes(to_people: people(email.to), cc_people: people(email.cc), bcc_people: people(email.bcc),
+                            body_text: TextBody.new(email.text).text, version: row.version + 1, gmail_version: row.version + 1, gmail_message_id: payload["id"])
       row.files = row.gmail_only ? [] : files.filter_map { |f| attached(payload, f) }
       row.save!
     rescue ActiveRecord::RecordNotUnique

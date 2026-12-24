@@ -12,7 +12,7 @@ class MailMessageResource
     files = @message.mail_attachments.reject(&:inline)
     {
       id: @message.id, outgoing: @message.outgoing, at: @message.sent_at.iso8601,
-      from: { name: @message.from_name, email: @message.from_email }, to: @message.to_people, cc: @message.cc_people,
+      from: { name: @message.from_name, email: @message.from_email }, to: @message.to_people, cc: @message.cc_people, bcc: @message.bcc_people,
       author: @message.author && MailSpace.person(@message.author),
       excerpt: text_body.text.squish.truncate(EXCERPT),
       attachments: files.map { |f| { id: f.id, filename: f.filename, content_type: f.content_type, byte_size: f.byte_size, url: url(f) } },

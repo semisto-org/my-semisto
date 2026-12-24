@@ -67,3 +67,12 @@ export function calledName({ name, email }: MailAddress): string | null {
 }
 
 export const subjectOf = (subject: string | null) => subject || "Sans objet";
+
+type Recipients = { to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
+
+/** Who it is for, in a list: « À Odile Garnier », or « Cci … » when everyone is hidden. */
+export const sentTo = ({ to, bcc }: Pick<Recipients, "to" | "bcc">) => ({ label: to.length || !bcc.length ? "À" : "Cci", names: (to.length ? to : bcc).map(addressName).join(", ") });
+
+/** Everyone: « À Odile Garnier, Marc · Cci Sophie ». Empty when there is nobody. */
+export const everyone = ({ to, cc, bcc }: Recipients) =>
+  [["À", [...to, ...cc]] as const, ["Cci", bcc] as const].flatMap(([label, people]) => (people.length ? `${label} ${people.map(addressName).join(", ")}` : [])).join(" · ");

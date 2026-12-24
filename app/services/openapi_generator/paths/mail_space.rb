@@ -13,23 +13,23 @@ class OpenapiGenerator
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
             "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count}".freeze
-      MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, author (the colleague who wrote it from My Semisto), excerpt, " \
+      MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, bcc (hidden from the others: of the emails we sent), author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
 
       COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
 
       DELIVERY = "{id, status (scheduled: leaves at the hour chosen, send_at; queued: leaves at send_at; sending; sent; held: someone wrote in the conversation meanwhile; failed; cancelled), " \
-                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, review (null, or {id, turn} of the review it comes out of), draft (null, or {id, version} of the draft it comes out of), to, cc, subject, body, " \
+                 "problem (not_sent, unsure: Google never answered, access_lost, refused), mine, author, mailbox_id, conversation_id, review (null, or {id, turn} of the review it comes out of), draft (null, or {id, version} of the draft it comes out of), to, cc, bcc, subject, body, " \
                  "then (done, waiting), waiting_until, send_at, files [{filename, byte_size, signed_id (for the author)}]}".freeze
 
       REVIEW = "{id, status (asked: the reviewer reads it; approved: its author sends it; taken_back: its author writes again), turn (one more each time it changes hands), " \
-               "held (it is the caller's turn to write in it), author, reviewer, note, at, mailbox_id, conversation_id (null: a new email), to, cc, subject, body, " \
-               "before (null, or what it was when the review was asked: {to, cc, subject, body, files [filename]}), files [{filename, byte_size, signed_id (when held)}]}".freeze
+               "held (it is the caller's turn to write in it), author, reviewer, note, at, mailbox_id, conversation_id (null: a new email), to, cc, bcc, subject, body, " \
+               "before (null, or what it was when the review was asked: {to, cc, bcc, subject, body, files [filename]}), files [{filename, byte_size, signed_id (when held)}]}".freeze
       DRAFT = "{id, source (claude: left here through the API; gmail: a draft of the mailbox's Gmail, both sides follow each other), version (one more each time it changes), " \
-              "gmail_only (null, or why it can only be finished in Gmail: hidden_recipients, too_large), author (whom Claude wrote it for), at, mailbox_id, conversation_id (null: a new email), " \
-              "to, cc, subject, body, files [{filename, byte_size, signed_id}], url (where a person reads it again, sends it or throws it away)}".freeze
-      WRITTEN = "to [{name, email}], cc, subject, body (plain text), files [signed_id]".freeze
+              "gmail_only (null, or why it can only be finished in Gmail: too_large), author (whom Claude wrote it for), at, mailbox_id, conversation_id (null: a new email), " \
+              "to, cc, bcc, subject, body, files [{filename, byte_size, signed_id}], url (where a person reads it again, sends it or throws it away)}".freeze
+      WRITTEN = "to [{name, email}], cc, bcc (hidden recipients), subject, body (plain text), files [signed_id]".freeze
 
       def self.paths = settings.merge(reviews).merge(drafts).merge(space)
 
@@ -224,7 +224,7 @@ class OpenapiGenerator
           } },
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
-                         "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, body (plain text), files [signed_id of " \
+                         "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, bcc (hidden recipients), body (plain text), files [signed_id of " \
                          "POST /direct_uploads], then (done, waiting), waiting_until, send_at (« 2027-01-04T08:00 », an hour in Brussels: leaves then, unless someone writes in the conversation before), review_id (it comes out of a review, whose turn is the caller's), draft_id and draft_version (it comes out of a draft)}. 201 {delivery #{DELIVERY}}. 409 newer_message, being_answered, already_scheduled, being_moved, draft_changed, gone or not_your_turn, 422 no_recipient, " \
                          "invalid_address, too_many_recipients, empty_body, too_large, invalid_date, invalid_hour, mailbox_inactive. #{SCREEN} #{LENS}"
           } },

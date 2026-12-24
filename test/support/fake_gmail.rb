@@ -145,7 +145,7 @@ class FakeGmail
     email = Mail.new(message)
     (@sent ||= []) << email
     text = (email.text_part || email.parts.first&.text_part || email).decoded.force_encoding("UTF-8")
-    id = deliver(thread: metadata[:threadId] || "new#{@sent.size}", from: email[:from].decoded, to: email[:to].decoded, subject: email.subject, text: text, labels: %w[SENT])
+    id = deliver(thread: metadata[:threadId] || "new#{@sent.size}", from: email[:from].decoded, to: email[:to]&.decoded.to_s, headers: hidden(email), subject: email.subject, text: text, labels: %w[SENT])
     { "id" => id, "threadId" => message(id)["threadId"], "labelIds" => %w[SENT] }
   end
 
@@ -157,9 +157,12 @@ class FakeGmail
 
   private
 
+  # Gmail keeps it on our side only.
+  def hidden(email) = email[:bcc] ? { "Bcc" => email[:bcc].decoded } : {}
+
   def rewrite(id, email, thread)
     not_found unless drafts.key?(id)
-    draft(id, thread: thread, to: email[:to]&.decoded.to_s, subject: email.subject, text: (email.text_part || email.parts.first.text_part).decoded.force_encoding("UTF-8"))
+    draft(id, thread: thread, to: email[:to]&.decoded.to_s, headers: hidden(email), subject: email.subject, text: (email.text_part || email.parts.first.text_part).decoded.force_encoding("UTF-8"))
     { "id" => id, "message" => { "id" => drafts[id] } }
   end
 
