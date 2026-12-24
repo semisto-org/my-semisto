@@ -28,11 +28,12 @@ const AVEC: ReponsesSession = {
     reglages: "/app/academy/sessions/4/reglages",
   },
   question: "Quel est ton profil professionnel ?",
+  referral_question: "Comment as-tu connu cette formation ?",
   modifier_question: "/app/academy/types/7",
   export_url: "/participant_lists/4/answers.csv",
   reponses: [
-    { id: 51, nom: "Nina Exemple", fiche: "/app/academy/sessions/4/registrations/51", date_label: "2 décembre 2026", reponse: "Maraîchère.", question_posee: null },
-    { id: 52, nom: "Tom Exemple", fiche: "/app/academy/sessions/4/registrations/52", date_label: "3 décembre 2026", reponse: null, question_posee: "Ton terrain ?" },
+    { id: 51, nom: "Nina Exemple", fiche: "/app/academy/sessions/4/registrations/51", date_label: "2 décembre 2026", reponse: "Maraîchère.", question_posee: null, referral: ["Newsletter Semisto", "Autre : Foire de Libramont"] },
+    { id: 52, nom: "Tom Exemple", fiche: "/app/academy/sessions/4/registrations/52", date_label: "3 décembre 2026", reponse: null, question_posee: "Ton terrain ?", referral: null },
   ],
 };
 
@@ -68,7 +69,7 @@ describe("Academy, les réponses à la question d'une session", () => {
   it("reads the question, each answer with its registration, and exports the CSV from v1", async () => {
     stub(AVEC);
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Réponses à la question", level: 2 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Réponses au formulaire", level: 2 })).toBeInTheDocument();
     expect(screen.getByTestId("answers-question")).toHaveTextContent("« Quel est ton profil professionnel ? »");
     expect(screen.getByRole("link", { name: "Modifier la question" })).toHaveAttribute("href", "/academy/types/7");
     const export_ = screen.getByRole("link", { name: "Exporter (CSV)" });
@@ -79,9 +80,19 @@ describe("Academy, les réponses à la question d'une session", () => {
     const tom = lignes[1]!;
     expect(within(nina).getByRole("link", { name: "Nina Exemple" })).toHaveAttribute("href", "/academy/sessions/4/registrations/51");
     expect(nina).toHaveTextContent("Maraîchère.");
+    expect(within(nina).getByTestId("answer-referral")).toHaveTextContent("Comment as-tu connu cette formation ?Newsletter SemistoAutre : Foire de Libramont");
+    expect(within(tom).queryByTestId("answer-referral")).not.toBeInTheDocument();
     expect(tom).toHaveTextContent("Pas de réponse");
     expect(tom).toHaveTextContent("Question posée : « Ton terrain ? »");
     expect(screen.getByRole("link", { name: "Réponses" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("no free question: only the channels, and « Pas de réponse » when they were left blank", async () => {
+    stub({ ...AVEC, question: null, reponses: [{ ...AVEC.reponses[0]!, reponse: null, referral: [] }] });
+    renderPage();
+    const ligne = await screen.findByTestId("answer-row");
+    expect(within(ligne).getAllByText("Pas de réponse")).toHaveLength(1);
+    expect(within(ligne).getByTestId("answer-referral")).toHaveTextContent("Pas de réponse");
   });
 
   it("no question and nobody: says where the question is set, without the edit link", async () => {

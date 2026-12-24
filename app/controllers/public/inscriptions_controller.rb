@@ -215,12 +215,14 @@ module Public
     def form_params
       params.require(:participant).permit(:contact_name, :email, :phone, :participant_category_id,
         :pricing, :carpooling, :departure_city, :departure_postal_code, :departure_country, :photo_consent,
-        :remarks, :registration_answer, :membership_opt_in, :newsletter_opt_in, :terms,
-        :payment_type, :payment_method, :promo_code, :installments_count, :installments_commitment, pack_ids: [], companion_names: [], companion_emails: [])
+        :remarks, :registration_answer, :referral_other, :membership_opt_in, :newsletter_opt_in, :terms,
+        :payment_type, :payment_method, :promo_code, :installments_count, :installments_commitment, pack_ids: [], companion_names: [], companion_emails: [], referral_channels: [])
     end
 
     # Academy (2026-10-09) — la question libre posée par le type d'activité, ou "".
     def registration_question = @activity.training_type&.registration_question.to_s
+
+    def referral_channels = ReferralChannel.clean(form_params[:referral_channels])
 
     def installments_requested? = form_params[:payment_type] == "installments"
 
@@ -365,10 +367,13 @@ module Public
         # pas ce à quoi la personne a répondu. Sans question, pas de réponse.
         registration_question: registration_question,
         registration_answer: (registration_question.present? ? form_params[:registration_answer].to_s.strip : ""),
+        # 2026-12-24 : posée à toutes les activités, [] = demandé, sans réponse.
+        referral_channels: referral_channels,
+        referral_other: ReferralChannel.clean_other(referral_channels, form_params[:referral_other]),
         membership_opt_in: form_params[:membership_opt_in] == "1",
         newsletter_opt_in: form_params[:newsletter_opt_in] == "1",
         terms_accepted_at: Time.current,
-        form_data: form_params.to_h.except("registration_answer").merge("pack_ids" => packs.map(&:id), "terms_version" => TERMS_VERSION)
+        form_data: form_params.to_h.except("registration_answer", "referral_channels", "referral_other").merge("pack_ids" => packs.map(&:id), "terms_version" => TERMS_VERSION)
       )
       recording = Recording.compose!(bucket: @activity, creator: creator, parent: @list.recording,
         recordable: participant, title: contact.display_name)

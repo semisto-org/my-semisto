@@ -72,6 +72,8 @@ class AcademyRegistrationResource
             terms_accepted_at: participant.terms_accepted_at&.iso8601,
             question: participant.registration_question.presence,
             answer: participant.registration_answer.presence,
+            referral_question: ReferralChannel.question,
+            referral: participant.referral_labels,
             fields: helpers.participant_form_answers(participant).map { |label, value| { label: label, value: value.to_s } },
             form_empty: participant.form_data.blank?
           }

@@ -3385,6 +3385,7 @@ end
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
+      get "my/academy/reporting/channels", to: "my_academy_reporting#channels"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : les onglets « Tâches » et « Documents », et Réglages › Lieux, de l'Academy.

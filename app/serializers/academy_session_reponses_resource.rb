@@ -1,4 +1,4 @@
-# v2 : la sous-page « Réponses à la question » d'une session Academy
+# v2 : la sous-page « Réponses au formulaire » d'une session Academy
 # (`GET /api/v1/my/academy/sessions/:id/answers`). Même lecture que l'écran v1
 # `participant_lists/answers#show` : la question du type d'activité, puis une
 # ligne par inscrit·e non annulé·e, dans l'ordre d'inscription.
@@ -20,6 +20,7 @@ class AcademySessionReponsesResource
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
                     reglages: "/app/academy/sessions/#{list.id}/reglages" },
           question: question,
+          referral_question: ReferralChannel.question,
           # Comme `@can_open_type` v1 : le gabarit du type ne s'ouvre qu'avec le grant.
           modifier_question: (type && user&.granted?("academio") ? "/app/academy/types/#{type.id}" : nil),
           export_url: CHEMINS.participant_list_answers_path(list, format: :csv),
@@ -39,6 +40,8 @@ class AcademySessionReponsesResource
         fiche: "/app/academy/sessions/#{list.id}/registrations/#{rec.id}",
         date_label: I18n.l(rec.created_at.to_date, format: :long),
         reponse: pa.registration_answer.presence,
+        # null = question pas posée ; [] = posée, sans réponse.
+        referral: pa.referral_labels,
         # La question a changé depuis cette inscription : on dit ce qui a été demandé.
         question_posee: (posee if posee && posee != question)
       }

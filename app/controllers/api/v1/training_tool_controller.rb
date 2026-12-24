@@ -63,7 +63,8 @@ module Api
           expected_cents: participant.expected_cents, paid_cents: participant.paid_cents,
           promo_code: participant.promo_code&.code, discount_cents: participant.discount_cents,
           registration_question: participant.registration_question,
-          registration_answer: participant.registration_answer
+          registration_answer: participant.registration_answer,
+          referral_channels: participant.referral_channels, referral_other: participant.referral_other
         }
       end
 

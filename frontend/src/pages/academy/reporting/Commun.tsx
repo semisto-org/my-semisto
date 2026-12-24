@@ -6,8 +6,8 @@ import { useMe } from "../../../api/me";
 import { Empty } from "../../../ui/Empty";
 import { StackedSectionTabs } from "../../../ui/Navigation";
 
-// Le chrome commun des deux sous-onglets du Reporting de l'Academy (Finances,
-// Remplissage), d'après l'en-tête v1 `academio/_header` : le titre « Academy »,
+// Le chrome commun des sous-onglets du Reporting de l'Academy (Finances,
+// Remplissage, Canaux), d'après l'en-tête v1 `academio/_header` : le titre « Academy »,
 // les onglets de la lentille puis les sous-onglets du Reporting. Pas de fil
 // d'Ariane (racine de section). Pas de texte d'intro (v1, 2026-10-28).
 
@@ -68,7 +68,7 @@ export function ChromeReporting<T extends { onglets: Onglet[]; sous_onglets: Ong
   charger,
   children,
 }: {
-  sousOnglet: "finances" | "filling";
+  sousOnglet: "finances" | "filling" | "channels";
   requete: (active: boolean) => Etat<T>;
   charger: string;
   children: (donnees: T) => ReactNode;

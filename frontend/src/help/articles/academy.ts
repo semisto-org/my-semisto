@@ -214,10 +214,10 @@ const SESSION_ARTICLES: HelpArticle[] = [
     id: "academy-session-feedback",
     title: "Les retours",
     matches: [session("retours"), session("reponses")],
-    intro: "Ce qu'on retient de chaque séance, et ce que les inscrit·es ont répondu à la question du formulaire.",
+    intro: "Ce qu'on retient de chaque séance, et ce que les inscrit·es ont répondu au formulaire.",
     sections: [
       section("Les retours", "Une note, un commentaire et une recommandation par retour, rangés par séance.", "Tu peux encoder toi-même un retour reçu de vive voix."),
-      section("Les réponses", "La question libre se règle sur le type d'activité. Les réponses s'exportent en CSV."),
+      section("Les réponses", "« Comment as-tu connu cette formation ? » est posée partout ; la question libre se règle sur le type d'activité. Les réponses s'exportent en CSV."),
     ],
     tour: [
       step(['[data-testid="feedback-form"]'], "Noter une séance", "Choisis la séance, donne une note, ajoute un mot."),
@@ -479,7 +479,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
       step(['main section[aria-labelledby="argent-etat"]', "#argent-etat"], "Encaissé, attendu, en retard", "Le retard est ce qui demande un geste de ta part."),
       step(['main section[aria-labelledby="argent-bilan"]', "#argent-bilan"], "Le bilan", "Recettes, dépenses et solde net."),
       step(['[data-testid="reste"]'], "Session par session", "Où se trouve l'argent qui manque encore."),
-      step(SUBTABS, "Finances ou remplissage", "L'autre onglet montre les places prises."),
+      step(SUBTABS, "Finances, remplissage ou canaux", "Les autres onglets montrent les places prises et d'où viennent les inscriptions."),
     ],
   },
   {
@@ -488,7 +488,15 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
     matches: [academy("\\/reporting\\/remplissage")],
     intro: "Combien de places sont prises, activité par activité, pour savoir où porter la communication.",
     sections: [section("D'où viennent les places", "Ce sont celles déclarées sur la session ; à défaut, la somme des quotas de ses tarifs.")],
-    tour: [step(SUBTABS, "Finances ou remplissage", "Deux lectures des mêmes sessions."), ACADEMY_TABS],
+    tour: [step(SUBTABS, "Finances, remplissage ou canaux", "Trois lectures des mêmes sessions."), ACADEMY_TABS],
+  },
+  {
+    id: "academy-report-channels",
+    title: "Les canaux",
+    matches: [academy("\\/reporting\\/channels")],
+    intro: "Comment les inscrit·es ont connu nos activités, toutes sessions confondues, pour savoir quelle communication porte ses fruits.",
+    sections: [section("Lire les pourcentages", "Ils portent sur les personnes qui ont répondu : la question est facultative.", "On peut cocher plusieurs canaux, le total peut donc dépasser 100 %.")],
+    tour: [step(SUBTABS, "Finances, remplissage ou canaux", "Trois lectures des mêmes sessions."), ACADEMY_TABS],
   },
   {
     id: "academy-promo-codes",
