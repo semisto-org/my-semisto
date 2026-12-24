@@ -1,6 +1,7 @@
 module Api
   module V1
     # Asking Nova for an answer, from the editor. She prepares, a person sends.
+    # In a personal mailbox its owner alone may ask, and alone reads what she wrote.
     class MailNovaDraftsController < MailBaseController
       before_action :require_screen!
       before_action { render_error("impersonation_refused", :forbidden) if impersonating? }
@@ -8,7 +9,6 @@ module Api
 
       # POST {notes?: what is already in the editor}
       def create
-        return render_error("personal_mailbox", :unprocessable_content) if @conversation.personal?
         return render_error("nova_unavailable", :service_unavailable) unless MailNova.available?
 
         draft = MailNovaDraft.ask!(@conversation, by: Current.user, notes: params[:notes])

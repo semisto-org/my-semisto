@@ -596,9 +596,9 @@ function Contenu() {
       </Section>
 
       <Section id="retours" titre="Retours et états" description="Chaque geste a une réponse visible. Chaque liste a un état vide qui invite à agir.">
-        <Piece nom="Toast" note="5 s ; avec Annuler, il reste jusqu'à sa fermeture.">
+        <Piece nom="Toast" note="5 s ; 8 s avec Annuler. En pause sous la souris.">
           <div className="sur-encre flex flex-col items-start gap-2">
-            <ToastVisible toast={{ id: 0, message: "Événement déplacé à 10:30", annuler: () => toast("Déplacement annulé") }} onFin={() => toast("Message fermé")} />
+            <ToastVisible stays toast={{ id: 0, message: "Événement déplacé à 10:30", annuler: () => toast("Déplacement annulé") }} onFin={() => toast("Message fermé")} />
           </div>
           <Button onClick={() => toast("Événement déplacé à 10:30", () => toast("Déplacement annulé"))}>Montrer un toast</Button>
         </Piece>
