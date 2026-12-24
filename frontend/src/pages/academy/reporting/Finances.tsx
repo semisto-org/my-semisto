@@ -28,8 +28,8 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Où en est l'argent
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" />
-          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible." />
+          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" aide="Payé par les participant·es, TVA comprise." />
+          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible, TVA comprise." />
           <Tuile
             libelle="En retard"
             valeur={euros(statut.en_retard_cents)}

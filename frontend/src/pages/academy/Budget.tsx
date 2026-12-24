@@ -201,8 +201,7 @@ function StateChip({ row }: { row: BudgetRow }) {
 function Name({ row, onOpen }: { row: BudgetRow; onOpen: (() => void) | undefined }) {
   if (!onOpen) return <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{row.label}</span>;
   return (
-    <button type="button" onClick={onOpen} className={`rounded-md text-left text-[15px] font-bold text-encre [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] group-hover:underline ${focus}`}>
-      <span className="sr-only">Modifier </span>
+    <button type="button" onClick={onOpen} aria-label={`Modifier ${row.label}`} className={`rounded-md text-left text-[15px] font-bold text-encre [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] group-hover:underline ${focus}`}>
       {row.label}
     </button>
   );
