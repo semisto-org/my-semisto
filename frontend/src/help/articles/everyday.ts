@@ -455,7 +455,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Écrire",
         points: [
-          "Entrée envoie, Maj+Entrée va à la ligne. Ton brouillon est gardé si tu changes de conversation.",
+          "Entrée envoie, Maj+Entrée va à la ligne ; dans une liste, Maj+Entrée ajoute un élément. Ton brouillon est gardé si tu changes de conversation.",
           "Mentionne quelqu'un avec @, ou tout le canal avec @canal.",
         ],
       },

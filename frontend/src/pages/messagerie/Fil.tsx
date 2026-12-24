@@ -543,7 +543,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
   // On the full page the conversation fills a white card: header, messages
   // and composer get their own inner margins. The side panel stays compact.
   const carte = !panneau;
-  const aideEnvoi = `${tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."} ${
+  const aideEnvoi = `${tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste ; \u2191 dans un champ vide modifie ton dernier message."} ${
     c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."
   }`;
   const seul = !c.groupe && c.participants?.length === 1 ? c.participants[0]! : null;
