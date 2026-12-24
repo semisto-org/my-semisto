@@ -296,6 +296,7 @@ fr:
     flash:
       published: "C'est en ligne. La modération relira ton annonce bientôt."
       updated: "Ton annonce est à jour."
+      updated_by_admin: "L'annonce est à jour."
       archived: "Ton annonce est retirée de la marketplace."
       republished: "Ton annonce est de nouveau en ligne."
   my_semisto:

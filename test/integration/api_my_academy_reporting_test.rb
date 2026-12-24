@@ -234,11 +234,12 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_equal 1, f["reste_a_encaisser"].size
   end
 
-  test "les onglets : Reporting et ses deux sous-onglets mènent à la v2" do
+  test "les onglets : Reporting et ses sous-onglets mènent à la v2" do
     f = lire("finances")
     reporting = f["onglets"].find { |o| o["cle"] == "reporting" }
     assert_equal [ "Reporting", "/app/academy/reporting/finances" ], reporting.values_at("libelle", "url")
-    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/remplissage" ] ],
+    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/remplissage" ],
+                   [ "channels", "Canaux", "/app/academy/reporting/channels" ] ],
                  f["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
     assert_equal "/app/academy", f["onglets"].first["url"]
   end

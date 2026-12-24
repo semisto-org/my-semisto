@@ -376,7 +376,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     title: "Une annonce",
     matches: [market("\\/\\d+")],
     intro: "Le détail d'une annonce : ce qui est proposé, à quel prix, où et par qui.",
-    sections: [section("Ça t'intéresse ?", "Envoie une demande : la personne reçoit un e-mail et te répond.", "C'est ton annonce ? Tu peux la modifier, la retirer et la remettre en ligne.")],
+    sections: [section("Ça t'intéresse ?", "Envoie une demande : la personne reçoit un e-mail et te répond.", "C'est ton annonce ? Tu peux la modifier, la retirer et la remettre en ligne.", "Les admins du hub peuvent aussi corriger l'annonce d'un autre membre.")],
     tour: [step(['[data-testid="marketplace-price"]', '[data-testid="marketplace-details"]'], "Le prix", "En Semos, en don, ou les deux."), step(['[data-testid="marketplace-author"]'], "Qui propose", "Un autre membre de Semisto."), step(['[data-testid="marketplace-owner-actions"]'], "C'est ton annonce", "Modifie-la ou retire-la d'ici.")],
   },
 ];

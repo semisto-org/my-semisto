@@ -5,7 +5,7 @@ import { bouton, carte, focus } from "./CadreAcademy";
 import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
-// La sous-page « Réponses à la question » d'une session, d'après l'écran v1
+// La sous-page « Réponses au formulaire » d'une session, d'après l'écran v1
 // `participant_lists/answers` : la question libre du formulaire d'inscription,
 // une ligne par inscrit·e avec sa réponse en entier, et l'export CSV pour la
 // partager avec les formateurs.
@@ -49,9 +49,9 @@ function Reponses({ d }: { d: ReponsesSession }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id="session-reponses-titre" className="m-0 text-2xl font-extrabold text-encre">
-            Réponses à la question
+            Réponses au formulaire
           </h2>
-          <p className="m-0 mt-1 max-w-2xl text-texte-discret">Ce que les inscrit·es ont répondu à la question libre du formulaire d'inscription.</p>
+          <p className="m-0 mt-1 max-w-2xl text-texte-discret">Comment les inscrit·es ont connu la formation, et leur réponse à la question libre.</p>
         </div>
         {/* Le fichier vient de la porte v1 : un vrai lien, téléchargé, hors du routeur. */}
         <a href={d.export_url} download className={`${bouton} border border-encre/20 bg-white text-encre`} data-testid="export-answers">
@@ -89,13 +89,31 @@ function Reponses({ d }: { d: ReponsesSession }) {
               {r.reponse ? (
                 <p className="m-0 whitespace-pre-line break-words text-encre">{r.reponse}</p>
               ) : (
-                <p className="m-0 italic text-texte-discret">Pas de réponse</p>
+                (d.question || r.question_posee) && <p className="m-0 italic text-texte-discret">Pas de réponse</p>
               )}
               {r.question_posee && <p className="m-0 mt-1 text-sm text-texte-discret">Question posée : « {r.question_posee} »</p>}
+              {r.referral && <Referral question={d.referral_question} channels={r.referral} />}
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+function Referral({ question, channels }: { question: string; channels: string[] }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm" data-testid="answer-referral">
+      <span className="text-texte-discret">{question}</span>
+      {channels.length === 0 ? (
+        <span className="italic text-texte-discret">Pas de réponse</span>
+      ) : (
+        channels.map((channel) => (
+          <span key={channel} className="rounded-2xl bg-encre/7 px-2.5 py-0.5 font-bold text-encre [overflow-wrap:anywhere]">
+            {channel}
+          </span>
+        ))
+      )}
+    </div>
   );
 }

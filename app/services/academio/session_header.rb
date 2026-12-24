@@ -87,11 +87,13 @@ module Academio
     # Les envois automatiques + les emails écrits aux participant·es (2026-10-24).
     def emails_count = AcademyEmailDelivery.where(participant_id: participants.map(&:id)).count + activity.training_messages.count
 
-    # La porte « Réponses » n'existe que si le type pose une question libre, ou
-    # que des réponses existent déjà (2026-10-09).
+    # La porte « Réponses » s'ouvre si le type pose une question libre (2026-10-09)
+    # ou dès la première inscription en ligne, à qui l'on demande toujours comment
+    # elle a connu la formation (2026-12-24).
     def answers_count
-      answered = participants.count { |pa| pa.registration_answer.present? }
-      answered if answered.positive? || activity.training_type&.registration_question.present?
+      answered = participants.count { |pa| pa.registration_answer.present? || pa.referral_channels.present? }
+      answered if answered.positive? || activity.training_type&.registration_question.present? ||
+                  participants.any?(&:referral_channels)
     end
   end
 end

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useModerer } from "../../api/marketplaceReview";
 import { useAlertText } from "../../lib/announce";
 
@@ -6,12 +7,13 @@ import { useAlertText } from "../../lib/announce";
 // (tant qu'elle ne l'est pas), ou la retirer avec un motif que l'auteur reçoit
 // par e-mail. Sert la file « À relire » et la page d'une annonce. `onFait` dit
 // la phrase du serveur ; l'écran qui l'accueille garde le focus (la carte peut
-// disparaître de la file une fois relue).
+// disparaître de la file une fois relue). `modifier` : l'adresse du formulaire,
+// pour un admin du hub sur la page de l'annonce.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
 
-export function ActionsDeModeration({ id, validated, onFait }: { id: number; validated: boolean; onFait: (notice: string) => void }) {
+export function ActionsDeModeration({ id, validated, modifier, onFait }: { id: number; validated: boolean; modifier?: string; onFait: (notice: string) => void }) {
   const moderer = useModerer(id);
   const [ouvert, setOuvert] = useState(false);
   const [motif, setMotif] = useState("");
@@ -84,6 +86,11 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
           <button type="button" aria-disabled={moderer.isPending || undefined} onClick={() => void valider()} className={`${bouton} bg-encre text-white hover:bg-encre-douce`} data-testid="marketplace-approve">
             {moderer.isPending && !ouvert ? "Validation…" : "Valider l'annonce"}
           </button>
+        )}
+        {modifier && (
+          <Link to={modifier} className={`${bouton} border border-encre/14 bg-white text-encre no-underline`}>
+            Modifier l'annonce
+          </Link>
         )}
         <button
           ref={retirer}

@@ -947,19 +947,19 @@ class OpenapiGenerator
         "get" => { "summary" => "A marketplace listing's page, as My Semisto shows it: kind and its label, status (published|archived|withdrawn), validated, title, " \
                                 "price { semos, donation } and the location and stock labels from v1, description_html, photos [{id, url}] (1200 px), author " \
                                 "{id, name, initials, avatar_url, directory_url}, mine, withdrawal_reason (when withdrawn), reward (the author's, once validated), " \
-                                "moderator (the bearer moderates its hub), can_request, hub (only when the bearer is a member of several hubs). " \
+                                "moderator (the bearer moderates its hub), can_edit (its author or an admin of its hub), can_request, hub (only when the bearer is a member of several hubs). " \
                                 "Readable in every hub the bearer is an ASBL member of; an archived listing only by its author, a withdrawn one by its author " \
                                 "or a moderator of its hub; 404 otherwise. Requires the projecto scope. 403 not_a_member without an ASBL membership.",
                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
-        "patch" => { "summary" => "Correct one's own listing (the author only, 404 otherwise): kind, title, description (HTML), price_semos and donation_euros " \
+        "patch" => { "summary" => "Correct a listing (its author, or an admin of its hub for a listing they can read; 404 otherwise): kind, title, description (HTML), price_semos and donation_euros " \
                                   "(« 0,5 », « 20 »), unit, stock, unlimited, location_kind (pickup|online), location, forest_garden_pledge (required again when the " \
-                                  "title or the kind changes, which also sends it back to review), photos [signed_id from POST /direct_uploads, images only, " \
+                                  "title or the kind changes, which also sends it back to review; neither applies to an admin correcting someone else's listing), photos [signed_id from POST /direct_uploads, images only, " \
                                   "read from their bytes], remove_photo_ids []. 200 {id, message}; 422 invalid {message, fields}. A gesture of the screen: " \
                                   "403 screen_only for a Bearer token, 403 impersonation_refused while impersonating.",
                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
       },
       "/my/marketplace/listings/{id}/edit" => { "get" => {
-        "summary" => "What the edit form needs for one's own listing (404 otherwise): hubs, kinds, photo limits and listing (its current values and photos).",
+        "summary" => "What the edit form needs, for the author or an admin of the hub (404 otherwise): hubs, kinds, photo limits and listing (its current values and photos, mine, author_name).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace/listings/new" => { "get" => {
         "summary" => "What the « Publier une annonce » form needs: hubs the bearer can publish in, default_hub_id (the hub of the Semos wallet first), " \
@@ -4100,8 +4100,8 @@ class OpenapiGenerator
       "/my/academy/sessions/{id}/answers" => { "get" => {
         "summary" => "The « Réponses » page of an Academy session, as the v1 /participant_lists/{id}/answers screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard (project membership, no academio grant), read only. id, entete {session, onglets, reglages}, question (the activity type's free registration question, or null), " \
-                     "modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
-                     "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), question_posee (the question asked at registration when it differs, else null)}] " \
+                     "referral_question (« Comment as-tu connu cette formation ? », asked on every form), modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
+                     "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), referral (labels of the channels ticked, [] = asked but unanswered, null = never asked), question_posee (the question asked at registration when it differs, else null)}] " \
                      "for every registration not cancelled, oldest first.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4246,7 +4246,7 @@ class OpenapiGenerator
                      "payments [{id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund (stripe|manual|null)}], " \
                      "payment_choice {method (transfer|card|bancontact), method_label, type (full|deposit|installments), type_label} or null (what the public form chose), " \
                      "pending_payment {id, amount_cents, url (public pay link), cancellable, stripe {status (none|open|expired|awaiting_transfer|complete|unknown), method, method_label, instructions {iban, bic, account_holder, reference, amount_cents, hosted_url} or null}} or null, emails {journal_url, can_resend, sent [{id, kind, label, seance, manual, sent_at}]}, " \
-                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, fields [{label, value}], form_empty}}. " \
+                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, referral_question, referral (channel labels, null = never asked), fields [{label, value}], form_empty}}. " \
                      "Writes go through PATCH /participants/{id}, PATCH /participants/{id}/contact, POST /participants/{id}/create_payment, send_payment_link, " \
                      "resend_confirmation and refund_payment.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -4392,6 +4392,13 @@ class OpenapiGenerator
                      "groupes [{type {id, nom, couleur} or null (without type, last), activites, inscrits, places, remplissage, " \
                      "lignes [{id, nom, url, du, au, dates (as v1 writes the range) or null, lieu, annulee, inscrits, en_attente_acompte, places (declared seats, else category quotas, else 0), " \
                      "remplissage, seances, presence (present / (enrolled x evaluable sessions)) or null}]}] by type name then date; liens {finances}."
+      } },
+      "/my/academy/reporting/channels" => { "get" => {
+        "summary" => "The Academy Reporting › Canaux screen in the current hub: how registrants heard about the activity (Academio::ReferralReport), over the academy " \
+                     "activities the bearer can access, active or archived, not templates nor demos; cancelled registrations excluded. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets and sous_onglets [{cle, libelle, url}]; question; asked, answered, unanswered (registrations made since the question exists); " \
+                     "channels [{key (social_media|newsletter|website|word_of_mouth|other), label, count, share (count / answered, null without answers; several choices allowed, so shares may exceed 1 in total)}]; " \
+                     "others [{text, count}] (what « Autre » said, most frequent first)."
       } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {

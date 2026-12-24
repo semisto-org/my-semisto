@@ -38,14 +38,17 @@ module ParticipantLists
     # BOM UTF-8 + point-virgule : Excel en français ouvre le fichier tel quel,
     # accents compris.
     def csv
-      headers = %w[name email phone status registered_on question answer].map { |k| t("training.answers.csv.#{k}") }
+      headers = %w[name email phone status registered_on question answer referral].map { |k| t("training.answers.csv.#{k}") }
       "﻿" + CSV.generate(col_sep: ";") do |rows|
         rows << headers
         @participant_recs.each do |rec|
           pa = rec.recordable
-          rows << [ pa.contact.display_name, pa.contact.email, pa.contact.phone,
+          cells = [ pa.contact.display_name, pa.contact.email, pa.contact.phone,
                     t("academio.participant_status.#{pa.status}", default: pa.status),
-                    I18n.l(rec.created_at.to_date), pa.registration_question, pa.registration_answer ]
+                    I18n.l(rec.created_at.to_date), pa.registration_question, pa.registration_answer,
+                    pa.referral_labels.to_a.join(" | ") ]
+          # Du texte venu d'un formulaire public : jamais une formule dans le tableur.
+          rows << cells.map { |cell| CelluleCsv.sans_formule(cell) }
         end
       end
     end

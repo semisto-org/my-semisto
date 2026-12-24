@@ -1789,7 +1789,7 @@ fr:
     # formulaire d'inscription et ce que chacun·e y a répondu.
     answers:
       link: "Réponses"
-      title: "Réponses à la question"
+      title: "Réponses au formulaire"
       subtitle: "Ce que les inscrit·e·s ont répondu à la question libre du formulaire d'inscription."
       back: "Retour à la formation"
       export: "Exporter (CSV)"
@@ -1806,6 +1806,7 @@ fr:
         registered_on: "Inscrit·e le"
         question: "Question"
         answer: "Réponse"
+        referral: "Comment as-tu connu cette formation ?"
     emails:
       link: "Emails"
       title: "Emails"
@@ -2401,6 +2402,7 @@ fr:
       directory: "Réseau Academy"
       finances: "Finances"
       filling: "Remplissage"
+      channels: "Canaux"
       locations: "Lieux"
       promo_codes: "Codes promo"
       gift_vouchers: "Bons-cadeaux"

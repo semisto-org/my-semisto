@@ -52,6 +52,15 @@ class Participant < ApplicationRecord
                      .where.not(participant_id: nil).select(:participant_id))
       .or(where(id: Attendance.where(present: true).select(:participant_id)))
   }
+  # « Comment as-tu connu cette formation ? » : nil quand la question n'a pas été
+  # posée, sinon les libellés cochés, « Autre » suivi de sa précision.
+  def referral_labels
+    referral_channels&.map do |key|
+      label = ReferralChannel.label(key)
+      key == ReferralChannel::OTHER && referral_other.present? ? "#{label} : #{referral_other}" : label
+    end
+  end
+
   def purgeable? = !self.class.with_history.exists?(id)
 
   def paid_cents = payments.where(status: "paid").sum(:amount_cents)

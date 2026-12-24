@@ -7,7 +7,10 @@ module Api
     #   · réservé aux membres de l'association (`require_asbl_member!`) ;
     #   · lire : les hubs où le membre adhère ; archivée = l'auteur seul ; retirée
     #     par la modération = l'auteur ou un modérateur de son hub (`MarketplaceListingPage`) ;
-    #   · écrire : l'auteur seul, jamais en prise d'identité (comme la v1), et
+    #   · corriger : l'auteur, ou un admin du hub (le badge tient alors, et la
+    #     case « jardin-forêt » ne lui est pas demandée) ;
+    #   · publier, retirer, remettre en ligne : l'auteur seul ;
+    #   · écrire : jamais en prise d'identité (comme la v1), et
     #     seulement depuis l'écran (`require_screen!`) : un jeton Bearer lit, il
     #     ne publie pas, comme le dit déjà l'API marketplace en lecture.
     # Les règles de l'annonce (prix, unité, lieu, stock, case « jardin-forêt »,
@@ -21,7 +24,8 @@ module Api
       before_action -> { require_scope!(:projecto) }
       before_action :set_page
       before_action :require_writer!, only: %i[create update archive republish]
-      before_action :set_own_listing, only: %i[edit update archive republish]
+      before_action :set_editable_listing, only: %i[edit update]
+      before_action :set_own_listing, only: %i[archive republish]
 
       def show
         listing = @page.readable(params[:id])
@@ -44,8 +48,9 @@ module Api
       end
 
       def update
+        @listing.edited_by_admin = !@listing.authored_by?(@member)
         @listing.assign_attributes(listing_params)
-        save(@listing, :ok, "updated")
+        save(@listing, :ok, @listing.edited_by_admin ? "updated_by_admin" : "updated")
       end
 
       def archive
@@ -72,6 +77,12 @@ module Api
         require_screen!
         return if performed?
         render_error("impersonation_refused", :forbidden, message: I18n.t("marketplace.impersonation_refused")) if impersonating?
+      end
+
+      def set_editable_listing
+        return if performed?
+        @listing = @page.editable(params[:id])
+        render_error("not_found", :not_found) unless @listing
       end
 
       def set_own_listing

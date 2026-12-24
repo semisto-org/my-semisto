@@ -2742,6 +2742,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
     t.datetime "updated_at", null: false
     t.string "registration_question", default: "", null: false
     t.text "registration_answer", default: "", null: false
+    t.string "referral_channels", array: true
+    t.string "referral_other", default: "", null: false
     t.index ["companion_of_participant_id"], name: "index_participants_on_companion_of_participant_id"
     t.index ["contact_id"], name: "index_participants_on_contact_id"
     t.index ["participant_category_id"], name: "index_participants_on_participant_category_id"

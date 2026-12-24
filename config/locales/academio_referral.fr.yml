@@ -1,0 +1,13 @@
+fr:
+  academio:
+    referral:
+      question: "Comment as-tu connu cette formation ?"
+      hint: "Plusieurs réponses possibles. Facultatif."
+      other_label: "Précise si tu veux"
+      other_placeholder: "Un salon, un article, une affiche…"
+      channels:
+        social_media: "Réseaux sociaux"
+        newsletter: "Newsletter Semisto"
+        website: "Site web Semisto"
+        word_of_mouth: "Bouche-à-oreille"
+        other: "Autre"
