@@ -193,6 +193,7 @@ class GiftVoucher < ApplicationRecord
     return if place_cents.to_i <= 0
 
     participant.payments.create!(amount_cents: place_cents, status: "paid", kind: "full", paid_at: Time.current,
+                                 payment_method: "gift_voucher",
                                  reference: I18n.t("gift_vouchers.payment_reference", code: code))
   end
 

@@ -118,6 +118,15 @@ const PATHS = {
   trombone: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7",
   repondre: "M10 8 5 12.5l5 4.5M5.5 12.5H15a4 4 0 0 1 4 4V18",
   fermer: "M6 6l12 12M18 6 6 18",
+  // How a payment came in: phone (Bancontact), card, bank (transfer), note
+  // (cash), receipt (other), group (paid by someone else's pack), gift.
+  payBancontact: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+  payCard: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M7 15h4",
+  payTransfer: "M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18",
+  payCash: "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01",
+  payOther: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  payPack: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14.5a6 6 0 0 1 3 5.5",
+  payGift: "M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9S7 9 7 6.5 11 4.5 12 9c1-4.5 5-5 5-2.5S12 9 12 9z",
   // Corbeille : remettre un élément à sa place (flèche qui revient).
   restaurer: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7",
 } as const;

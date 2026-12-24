@@ -53,7 +53,7 @@ const PAGE: PageSession = {
       101, "Alice EXEMPLE",
       { statut: "confirmed", statut_libelle: "Confirmé", email: "alice@exemple.org", telephone: "+32 470 00 00 00", photos: true,
         covoiturage: { cle: "offering", libelle: "Propose une place", depart: "Namur" } },
-      { etat: "settled", libelle: "Soldé", paye_cents: 145000, du_cents: 145000 },
+      { etat: "settled", libelle: "Soldé", paye_cents: 145000, du_cents: 145000, method: { key: "bancontact", label: "Bancontact", received_on: "2026-12-18" } },
     ),
     inscrit(
       102, "Bruno EXEMPLE",
@@ -63,7 +63,7 @@ const PAGE: PageSession = {
           { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false },
         ], reste_cents: 100500, total_cents: 130500,
         retard: { en_retard_cents: 100500, echeances: 1, depuis: "2026-12-01", jours: 15, relances: 2, derniere_relance: "2026-12-11", prochaine_relance: "2026-12-18", relance_coupee: false } } },
-      { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true },
+      { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true, method: { key: "transfer", label: "Virement", received_on: "2026-11-02" } },
     ),
   ],
   a_traiter: [inscrit(103, "Carla EXEMPLE", {}, { attente_jours: 40, place_liberee: true })],
@@ -79,6 +79,7 @@ const PAGE: PageSession = {
       { cle: "waitlist", libelle: "Liste d'attente" }, { cle: "cancelled", libelle: "Annulé" },
     ],
     genres_paiement: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
+    payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
   },
@@ -124,6 +125,13 @@ function renderPage(entree = "/academy/sessions/4") {
     </QueryClientProvider>,
   );
 }
+
+const gesteDuMenu = (ligne: HTMLElement, nom: string, geste: string) => {
+  fireEvent.click(within(ligne).getByRole("button", { name: `Plus de gestes pour ${nom}` }));
+  fireEvent.click(within(ligne).getByRole("menuitem", { name: geste }));
+};
+const lignesDe = async (groupe = "inscriptions") => within(await screen.findByTestId(groupe)).getAllByTestId("inscrit");
+const filtre = (nom: RegExp) => screen.getByRole("button", { name: nom });
 
 describe("Academy, page d'une session (Inscrit·es)", () => {
   afterEach(() => {
@@ -176,55 +184,87 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(screen.queryByTestId("session-salon")).toBeNull();
   });
 
-  it("les places, le prix et le bandeau d'argent comme la v1", async () => {
+  it("le prix, et les filtres qui comptent ce qui attend un geste", async () => {
     stub();
     renderPage();
-    expect(await screen.findByTestId("places")).toHaveTextContent("5 inscriptions · 2 places prises sur 20 · 18 places libres · 1 en attente d'acompte");
-    expect(screen.getByTestId("prix")).toHaveTextContent(`${euros(145000)} · acompte ${euros(30000)} · 1 pack`);
+    expect(await screen.findByTestId("prix")).toHaveTextContent(`${euros(145000)} · acompte ${euros(30000)} · 1 pack`);
     expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/academy/sessions/4/prix");
-    const resume = screen.getByTestId("resume");
-    expect(resume).toHaveTextContent("+ 2 à confirmer");
-    expect(resume).toHaveTextContent("1 en liste d'attente");
-    expect(resume).toHaveTextContent(`sur ${euros(435000)} attendus`);
-    expect(resume).toHaveTextContent("1 acompte reçu · 1 sans paiement");
+    const filtres = within(screen.getByRole("group", { name: "Filtrer les inscriptions" })).getAllByRole("button");
+    // À encaisser : 1 005 € de Bruno et 300 € de Carla.
+    expect(filtres.map((f) => f.textContent?.replace(/\s/g, " "))).toEqual(["Toutes 3", "À confirmer 2", `À encaisser 2 · ${euros(130500)}`, "À traiter 1", "Liste d'attente 1"]);
+    expect(filtres[0]).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(filtre(/^À confirmer/));
+    expect((await lignesDe()).map((l) => l.querySelector("[data-nom]")?.textContent)).toEqual(["Bruno EXEMPLE", "Carla EXEMPLE"]);
+    expect(filtre(/^À confirmer/)).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("une ligne : qui, où en est l'inscription, où en est l'argent, l'échéancier", async () => {
+  it("un filtre vide le dit ; sans liste d'attente ni ligne à traiter, ces filtres n'existent pas", async () => {
+    stub(200, { ...PAGE, inscriptions: [PAGE.inscriptions[0]!], a_traiter: [], liste_attente: [] });
+    renderPage();
+    await lignesDe();
+    expect(screen.queryByRole("button", { name: /^(Liste d'attente|À traiter)/ })).toBeNull();
+    fireEvent.click(filtre(/^À encaisser 0/));
+    expect(screen.getByText("Personne ici pour le moment.")).toBeInTheDocument();
+  });
+
+  it("une ligne : qui, le moyen de paiement en icône et en mots, où en est l'argent", async () => {
     stub();
     renderPage();
-    const lignes = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit");
-    expect(lignes).toHaveLength(2);
-    const alice = lignes[0]!;
+    const [alice, bruno] = (await lignesDe()) as [HTMLElement, HTMLElement];
     expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/participants/101/edit");
     expect(within(alice).getByRole("link", { name: "Écrire à alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
     expect(within(alice).getByRole("link", { name: "Appeler le +32 470 00 00 00" })).toHaveAttribute("href", "tel:+32470000000");
     expect(alice).toHaveTextContent("Covoiturage : propose une place (Namur)");
-    expect(alice).toHaveTextContent("Confirmé");
-    expect(within(alice).getByTestId("etat-paiement")).toHaveTextContent("Soldé");
+    expect(within(alice).getByTestId("statut")).toHaveTextContent("Confirmé");
+    expect(within(alice).getByTestId("montants").textContent?.replace(/\s/g, " ")).toBe(euros(145000));
+    expect(within(alice).getByTestId("moyen")).toHaveTextContent("Bancontact · 18 déc.");
+    expect(within(alice).queryByTestId("alerte-paiement")).toBeNull();
 
-    const bruno = lignes[1]!;
-    expect(within(bruno).getByLabelText("Statut de Bruno EXEMPLE")).toHaveValue("registered");
-    expect(bruno).toHaveTextContent(`Code AMIS10 · −${euros(14500)}`);
+    expect(within(bruno).getByTestId("statut")).toHaveTextContent("À confirmer");
+    expect(bruno).toHaveTextContent(`Code AMIS10 : −${euros(14500)}`);
     expect(bruno).toHaveTextContent("« Un verger »");
-    expect(bruno).toHaveTextContent("Échéance en retard");
-    expect(within(bruno).getByTestId("montants")).toHaveTextContent(`${euros(30000)} / ${euros(130500)}`);
-    const plan = within(bruno).getByTestId("echeancier");
-    expect(plan).toHaveTextContent("(Payée)");
-    expect(plan).toHaveTextContent("(En retard)");
-    expect(plan).toHaveTextContent(`reste ${euros(100500)}`);
-    const retard = within(bruno).getByTestId("retard-echeancier");
-    expect(retard).toHaveTextContent(`${euros(100500)} en retard depuis 15 jours`);
-    expect(retard).toHaveTextContent("relancé·e 2 fois, dernière le 11 déc. · prochaine relance le 18 déc.");
+    expect(within(bruno).getByTestId("montants")).toHaveTextContent(`${euros(30000)} sur ${euros(130500)}`);
+    expect(within(bruno).getByTestId("moyen")).toHaveTextContent("Virement · 1 échéance sur 2");
+    expect(within(bruno).getByTestId("alerte-paiement")).toHaveTextContent(`${euros(100500)} en retard de 15 jours`);
+  });
+
+  it("le moyen choisi, l'argent pas encore là, le refus de photo, un pack et une gratuité se lisent", async () => {
+    stub(200, {
+      ...PAGE,
+      inscriptions: [
+        inscrit(111, "Gil EXEMPLE", { photo_refused: true }, { method: { key: "transfer", label: "Virement", received_on: null }, attente_jours: 3 }),
+        inscrit(112, "Hana EXEMPLE", {}, { etat: "covered", libelle: "Payé par Alice EXEMPLE" }),
+        inscrit(113, "Ivo EXEMPLE", {}, { etat: "free", libelle: null, du_cents: 0 }),
+        inscrit(114, "Jo EXEMPLE"),
+      ],
+    });
+    renderPage();
+    const [gil, hana, ivo, jo] = (await lignesDe()) as HTMLElement[];
+    expect(gil).toHaveTextContent("Virement choisi, pas encore reçu");
+    expect(gil).toHaveTextContent("Attendu depuis 3 jours");
+    expect(gil).toHaveTextContent("Ne pas photographier");
+    expect(hana).toHaveTextContent("Payé par Alice EXEMPLE");
+    expect(hana).not.toHaveTextContent("photographier");
+    expect(within(hana!).getByRole("button", { name: "Confirmer l'inscription de Hana EXEMPLE" })).toBeInTheDocument();
+    expect(ivo).toHaveTextContent("Gratuit");
+    expect(jo).toHaveTextContent("Rien reçu");
   });
 
   it("à traiter, liste d'attente, annulées repliées avec leurs remboursements", async () => {
     stub();
     renderPage();
-    const aTraiter = await screen.findByTestId("a-traiter");
-    expect(aTraiter).toHaveTextContent("Rien reçu depuis 40 jours");
-    expect(aTraiter).toHaveTextContent("Place libérée");
+    const carla = (await lignesDe())[2]!;
+    expect(carla).toHaveTextContent("Attendu depuis 40 jours");
+    expect(carla).toHaveTextContent("Place libérée");
+    fireEvent.click(filtre(/^À traiter/));
     expect(screen.getByText(/Rien reçu depuis plus de 30 jours/)).toBeInTheDocument();
-    expect(screen.getByTestId("liste-attente")).toHaveTextContent("Dora EXEMPLE");
+    expect(await lignesDe()).toHaveLength(1);
+    fireEvent.click(filtre(/^Liste d'attente/));
+    const dora = (await lignesDe())[0]!;
+    expect(dora).toHaveTextContent("Dora EXEMPLE");
+    expect(dora).toHaveTextContent("Rien à payer pour l'instant");
+    expect(within(dora).queryByRole("button", { name: /^Encaisser/ })).toBeNull();
 
     const annulees = screen.getByTestId("annulees");
     expect(annulees).not.toHaveAttribute("open");
@@ -238,9 +278,8 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub();
     renderPage();
     const bloc = await screen.findByTestId("inscription-publique");
-    expect(bloc).toHaveTextContent("Ouverte");
-    expect(within(bloc).getByLabelText("Lien d'inscription publique")).toHaveValue("http://exemple.org/inscription/abc");
-    expect(within(bloc).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/inscription/abc");
+    expect(bloc).toHaveTextContent("ouverte");
+    expect(within(bloc).getByRole("link", { name: "Voir le formulaire" })).toHaveAttribute("href", "/inscription/abc");
     const emails = screen.getByTestId("emails-auto");
     expect(emails).toHaveTextContent("Rappel de séance · 7 janv.");
     expect(within(emails).getByRole("link", { name: "Voir les e-mails" })).toHaveAttribute("href", "/participant_lists/4/emails");
@@ -321,70 +360,113 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(await within(form).findByRole("alert")).toHaveTextContent("Cette personne est déjà inscrite à la session.");
   });
 
-  it("changer un statut sur la ligne : choisir n'enregistre rien, « Changer » enregistre", async () => {
-    stub();
+  it("confirmer d'un clic quand c'est payé ; les autres statuts sont dans « ··· »", async () => {
+    const payee = { ...PAGE.inscriptions[0]!, statut: "registered" as const };
+    stub(200, { ...PAGE, inscriptions: [payee, PAGE.inscriptions[1]!] });
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Statut de Bruno EXEMPLE"), { target: { value: "waitlist" } });
-    expect(ecritures).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Changer le statut de Bruno EXEMPLE en Liste d'attente" }));
-    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }]));
-    expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
+    const [alice, bruno] = (await lignesDe()) as [HTMLElement, HTMLElement];
+    expect(within(bruno).queryByRole("button", { name: /^Confirmer/ })).toBeNull();
+    fireEvent.click(within(alice).getByRole("button", { name: "Confirmer l'inscription de Alice EXEMPLE" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/101", corps: { status: "confirmed" } }]));
+    expect(await screen.findByText("Alice EXEMPLE : Confirmé.")).toBeInTheDocument();
+
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Mettre en liste d'attente");
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }));
+    expect(await screen.findByText("Bruno EXEMPLE : En attente d'une place.")).toBeInTheDocument();
     await attendreFocus("link", { name: "Bruno EXEMPLE" });
+  });
+
+  it("la ligne qui quitte le filtre ouvert : le geste s'annonce et le focus va au filtre", async () => {
+    const payee = { ...PAGE.inscriptions[0]!, statut: "registered" as const };
+    const avant: PageSession = { ...PAGE, inscriptions: [payee, PAGE.inscriptions[1]!] };
+    const appels = stub(200, avant);
+    const lire = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      ecritures.length && url.includes("/my/academy/sessions/4") && !url.endsWith("/funnel") ? Promise.resolve(new Response(JSON.stringify({ academy_session: PAGE }))) : lire(url, init),
+    );
+    renderPage();
+    await lignesDe();
+    expect(appels.length).toBeGreaterThan(0);
+    fireEvent.click(filtre(/^À confirmer 3/));
+    const bouton = screen.getByRole("button", { name: "Confirmer l'inscription de Alice EXEMPLE" });
+    bouton.focus();
+    fireEvent.click(bouton);
+    expect(await screen.findByText("Alice EXEMPLE : Confirmé.")).toBeInTheDocument();
+    await attendreFocus("button", { name: "À confirmer 2" });
   });
 
   it("annuler une inscription demande une confirmation ; « Garder » ne change rien", async () => {
     stub();
     renderPage();
-    const statut = await screen.findByLabelText("Statut de Bruno EXEMPLE");
-    fireEvent.change(statut, { target: { value: "cancelled" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ }));
-    expect(ecritures).toHaveLength(0);
-    const groupe = screen.getByRole("group", { name: "Annuler l'inscription de Bruno EXEMPLE" });
-    expect(within(groupe).getByRole("button", { name: "Oui, annuler" })).toHaveFocus();
-    fireEvent.click(within(groupe).getByRole("button", { name: "Garder" }));
-    expect(statut).toHaveFocus();
-    expect(statut).toHaveValue("registered");
+    const bruno = (await lignesDe())[1]!;
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Annuler l'inscription");
+    const groupe = () => within(bruno).getByRole("group", { name: /^Annuler l'inscription de Bruno EXEMPLE \? 300\s€ seront à rembourser\./ });
+    expect(within(groupe()).getByRole("button", { name: "Oui, annuler" })).toHaveFocus();
+    fireEvent.click(within(groupe()).getByRole("button", { name: "Garder" }));
+    expect(within(bruno).getByRole("button", { name: "Plus de gestes pour Bruno EXEMPLE" })).toHaveFocus();
     expect(ecritures).toHaveLength(0);
 
-    fireEvent.change(statut, { target: { value: "cancelled" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ }));
-    const oui = screen.getByRole("button", { name: "Oui, annuler" });
-    oui.focus();
-    fireEvent.click(oui);
-    // Le bouton disparaît : le focus est passé à la liste avant, jamais au corps.
-    expect(statut).toHaveFocus();
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Annuler l'inscription");
+    fireEvent.click(within(groupe()).getByRole("button", { name: "Oui, annuler" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "cancelled" } }]));
+    await attendreFocus("link", { name: "Bruno EXEMPLE" });
   });
 
   it("si la personne va ailleurs pendant le geste, le focus ne lui est pas repris", async () => {
     stub();
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Statut de Bruno EXEMPLE"), { target: { value: "waitlist" } });
-    const changer = screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ });
-    changer.focus();
-    fireEvent.click(changer);
+    gesteDuMenu((await lignesDe())[1]!, "Bruno EXEMPLE", "Mettre en liste d'attente");
     const ailleurs = screen.getByRole("button", { name: "Inscrire quelqu'un" });
     ailleurs.focus();
-    expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
+    expect(await screen.findByText("Bruno EXEMPLE : En attente d'une place.")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 100));
     expect(ailleurs).toHaveFocus();
   });
 
-  it("encaisser : le paiement enregistré puis marqué payé quand il est déjà reçu", async () => {
+  it("encaisser : le montant proposé, comment il est arrivé, un seul appel, puis la boîte se ferme", async () => {
     stub();
-    reponseEcriture = (e) => (e.url === "/payments" ? [{ payment: { id: 77 } }, 201] : [{ payment: { id: 77, status: "paid" } }, 200]);
+    reponseEcriture = () => [{ payment: { id: 77 } }, 201];
     renderPage();
-    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    const bruno = (await lignesDe())[1]!;
     fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
-    const panneau = within(bruno).getByTestId("encaisser");
-    expect(within(panneau).getByLabelText("Montant (€)")).toHaveValue("1005");
-    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "250,50" } });
-    fireEvent.change(within(panneau).getByLabelText("Genre"), { target: { value: "deposit" } });
-    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
-    await waitFor(() => expect(ecritures).toHaveLength(1));
-    // Un seul appel : le serveur enregistre et marque payé dans la même transaction.
-    expect(ecritures).toEqual([{ methode: "POST", url: "/payments", corps: { participant_id: 1102, amount_cents: 25050, kind: "deposit", status: "paid" } }]);
+    const boite = within(bruno).getByRole("dialog", { name: "Encaisser un paiement de Bruno EXEMPLE" });
+    const montant = within(boite).getByLabelText("Montant reçu (€)");
+    expect(montant).toHaveValue("1005");
+    expect(montant).toHaveFocus();
+    expect(within(boite).getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["transfer", "cash", "bancontact", "other"]);
+    expect(within(boite).getByRole("radio", { name: "Virement" })).toBeChecked();
+    fireEvent.change(montant, { target: { value: "250,50" } });
+    fireEvent.click(within(boite).getByRole("radio", { name: "Espèces" }));
+    fireEvent.click(within(boite).getByRole("button", { name: "Enregistrer le paiement" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([{ methode: "POST", url: "/payments", corps: { participant_id: 1102, amount_cents: 25050, kind: "balance", status: "paid", payment_method: "cash" } }]),
+    );
     expect(await screen.findByText(/encaissés pour Bruno EXEMPLE\./)).toBeInTheDocument();
+    await waitFor(() => expect(within(bruno).queryByRole("dialog")).toBeNull());
+  });
+
+  it("encaisser : le genre suit le montant, Échap et un clic dehors ferment", async () => {
+    stub();
+    reponseEcriture = () => [{ payment: { id: 78 } }, 201];
+    renderPage();
+    const carla = (await lignesDe())[2]!;
+    const bouton = within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" });
+    fireEvent.click(bouton);
+    fireEvent.keyDown(within(carla).getByRole("dialog"), { key: "Escape" });
+    expect(within(carla).queryByRole("dialog")).toBeNull();
+    expect(bouton).toHaveFocus();
+    fireEvent.click(bouton);
+    fireEvent.mouseDown(document.body);
+    expect(within(carla).queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(bouton);
+    fireEvent.change(within(carla).getByLabelText("Montant reçu (€)"), { target: { value: "100" } });
+    fireEvent.click(within(carla).getByRole("button", { name: "Enregistrer le paiement" }));
+    await waitFor(() => expect(ecritures.at(-1)).toMatchObject({ corps: { amount_cents: 10000, kind: "deposit" } }));
+    await waitFor(() => expect(within(carla).queryByRole("dialog")).toBeNull());
+    fireEvent.click(bouton);
+    fireEvent.click(within(carla).getByRole("button", { name: "Enregistrer le paiement" }));
+    await waitFor(() => expect(ecritures.at(-1)).toMatchObject({ corps: { amount_cents: 30000, kind: "full" } }));
   });
 
   it("un lien de paiement encore ouvert : encaisser à la main le signale, « Annuler le lien » le retire après confirmation", async () => {
@@ -428,8 +510,8 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub(200, page);
     renderPage();
     const lignes = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit");
-    expect(within(lignes[1]!).getByTestId("trop-percu")).toHaveTextContent(/Trop-perçu de 300\s?€ à rembourser/);
-    expect(within(lignes[0]!).queryByTestId("trop-percu")).toBeNull();
+    expect(within(lignes[1]!).getByTestId("alerte-paiement")).toHaveTextContent(/Trop-perçu de 300\s?€ à rembourser/);
+    expect(within(lignes[0]!).queryByTestId("alerte-paiement")).toBeNull();
   });
 
   it("un lien qui ne s'annule pas (virement en route) : le refus se dit en français", async () => {
@@ -448,61 +530,49 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(await within(avertissement).findByRole("alert")).toHaveTextContent("La personne a déjà lancé un virement par ce lien");
   });
 
-  it("encaisser : « Déjà reçu » décoché laisse le paiement en attente ; un montant vide est refusé sur place", async () => {
+  it("encaisser : un montant vide ou illisible est refusé sur place", async () => {
     stub();
-    reponseEcriture = () => [{ payment: { id: 78 } }, 201];
     renderPage();
-    const alice = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
-    fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
-    // The payment form only: the plan below has amount fields of its own.
-    const panneau = within(alice).getByRole("form", { name: "Encoder un paiement pour Alice EXEMPLE" });
-    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "" } });
-    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
-    expect(within(panneau).getByRole("alert")).toHaveTextContent("Indique un montant plus grand que zéro.");
-    const montant = within(panneau).getByLabelText("Montant (€)");
+    const alice = (await lignesDe())[0]!;
+    gesteDuMenu(alice, "Alice EXEMPLE", "Encaisser un paiement");
+    const montant = within(alice).getByLabelText("Montant reçu (€)");
+    expect(montant).toHaveValue("");
+    fireEvent.click(within(alice).getByRole("button", { name: "Enregistrer le paiement" }));
     expect(montant).toHaveFocus();
     expect(montant).toHaveAccessibleDescription("Indique un montant plus grand que zéro.");
-    expect(ecritures).toHaveLength(0);
     // « 1.234 » ne se lit pas (ni 1,23 € ni 1 234 €) : refusé sur place, comme au serveur.
     fireEvent.change(montant, { target: { value: "1.234" } });
-    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
-    expect(within(panneau).getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(within(alice).getByRole("button", { name: "Enregistrer le paiement" }));
+    expect(within(alice).getByRole("alert")).toBeInTheDocument();
     expect(ecritures).toHaveLength(0);
-    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "40" } });
-    fireEvent.click(within(panneau).getByLabelText("Déjà reçu"));
-    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
-    await waitFor(() => expect(ecritures).toHaveLength(1));
-    expect(ecritures[0]).toMatchObject({ url: "/payments", corps: { status: "pending" } });
   });
 
   it("relancer l'acompte : sur une ligne qui l'attend, et le refus du jour se dit", async () => {
     stub();
     reponseEcriture = () => [{ sent_to: "carla@exemple.org" }, 200];
     renderPage();
-    const carla = within(await screen.findByTestId("a-traiter")).getAllByTestId("inscrit")[0]!;
-    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
-    fireEvent.click(within(carla).getByRole("button", { name: "Relancer l'acompte de Carla EXEMPLE" }));
+    const [alice, , carla] = (await lignesDe()) as [HTMLElement, HTMLElement, HTMLElement];
+    gesteDuMenu(carla, "Carla EXEMPLE", "Relancer l'acompte");
     await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/103/remind_deposit", corps: null }]));
     expect(await screen.findByText("Relance envoyée à carla@exemple.org.")).toBeInTheDocument();
 
     reponseEcriture = () => [{ error: { code: "deposit_reminder_already_today" } }, 409];
-    fireEvent.click(within(carla).getByRole("button", { name: "Relancer l'acompte de Carla EXEMPLE" }));
+    gesteDuMenu(carla, "Carla EXEMPLE", "Relancer l'acompte");
     expect(await within(carla).findByRole("alert")).toHaveTextContent("Une relance est déjà partie aujourd'hui pour cette inscription.");
-    expect(within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" })).toBeInTheDocument();
 
-    const alice = within(screen.getByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
-    fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
-    expect(within(alice).queryByRole("button", { name: /Relancer l'acompte/ })).toBeNull();
+    fireEvent.click(within(alice).getByRole("button", { name: "Plus de gestes pour Alice EXEMPLE" }));
+    expect(within(alice).queryByRole("menuitem", { name: "Relancer l'acompte" })).toBeNull();
   });
 
   it("marquer une échéance payée : seules les échéances non payées se cochent", async () => {
     stub();
     renderPage();
     const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
-    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Échéancier");
     const boutons = within(bruno).getAllByRole("button", { name: /^Marquer payée/ });
     expect(boutons).toHaveLength(1);
     expect(within(bruno).getByRole("button", { name: "Modifier l'échéancier" })).toHaveAttribute("aria-expanded", "false");
+    expect(within(bruno).getByTestId("retard-echeancier")).toHaveTextContent("relancé·e 2 fois, dernière le 11 déc. · prochaine relance le 18 déc.");
     fireEvent.click(boutons[0]!);
     await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", corps: null }]));
     // Le geste ne laisse pas le focus au corps : la prochaine échéance à cocher, ou le titre.
@@ -537,7 +607,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub(200, page);
     renderPage();
     const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
-    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Échéancier");
     expect(within(bruno).getByText(/prélèvement automatique sur Visa •••• 4242/)).toBeInTheDocument();
     const debits = within(bruno).getAllByTestId("plan-debit");
     expect(debits.map((d) => d.textContent)).toEqual(["Prélèvement refusé", "Prélèvement en cours"]);
@@ -552,22 +622,20 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Inscrire quelqu'un" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Encaisser/ })).toBeNull();
-    expect(screen.queryByLabelText(/Statut de/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Plus de gestes pour Alice EXEMPLE" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Voir la fiche", "Écrire un e-mail"]);
     expect(screen.getAllByText("Confirmé").length).toBeGreaterThan(0);
   });
 
-  it("ce qui ne vivait que dans une infobulle se lit : prix avant code, question et réponse entière, place libérée", async () => {
+  it("la réponse au formulaire se lit entière, avec la question", async () => {
     stub();
     renderPage();
     const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
-    expect(bruno).toHaveTextContent(`(au lieu de ${euros(145000)})`);
     const reponse = within(bruno).getByTestId("reponse");
     expect(reponse).not.toHaveAttribute("open");
     fireEvent.click(within(reponse).getByText("« Un verger »", { selector: "span" }));
     expect(reponse).toHaveAttribute("open");
     expect(reponse).toHaveTextContent("Ton jardin ?");
-    expect(within(bruno).getByTestId("echeancier")).toHaveTextContent(`Solde ${euros(100500)}`);
-    expect(screen.getByTestId("a-traiter")).toHaveTextContent("Place libérée (plus de 24 h sans acompte");
   });
 
   it("des séances passées : le badge ne dit plus Ouverte et le lien disparaît", async () => {
@@ -577,10 +645,10 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     });
     renderPage();
     const bloc = await screen.findByTestId("inscription-publique");
-    expect(bloc).toHaveTextContent("Séances passées");
-    expect(bloc).not.toHaveTextContent("Ouverte");
-    expect(within(bloc).queryByLabelText("Lien d'inscription publique")).toBeNull();
-    expect(within(bloc).queryByRole("link", { name: "Aperçu" })).toBeNull();
+    expect(bloc).toHaveTextContent("séances passées");
+    expect(bloc).not.toHaveTextContent("ouverte");
+    expect(screen.queryByRole("button", { name: "Copier le lien d'inscription" })).toBeNull();
+    expect(within(bloc).queryByRole("link")).toBeNull();
     expect(bloc).toHaveTextContent("Les séances sont passées : on ne peut plus s'inscrire.");
   });
 
@@ -589,24 +657,20 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub();
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
     renderPage();
-    const bloc = await screen.findByTestId("inscription-publique");
-    fireEvent.click(within(bloc).getByRole("button", { name: "Copier le lien" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien d'inscription" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith("http://exemple.org/inscription/abc"));
-    expect(await within(bloc).findByRole("button", { name: "Lien copié" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Lien copié" })).toBeInTheDocument();
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toBeInTheDocument();
     expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toBeInTheDocument();
   });
 
-  it("le reste : une coche quand tout est soldé, un tiret lu « rien » quand l'activité est annulée", async () => {
-    const solde = { ...PAGE.resume, reste_cents: 0, reste_partiel: 0, reste_sans_paiement: 0 };
-    stub(200, { ...PAGE, resume: solde });
+  it("la copie refusée par le navigateur montre le lien à sélectionner", async () => {
+    stub();
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("non")) } });
     renderPage();
-    expect(await screen.findByTestId("resume")).toHaveTextContent("✓Tout le monde a soldé");
-    cleanup();
-    stub(200, { ...PAGE, session: { ...PAGE.session, annulee: true } });
-    renderPage();
-    expect(await screen.findByTestId("resume")).toHaveTextContent("Activité annulée : rien à encaisser");
+    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien d'inscription" }));
+    expect(await screen.findByLabelText("Lien d'inscription publique")).toHaveValue("http://exemple.org/inscription/abc");
   });
 });
 
@@ -623,12 +687,12 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     stub();
     reponseEcriture = () => [{ payment_plan: {} }, 201];
     renderPage();
-    const carla = await ligne("a-traiter", 0);
-    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
+    const carla = await ligne("inscriptions", 2);
+    gesteDuMenu(carla, "Carla EXEMPLE", "Échéancier");
     const form = within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" });
     const montants = within(form).getAllByLabelText("Montant (€)");
     expect(montants).toHaveLength(2);
-    // Opening « Encaisser » does not move the focus into the plan form.
+    // Opening the plan does not move the focus into the plan form.
     expect(montants[0]).not.toHaveFocus();
 
     fireEvent.change(montants[0]!, { target: { value: "100" } });
@@ -667,8 +731,8 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     stub();
     reponseEcriture = () => [{ error: { code: "invalid_payment_plan", message: "Échéance 1 : la date ne se lit pas.", field: "installments.0.due_on" } }, 422];
     renderPage();
-    const carla = await ligne("a-traiter", 0);
-    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
+    const carla = await ligne("inscriptions", 2);
+    gesteDuMenu(carla, "Carla EXEMPLE", "Échéancier");
     const form = within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" });
     fireEvent.change(within(form).getAllByLabelText("Libellé (facultatif)")[1]!, { target: { value: "Solde" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
@@ -689,7 +753,7 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     stub();
     renderPage();
     const bruno = await ligne("inscriptions", 1);
-    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    gesteDuMenu(bruno, "Bruno EXEMPLE", "Échéancier");
     expect(within(bruno).queryByTestId("plan-total-mismatch")).toBeNull();
 
     const modifier = within(bruno).getByRole("button", { name: "Modifier l'échéancier" });
@@ -731,12 +795,19 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     await waitFor(() => expect(within(bruno).getByRole("heading", { name: "Échéancier" })).toHaveFocus());
   });
 
-  it("arriver par ?collect= : « Encaisser » est ouvert sur cette ligne, le focus sur son titre", async () => {
+  it("arriver par ?collect= : « Encaisser » est ouvert sur cette ligne, le focus sur le montant", async () => {
     stub();
     renderPage("/academy/sessions/4?collect=102");
     const bruno = await ligne("inscriptions", 1);
-    await waitFor(() => expect(within(bruno).getByText("Encoder un paiement reçu")).toHaveFocus());
+    await waitFor(() => expect(within(bruno).getByLabelText("Montant reçu (€)")).toHaveFocus());
     expect(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" })).toHaveAttribute("aria-expanded", "true");
-    expect(within(await ligne("inscriptions", 0)).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(within(bruno).getByRole("button", { name: "Voir son échéancier" }));
+    expect(within(bruno).getByRole("heading", { name: "Échéancier" })).toHaveFocus();
+    cleanup();
+
+    // Une personne en liste d'attente : la page s'ouvre sur ce filtre.
+    stub();
+    renderPage("/academy/sessions/4?collect=104");
+    expect(within(await ligne("inscriptions", 0)).getByRole("dialog", { name: "Encaisser un paiement de Dora EXEMPLE" })).toBeInTheDocument();
   });
 });

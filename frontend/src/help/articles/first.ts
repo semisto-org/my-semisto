@@ -136,7 +136,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-help="session-registrants"]'],
         title: "Les inscrit·es",
-        text: "Une ligne par inscription : la personne, son statut et l'état de son paiement. Clique sur un nom pour ouvrir sa fiche.",
+        text: "Une ligne par inscription. L'icône dit comment la personne paie, sa couleur où en est l'argent : vert payé, jaune incomplet, rose en retard. Les filtres montrent ce qui attend un geste, et « ··· » tout le reste.",
       },
       {
         target: ["#bouton-inscrire"],
@@ -151,7 +151,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-help="session-to-process"]'],
         title: "À traiter",
-        text: "Ces inscriptions n'ont rien donné depuis plusieurs jours : une dernière relance, ou l'annulation depuis la fiche.",
+        text: "Ces inscriptions n'ont rien donné depuis plusieurs jours : une dernière relance, ou l'annulation, depuis « ··· ».",
       },
       {
         target: ['[data-testid="emails-auto"]'],
