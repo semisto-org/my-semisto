@@ -55,7 +55,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     assert payment.reload.paid?
     revenue = tx.reload.reconciled_document
     assert_kind_of Revenue, revenue
-    assert_equal 17_000, revenue.total_incl_vat_cents # exempt : TTC = HT
+    assert_equal 17_000, revenue.total_incl_vat_cents # session à 0 % : TTC = HT
     assert_equal act, revenue.project                 # ventilation compta (Financio)
     assert_equal "Formations", revenue.category
     # …mais PAS une seconde fois dans le bilan Academy : le paiement y compte déjà.
@@ -64,6 +64,24 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     assert_equal 17_000, finances.inscriptions_cents
     assert_equal 0, finances.other_revenue_cents
     assert_equal "received", revenue.status
+  end
+
+  test "a transfer for a session at 21 %: revenue and project share excluding VAT" do
+    session = Project.create!(hub: @hub, name: "Session #{SecureRandom.hex(3)}", kind: "academy", creator: @admin, vat_rate: 21)
+    list = session.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe-virement@exemple.org")
+    participant = Recording.compose!(bucket: session, creator: @admin, parent: list,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
+    payment = participant.payments.create!(amount_cents: 17_000, status: "pending", kind: "full")
+    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 17_000,
+      counterpart: "ZOE E", source: "manual", status: "unmatched", currency: "EUR")
+
+    post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }
+
+    revenue = tx.reload.reconciled_document
+    assert_equal [ "21", 14_050, 2_950, 17_000 ],
+      [ revenue.vat_rate, revenue.amount_excl_vat_cents, revenue.vat_cents, revenue.total_incl_vat_cents ]
+    assert_equal [ 14_050 ], revenue.allocations.pluck(:amount_cents)
   end
 
   test "encaisser une inscription sans paiement en attente depuis un virement direct" do

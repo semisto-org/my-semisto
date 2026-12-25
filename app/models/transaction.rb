@@ -172,9 +172,8 @@ class Transaction < ApplicationRecord
       revenue = cash_account.hub.revenues.create!(
         name: payment.description,
         category: membership_fee ? "Cotisations" : "Formations",
-        vat_rate: "exempt", status: "received",
-        date: date, received_at: date,
-        amount_excl_vat_cents: payment.amount_cents,
+        **payment.revenue_amounts(cash_account.hub),
+        status: "received", date: date, received_at: date,
         payment_method: "bank_transfer",
         contact: payment.participant&.contact,
         project: membership_fee ? nil : payment.participant&.bucket,

@@ -35,7 +35,7 @@ module StripeLedger
     revenue = Revenue.create!(
       hub_id: hub.id, name: payment.description.to_s.presence || "Paiement Stripe",
       category: fee ? "Cotisations" : (don ? MarketplaceOrder::REVENUE_CATEGORY : "Formations"),
-      amount_excl_vat_cents: payment.amount_cents, vat_rate: "exempt",
+      **payment.revenue_amounts(hub),
       payment_method: "bank_card", status: "received", date: date, received_at: date,
       contact: payer_contact(payment, hub),
       origine_interne: fee ? "cotisation" : (don ? "don" : "inscription"),
