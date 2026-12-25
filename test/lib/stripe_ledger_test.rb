@@ -33,6 +33,29 @@ class StripeLedgerTest < ActiveSupport::TestCase
     assert_equal 0, revenue.contribution_cents
   end
 
+  test "a registration takes the VAT rate of its session, VAT included" do
+    session = projects_session(vat_rate: 21)
+    payment = register(session).payments.create!(amount_cents: 12_500, status: "pending", stripe_payment_intent_id: "pi_vat21")
+    payment.mark_paid!
+
+    revenue = Revenue.order(:id).last
+    assert_equal "21", revenue.vat_rate
+    assert_equal [ 10_331, 2_169, 12_500 ], [ revenue.amount_excl_vat_cents, revenue.vat_cents, revenue.total_incl_vat_cents ]
+    assert_equal 12_500, revenue.reconciled_transactions.sum(:amount_cents)
+    # Saved again, the paid total does not move by a cent.
+    revenue.update!(notes: "Relue")
+    assert_equal 12_500, revenue.reload.total_incl_vat_cents
+  end
+
+  test "a session at 0 %, or at a rate the hub does not offer, stays exempt" do
+    [ 0, 5.5 ].each_with_index do |rate, i|
+      payment = register(projects_session(vat_rate: rate)).payments.create!(amount_cents: 12_500, status: "pending", stripe_payment_intent_id: "pi_vat_x#{i}")
+      assert_difference("Revenue.count") { payment.mark_paid! }
+      revenue = Revenue.order(:id).last
+      assert_equal [ "exempt", 12_500, 0 ], [ revenue.vat_rate, revenue.amount_excl_vat_cents, revenue.vat_cents ]
+    end
+  end
+
   test "rejeu idempotent : le même Payment ne produit qu'une écriture" do
     payment = @participant.payments.create!(amount_cents: 5000, status: "pending",
       stripe_payment_intent_id: "pi_ledger2")
@@ -164,5 +187,18 @@ class StripeLedgerTest < ActiveSupport::TestCase
     assert_equal @hub, contact.hub
     assert_equal "lea.ailleurs@example.com", contact.email
     assert_equal contact, StripeLedger.payer_contact(payment, @hub) # retrouvé, pas recréé
+  end
+
+  private
+
+  def projects_session(vat_rate:)
+    Project.create!(hub: @hub, name: "Session #{SecureRandom.hex(3)}", kind: "academy", creator: users(:one), vat_rate: vat_rate)
+  end
+
+  def register(session)
+    list = session.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe-#{SecureRandom.hex(3)}@exemple.org")
+    Recording.compose!(bucket: session, creator: users(:one), parent: list,
+      recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
   end
 end

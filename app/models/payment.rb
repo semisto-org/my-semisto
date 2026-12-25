@@ -125,6 +125,29 @@ class Payment < ApplicationRecord
   # comptable « Cotisations » plutôt que « Formations ».
   def membership? = payable.is_a?(MembershipFee) || payable.is_a?(MembershipApplication)
 
+  # VAT rate of the revenue this payment becomes. A registration is paid VAT
+  # included, at the rate of its session (2026-12-25); a session at 0 %, a
+  # membership fee or a donation stays "exempt". The hub keeping the books must
+  # offer the rate: a revenue it refuses would lose the whole entry.
+  def revenue_vat_rate(hub)
+    session = participant&.bucket unless membership?
+    return "exempt" unless session && session.vat_rate.to_d.positive?
+
+    rate = format("%g", session.vat_rate)
+    return rate if hub.vat_rates.include?(rate)
+
+    Rails.logger.warn("[Payment ##{id}] VAT rate #{rate} is not offered by hub #{hub.id}: revenue booked exempt")
+    "exempt"
+  end
+
+  # The amounts of that revenue: what the person paid is the VAT-included total.
+  def revenue_amounts(hub)
+    rate = revenue_vat_rate(hub)
+    return { vat_rate: rate, amount_excl_vat_cents: amount_cents } if rate == "exempt"
+
+    { vat_rate: rate, vat_included: true, amount_euros: amount_cents / 100.0 }
+  end
+
   def payable? = status == "pending" && amount_cents.to_i.positive? && participant&.status != "cancelled"
 
   # Hub du paiement, pour le rapprochement bancaire : cotisation → hub direct ;
