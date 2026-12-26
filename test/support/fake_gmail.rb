@@ -24,8 +24,13 @@ class FakeGmail
 
   # A received email by default; `labels: %w[SENT]` for one sent from Gmail.
   def deliver(thread:, from: "Hélène Marchal <helene@ecole.exemple.org>", to: address, subject: "Bonjour", text: "Bonjour à tous", html: nil,
-              labels: %w[INBOX UNREAD], at: Time.current, headers: {}, attachments: [], id: "m#{@messages.size + 1}")
+              labels: %w[INBOX UNREAD], at: Time.current, headers: {}, attachments: [], calendar: nil, id: "m#{@messages.size + 1}")
     parts = [ body_part("0", "text/plain", text) ]
+    # An invitation travels twice: read by calendars, and as a file.
+    if calendar
+      parts << body_part("90", "text/calendar", calendar).tap { |p| p["headers"][0]["value"] += "; method=#{calendar[/METHOD:(\w+)/, 1]}" }
+      parts << attachment_part("91", filename: "invite.ics", type: "application/ics")
+    end
     parts << body_part("1", "text/html", html) if html
     attachments.each_with_index { |a, i| parts << attachment_part((i + 2).to_s, **a) }
     all = { "From" => from, "To" => to, "Subject" => subject, "Message-ID" => "<#{id}@exemple.org>" }.merge(headers)

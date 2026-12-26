@@ -66,6 +66,7 @@ export function nomAccessible(e: Evenement, jour: string, nomDuHub: (id: number)
     passe && !e.cancelled ? "passé" : null,
     e.mine ? "tu y participes" : e.organizes ? "tu organises" : null,
     !e.openable && e.website_url ? "page de l'activité, nouvel onglet" : null,
+    e.mail_url ? "ouvrir l'email" : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -80,6 +81,7 @@ function estPasse(e: Evenement, maintenant: Date): boolean {
 function lien(e: Evenement): { href?: string; target?: string } {
   if (e.openable) return { href: ouvrirRecording(e.id) };
   if (e.website_url) return { href: e.website_url, target: "_blank" };
+  if (e.mail_url) return { href: e.mail_url };
   return {};
 }
 

@@ -18,6 +18,7 @@ module Mailboxes
       sync = ThreadSync.new(@mailbox, gmail: @gmail)
       threads.each { |id| safely { sync.call(id) } }
       safely { DraftsSync.new(@mailbox, gmail: @gmail).call } if @drafts
+      safely { InvitationsCatchUp.new(@mailbox, gmail: @gmail).call } if @mailbox.invitations_read_at.nil?
       @mailbox.update!(history_id: history_id, synced_at: Time.current, last_error: nil)
       threads.size
     end

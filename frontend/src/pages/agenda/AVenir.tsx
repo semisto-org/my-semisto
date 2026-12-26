@@ -45,6 +45,12 @@ function Entree({ e, couleur, hub }: { e: EvenementAVenir; couleur: string; hub:
         {contenu}
       </a>
     );
+  if (e.mail_url)
+    return (
+      <a href={e.mail_url} className={classe} aria-label={`${date}, ${e.title} (ouvrir l'email)`}>
+        {contenu}
+      </a>
+    );
   return <div className={classe}>{contenu}</div>;
 }
 

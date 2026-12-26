@@ -2,12 +2,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailBin, MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailForward, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
+import type { MailBin, MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailForward, MailInvitation, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { compare } from "./diff";
 import { readAddresses, readDraft, readNote } from "./draft";
 import { emptied, fillIn, firstNameOf } from "./firstName";
 import { dayIn, fileSize, leavingTime, longDate, shortDate } from "./format";
+import { repeatsOf, whenOf } from "./Invitation";
 import { mornings } from "./Later";
 import { withoutPictures } from "./markup";
 import { pathOf, readPlace } from "./paths";
@@ -61,6 +62,11 @@ const binned = (o: Partial<MailBin> = {}): MailBin => ({ as: "trash", at: "2026-
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
+const invitation = (o: Partial<MailInvitation> = {}): MailInvitation => ({
+  id: 5, title: "Visite de la cour", location: "École des Tilleuls", video_url: null, starts_at: "2027-01-06T09:00:00Z", ends_at: "2027-01-06T10:30:00Z", all_day: false, repeats: null, cancelled: false, past: false,
+  organizer: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, answer: null, answered_by: null, answerable: true, event_url: null, ...o,
+});
+
 function open(path: string, { space = overview(), rows = [conversation(10), conversation(11)], messages = [message(100)], opened = {}, role = "member", deliveries = [], presences = [], comments = [], transfers = [], forwards = [], gone = [], newsletter = null, nova = null, templates = [], strangers = [], tasks = [], person, likely = [], reviewed = null, conflict, refusal, refusedFile }: {
   space?: MailOverview; rows?: MailConversation[]; messages?: MailMessage[]; opened?: Partial<MailConversation>; role?: string; deliveries?: MailDelivery[]; presences?: MailPresence[]; comments?: MailComment[]; transfers?: MailTransfer[]; forwards?: MailForward[]; gone?: number[]; newsletter?: MailNewsletter | null; nova?: MailNovaDraft | null; templates?: MailTemplate[]; strangers?: string[]; tasks?: MailTask[]; person?: Partial<MailCorrespondent>; likely?: MailContactDraft["likely"]; reviewed?: MailReview | null; /** What a colleague made of the draft meanwhile. */ conflict?: MailDraft; refusal?: string; refusedFile?: number;
 } = {}) {
@@ -100,6 +106,12 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     }
     if (call.url.startsWith("/mail/senders")) return json({ senders: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }] });
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
+    if (call.url === "/mail/invitations/5/answer") {
+      if (refusal) return json({ error: { code: refusal } }, 502);
+      const answered = invitation({ answer: call.body?.answer as "accepted", answered_by: camille });
+      messages = messages.map((m) => ({ ...m, invitations: [answered] }));
+      return json({ invitation: answered });
+    }
     if (/\/bin$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ conversation: conversation(10, { bin: call.method === "POST" ? { ...binned(), as: call.body?.as as "trash" } : null }) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     const [, step] = /^\/mail\/reviews(?:\/7(\/ask|\/approve|\/take-back|\/seen)?)?$/.exec(call.url) ?? [];
@@ -534,6 +546,46 @@ describe("Mail", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remettre" }));
     await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/newsletters/70", method: "DELETE" }));
     await waitFor(() => expect(at(router)).toBe("/mail/newsletters"));
+  });
+
+  describe("an invitation", () => {
+    const invited = (o: Partial<MailInvitation> = {}) => ({ messages: [message(100, { invitations: [invitation(o)] })] });
+    const card = () => screen.findByRole("region", { name: "Invitation : Visite de la cour" });
+
+    it("says when and where, and answers the organizer", async () => {
+      const { writes } = open("/mail/conversations/10", invited());
+      const there = within(await card());
+      expect(there.getByText("mercredi 6 janvier 2027, 10:00 à 11:30")).toBeInTheDocument();
+      expect(there.getByText("École des Tilleuls")).toBeInTheDocument();
+      expect(there.getByText("Organisé par Hélène Marchal")).toBeInTheDocument();
+      expect(there.queryByRole("link", { name: "Voir dans l'agenda" })).toBeNull();
+      fireEvent.click(there.getByRole("button", { name: "Oui" }));
+      expect(await there.findByText("Tu as accepté. Hélène Marchal reçoit la réponse par email.")).toBeInTheDocument();
+      expect(writes()).toContainEqual({ url: "/mail/invitations/5/answer", method: "POST", body: { answer: "accepted" } });
+      expect(there.getByRole("button", { name: "Oui" })).toHaveAttribute("aria-pressed", "true");
+      expect(there.getByRole("link", { name: "Voir dans l'agenda" })).toHaveAttribute("href", "/agenda?date=2027-01-06");
+    });
+
+    it("says what a colleague answered, how it repeats, and opens the video call", async () => {
+      open("/mail/conversations/10", invited({ answer: "tentative", answered_by: lucas, repeats: { freq: "weekly", interval: 2 }, video_url: "https://visio.exemple.org/cour" }));
+      const there = within(await card());
+      expect(there.getByText("Lucas a répondu peut-être.")).toBeInTheDocument();
+      expect(there.getByText(", toutes les 2 semaines")).toBeInTheDocument();
+      expect(there.getByRole("link", { name: "Rejoindre la visio" })).toHaveAttribute("href", "https://visio.exemple.org/cour");
+    });
+
+    it("offers no answer once called off, and says when the answer did not leave", async () => {
+      open("/mail/conversations/10", invited({ cancelled: true, answerable: false, answer: "accepted", answered_by: camille }));
+      const there = within(await card());
+      expect(there.getByText("Annulé")).toBeInTheDocument();
+      expect(there.queryByRole("button")).toBeNull();
+      expect(there.queryByRole("link")).toBeNull();
+      cleanup();
+      open("/mail/conversations/10", { ...invited(), refusal: "not_sent" });
+      fireEvent.click(within(await card()).getByRole("button", { name: "Non" }));
+      expect(await screen.findByText("La réponse n'est pas partie. Réessaie dans un instant.")).toBeInTheDocument();
+      expect(within(await card()).getByRole("button", { name: "Non" })).toHaveAttribute("aria-pressed", "false");
+    });
   });
 
   describe("the trash", () => {
@@ -1456,5 +1508,21 @@ describe("Mail, dates, sizes and addresses", () => {
     }
     expect(readPlace("mailboxes/x/conversations/-1", new URLSearchParams("status=nope"))).toEqual({ view: { kind: "mine" }, status: "to_handle", conversationId: null, forwardId: null, reviewId: null, draftId: null, writing: false });
     expect(readPlace("drafts/7", new URLSearchParams())).toMatchObject({ view: { kind: "drafts" }, draftId: 7 });
+  });
+});
+
+describe("The dates of an invitation", () => {
+  const when = (starts_at: string, ends_at: string, all_day = false) => whenOf({ starts_at, ends_at, all_day });
+
+  it("says the hours, the whole day, several days", () => {
+    expect(when("2027-01-06T09:00:00Z", "2027-01-06T10:30:00Z")).toBe("mercredi 6 janvier 2027, 10:00 à 11:30");
+    expect(when("2027-01-05T23:00:00Z", "2027-01-06T22:59:59Z", true)).toBe("mercredi 6 janvier 2027, toute la journée");
+    expect(when("2027-01-05T23:00:00Z", "2027-01-07T22:59:59Z", true)).toBe("du mercredi 6 janvier 2027 au jeudi 7 janvier 2027");
+  });
+
+  it("says how it repeats", () => {
+    expect(repeatsOf({ freq: "weekly", interval: 1 })).toBe("chaque semaine");
+    expect(repeatsOf({ freq: "weekly", interval: 2 })).toBe("toutes les 2 semaines");
+    expect(repeatsOf({ freq: "yearly", interval: 3 })).toBe("tous les 3 ans");
   });
 });

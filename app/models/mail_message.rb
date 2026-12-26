@@ -7,6 +7,8 @@ class MailMessage < ApplicationRecord
   # The email it carried to someone else.
   belongs_to :forwards, class_name: "MailMessage", optional: true
   has_many :mail_attachments, dependent: :delete_all
+  # The meetings it is the latest email about. They outlive it.
+  has_many :invitations, class_name: "MailInvitation", dependent: :nullify
 
   # The pictures its text shows itself, by Content-ID.
   def pictures = mail_attachments.select { |a| a.inline && a.content_id.present? }.index_by(&:content_id)

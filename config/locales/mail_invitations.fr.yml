@@ -1,0 +1,11 @@
+fr:
+  mail_invitations:
+    untitled: "Invitation"
+    subjects:
+      accepted: "Accepté"
+      tentative: "Peut-être"
+      declined: "Refusé"
+    answers:
+      accepted: "%{name} a accepté l'invitation « %{title} » du %{date}."
+      tentative: "%{name} viendra peut-être à « %{title} » le %{date}."
+      declined: "%{name} a refusé l'invitation « %{title} » du %{date}."

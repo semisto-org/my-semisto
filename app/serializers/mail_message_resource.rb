@@ -18,6 +18,7 @@ class MailMessageResource
       author: @message.author && MailSpace.person(@message.author),
       excerpt: text_body.text.squish.truncate(EXCERPT),
       attachments: files.map { |f| { id: f.id, filename: f.filename, content_type: f.content_type, byte_size: f.byte_size, url: url(f) } },
+      invitations: @plain ? [] : @message.invitations.sort_by(&:starts_at).map { |i| MailInvitationResource.new(i).as_json },
       body: @body ? body : nil
     }
   end

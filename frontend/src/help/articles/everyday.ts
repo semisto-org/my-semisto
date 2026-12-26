@@ -422,6 +422,14 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Répondre à une invitation",
+        points: [
+          "Une invitation Google, Outlook ou Apple s'affiche avec sa date et son lieu. « Oui », « Peut-être » ou « Non » : l'organisateur reçoit ta réponse par email, et tu peux changer d'avis.",
+          "Une invitation acceptée apparaît dans l'agenda de My Semisto, avec « (peut-être) » si tu hésites. Celle d'une boîte partagée est visible par les personnes qui ont accès à Mail, celle de ta boîte personnelle par toi uniquement.",
+          "Si l'organisateur déplace ou annule le rendez-vous, l'agenda suit dès que son email arrive.",
+        ],
+      },
+      {
         title: "Supprimer, signaler un spam",
         points: [
           "Le menu ··· d'une conversation contient « Supprimer » et « Signaler comme spam ». Pour plusieurs à la fois, coche-les dans la liste. Gmail suit quelques secondes après.",

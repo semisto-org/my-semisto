@@ -221,6 +221,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
                     <Message
                       message={m}
                       mailbox={conversation.mailbox}
+                      me={overview.me}
                       onSender={(sender) => setPerson({ sender, creating: false })}
                       onForward={canAnswer ? () => onForward(m.id) : undefined}
                       onCreateContact={strangers.includes(m.from.email?.toLowerCase() ?? "") ? (sender) => setPerson({ sender, creating: true }) : undefined}

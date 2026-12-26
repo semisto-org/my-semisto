@@ -3259,6 +3259,7 @@ end
       get  "mail/messages/:id", to: "mail_messages#show"
       post "mail/messages/:id/files", to: "mail_messages#files"
       get  "mail/attachments/:id", to: "mail_attachments#show"
+      post "mail/invitations/:id/answer", to: "mail_invitations#answer"
       scope "mail" do
         resources :mail_conversations, path: "conversations", only: %i[index show update] do
           member do

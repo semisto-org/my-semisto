@@ -108,6 +108,17 @@ function renderPage(entree: string) {
 }
 
 describe("Agenda", () => {
+  it("shows the invitations accepted by email among the events, and opens their email", async () => {
+    const accepted = { id: 5, title: "Visite de la cour", starts_at: "2026-12-02T13:00:00Z", ends_at: "2026-12-02T14:00:00Z", all_day: false, location: null, video_url: null, organizer: "Hélène Marchal", tentative: false, hub_id: 1, mailbox: "Wallonie", personal: false, url: "/app/mail/conversations/10" };
+    stub({ ...SEMAINE, invitations: [accepted], invitations_a_venir: { cette_semaine: [{ ...accepted, jour: "2026-12-02" }], semaine_prochaine: [], plus_tard: [{ ...accepted, tentative: true, starts_at: "2027-01-14T13:00:00Z", ends_at: "2027-01-14T14:00:00Z", jour: "2027-01-14" }] } });
+    renderPage("/agenda?date=2026-12-01");
+    const links = await screen.findAllByRole("link", { name: /Visite de la cour/ });
+    expect(links.length).toBeGreaterThan(1);
+    links.forEach((l) => expect(l).toHaveAttribute("href", expect.stringMatching(/\/mail\/conversations\/10$/)));
+    expect(screen.getAllByText("Invitation, boîte Wallonie").length).toBeGreaterThan(0);
+    expect(screen.getByText("Visite de la cour (peut-être)")).toBeInTheDocument();
+  });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();

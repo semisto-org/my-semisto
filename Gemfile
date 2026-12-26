@@ -116,3 +116,8 @@ gem "caxlsx", "~> 4.5"
 gem "csv"
 
 gem "rqrcode", "~> 3.2"
+
+# The calendar invitations received in the Mail space: iCalendar files and the
+# rules of their series.
+gem "icalendar", "~> 2.14"
+gem "ice_cube", "~> 0.18"

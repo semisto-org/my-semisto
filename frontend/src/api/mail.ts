@@ -57,6 +57,27 @@ export type MailNovaDraft = { id: number; status: "working" | "ready" | "failed"
 /** A text the mailbox reuses; `{prénom}` stands for who it goes to. */
 export type MailTemplate = { id: number; name: string; body: string };
 export type MailAttachment = { id: number; filename: string; content_type: string | null; byte_size: number | null; url: string };
+/** A meeting the mailbox is invited to; for a series, its next date. */
+export type MailInvitation = {
+  id: number;
+  title: string | null;
+  location: string | null;
+  video_url: string | null;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  repeats: { freq: "daily" | "weekly" | "monthly" | "yearly"; interval: number } | null;
+  cancelled: boolean;
+  past: boolean;
+  organizer: { name: string | null; email: string | null };
+  answer: InvitationAnswer | null;
+  answered_by: MailPerson | null;
+  answerable: boolean;
+  /** The event of our own agenda it is about. */
+  event_url: string | null;
+};
+export type InvitationAnswer = "accepted" | "tentative" | "declined";
+
 export type MailBody = { html: string } | { text: string; quoted: string | null };
 export type MailMessage = {
   id: number;
@@ -70,6 +91,8 @@ export type MailMessage = {
   author: MailPerson | null;
   excerpt: string;
   attachments: MailAttachment[];
+  /** What a calendar file in it invites to. */
+  invitations?: MailInvitation[];
   body: MailBody | null;
 };
 
@@ -275,6 +298,24 @@ export function useChangeMailConversation() {
     mutationFn: ({ id, ...change }: MailChange) => api<{ conversation: MailConversation }>(`/mail/conversations/${id}`, { method: "PATCH", body: change }).then((r) => r.conversation),
     onSuccess: (conversation) => {
       client.setQueryData<Opened>(conversationKey(conversation.id), (o) => o && { ...o, conversation });
+      return refreshLists(client);
+    },
+  });
+}
+
+/** An email leaves to the organizer at once; answering again replaces it. */
+export function useAnswerInvitation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, answer }: { id: number; answer: InvitationAnswer }) =>
+      api<{ invitation: MailInvitation }>(`/mail/invitations/${id}/answer`, { method: "POST", body: { answer } }).then((r) => r.invitation),
+    onSuccess: (invitation) => {
+      client.setQueriesData<Opened>({ queryKey: [KEY, "conversation"] }, (o) => o && {
+        ...o,
+        messages: o.messages.map((m) => (m.invitations?.some((i) => i.id === invitation.id) ? { ...m, invitations: m.invitations.map((i) => (i.id === invitation.id ? invitation : i)) } : m)),
+      });
+      void client.invalidateQueries({ queryKey: [KEY, "conversation"] });
+      void client.invalidateQueries({ queryKey: ["agenda"] });
       return refreshLists(client);
     },
   });

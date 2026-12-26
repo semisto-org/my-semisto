@@ -571,7 +571,7 @@ const MAX_PAR_CASE = 3;
 // (white chip, soft shadow, Michael 2026-12-16). A plain click opens the same side
 // panel as the week and the list; empty space and the day number stay on the day button underneath.
 function LigneMois({ e, jour, passe, couleur }: { e: Evenement; jour: string; passe: boolean; couleur: string }) {
-  const cliquable = e.openable || Boolean(e.website_url);
+  const cliquable = e.openable || Boolean(e.website_url ?? e.mail_url);
   return (
     <LienEvenement
       e={e}
