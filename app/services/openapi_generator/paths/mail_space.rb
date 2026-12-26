@@ -10,6 +10,16 @@ class OpenapiGenerator
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
       MAILBOX_ID = ID.merge("name" => "mailbox_id").freeze
 
+      def self.query(name, description)
+        { "name" => name, "in" => "query", "required" => false, "description" => description, "schema" => { "type" => "string" } }
+      end
+
+      # Of the view search, one at least: all said of one and the same email.
+      SEARCH = [
+        query("q", "in a search: the beginning of each word"), query("from", "in a search: the address of who wrote"), query("since", "in a search: from this day on, 2026-12-24"),
+        query("through", "in a search: until this day, included"), query("files", "in a search: 1 for the emails that carry a file")
+      ].freeze
+
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
             "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count, " \
@@ -119,7 +129,7 @@ class OpenapiGenerator
               query("status", "to_handle (default), waiting or done; ignored by newsletters, sent, search and bin"),
               query("spam", "for the view bin: 1 for the spam, what was deleted otherwise"),
               query("commented", "for the view newsletters: 1 for the issues the team has commented"), query("newsletter_id", "for the view newsletters: one letter"),
-              query("mailbox_id", "for the view mailbox; in a search, only what it holds"), query("q", "for the view search: the beginning of each word"), query("before", "the `next` of the previous page")
+              query("mailbox_id", "for the view mailbox; in a search, only what it holds"), *SEARCH, query("before", "the `next` of the previous page")
             ]
           } },
           "/mail/conversations/{id}" => {
@@ -233,6 +243,10 @@ class OpenapiGenerator
             "summary" => "People already written with whose name or address holds `q` (2 letters at least): {recipients [{name, email}]}. #{LENS}",
             "parameters" => [ query("q", "part of a name or of an address") ]
           } },
+          "/mail/senders" => { "get" => {
+            "summary" => "Who wrote the emails a search finds, latest first, to choose its `from`: {senders [{name, email}]}. #{LENS}",
+            "parameters" => [ query("sender", "part of their name or address"), query("mailbox_id", "only what it holds"), *SEARCH.reject { |p| p["name"] == "from" } ]
+          } },
           "/mail/deliveries" => { "post" => {
             "summary" => "Send an email from a shared mailbox; it leaves after ten seconds. Body: {conversation_id and seen_message_id (the latest email the author " \
                          "has read) to answer, or mailbox_id and subject for a new one, to [{name, email}], cc, bcc (hidden recipients), body (light Markdown: **bold**, *italic*, [words](https://address), - and 1. for lists, ![photo.jpg](attached 480) for a picture of `files`), files [signed_id of " \
@@ -254,10 +268,6 @@ class OpenapiGenerator
             "summary" => "The file, fetched from Gmail; `download=1` to save it. 404 attachment_gone, 502 gmail_unavailable. #{LENS}", "parameters" => [ ID, query("download", "1") ]
           } }
         }
-      end
-
-      def self.query(name, description)
-        { "name" => name, "in" => "query", "required" => false, "description" => description, "schema" => { "type" => "string" } }
       end
 
       def self.settings

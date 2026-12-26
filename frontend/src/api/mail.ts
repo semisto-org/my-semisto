@@ -173,7 +173,10 @@ export type MailNewsletter = {
 export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" | "drafts" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "bin"; /** What was reported, or caught by Gmail. */ spam?: boolean } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
+export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" | "drafts" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "bin"; /** What was reported, or caught by Gmail. */ spam?: boolean } | { kind: "mailbox"; mailboxId: number } | ({ kind: "search"; query: string } & MailFilters);
+
+/** Of a search; all of them, and its words, said of one and the same email. Days are both included. */
+export type MailFilters = { mailboxId?: number; from?: string; since?: string; through?: string; files?: boolean };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -200,24 +203,45 @@ const conversationKey = (id: number) => [KEY, "conversation", id];
 
 export const useMailOverview = () => useQuery({ queryKey: [KEY, "overview"], queryFn: ({ signal }) => api<{ mail: MailOverview }>("/mail", { signal }).then((r) => r.mail) });
 
+type Search = Extract<MailView, { kind: "search" }>;
+
+/** Words are not needed once there is a filter. */
+export const asksSomething = (view: Search) => !!(view.query || view.mailboxId || view.from || view.since || view.through || view.files);
+
+function searchParams({ query, mailboxId, from, since, through, files }: Search) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (mailboxId) params.set("mailbox_id", String(mailboxId));
+  if (from) params.set("from", from);
+  if (since) params.set("since", since);
+  if (through) params.set("through", through);
+  if (files) params.set("files", "1");
+  return params;
+}
+
+const filtersOf = (params: string) => {
+  const others = new URLSearchParams(params);
+  others.delete("q");
+  return others.toString();
+};
+
 export function useMailConversations(view: MailView, status: MailStatus) {
   const params = new URLSearchParams({ view: view.kind, status });
   if (view.kind === "mailbox") params.set("mailbox_id", String(view.mailboxId));
-  if (view.kind === "search") params.set("q", view.query);
-  if (view.kind === "search" && view.mailboxId) params.set("mailbox_id", String(view.mailboxId));
+  if (view.kind === "search") searchParams(view).forEach((value, name) => params.set(name, value));
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
   if (view.kind === "bin" && view.spam) params.set("spam", "1");
   return useInfiniteQuery({
     queryKey: [KEY, "list", params.toString()],
     // The reviews and the drafts come with the overview.
-    enabled: view.kind !== "reviews" && view.kind !== "drafts" && (view.kind !== "search" || view.query !== ""),
+    enabled: view.kind !== "reviews" && view.kind !== "drafts" && (view.kind !== "search" || asksSomething(view)),
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) => api<Page>(`/mail/conversations?${params}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`, { signal }),
     getNextPageParam: (last) => last.next,
     // While someone types, the previous results stay until the new ones come; not
-    // those of another mailbox.
-    placeholderData: view.kind === "search" ? (previous, query) => (new URLSearchParams(String(query?.queryKey[2])).get("mailbox_id") === params.get("mailbox_id") ? previous : undefined) : undefined,
+    // those of another filter.
+    placeholderData: view.kind === "search" ? (previous, query) => (filtersOf(String(query?.queryKey[2])) === filtersOf(params.toString()) ? previous : undefined) : undefined,
   });
 }
 
@@ -625,6 +649,17 @@ export const useMailRecipients = (query: string) =>
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api<{ recipients: MailAddress[] }>(`/mail/recipients?q=${encodeURIComponent(query)}`, { signal }).then((r) => r.recipients),
   });
+
+/** Who wrote the emails a search finds, whoever is chosen already. */
+export function useMailSenders(view: Search, typed: string) {
+  const params = searchParams({ ...view, from: undefined });
+  if (typed) params.set("sender", typed);
+  return useQuery<MailAddress[]>({
+    queryKey: [KEY, "senders", params.toString()],
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api<{ senders: MailAddress[] }>(`/mail/senders?${params}`, { signal }).then((r) => r.senders),
+  });
+}
 
 const PRESENCE_EVERY = 10_000;
 

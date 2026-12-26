@@ -98,6 +98,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
       if (call.method === "DELETE") { templates = []; return Promise.resolve(new Response(null, { status: 204 })); }
       return json({ template: { id: 61, ...call.body } }, 201);
     }
+    if (call.url.startsWith("/mail/senders")) return json({ senders: [{ name: "Hélène Marchal", email: "helene@ecole.exemple.org" }] });
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
     if (/\/bin$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ conversation: conversation(10, { bin: call.method === "POST" ? { ...binned(), as: call.body?.as as "trash" } : null }) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
@@ -791,6 +792,37 @@ describe("Mail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Boîte : Academy" }));
     fireEvent.click(screen.getByRole("option", { name: "Toutes les boîtes" }));
     expect(at(router)).toBe("/mail/search?q=devis");
+  });
+
+  it("narrows a search to someone, some days, a file, without a word", async () => {
+    const { calls, router } = open("/mail");
+    fireEvent.click((await screen.findAllByRole("link", { name: "Filtrer les emails" })).at(-1)!);
+    expect(at(router)).toBe("/mail/search");
+    expect(await screen.findByText("Écris un mot, ou choisis un filtre.")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("view=search"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("link", { name: "Avec pièce jointe" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("view=search") && c.url.includes("files=1"))).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Expéditeur" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Nom ou adresse" }), { target: { value: "hél" } });
+    await waitFor(() => expect(calls.some((c) => c.url.startsWith("/mail/senders?files=1&sender=h"))).toBe(true));
+    fireEvent.click(await screen.findByRole("option", { name: /Hélène Marchal/ }));
+    expect(at(router)).toBe("/mail/search?from=helene%40ecole.exemple.org&files=1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Date" }));
+    fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2025-03-03" } });
+    fireEvent.change(screen.getByLabelText("Au"), { target: { value: "2025-03-12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
+    expect(at(router)).toBe("/mail/search?from=helene%40ecole.exemple.org&since=2025-03-03&through=2025-03-12&files=1");
+    fireEvent.click(screen.getByRole("button", { name: "Date : Du 3 au 12 mars 2025" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toutes les dates" }));
+
+    // The words come and go, the filters stay.
+    const field = screen.getAllByRole("searchbox", { name: "Chercher un email" }).at(-1)!;
+    fireEvent.change(field, { target: { value: "plan" } });
+    await waitFor(() => expect(at(router)).toBe("/mail/search?q=plan&from=helene%40ecole.exemple.org&files=1"));
+    fireEvent.change(field, { target: { value: "" } });
+    await waitFor(() => expect(at(router)).toBe("/mail/search?from=helene%40ecole.exemple.org&files=1"));
   });
 
   describe("formatting", () => {
