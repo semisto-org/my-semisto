@@ -45,7 +45,11 @@ export type MailConversation = {
   comments_count: number;
   /** The letter it is an issue of. */
   newsletter: number | null;
+  /** In the trash. */
+  bin: MailBin | null;
 };
+/** Thrown away in Gmail itself when `by` is null. */
+export type MailBin = { as: "trash" | "spam"; at: string; by: MailPerson | null; /** Gmail erases it then. */ erased_at: string };
 /** What a colleague wrote under the emails, for the team only. */
 export type MailComment = { id: number; body: string; at: string; edited: boolean; mine: boolean; /** She wrote it; `thinking` until her answer comes. */ nova: boolean; thinking: boolean; author: MailPerson | null };
 /** The answer Nova prepares, never sent by her. */
@@ -169,7 +173,7 @@ export type MailNewsletter = {
 export type MailNewsletterPreview = { name: string; by: "list" | "sender"; sender: string | null; issues: number; mailboxes: { name: string; issues: number }[] };
 export type MailPresence = MailPerson & { writing: boolean };
 
-export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" | "drafts" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
+export type MailView = { kind: "mine" | "unassigned" | "sent" | "reviews" | "drafts" } | { kind: "newsletters"; commented?: boolean; newsletterId?: number } | { kind: "bin"; /** What was reported, or caught by Gmail. */ spam?: boolean } | { kind: "mailbox"; mailboxId: number } | { kind: "search"; query: string; mailboxId?: number };
 
 type Page = { conversations: MailConversation[]; next: string | null };
 type Opened = {
@@ -203,6 +207,7 @@ export function useMailConversations(view: MailView, status: MailStatus) {
   if (view.kind === "search" && view.mailboxId) params.set("mailbox_id", String(view.mailboxId));
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter_id", String(view.newsletterId));
+  if (view.kind === "bin" && view.spam) params.set("spam", "1");
   return useInfiniteQuery({
     queryKey: [KEY, "list", params.toString()],
     // The reviews and the drafts come with the overview.
@@ -251,6 +256,21 @@ export function useChangeMailConversation() {
   });
 }
 
+/** Into the trash or the spam; `as` null: back in its mailbox. */
+export function useBinMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, as }: { id: number; as: MailBin["as"] | null }) =>
+      api<{ conversation: MailConversation }>(`/mail/conversations/${id}/bin`, as ? { method: "POST", body: { as } } : { method: "DELETE" }).then((r) => r.conversation),
+    // What the trash knows of it is less than its mailbox shows: it is read again.
+    onSuccess: (conversation, { id, as }) => {
+      if (as) client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, conversation });
+      else client.removeQueries({ queryKey: conversationKey(id) });
+    },
+    onSettled: () => void refreshLists(client),
+  });
+}
+
 /** `assignee_id` left out: whoever is in charge stays so. */
 export function useTransferMail() {
   const client = useQueryClient();
@@ -262,7 +282,7 @@ export function useTransferMail() {
 }
 
 /** The same change on several conversations; `undo_transfer` takes back their last move. */
-export type MailBatch = { conversation_ids: number[]; status?: "to_handle" | "done"; assignee_id?: number | null; mailbox_id?: number; undo_transfer?: true };
+export type MailBatch = { conversation_ids: number[]; status?: "to_handle" | "done"; assignee_id?: number | null; mailbox_id?: number; undo_transfer?: true; bin?: MailBin["as"]; restore?: true };
 type BatchAnswer = { done: number[]; refused: { id: number; code: string }[] };
 const BATCH_MAX = 100;
 

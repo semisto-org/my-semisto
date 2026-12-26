@@ -2,7 +2,12 @@
 # for the whole team, or a status for oneself in a personal mailbox. Outside the Recording spine on purpose, see the
 # migration `CreateMailSpace`.
 class MailConversation < ApplicationRecord
+  include MailBin
+
   STATUSES = %w[to_handle waiting done].freeze
+
+  # What cannot be done with it now; the message is the code the screen explains.
+  class Refused < StandardError; end
 
   belongs_to :mailbox
   belongs_to :assignee, class_name: "User", optional: true
@@ -31,7 +36,7 @@ class MailConversation < ApplicationRecord
   scope :at_work, -> { where(mail_newsletter_id: nil) }
   # Received in two mailboxes, an issue counts once.
   scope :issues, -> { where.not(mail_newsletter_id: nil).where(issue_of_id: nil) }
-  scope :due, ->(today) { at_work.where(status: "waiting", waiting_until: ..today) }
+  scope :due, ->(today) { visible.at_work.where(status: "waiting", waiting_until: ..today) }
 
   STATUSES.each { |value| define_method(:"#{value}?") { status == value } }
 

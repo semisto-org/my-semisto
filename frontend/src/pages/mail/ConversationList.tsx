@@ -7,7 +7,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
-import { leavingTime, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
+import { leavingTime, listDay, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
 import { SearchList } from "./Gestures";
 import { ScheduledMails, StoppedMails } from "./Outbox";
 import { IssueRow, NewsletterFilters, pill } from "./Newsletters";
@@ -39,6 +39,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   const { grab, ghost } = useDragRows(selection);
   const navigate = useNavigate();
   const letters = view.kind === "newsletters" ? view : null;
+  const bin = view.kind === "bin" ? view : null;
   const chooser = !letters && (rows.length > 0 || selecting) ? (
     <ChooserButtons selecting={selecting} all={selection.chosen?.length === rows.length} onStart={selection.start} onAll={() => selection.all(rows)} onNone={() => selection.all([])} onStop={selection.stop} />
   ) : null;
@@ -46,7 +47,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   return (
     <>
       <div className="flex-none p-3 @min-[44rem]/mail:px-4 @min-[44rem]/mail:pb-3.5 @min-[44rem]/mail:pt-[18px]">
-        <div className={`${mailbox || letters || results ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
+        <div className={`${mailbox || letters || results || bin ? "mb-2.5" : ""} ${hasStatus(view) ? "@min-[44rem]/mail:mb-3" : ""}`}>
           <div className="flex items-center gap-2">
             <h2 className={`m-0 min-w-0 flex-1 truncate text-h2 font-black leading-tight text-encre ${beside ? "sr-only @min-[44rem]/mail:not-sr-only" : "@max-[44rem]/mail:pl-1"}`}>{title}</h2>
             {beside ? <div className="hidden gap-1 @min-[44rem]/mail:flex">{chooser}{menu}</div> : chooser}
@@ -59,6 +60,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           )}
         </div>
         {letters && <NewsletterFilters view={letters} onSender={(id) => navigate(pathOf({ ...letters, newsletterId: id ?? undefined }))} />}
+        {bin && !selecting && <BinFilters view={bin} />}
         {results && <MailboxFilter mailboxes={everyMailbox(overview)} chosen={results.mailboxId} onPick={(id) => navigate(pathOf({ ...results, mailboxId: id ?? undefined }), { replace: true })} />}
         {hasStatus(view) && (
           <div className={`items-center gap-2 ${selecting ? "hidden @min-[44rem]/mail:flex" : "flex"}`}>
@@ -94,7 +96,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           <>
           {view.kind === "sent" && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
           <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">
-            {importing ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? (view.mailboxId ? "Aucun email trouvé dans cette boîte." : "Aucun email trouvé.") : view.kind === "sent" ? "Aucun email envoyé." : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
+            {importing && !bin ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? (view.mailboxId ? "Aucun email trouvé dans cette boîte." : "Aucun email trouvé.") : view.kind === "sent" ? "Aucun email envoyé." : bin ? (bin.spam ? "Aucun spam ces 30 derniers jours." : "La corbeille est vide.") : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
           </p>
           </>
         ) : (
@@ -102,7 +104,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
             {view.kind === "sent" && !selecting && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
             <ul className="m-0 list-none border-b border-encre/7 p-0">
               {letters ? rows.map((c) => <li key={c.id} className="border-t border-encre/7"><IssueRow issue={c} to={pathOf(view, status, c.id)} open={c.id === openId} /></li>) : rows.map((c) => (
-                <li key={c.id} className="border-t border-encre/7" {...grab(c)}>
+                <li key={c.id} className="border-t border-encre/7" {...(bin ? {} : grab(c))}>
                   <Row
                     conversation={c}
                     to={pathOf(view, status, c.id)}
@@ -115,8 +117,8 @@ export function ConversationList({ title, view, status, list, openId, overview, 
                 </li>
               ))}
             </ul>
-            {selecting && (selection.chosen?.length ?? 0) > 0 && everyMailbox(overview).length > 1 && (
-              <p className="m-0 hidden px-4 py-3 text-secondaire text-texte-discret pointer-fine:@min-[60rem]/mail:block">Glisse les conversations sur une boîte, ou utilise « Transférer ».</p>
+            {selecting && !bin && (selection.chosen?.length ?? 0) > 0 && everyMailbox(overview).length > 1 && (
+              <p className="m-0 hidden px-4 py-3 text-secondaire text-texte-discret pointer-fine:@min-[60rem]/mail:block">{"Glisse les conversations sur une boîte, ou utilise «\u00a0Transférer\u00a0»."}</p>
             )}
             {list.hasNextPage && (
               <div className="flex justify-center p-3">
@@ -133,9 +135,19 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           </>
         )}
       </div>
-      {selecting && <SelectionBar selection={selection} overview={overview} status={hasStatus(view) ? status : null} />}
+      {selecting && <SelectionBar binned={!!bin} selection={selection} overview={overview} status={hasStatus(view) ? status : null} />}
       {ghost}
     </>
+  );
+}
+
+// What one threw away, and what was taken for spam.
+function BinFilters({ view }: { view: Extract<MailView, { kind: "bin" }> }) {
+  return (
+    <div role="group" aria-label="Filtrer" className="flex min-w-0 gap-1.5">
+      <Link to={pathOf({ kind: "bin" })} aria-current={view.spam ? undefined : "true"} className={pill(!view.spam)}>Supprimés</Link>
+      <Link to={pathOf({ kind: "bin", spam: true })} aria-current={view.spam ? "true" : undefined} className={pill(!!view.spam)}>Spam</Link>
+    </div>
   );
 }
 
@@ -235,27 +247,36 @@ function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversatio
         <span className="mt-2 flex h-[22px] items-center gap-2">
           <MailboxPill mailbox={c.mailbox} onTint={lit} />
           <span className="flex-1" />
-          {c.status === "waiting" && c.waiting_until && (
-            <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title="Rappel">
-              <Icon name="heures" size={14} />
-              {reminderDay(c.waiting_until)}
-            </span>
-          )}
-          {c.scheduled_at && (
-            <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title={`Un email part ${leavingTime(c.scheduled_at)}`}>
-              <Icon name="plane" size={14} />
-              {shortLeaving(c.scheduled_at)}
-            </span>
-          )}
-          {c.comments_count > 0 && (
-            <span className="inline-flex items-center gap-1 text-libelle font-bold text-encre-douce">
-              <Icon name="fil" size={15} />
-              <span aria-hidden="true">{c.comments_count}</span>
-              <span className="sr-only">{c.comments_count} commentaire{c.comments_count > 1 ? "s" : ""}</span>
-            </span>
-          )}
-          {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} annoncer />}
+          {c.bin ? <span className={`min-w-0 truncate text-libelle ${quiet}`}>{c.bin.by ? `Par ${c.bin.by.short_name}, ` : c.bin.as === "spam" ? "Par Gmail, " : "Dans Gmail, "}{listDay(c.bin.at).toLowerCase()}</span> : <Standing conversation={c} quiet={quiet} />}
         </span>
+    </>
+  );
+}
+
+// What waits, what was said, and who has it.
+function Standing({ conversation: c, quiet }: { conversation: MailConversation; quiet: string }) {
+  return (
+    <>
+      {c.status === "waiting" && c.waiting_until && (
+        <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title="Rappel">
+          <Icon name="heures" size={14} />
+          {reminderDay(c.waiting_until)}
+        </span>
+      )}
+      {c.scheduled_at && (
+        <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title={`Un email part ${leavingTime(c.scheduled_at)}`}>
+          <Icon name="plane" size={14} />
+          {shortLeaving(c.scheduled_at)}
+        </span>
+      )}
+      {c.comments_count > 0 && (
+        <span className="inline-flex items-center gap-1 text-libelle font-bold text-encre-douce">
+          <Icon name="fil" size={15} />
+          <span aria-hidden="true">{c.comments_count}</span>
+          <span className="sr-only">{c.comments_count} commentaire{c.comments_count > 1 ? "s" : ""}</span>
+        </span>
+      )}
+      {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} annoncer />}
     </>
   );
 }

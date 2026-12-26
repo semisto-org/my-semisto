@@ -410,8 +410,17 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Plusieurs conversations à la fois",
         points: [
-          "La case à côté du titre de la liste permet d'en cocher plusieurs, puis de les attribuer, les transférer ou les traiter ensemble. La touche Majuscule coche toutes celles entre deux clics.",
+          "La case à côté du titre de la liste permet d'en cocher plusieurs, puis de les attribuer, les transférer, les traiter ou les supprimer ensemble. La touche Majuscule coche toutes celles entre deux clics.",
           "Sur ordinateur, glisse une conversation, ou celles que tu as cochées, sur une boîte.",
+        ],
+      },
+      {
+        title: "Supprimer, signaler un spam",
+        points: [
+          "Le menu ··· d'une conversation contient « Supprimer » et « Signaler comme spam ». Pour plusieurs à la fois, coche-les dans la liste. Gmail suit quelques secondes après.",
+          "« Corbeille » les garde 30 jours, avec ce que l'équipe supprime depuis Gmail. « Remettre dans la boîte » leur rend leur statut et leur responsable. Ensuite, Gmail les efface pour de bon.",
+          "L'onglet « Spam » montre aussi ce que Gmail a écarté tout seul. Un vrai email s'y est perdu ? « Ce n'est pas un spam » le ramène dans la boîte.",
+          "Si la personne réécrit dans une conversation supprimée, elle revient avec le nouvel email.",
         ],
       },
       {

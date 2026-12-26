@@ -5,7 +5,7 @@
 # commented there, and it stays shut (`private: false`) when someone borrows the
 # account.
 class MailSpace
-  VIEWS = %w[mine unassigned sent mailbox search newsletters].freeze
+  VIEWS = %w[mine unassigned sent mailbox search newsletters bin].freeze
   PAGE = 40
   RECIPIENTS = 8
   # A search looks for the beginning of each word.
@@ -31,7 +31,13 @@ class MailSpace
   # Every mailbox this person opens.
   def open_mailboxes = Mailbox.where(id: @hub.mailboxes.confirmed.select(:id)).or(Mailbox.where(id: personal_mailbox&.id))
   def conversations = MailConversation.visible.where(mailbox_id: open_mailboxes.select(:id))
+  # What was thrown away, or taken for spam, in the last thirty days.
+  def binned = MailConversation.binned.where(mailbox_id: open_mailboxes.select(:id))
+  # What one may open.
+  def readable = conversations.or(MailConversation.where(id: binned.select(:id)))
   def messages = MailMessage.visible.where(mail_conversation_id: conversations.select(:id))
+  # Those whose files one may open: what is in the trash too, never a spam.
+  def messages_with_files = messages.or(MailMessage.where(mail_conversation_id: binned.where(bin: "trash").select(:id)))
   def people = self.class.people_of(@hub)
   # The emails of the team that a colleague reads before they leave.
   def reviews
@@ -152,10 +158,11 @@ class MailSpace
   end
 
   # One page of a view, newest first: { conversations:, next: }. `commented` and
-  # `newsletter_id` only sort the newsletters.
-  def list(view:, status: "to_handle", mailbox_id: nil, query: nil, before: nil, commented: false, newsletter_id: nil)
-    date = view == "sent" ? :last_outbound_at : :last_message_at
-    scope = in_view(view, status, mailbox_id, query).where(issue_of_id: nil).where.not(date => nil)
+  # `newsletter_id` only sort the newsletters, `spam` the trash.
+  def list(view:, status: "to_handle", mailbox_id: nil, query: nil, before: nil, commented: false, newsletter_id: nil, spam: false)
+    date = { "sent" => :last_outbound_at, "bin" => :binned_at }.fetch(view, :last_message_at)
+    scope = view == "bin" ? binned.where(bin: spam ? "spam" : "trash") : in_view(view, status, mailbox_id, query)
+    scope = scope.where(issue_of_id: nil).where.not(date => nil)
     if view == "newsletters"
       scope = scope.where(id: MailComment.select(:mail_conversation_id)) if commented
       scope = scope.where(mail_newsletter_id: newsletter_id) if newsletter_id.present?
@@ -163,9 +170,9 @@ class MailSpace
     if (time, id = cursor(before))
       scope = scope.where("(date_trunc('milliseconds', mail_conversations.#{date}), mail_conversations.id) < (?, ?)", time, id)
     end
-    rows = scope.includes(:mailbox, :assignee, :newsletter, :scheduled_delivery).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
+    rows = scope.includes(:mailbox, :assignee, :newsletter, :scheduled_delivery, :binned_by).order(Arel.sql("date_trunc('milliseconds', mail_conversations.#{date}) DESC, mail_conversations.id DESC")).limit(PAGE + 1).to_a
     page = rows.first(PAGE)
-    { conversations: present(page, date: date), next: rows.size > PAGE ? "#{page.last[date].utc.iso8601(3)}_#{page.last.id}" : nil }
+    { conversations: present(page, date: view == "bin" ? :last_message_at : date), next: rows.size > PAGE ? "#{page.last[date].utc.iso8601(3)}_#{page.last.id}" : nil }
   end
 
   def present(rows, date: :last_message_at)
@@ -201,7 +208,8 @@ class MailSpace
       assignee: c.assignee && self.class.person(c.assignee),
       messages_count: c.messages_count, has_attachments: c.has_attachments, moving: c.moving?, at: c[date]&.iso8601,
       newsletter: c.mail_newsletter_id,
-      unread: (c.newsletter ? news?(c) : c.to_handle?) && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
+      bin: c.binned? ? { as: c.bin, at: c.binned_at.iso8601, by: c.binned_by && self.class.person(c.binned_by), erased_at: c.erased_at.iso8601 } : nil,
+      unread: !c.binned? && (c.newsletter ? news?(c) : c.to_handle?) && (read_at.nil? || (c.last_inbound_at.present? && read_at < c.last_inbound_at))
     }
   end
 

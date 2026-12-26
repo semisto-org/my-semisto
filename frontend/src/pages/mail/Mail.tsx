@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailConversation, type MailDelivery, type MailDraft, type MailOverview, type MailReview, type MailView } from "../../api/mail";
+import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailOverview, type MailReview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { googleRefusal } from "../../mail/google";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Hints } from "../../ui/Hints";
 import { Icon } from "../../ui/Icon";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { useBin } from "./Bin";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { ConversationList } from "./ConversationList";
@@ -58,8 +59,8 @@ function MailScreen() {
 
   const reading = place.conversationId !== null || place.reviewId !== null || place.draftId !== null || place.writing;
   const navigate = useNavigate();
-  const selection = useSelection(pathOf(place.view, place.status), (ids) => {
-    if (place.conversationId !== null && ids.includes(place.conversationId) && place.view.kind === "mailbox") navigate(pathOf(place.view, place.status));
+  const selection = useSelection(pathOf(place.view, place.status), (ids, away) => {
+    if (place.conversationId !== null && ids.includes(place.conversationId) && (away || place.view.kind === "mailbox")) navigate(pathOf(place.view, place.status));
   });
 
   return (
@@ -161,6 +162,13 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
     );
   };
 
+  const { throwAway: throwConversation } = useBin(toast);
+  const onBin = (as: MailBin["as"]) => {
+    if (conversationId === null) return;
+    const then = hasStatus(view) || view.kind === "newsletters" || view.kind === "sent" || view.kind === "search" ? next(conversationId) : null;
+    throwConversation(conversationId, as, () => navigate(pathOf(view, status, alone() ? null : then)));
+  };
+
   // The view one looks at only holds work: what follows opens instead.
   const onFiled = () => {
     if (conversationId !== null && hasStatus(view)) navigate(pathOf(view, status, alone() ? null : next(conversationId)));
@@ -234,7 +242,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
       </section>
       <section aria-label={writing || forwardId !== null ? "Écrire" : "Conversation"} className={`min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex ${nothing ? "hidden" : "flex"}`}>
         {selection.chosen !== null && !writing ? (
-          <SelectionPane selection={selection} overview={overview} status={hasStatus(view) ? status : null} />
+          <SelectionPane binned={view.kind === "bin"} selection={selection} overview={overview} status={hasStatus(view) ? status : null} />
         ) : writing ? (
           <Composer key={takenBack} overview={overview} onSent={onSent} onPassed={onPassed} onClose={() => navigate("/mail")} />
         ) : reviewId !== null ? (
@@ -246,7 +254,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
         ) : forwardId !== null ? (
           <ForwardScreen key={`${forwardId}-${takenBack}`} conversationId={conversationId} messageId={forwardId} overview={overview} onSent={onSent} onClose={() => navigate(pathOf(view, status, conversationId))} />
         ) : (
-          <Conversation key={`${conversationId}-${draftId}-${takenBack}`} id={conversationId} draftId={draftId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} onPassed={onPassed} onDropped={onDropped} onDropDraft={onDropDraft} onForward={(messageId) => navigate(pathOf(view, status, conversationId, null, messageId))} />
+          <Conversation key={`${conversationId}-${draftId}-${takenBack}`} id={conversationId} draftId={draftId} overview={overview} back={{ to: pathOf(view, status), label: title }} onChange={onChange} onTransfer={onTransfer} onLeave={() => navigate(pathOf(view, status))} onFiled={onFiled} onSent={onSent} onPassed={onPassed} onDropped={onDropped} onDropDraft={onDropDraft} onForward={(messageId) => navigate(pathOf(view, status, conversationId, null, messageId))} onBin={onBin} toast={toast} />
         )}
       </section>
       {sent && <UndoSend key={sent.id} delivery={sent} onTakeBack={onTakeBack} onGone={onGone} />}
@@ -258,7 +266,7 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 function belongsTo({ mailbox, assignee }: MailConversation, view: MailView, me: number): boolean {
   if (view.kind === "mailbox") return mailbox.id === view.mailboxId;
   if (view.kind === "unassigned") return assignee === null;
-  if (view.kind === "newsletters" || view.kind === "reviews" || view.kind === "drafts") return true;
+  if (view.kind === "newsletters" || view.kind === "reviews" || view.kind === "drafts" || view.kind === "bin") return true;
   return view.kind !== "mine" || assignee?.id === me;
 }
 

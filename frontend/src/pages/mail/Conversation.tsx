@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMailConversation, useMailPresence, useMailReadMark, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
+import { useMailConversation, useMailPresence, useMailReadMark, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
+import { BinnedConversation, type Say } from "./Bin";
 import { CommentBox, Comments } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
@@ -13,7 +14,7 @@ import { draftOf, keepDraft, keyOfDelivery, readDraft, readNote } from "./draft"
 import { DraftCard } from "./Drafts";
 import { Entry } from "./Entry";
 import { addressName, subjectOf } from "./format";
-import { AssignButton, MoreActions, StatusButtons, type Change } from "./Gestures";
+import { AssignButton, DeleteButton, MoreActions, StatusButtons, type Change } from "./Gestures";
 import { Message } from "./Message";
 import { FileQuestion, Issue, NewsletterButton } from "./Newsletters";
 import { PendingMail } from "./Outbox";
@@ -40,6 +41,8 @@ type Props = {
   onDropped: () => void;
   onDropDraft: (draft: MailDraft) => void;
   onForward: (messageId: number) => void;
+  onBin: (as: MailBin["as"]) => void;
+  toast: Say;
   /** The draft one comes for. */
   draftId?: number | null;
 };
@@ -48,11 +51,12 @@ type Props = {
 export function Conversation(props: Props) {
   const opened = useMailConversation(props.id).data;
   const called = useLocation().hash === "#comments";
+  if (opened?.conversation.bin) return <BinnedConversation {...opened} bin={opened.conversation.bin} overview={props.overview} back={props.back} toast={props.toast} />;
   if (!opened?.newsletter) return <Thread {...props} />;
-  return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onForward={canForward(opened.conversation, props.overview) ? props.onForward : undefined} onLeave={props.onLeave} />;
+  return <Issue {...opened} newsletter={opened.newsletter} called={called} overview={props.overview} back={props.back} onTransfer={(to) => props.onTransfer(opened.conversation, to)} onForward={canForward(opened.conversation, props.overview) ? props.onForward : undefined} onLeave={props.onLeave} onBin={props.onBin} />;
 }
 
-function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped, onDropDraft, onForward, draftId = null }: Props) {
+function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, onSent, onPassed, onDropped, onDropDraft, onForward, onBin, draftId = null }: Props) {
   const opened = useMailConversation(id);
   const readMark = useMailReadMark();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -172,7 +176,8 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
         <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
         {!compact && received && <NewsletterButton onOpen={() => setFiling(true)} />}
-        <MoreActions compact={compact} onForward={canAnswer && latest ? () => onForward(latest) : undefined} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
+        {!compact && canAnswer && <DeleteButton onDelete={() => onBin("trash")} />}
+        <MoreActions compact={compact} onBin={canAnswer ? onBin : undefined} onForward={canAnswer && latest ? () => onForward(latest) : undefined} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
 

@@ -102,11 +102,11 @@ class MailboxesSyncTest < ActiveSupport::TestCase
     assert conversation.hidden?
   end
 
-  test "drafts, spam and reading an email bring nothing" do
+  test "drafts and reading an email bring nothing, a spam goes among the spam" do
     @gmail.deliver(thread: "t1", labels: %w[DRAFT])
     @gmail.deliver(thread: "t2", labels: %w[SPAM])
     sync
-    assert_equal 0, @mailbox.conversations.count
+    assert_equal [ [ "t2", true, "spam" ] ], @mailbox.conversations.pluck(:gmail_thread_id, :hidden, :bin)
 
     @gmail.deliver(thread: "t3")
     sync

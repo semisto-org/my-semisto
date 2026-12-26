@@ -19,9 +19,11 @@ type Props = {
   onCreateContact?: (sender: Sender) => void;
   /** Carry it to someone else. */
   onForward?: () => void;
+  /** A spam: its links lead nowhere. */
+  wary?: boolean;
 };
 
-export function Message({ message, mailbox, onSender, onCreateContact, onForward }: Props) {
+export function Message({ message, mailbox, onSender, onCreateContact, onForward, wary = false }: Props) {
   const [asked, setAsked] = useState(false);
   const older = useMailMessage(message.id, asked && !message.body);
   const body = message.body ?? older.data?.body ?? null;
@@ -93,7 +95,7 @@ export function Message({ message, mailbox, onSender, onCreateContact, onForward
         </div>
       </header>
       <div className="min-w-0 @min-[44rem]/mail:col-start-2">
-        <MessageBody body={body} title={`Email de ${name}`} />
+        <MessageBody body={body} title={`Email de ${name}`} links={!wary} />
         <Attachments files={message.attachments} />
       </div>
     </article>

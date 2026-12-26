@@ -16,6 +16,7 @@ const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "
   { view: { kind: "unassigned" }, label: "À attribuer", icon: "inboxTray", count: "unassigned" },
   { view: { kind: "newsletters" }, label: "Newsletters", icon: "newsletter", count: "newsletters", unit: "non lues" },
   { view: { kind: "sent" }, label: "Envoyés", icon: "plane" },
+  { view: { kind: "bin" }, label: "Corbeille", icon: "corbeille" },
 ];
 
 export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>

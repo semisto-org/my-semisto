@@ -4,15 +4,18 @@ module Api
       # The latest emails come with their body, the older ones are opened one by one.
       BODIES = 3
 
-      before_action :set_conversation, except: :index
+      before_action :set_conversation, except: %i[index show presence leave]
 
       def index
         view = MailSpace::VIEWS.include?(params[:view]) ? params[:view] : "mine"
         render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], query: params[:q], before: params[:before],
-                                commented: ActiveModel::Type::Boolean.new.cast(params[:commented]), newsletter_id: params[:newsletter_id])
+                                commented: ActiveModel::Type::Boolean.new.cast(params[:commented]), newsletter_id: params[:newsletter_id], spam: ActiveModel::Type::Boolean.new.cast(params[:spam]))
       end
 
       def show
+        @conversation = space.readable.includes(:mailbox, :assignee, :binned_by).find(params[:id])
+        return binned if @conversation.binned?
+
         messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
@@ -51,7 +54,9 @@ module Api
 
       # PUT {writing} → who else is here, and how many of my notifications about it
       # are now read. Looking in someone else's name is not said.
+      # Someone may still have open what a colleague just deleted: no error.
       def presence
+        @conversation = space.readable.find(params[:id])
         cleared = 0
         unless impersonating?
           @conversation.seen_by!(Current.user, writing: ActiveModel::Type::Boolean.new.cast(params[:writing]) || false)
@@ -61,11 +66,20 @@ module Api
       end
 
       def leave
-        @conversation.presences.where(user: Current.user).delete_all unless impersonating?
+        space.readable.find(params[:id]).presences.where(user: Current.user).delete_all unless impersonating?
         head :no_content
       end
 
       private
+
+      # In the trash it is only read: its emails and what was said of them. What
+      # may be harmful in a spam, its pictures, links and files, stays shut.
+      def binned
+        messages = @conversation.messages.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
+        spam = @conversation.bin == "spam"
+        render json: { conversation: space.present([ @conversation ]).first, comments: space.comments(@conversation),
+                       messages: messages.map { |m| MailMessageResource.new(m, body: true, plain: spam).as_json } }
+      end
 
       def set_conversation
         @conversation = space.conversations.includes(:mailbox, :assignee).find(params[:id])
