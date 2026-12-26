@@ -94,6 +94,17 @@ describe("Bibliothèque, vue d'un dossier", () => {
     expect(screen.getByText(/PDF · 2,5 Mo · ajouté par Léa le 16 nov/)).toBeInTheDocument();
   });
 
+  it("sur mobile, l'arbre s'ouvre par un bouton et se referme en changeant de dossier", async () => {
+    stub();
+    const router = renderPage("/bibliotheque/dossiers/20");
+    const bouton = await screen.findByRole("button", { name: "Parcourir les dossiers" });
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    await router.navigate("/bibliotheque/corbeille");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Parcourir les dossiers" })).toHaveAttribute("aria-expanded", "false"));
+  });
+
   it("l'arbre déplie le chemin du dossier ouvert et le surligne", async () => {
     stub();
     renderPage("/bibliotheque/dossiers/20");
