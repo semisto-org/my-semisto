@@ -53,6 +53,9 @@ gem "image_processing", "~> 2.3"
 # était directe depuis toujours, elle n'était simplement jamais déclarée.
 gem "ruby-vips"
 
+# The nightly copy of the uploaded files to S3-compatible storage (app/services/file_backup.rb)
+gem "aws-sdk-s3", "~> 1.200", require: false
+
 # Extraction .docx pour Nova (app/services/nova_files.rb fait `require "zip"`).
 # Sinon rubyzip n'arrive qu'en transitif de selenium-webdriver (group :test) → absent
 # en prod (--without test) → boot KO (LoadError -- zip). Doit être une dép prod directe.

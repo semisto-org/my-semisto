@@ -5,6 +5,9 @@ production:
   member_geocode: # 2026-11-04 — les membres qui ont une ville mais pas de position sur la carte
     class: MemberGeocodeJob
     schedule: every day at 3:40am
+  file_backup: # 2026-12-26: the day's new files go to the off-server backup, before the database backup of 3am
+    class: FileBackupJob
+    schedule: every day at 2am Europe/Brussels
   trash_purge: # SEQUENCING 1.8 — la corbeille purge à 30 jours
     class: TrashPurgeJob
     schedule: every day at 4am
