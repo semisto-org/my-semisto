@@ -2891,6 +2891,7 @@ end
       post   "my/library/uploads",                      to: "my_bibliotheque#create_uploads"
       get    "my/library/uploads/:id",                  to: "my_bibliotheque#show_upload"
       post   "my/library/uploads/:id/version",          to: "my_bibliotheque#create_upload_version"
+      post   "my/library/uploads/:id/convert_to_pdf",   to: "my_bibliotheque#convert_upload_to_pdf"
       post   "my/library/cloud_links",                  to: "my_bibliotheque#create_cloud_link"
       get    "my/library/cloud_links/:id",              to: "my_bibliotheque#show_cloud_link"
       post   "my/library/documents",                    to: "my_bibliotheque#create_document"

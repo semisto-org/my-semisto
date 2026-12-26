@@ -23,9 +23,12 @@ WORKDIR /rails
 # non prévisualisable et le coffre retombe silencieusement sur l'icône de type ;
 # postgresql-client pour pg ; ffmpeg pour la transcription des réunions — ISC-816 :
 # l'audio déposé arrive en .m4a, .mp3, .ogg… et ni whisper.cpp ni sherpa-onnx ne
-# lisent autre chose qu'un WAV PCM 16 kHz mono, que ffmpeg produit)
+# lisent autre chose qu'un WAV PCM 16 kHz mono, que ffmpeg produit ;
+# LibreOffice Writer sans interface pour convertir un .docx en PDF (OfficeToPdf), avec
+# les polices de même chasse que Calibri, Cambria, Arial et Times, sans lesquelles
+# la mise en page bouge, et celles de Semisto : Lato et EB Garamond)
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl ffmpeg libjemalloc2 libvips poppler-utils postgresql-client python3 python3-pip && \
+    apt-get install --no-install-recommends -y curl ffmpeg fonts-crosextra-caladea fonts-crosextra-carlito fonts-ebgaramond fonts-lato fonts-liberation libjemalloc2 libreoffice-writer-nogui libvips poppler-utils postgresql-client python3 python3-pip && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Diarisation des réunions (ISC-824/825) — sherpa-onnx et numpy DANS l'image,
