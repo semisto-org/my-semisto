@@ -1,6 +1,7 @@
 module Mailboxes
   # The invitations a mailbox received before My Semisto read them, once: their
-  # email is here, not what its calendar file says.
+  # email is here, not what its calendar file says. Those already read are not
+  # read again when Google interrupts.
   class InvitationsCatchUp
     RECENT = 60.days
 
@@ -19,6 +20,7 @@ module Mailboxes
     def emails
       calendars = MailAttachment.where(content_type: MessageParser::CALENDARS).select(:mail_message_id)
       @mailbox.messages.where(id: calendars, outgoing: false, sent_at: RECENT.ago..)
+              .where.not(id: @mailbox.invitations.where.not(mail_message_id: nil).select(:mail_message_id))
     end
 
     def read(message)

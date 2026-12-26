@@ -5,6 +5,11 @@ module Mailboxes
     LABELS = %w[INBOX TRASH SPAM].freeze
     # Gmail keeps its log for about a week. Beyond, we look at recent conversations.
     OVERLAP = 1.day
+    # Google gives a mailbox 6,000 units a minute and a whole conversation costs
+    # 120: what a big clean-up in Gmail changed is looked at over several minutes.
+    PER_RUN = 30
+    PER_RUN_WHILE_IMPORTING = 10
+    BREATH = 50.seconds
 
     def initialize(mailbox)
       @mailbox = mailbox
@@ -14,17 +19,39 @@ module Mailboxes
     # Returns how many conversations were looked at.
     def call
       @drafts = @mailbox.drafts_synced_at.nil? || MailDraft.recipients_missing.exists?(gmail_mailbox: @mailbox)
-      threads, history_id = changes
-      sync = ThreadSync.new(@mailbox, gmail: @gmail)
-      threads.each { |id| safely { sync.call(id) } }
+      changed, history_id = changes
       safely { read_in_gmail } if @mailbox.personal?
+      # The log is behind us, what it asks for is kept until it is done: a refusal
+      # from Google in the middle never starts everything again.
+      @mailbox.update!(history_id: history_id, pending_threads: changed | @mailbox.pending_threads,
+                       drafts_synced_at: (@mailbox.drafts_synced_at unless @drafts))
+      looked_at = look
       safely { DraftsSync.new(@mailbox, gmail: @gmail).call } if @drafts
       safely { InvitationsCatchUp.new(@mailbox, gmail: @gmail).call } if @mailbox.invitations_read_at.nil?
-      @mailbox.update!(history_id: history_id, synced_at: Time.current, last_error: nil)
-      threads.size
+      @mailbox.update!(synced_at: Time.current, last_error: nil)
+      @mailbox.update!(paused_until: BREATH.from_now) if @mailbox.pending_threads.any?
+      looked_at
     end
 
     private
+
+    # The latest changes first. The one Google refused goes last: it must not
+    # keep the others waiting.
+    def look
+      sync = ThreadSync.new(@mailbox, gmail: @gmail)
+      waiting = @mailbox.pending_threads.dup
+      batch = waiting.first(@mailbox.import_finished? ? PER_RUN : PER_RUN_WHILE_IMPORTING)
+      batch.each do |id|
+        safely { sync.call(id) }
+        waiting.shift
+      end
+      batch.size
+    rescue ApiError
+      waiting.rotate!
+      raise
+    ensure
+      @mailbox.update_columns(pending_threads: waiting) if waiting
+    end
 
     def changes
       return everything_recent if @mailbox.history_id.blank?
@@ -39,7 +66,7 @@ module Mailboxes
         page = answer["nextPageToken"].presence
         break if page.nil?
       end
-      [ threads.to_a, latest.to_s ]
+      [ threads.to_a.reverse | known(erased.to_a - threads.to_a), latest.to_s ]
     rescue ApiError => e
       raise unless e.not_found?
 
@@ -53,12 +80,18 @@ module Mailboxes
 
     def read_threads = @read_threads ||= Set.new
 
+    # Gmail empties its trash and its spam by the hundred: only the conversations
+    # we have are looked at.
+    def erased = @erased ||= Set.new
+    def known(ids) = ids.any? ? @mailbox.conversations.where(gmail_thread_id: ids).pluck(:gmail_thread_id) : []
+
     def touched(entry)
       read_threads.merge(Array(entry["labelsRemoved"]).select { |c| Array(c["labelIds"]).include?("UNREAD") }.filter_map { |c| c.dig("message", "threadId") })
       moved = %w[messagesAdded messagesDeleted].flat_map { |k| Array(entry[k]) }
       @drafts ||= moved.any? { |c| Array(c.dig("message", "labelIds")).include?("DRAFT") || known_drafts.include?(c.dig("message", "id")) }
       relabelled = %w[labelsAdded labelsRemoved].flat_map { |k| Array(entry[k]) }.select { |c| Array(c["labelIds"]).intersect?(LABELS) }
-      (moved + relabelled).filter_map { |c| c.dig("message", "threadId") }
+      erased.merge(Array(entry["messagesDeleted"]).filter_map { |c| c.dig("message", "threadId") })
+      (Array(entry["messagesAdded"]) + relabelled).filter_map { |c| c.dig("message", "threadId") }
     end
 
     def known_drafts = @known_drafts ||= MailDraft.where(gmail_mailbox: @mailbox).pluck(:gmail_message_id).to_set

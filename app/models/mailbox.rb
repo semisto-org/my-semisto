@@ -127,6 +127,18 @@ class Mailbox < ApplicationRecord
 
   def import_finished? = import_finished_at.present?
 
+  # Google asked to slow down: nothing is read before the time it gives. Asking
+  # again every minute would keep it refusing for the whole day.
+  PAUSE = 1.minute
+  LONGEST_PAUSE = 1.hour
+
+  def paused? = paused_until&.future? || false
+
+  def pause!(error)
+    time = (error.retry_at || PAUSE.from_now).clamp(PAUSE.from_now, LONGEST_PAUSE.from_now)
+    update_columns(paused_until: time, last_error: error.message.truncate(200))
+  end
+
   # We forget the token; the copied emails stay readable. Google is not asked to
   # revoke it: that could take down another access of the same account to the
   # same Google project (formations@ also sends the Academy emails).

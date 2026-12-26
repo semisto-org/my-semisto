@@ -33,6 +33,10 @@ module Mailboxes
     end
 
     def not_found? = http_status == 404
+    # Too much asked for in too little time. Each call made before `retry_at`
+    # starts Google's wait again from the beginning.
+    def slow_down? = http_status == 429 || (http_status == 403 && code.to_s.match?(/LimitExceeded|quotaExceeded|RESOURCE_EXHAUSTED/i))
+    def retry_at = message[/Retry after (\S+Z)/, 1]&.then { |time| Time.zone.parse(time) }
     def access_lost? = code == "invalid_grant" || http_status == 401
     # Asking again would change nothing.
     def final? = access_lost? || [ 400, 404, 413 ].include?(http_status)
