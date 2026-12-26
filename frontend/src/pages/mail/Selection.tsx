@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { useBatchMail, type MailBatch, type MailConversation, type MailOverview, type MailStatus } from "../../api/mail";
-import { Icon } from "../../ui/Icon";
+import { useBatchMail, type MailBatch, type MailBin, type MailConversation, type MailOverview, type MailStatus } from "../../api/mail";
+import { Icon, type IconName } from "../../ui/Icon";
 import { useToast } from "../../ui/Retours";
+import { binProblem } from "./Bin";
 import { addressName } from "./format";
 import { PeopleList, round } from "./Gestures";
 import { Popover } from "./Popover";
@@ -13,8 +14,8 @@ import { destinations, TransferPanel, transferProblem, type TransferTo } from ".
 
 export type Selection = ReturnType<typeof useSelection>;
 
-/** `where`: another view or status empties the selection. */
-export function useSelection(where: string, onMoved: (ids: number[]) => void) {
+/** `where`: another view or status empties the selection. `onMoved`: to another mailbox, or `away` from every list. */
+export function useSelection(where: string, onMoved: (ids: number[], away: boolean) => void) {
   const batch = useBatchMail();
   const toast = useToast();
   /** null: one reads, one does not select. */
@@ -42,11 +43,12 @@ export function useSelection(where: string, onMoved: (ids: number[]) => void) {
       { conversation_ids: rows.map((c) => c.id), ...change },
       {
         onSuccess: ({ done, refused }) => {
-          if (done.length === 0) return toast(transferProblem(refused[0]?.code), undefined, "mail");
+          const away = !!change.bin || !!change.restore;
+          if (done.length === 0) return toast((away ? binProblem : transferProblem)(refused[0]?.code), undefined, "mail");
           const left = refused.length === 0 ? "" : refused.length === 1 ? ". Une n'a pas pu l'être." : `. ${refused.length} n'ont pas pu l'être.`;
           toast(`${counted(done.length, said)}${left}`, undo && (() => undo(rows.filter((c) => done.includes(c.id)))), "mail");
           stop();
-          if (change.mailbox_id) onMoved(done);
+          if (change.mailbox_id || away) onMoved(done, away);
         },
         onError: () => toast("Ça n'a pas marché. Réessaie.", undefined, "mail"),
       },
@@ -76,8 +78,13 @@ export function useSelection(where: string, onMoved: (ids: number[]) => void) {
     run(going, { mailbox_id: mailbox.id, ...person }, `transférée(s) vers ${mailbox.name}`, (done) => undoMove(done, person.assignee_id !== undefined));
   };
 
+  const restore = (rows: MailConversation[]) => run(rows, { restore: true }, "remise(s) dans leur boîte");
+  const throwAway = (rows: MailConversation[], as: MailBin["as"]) =>
+    run(rows, { bin: as }, as === "spam" ? "signalée(s) comme spam" : "supprimée(s)", (done) =>
+      batch.mutate({ conversation_ids: done.map((c) => c.id), restore: true }, { onError: () => toast("Ça n'a pas marché. Réessaie.", undefined, "mail") }));
+
   return {
-    chosen, dragged, has, toggle, stop, move, undoMove,
+    chosen, dragged, has, toggle, stop, move, undoMove, restore, throwAway,
     start: () => setChosen([]),
     all: (rows: MailConversation[]) => setChosen(rows),
     drag: setDragged,
@@ -90,7 +97,7 @@ export function useSelection(where: string, onMoved: (ids: number[]) => void) {
 const counted = (n: number, said: string) => `${n} conversation${n > 1 ? "s" : ""} ${said.replaceAll("(s)", n > 1 ? "s" : "")}`;
 
 /** What one does with those ticked. `status`: the one they all have, when the view says so. */
-export function SelectionActions({ selection, overview, status, compact }: { selection: Selection; overview: MailOverview; status: MailStatus | null; compact: boolean }) {
+export function SelectionActions({ selection, overview, status, binned, compact }: { selection: Selection; overview: MailOverview; status: MailStatus | null; /** They are in the trash. */ binned: boolean; compact: boolean }) {
   const rows = selection.chosen ?? [];
   const none = rows.length === 0;
   const back = status === "done";
@@ -98,14 +105,22 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
   const boxes = destinations(overview, [...new Set(rows.map((c) => c.mailbox.id))]);
   const shape = compact ? `${round} border border-encre/14 shadow-none!` : "inline-flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border border-encre/14 bg-white px-4 text-courant font-bold text-encre hover:bg-canevas";
   const look = `${shape} ${none ? "pointer-events-none opacity-45" : ""}`;
-  const face = (icon: "espaceMembre" | "transfer" | "check" | "inboxTray", label: string) => (
+  const face = (icon: IconName, label: string) => (
     <>
       <Icon name={icon} size={compact ? 20 : 16} />
       {!compact && label}
     </>
   );
+  const gesture = `${look} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`;
+  if (binned) {
+    return (
+      <div inert={none || undefined}>
+        <button type="button" onClick={() => selection.restore(rows)} aria-label={compact ? "Remettre dans leur boîte" : undefined} className={gesture}>{face("inboxTray", "Remettre dans leur boîte")}</button>
+      </div>
+    );
+  }
   return (
-    <div className={`flex ${compact ? "gap-2" : "flex-wrap justify-center gap-2.5"}`} inert={none || undefined}>
+    <div className={`flex ${compact ? "gap-1.5" : "max-w-md flex-wrap justify-center gap-2.5"}`} inert={none || undefined}>
       {!personal && (
         <Popover label="Attribuer" sheet="always" className={look} trigger={face("espaceMembre", "Attribuer")}>
           {(close) => (
@@ -139,10 +154,12 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
         type="button"
         aria-label={compact ? (back ? "Remettre à traiter" : "Marquer comme traitées") : undefined}
         onClick={() => selection.file(rows, back ? "to_handle" : "done", status)}
-        className={`${look} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`}
+        className={gesture}
       >
         {face(back ? "inboxTray" : "check", back ? "Remettre à traiter" : "Traité")}
       </button>
+      {!compact && <button type="button" onClick={() => selection.throwAway(rows, "spam")} className={gesture}>{face("spam", "Spam")}</button>}
+      <button type="button" aria-label={compact ? "Supprimer" : undefined} onClick={() => selection.throwAway(rows, "trash")} className={gesture}>{face("corbeille", "Supprimer")}</button>
     </div>
   );
 }
@@ -150,7 +167,7 @@ export function SelectionActions({ selection, overview, status, compact }: { sel
 const NUMBERS = ["", "", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
 
 /** In place of the conversation, on a wide screen. */
-export function SelectionPane(props: { selection: Selection; overview: MailOverview; status: MailStatus | null }) {
+export function SelectionPane(props: { selection: Selection; overview: MailOverview; status: MailStatus | null; binned: boolean }) {
   const n = props.selection.chosen?.length ?? 0;
   return (
     <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
@@ -163,7 +180,7 @@ export function SelectionPane(props: { selection: Selection; overview: MailOverv
 }
 
 /** Under the list, on a phone. */
-export function SelectionBar(props: { selection: Selection; overview: MailOverview; status: MailStatus | null }) {
+export function SelectionBar(props: { selection: Selection; overview: MailOverview; status: MailStatus | null; binned: boolean }) {
   const n = props.selection.chosen?.length ?? 0;
   return (
     <div className="flex flex-none items-center gap-2 border-t border-encre/10 px-3 py-2.5 @min-[44rem]/mail:hidden">

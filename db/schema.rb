@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1692,9 +1692,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
     t.bigint "mail_newsletter_id"
     t.bigint "issue_of_id"
     t.boolean "filed_in_gmail", default: false, null: false
+    t.string "bin"
+    t.string "gmail_bin"
+    t.datetime "binned_at"
+    t.bigint "binned_by_id"
     t.index ["assignee_id"], name: "index_mail_conversations_on_assignee_id"
     t.index ["issue_of_id"], name: "index_mail_conversations_on_issue_of_id"
     t.index ["mail_newsletter_id"], name: "index_mail_conversations_on_mail_newsletter_id"
+    t.index ["mailbox_id", "binned_at"], name: "index_mail_conversations_on_mailbox_id_and_binned_at", where: "(bin IS NOT NULL)"
     t.index ["mailbox_id", "gmail_thread_id"], name: "index_mail_conversations_on_mailbox_id_and_gmail_thread_id", unique: true
     t.index ["mailbox_id", "last_outbound_at"], name: "index_mail_conversations_on_mailbox_id_and_last_outbound_at"
     t.index ["mailbox_id", "status", "last_message_at"], name: "idx_on_mailbox_id_status_last_message_at_015b146ea0"
@@ -5260,6 +5265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
   add_foreign_key "mail_conversations", "mail_newsletters", on_delete: :nullify
   add_foreign_key "mail_conversations", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_conversations", "users", column: "assignee_id", on_delete: :nullify
+  add_foreign_key "mail_conversations", "users", column: "binned_by_id", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_deliveries", "mail_drafts", on_delete: :nullify
   add_foreign_key "mail_deliveries", "mail_messages", column: "last_seen_id", on_delete: :nullify

@@ -54,6 +54,15 @@ module Mailboxes
     # Thirty days in the trash before Gmail erases it.
     def trash_message(id) = post("messages/#{id}/trash", {})
 
+    def trash_thread(id) = post("threads/#{id}/trash", {})
+    def report_spam(id) = post("threads/#{id}/modify", { addLabelIds: [ "SPAM" ], removeLabelIds: [ "INBOX" ] })
+
+    # Out of the trash and of the spam, in the inbox or archived.
+    def restore_thread(id, inbox:)
+      post("threads/#{id}/untrash", {})
+      post("threads/#{id}/modify", inbox ? { addLabelIds: [ "INBOX" ], removeLabelIds: [ "SPAM" ] } : { removeLabelIds: %w[SPAM INBOX] })
+    end
+
     # Hands over a whole email. { "id", "threadId" }.
     def send_message(message, thread_id: nil)
       with_token { |token| Mailboxes.http.post_email("#{Config::UPLOAD_URL}/messages/send", message, { threadId: thread_id }.compact, bearer: token) }

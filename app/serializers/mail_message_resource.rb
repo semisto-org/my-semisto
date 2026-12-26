@@ -3,13 +3,15 @@
 class MailMessageResource
   EXCERPT = 200
 
-  def initialize(message, body:)
+  # `plain`: its text alone.
+  def initialize(message, body:, plain: false)
     @message = message
     @body = body
+    @plain = plain
   end
 
   def as_json(*)
-    files = @message.mail_attachments.reject(&:inline)
+    files = @plain ? [] : @message.mail_attachments.reject(&:inline)
     {
       id: @message.id, outgoing: @message.outgoing, at: @message.sent_at.iso8601,
       from: { name: @message.from_name, email: @message.from_email }, to: @message.to_people, cc: @message.cc_people, bcc: @message.bcc_people,
@@ -27,7 +29,7 @@ class MailMessageResource
 
   # The formatted version when there is one, the plain text otherwise.
   def body
-    html = @message.body_html.presence && Mailboxes::HtmlBody.new(@message.body_html, attachment_url: ->(id) { pictures[id]&.then { |f| url(f) } }).to_s
+    html = !@plain && @message.body_html.presence && Mailboxes::HtmlBody.new(@message.body_html, attachment_url: ->(id) { pictures[id]&.then { |f| url(f) } }).to_s
     html ? { html: html } : { text: text_body.text, quoted: text_body.quoted }
   end
 

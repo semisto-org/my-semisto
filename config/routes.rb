@@ -3267,6 +3267,8 @@ end
             delete :presence, action: :leave
             post   :comments, to: "mail_comments#create"
             post   :transfer, to: "mail_transfers#create"
+            post   :bin, to: "mail_bins#create"
+            delete :bin, to: "mail_bins#destroy"
             post   "nova-draft", to: "mail_nova_drafts#create"
             delete "nova-draft", to: "mail_nova_drafts#destroy"
             get    :newsletter, to: "mail_newsletters#preview"

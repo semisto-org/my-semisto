@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useAddMailComment, useFileNewsletter, useLeaveNewsletter, useMailNewsletterPreview, useMailNewsletters, useMailPresence, useMailReadMark, useUnfileNewsletter,
-  type MailComment, type MailConversation, type MailMessage, type MailNewsletter, type MailOverview, type MailView,
+  type MailBin, type MailComment, type MailConversation, type MailMessage, type MailNewsletter, type MailOverview, type MailView,
 } from "../../api/mail";
 import { useHauteurClavier } from "../../lib/clavier";
 import { Avatar } from "../../ui/Avatar";
@@ -13,7 +13,7 @@ import { Skeleton, useToast } from "../../ui/Retours";
 import { Comment, CommentField, refusal } from "./Comments";
 import { keepNote, readNote } from "./draft";
 import { addressName, listDay, longDate, longDay, sinceMonth, subjectOf } from "./format";
-import { round, SearchList, square } from "./Gestures";
+import { BinItems, round, SearchList, square } from "./Gestures";
 import { Attachments, Message } from "./Message";
 import { MessageBody } from "./MessageBody";
 import { pathOf } from "./paths";
@@ -246,7 +246,7 @@ function useBeside(root: React.RefObject<HTMLElement | null>) {
   return beside;
 }
 
-export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onForward, onLeave }: {
+export function Issue({ conversation, newsletter, messages, comments, transfers, called, overview, back, onTransfer, onForward, onLeave, onBin }: {
   conversation: MailConversation;
   newsletter: MailNewsletter;
   messages: MailMessage[];
@@ -259,6 +259,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
   onTransfer: (to: TransferTo) => void;
   onForward?: (messageId: number) => void;
   onLeave: () => void;
+  onBin: (as: MailBin["as"]) => void;
 }) {
   const { id } = conversation;
   const [asking, setAsking] = useState<"unfile" | "leave" | null>(null);
@@ -301,6 +302,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
           {onForward && latest && <button type="button" className={popoverItem} onClick={() => { close(); onForward(latest.id); }}><Icon name="forward" size={16} />Faire suivre</button>}
           <button type="button" className={popoverItem} onClick={() => { close(); setAsking("unfile"); }}><Icon name="undo" size={16} />Ce n'est pas une newsletter</button>
           {canLeave && <button type="button" className={popoverItem} onClick={() => { close(); setAsking("leave"); }}><Icon name="fermer" size={16} />Désabonner Semisto</button>}
+          {onForward && <BinItems onBin={(as) => { close(); onBin(as); }} />}
         </>
       )}
     </Popover>

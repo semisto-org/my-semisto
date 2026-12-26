@@ -30,7 +30,8 @@ module Mailboxes
     def labels = Array(@payload["labelIds"])
     def draft? = labels.include?("DRAFT")
     def chat? = labels.include?("CHAT")
-    def hidden? = labels.intersect?(%w[TRASH SPAM])
+    def spam? = labels.include?("SPAM")
+    def hidden? = spam? || labels.include?("TRASH")
     def in_inbox? = labels.include?("INBOX") && !hidden?
 
     # Sent by us. A website form that writes from our own address TO our own

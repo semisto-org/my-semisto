@@ -9,7 +9,8 @@ module Mailboxes
   #   • someone replies from Gmail         → « Traité »
   #   • archived in Gmail                  → « Traité »
   #   • put back in the inbox in Gmail     → « À traiter »
-  #   • moved to trash or spam             → out of the lists
+  #   • moved to trash or spam             → in the trash of the Mail space
+  #   • an email Gmail takes for spam      → there too, among the spam
   # Only a CHANGE counts: a conversation done here whose email is still in the
   # inbox stays done. An issue of a newsletter is filed as soon as it arrives.
   class ThreadSync
@@ -53,7 +54,7 @@ module Mailboxes
       arrived = written = false
       conversation = MailConversation.transaction do
         conversation = @mailbox.conversations.lock.find_by(gmail_thread_id: thread_id)
-        return nil if conversation.nil? && parsed.none? { |m| !m.hidden? }
+        return nil if conversation.nil? && parsed.all? { |m| m.hidden? && !m.spam? }
 
         conversation ||= @mailbox.conversations.create!(gmail_thread_id: thread_id)
         arrived = update(conversation, parsed)
@@ -62,6 +63,8 @@ module Mailboxes
       end
       MailDelivery.hold_scheduled!(conversation) if written
       MailNotice.tell(conversation, kind: "mail_message", to: conversation.assignee) if arrived
+      return nil if conversation.destroyed?
+
       settle_newsletter(conversation)
       conversation
     rescue ActiveRecord::RecordNotUnique
@@ -80,18 +83,22 @@ module Mailboxes
       parsed.each { |m| m.outgoing = true if known[m.gmail_id]&.outgoing }
 
       fresh.each { |m| create_message(conversation, m) }
+      news = fresh.reject(&:hidden?).sort_by(&:sent_at)
+      # Thrown away or brought back here, and Gmail has yet to follow: what the
+      # team decided stands, unless someone has just written.
+      return false if !conversation.bin_settled? && news.none? && parsed.any?
+
       parsed.each { |m| known[m.gmail_id]&.then { |row| row.update!(hidden: m.hidden?) if row.hidden != m.hidden? } }
       (known.keys - parsed.map(&:gmail_id)).each { |id| known[id].update!(hidden: true) unless known[id].hidden }
 
       visible = parsed.reject(&:hidden?).sort_by(&:sent_at)
       if visible.empty?
         @pair = conversation.newsletter unless conversation.hidden
-        conversation.update!(hidden: true, in_inbox: false)
+        throw_away(conversation, parsed, first_sight)
         return false
       end
 
       in_inbox = visible.any?(&:in_inbox?)
-      news = fresh.reject(&:hidden?).sort_by(&:sent_at)
       @written = news.any?
       newsletter = newsletter_of(conversation, visible, news)
       @pair = newsletter if newsletter && (news.any? || conversation.hidden)
@@ -99,12 +106,25 @@ module Mailboxes
       elsif newsletter.nil? then next_status(conversation, news, in_inbox)
       end
       conversation.assign_attributes(summary(conversation, visible).merge(hidden: false, in_inbox: in_inbox, newsletter: newsletter))
+      # Being brought back: Gmail still has its older emails to return.
+      conversation.assign_attributes(gmail_bin: (conversation.gmail_bin unless conversation.binned?), bin: nil, binned_at: nil, binned_by: nil)
       conversation.issue_of = nil if newsletter.nil?
       if status && status != conversation.status
         conversation.assign_attributes(status: status, waiting_until: nil)
       end
       conversation.save!
       !first_sight && in_inbox && newsletter.nil? && news.any? && !news.last.outgoing? && conversation.assignee.present?
+    end
+
+    # In Gmail's trash or spam. Erased there once its time was up, it is erased here too.
+    def throw_away(conversation, parsed, first_sight)
+      return conversation.destroy! if parsed.empty? && conversation.binned?
+
+      parsed = parsed.sort_by(&:sent_at)
+      conversation.assign_attributes(summary(conversation, parsed)) if first_sight
+      bin = parsed.last.spam? ? "spam" : "trash" if parsed.any?
+      conversation.assign_attributes(binned_at: bin && Time.current, binned_by: nil) if bin != conversation.bin
+      conversation.update!(hidden: true, in_inbox: false, bin: bin, gmail_bin: bin)
     end
 
     # The letter this conversation is an issue of. It comes back among the others

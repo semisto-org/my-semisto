@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailForward, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
+import type { MailBin, MailComment, MailContactDraft, MailConversation, MailCorrespondent, MailDelivery, MailDraft, MailForward, MailMessage, MailNewsletter, MailNovaDraft, MailOverview, MailPerson, MailPresence, MailReview, MailTask, MailTemplate, MailTransfer } from "../../api/mail";
 import { makeQueryClient, routes } from "../../app/App";
 import { compare } from "./diff";
 import { readAddresses, readDraft, readNote } from "./draft";
@@ -24,7 +24,7 @@ const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
   id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, scheduled_at: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
-  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, ...o,
+  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, bin: null, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [], bcc: [],
@@ -56,6 +56,8 @@ const kept = (o: Partial<MailDraft> = {}): MailDraft => ({
   id: 12, source: "claude", version: 1, gmail_only: null, author: camille, at: "2026-12-24T09:00:00Z", mailbox_id: 3, conversation_id: null,
   to: [{ name: "Odile Garnier", email: "odile@exemple.org" }], cc: [], bcc: [], subject: "Visite du verger", body: "Bonjour Odile,\n\nOn passe mardi.\n\nCamille", files: [], ...o,
 });
+
+const binned = (o: Partial<MailBin> = {}): MailBin => ({ as: "trash", at: "2026-12-23T16:00:00Z", by: camille, erased_at: "2027-01-22T16:00:00Z", ...o });
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
@@ -97,6 +99,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
       return json({ template: { id: 61, ...call.body } }, 201);
     }
     if (call.url === "/mail/batch") return json({ done: (call.body?.conversation_ids as number[]).filter((i) => !gone.includes(i)), refused: gone.map((i) => ({ id: i, code: "being_answered" })) });
+    if (/\/bin$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ conversation: conversation(10, { bin: call.method === "POST" ? { ...binned(), as: call.body?.as as "trash" } : null }) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     const [, step] = /^\/mail\/reviews(?:\/7(\/ask|\/approve|\/take-back|\/seen)?)?$/.exec(call.url) ?? [];
     if (call.url.startsWith("/mail/reviews") && !call.url.endsWith("/comments")) {
@@ -530,6 +533,61 @@ describe("Mail", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remettre" }));
     await waitFor(() => expect(writes().at(-1)).toMatchObject({ url: "/mail/newsletters/70", method: "DELETE" }));
     await waitFor(() => expect(at(router)).toBe("/mail/newsletters"));
+  });
+
+  describe("the trash", () => {
+    it("throws a conversation away, opens the next one, and takes it back", async () => {
+      const { calls } = open("/mail/conversations/10");
+      fireEvent.click(await screen.findByRole("button", { name: "Supprimer la conversation" }));
+      expect(await screen.findByText("Conversation supprimée")).toBeInTheDocument();
+      expect(calls).toContainEqual({ url: "/mail/conversations/10/bin", method: "POST", body: { as: "trash" } });
+      fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+      await waitFor(() => expect(calls).toContainEqual({ url: "/mail/conversations/10/bin", method: "DELETE", body: undefined }));
+    });
+
+    it("reports a spam, and says why it could not", async () => {
+      const { calls } = open("/mail/conversations/10", { refusal: "email_scheduled" });
+      fireEvent.click((await screen.findAllByRole("button", { name: "Autres actions" }))[0]!);
+      fireEvent.click(await screen.findByRole("button", { name: "Signaler comme spam" }));
+      expect(await screen.findByText(/Un email est programmé/)).toBeInTheDocument();
+      expect(calls.find((c) => c.url.endsWith("/bin"))?.body).toEqual({ as: "spam" });
+    });
+
+    it("lists what was deleted, by whom, and the spam apart", async () => {
+      const { calls } = open("/mail/bin", { rows: [conversation(10, { bin: binned() }), conversation(11, { bin: binned({ by: null }) })] });
+      expect(await screen.findByText("Par Camille, 23 déc.")).toBeInTheDocument();
+      expect(screen.getByText("Dans Gmail, 23 déc.")).toBeInTheDocument();
+      expect(screen.queryByRole("navigation", { name: "Statut" })).toBeNull();
+      fireEvent.click(screen.getByRole("link", { name: "Spam" }));
+      await waitFor(() => expect(calls.some((c) => c.url.includes("view=bin") && c.url.includes("spam=1"))).toBe(true));
+    });
+
+    it("a deleted conversation is only read, and put back", async () => {
+      const { calls } = open("/mail/bin/conversations/10", { rows: [conversation(10, { bin: binned() })], opened: { bin: binned() }, comments: [comment(500, { mine: true })] });
+      expect(await screen.findByText("Texte 100")).toBeInTheDocument();
+      expect(screen.getByText(/Supprimée par Camille le 23 décembre\. Gmail l'efface le 22 janvier/)).toBeInTheDocument();
+      for (const name of ["Répondre", "Traité", "Modifier"]) expect(screen.queryByRole("button", { name })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Remettre dans la boîte" }));
+      expect(await screen.findByText("Conversation remise dans Wallonie")).toBeInTheDocument();
+      expect(calls).toContainEqual({ url: "/mail/conversations/10/bin", method: "DELETE", body: undefined });
+    });
+
+    it("the links of a spam lead nowhere", async () => {
+      open("/mail/bin/conversations/10?spam=1", { opened: { bin: binned({ as: "spam", by: null }) }, messages: [message(100, { body: { text: "Clique https://piege.exemple.org", quoted: null } })] });
+      expect(await screen.findByText(/Prise pour un spam par Gmail/)).toBeInTheDocument();
+      expect(screen.getByText("Clique https://piege.exemple.org")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /piege/ })).toBeNull();
+    });
+
+    it("throws several away, and has them back", async () => {
+      const { calls } = open("/mail");
+      fireEvent.click((await screen.findAllByRole("button", { name: "Sélectionner" }))[0]!);
+      for (const row of screen.getAllByRole("checkbox")) fireEvent.click(row);
+      fireEvent.click(screen.getAllByRole("button", { name: "Supprimer" })[0]!);
+      expect(await screen.findByText("2 conversations supprimées")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+      await waitFor(() => expect(calls.filter((c) => c.url === "/mail/batch").map((c) => c.body)).toEqual([{ conversation_ids: [10, 11], bin: "trash" }, { conversation_ids: [10, 11], restore: true }]));
+    });
   });
 
   it("ticks several conversations and does the same to all", async () => {

@@ -119,6 +119,11 @@ class FakeGmail
         remove_labels(m["id"], *body[:removeLabelIds]) if body[:removeLabelIds]
       end
       { "id" => $1 }
+    when %r{\Athreads/(.+)/(trash|untrash)\z}
+      found = thread_messages($1)
+      not_found if found.empty?
+      found.each { |m| $2 == "trash" ? (remove_labels(m["id"], "INBOX") && add_labels(m["id"], "TRASH")) : remove_labels(m["id"], "TRASH") }
+      { "id" => $1 }
     when %r{\Amessages/(.+)/trash\z}
       not_found unless @messages.key?($1)
       @messages[$1]["labelIds"] -= [ "INBOX" ]

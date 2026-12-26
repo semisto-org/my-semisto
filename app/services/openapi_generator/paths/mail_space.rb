@@ -12,7 +12,8 @@ class OpenapiGenerator
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
-            "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count}".freeze
+            "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count, " \
+            "bin (in the trash: {as (trash, spam), at, by (null: from Gmail), erased_at (Gmail erases it then)}, or null)}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, bcc (hidden from the others: of the emails we sent), author (the colleague who wrote it from My Semisto), excerpt, " \
                 "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
@@ -108,20 +109,21 @@ class OpenapiGenerator
           } },
           "/mail/batch" => { "post" => {
             "summary" => "The same change on several conversations (100 at most). Body: {conversation_ids, and any of assignee_id (null: nobody), status (to_handle, done), " \
-                         "mailbox_id (move them there), undo_transfer (true: take back their last transfer)}. Returns {done [id], refused [{id, code (gone, being_moved, " \
+                         "mailbox_id (move them there), undo_transfer (true: take back their last transfer), bin (trash or spam: throw them away)}, or restore (true: take them out of the trash). Returns {done [id], refused [{id, code (gone, being_moved, " \
                          "being_answered, same_mailbox, mailbox_inactive, not_moved)}]}. 422 too_many, invalid_status. #{SCREEN} #{LENS}"
           } },
           "/mail/conversations" => { "get" => {
             "summary" => "One page of conversations, newest first: {conversations [#{ROW}], next (to pass as `before`)}. #{LENS}",
             "parameters" => [
-              query("view", "mine (default), unassigned, mailbox, newsletters, sent (every conversation we wrote in) or search"),
-              query("status", "to_handle (default), waiting or done; ignored by newsletters, sent and search"),
+              query("view", "mine (default), unassigned, mailbox, newsletters, sent (every conversation we wrote in), search or bin (what was thrown away in the last thirty days, latest first)"),
+              query("status", "to_handle (default), waiting or done; ignored by newsletters, sent, search and bin"),
+              query("spam", "for the view bin: 1 for the spam, what was deleted otherwise"),
               query("commented", "for the view newsletters: 1 for the issues the team has commented"), query("newsletter_id", "for the view newsletters: one letter"),
               query("mailbox_id", "for the view mailbox; in a search, only what it holds"), query("q", "for the view search: the beginning of each word"), query("before", "the `next` of the previous page")
             ]
           } },
           "/mail/conversations/{id}" => {
-            "get" => { "summary" => "A conversation and its emails, oldest first: {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
+            "get" => { "summary" => "A conversation and its emails, oldest first (from the trash: conversation, messages and comments alone, a spam in plain text without its files): {conversation #{ROW}, messages [#{MESSAGE}], reply {to, cc} (who an answer goes to), " \
                                     "presences [{id, name, short_name, writing}] (who else has it open), deliveries [#{DELIVERY}] (answers on their way or stopped), " \
                                     "comments [#{COMMENT}] (what the team says to itself, oldest first), nova_draft (null, or the answer Nova prepares: {id, status (working, ready, failed), body, sources [academy, exchanges, comments, templates, knowledge]}), review (null, or #{REVIEW}), drafts [#{DRAFT}] (answers that wait for a person), transfers [{id, status (moving, done, failed), at, author, from, to (null: a personal mailbox)}], forwards [{id, message_id (the email that was carried), conversation_id (the one it opened), at, author, to, cc, bcc}], newsletter (null, or the letter it is an issue of: {id, name, issues, since, " \
                                     "received_in [mailbox name], filed {at, by}, unsubscribe [{mailbox, way (automatic, page), url}], unsubscribed {at, by}}), strangers [email] (who wrote here and has no contact card; empty without the Contacts lens), tasks [{id, title, done, url, place, at, author}] (created from it, and that you may open)}. Only the last 3 come with their body. #{LENS}",
@@ -155,6 +157,11 @@ class OpenapiGenerator
                          "being_answered, 422 same_mailbox or mailbox_inactive. #{SCREEN} #{LENS}",
             "parameters" => [ ID ]
           } },
+          "/mail/conversations/{id}/bin" => {
+            "post" => { "summary" => "Throw it away, in Gmail too a few seconds later: it leaves every list and stays thirty days in the trash. Body: {as (trash, the default, or spam)}. " \
+                                     "Returns {conversation}. 409 being_moved or being_answered, 422 email_scheduled, in_review, mailbox_inactive or invalid_bin. #{SCREEN} #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Out of the trash or the spam, back in its mailbox with the status it had: {conversation}. 422 mailbox_inactive. #{SCREEN} #{LENS}", "parameters" => [ ID ] }
+          },
           "/mail/conversations/{id}/newsletter" => {
             "get" => { "summary" => "What filing it under « Newsletters » would do: {newsletter {name, by (list: recognised by its list; sender: by its address), sender, " \
                                     "issues, mailboxes [{name, issues}]}}. 422 not_received or ours. #{LENS}", "parameters" => [ ID ] },

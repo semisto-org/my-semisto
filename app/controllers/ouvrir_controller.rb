@@ -104,10 +104,10 @@ class OuvrirController < ApplicationController
 
   # A conversation of the Mail space, in the hub its mailbox belongs to. 404
   # without the lens there, as for one that does not exist.
-  def open_mail_conversation(conversation = MailConversation.visible.find_by(id: params[:id]), comments: params[:to] == "comments")
+  def open_mail_conversation(conversation = MailConversation.find_by(id: params[:id]), comments: params[:to] == "comments")
     hub = conversation && hub_membre(conversation.mailbox.hub_id)
     return head :not_found unless hub && Current.user.granted?("mail", hub: hub)
-    return head :not_found unless MailSpace.new(user: Current.user, hub: hub, private: !impersonating?).conversations.exists?(conversation.id)
+    return head :not_found unless MailSpace.new(user: Current.user, hub: hub, private: !impersonating?).readable.exists?(conversation.id)
 
     session[:hub_id] = hub.id
     redirect_to MailNotice.screen_path(conversation, comments: comments)

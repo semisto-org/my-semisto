@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { MailChange, MailConversation, MailPerson } from "../../api/mail";
+import type { MailBin, MailChange, MailConversation, MailPerson } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { dayIn, reminderDay } from "./format";
@@ -197,7 +197,32 @@ export function WaitingChoices({ waiting, onPick }: { waiting: boolean; onPick: 
   );
 }
 
-export function MoreActions({ onTask, onForward, onUnread, onFile, compact }: { /** The latest email. */ onForward?: () => void; onTask: () => void; onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
+/** At the bottom of the menu of a conversation. */
+export function BinItems({ onBin, spamOnly = false }: { onBin: (as: MailBin["as"]) => void; /** « Supprimer » has its own button. */ spamOnly?: boolean }) {
+  return (
+    <div className="mt-1 border-t border-encre/8 pt-1">
+      <button type="button" className={popoverItem} onClick={() => onBin("spam")}>
+        <Icon name="spam" size={16} />
+        Signaler comme spam
+      </button>
+      {!spamOnly && (
+        <button type="button" className={popoverItem} onClick={() => onBin("trash")}>
+          <Icon name="corbeille" size={16} />
+          Supprimer
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** On a wide screen; on a phone it is in the menu. */
+export const DeleteButton = ({ onDelete }: { onDelete: () => void }) => (
+  <button type="button" aria-label="Supprimer la conversation" data-hint="Supprimer" onClick={onDelete} className={`${square} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`}>
+    <Icon name="corbeille" size={15} />
+  </button>
+);
+
+export function MoreActions({ onTask, onForward, onUnread, onFile, onBin, compact }: { onBin?: (as: MailBin["as"]) => void; /** The latest email. */ onForward?: () => void; onTask: () => void; onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
   return (
     <Popover label="Autres actions" className={compact ? round : square} width="w-64" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
       {(close) => (
@@ -222,6 +247,7 @@ export function MoreActions({ onTask, onForward, onUnread, onFile, compact }: { 
               Ranger dans les newsletters
             </button>
           )}
+          {onBin && <BinItems spamOnly={!compact} onBin={(as) => { close(); onBin(as); }} />}
         </>
       )}
     </Popover>

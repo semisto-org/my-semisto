@@ -5,8 +5,8 @@ import type { MailBody } from "../../api/mail";
 // (`Mailboxes::HtmlBody`), shown in a frame where nothing can run; plain, it is
 // ours to lay out.
 
-export function MessageBody({ body, title }: { body: MailBody; title: string }) {
-  return "html" in body ? <HtmlFrame html={body.html} title={title} /> : <PlainText text={body.text} quoted={body.quoted} />;
+export function MessageBody({ body, title, links = true }: { body: MailBody; title: string; links?: boolean }) {
+  return "html" in body ? <HtmlFrame html={body.html} title={title} /> : <PlainText text={body.text} quoted={body.quoted} links={links} />;
 }
 
 const ADDRESS = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'»]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
@@ -21,17 +21,18 @@ export function withLinks(text: string) {
   );
 }
 
-function PlainText({ text, quoted }: { text: string; quoted: string | null }) {
+function PlainText({ text, quoted, links }: { text: string; quoted: string | null; links: boolean }) {
+  const laid = links ? withLinks : (t: string) => t;
   return (
     <div className="text-corps leading-normal text-encre [overflow-wrap:anywhere]">
-      {text ? text.split(/\n{2,}/).map((p, i) => <p key={i} className="m-0 whitespace-pre-wrap not-last:mb-2.5">{withLinks(p)}</p>) : !quoted && <p className="m-0 text-texte-discret">Cet email est vide.</p>}
+      {text ? text.split(/\n{2,}/).map((p, i) => <p key={i} className="m-0 whitespace-pre-wrap not-last:mb-2.5">{laid(p)}</p>) : !quoted && <p className="m-0 text-texte-discret">Cet email est vide.</p>}
       {quoted && (
         <details className="mt-2">
           <summary title="Afficher l'échange précédent" className="inline-flex h-6 cursor-pointer list-none items-center rounded-full bg-tuile-lavande px-2.5 font-black leading-none text-prune focus-visible:outline-2 focus-visible:outline-prune">
             <span aria-hidden="true">···</span>
             <span className="sr-only">Afficher l'échange précédent</span>
           </summary>
-          <p className="m-0 mt-2 whitespace-pre-wrap border-l-2 border-encre/14 pl-3 text-courant text-texte-discret">{withLinks(quoted)}</p>
+          <p className="m-0 mt-2 whitespace-pre-wrap border-l-2 border-encre/14 pl-3 text-courant text-texte-discret">{laid(quoted)}</p>
         </details>
       )}
     </div>

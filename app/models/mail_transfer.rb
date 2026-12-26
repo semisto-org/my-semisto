@@ -9,7 +9,7 @@ class MailTransfer < ApplicationRecord
   # The time to take it back.
   GRACE = 6.seconds
 
-  class Refused < StandardError; end
+  class Refused < MailConversation::Refused; end
 
   belongs_to :mail_conversation
   belongs_to :from_mailbox, class_name: "Mailbox"

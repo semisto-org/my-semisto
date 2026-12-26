@@ -6,7 +6,7 @@ module Api
       SHOWN = %w[application/pdf image/png image/jpeg image/gif image/webp].freeze
 
       def show
-        attachment = MailAttachment.where(mail_message_id: space.messages.select(:id)).includes(mail_message: :mailbox).find(params[:id])
+        attachment = MailAttachment.where(mail_message_id: space.messages_with_files.select(:id)).includes(mail_message: :mailbox).find(params[:id])
         bytes = Mailboxes::AttachmentFile.new(attachment).read
         return render_error("attachment_gone", :not_found) if bytes.nil?
 
