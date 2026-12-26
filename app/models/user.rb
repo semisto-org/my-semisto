@@ -259,10 +259,11 @@ class User < ApplicationRecord
   # 2026-12-16 — « registration » (nouvelle inscription Academy) ne parle qu'à
   # l'équipe Academy : la case n'est montrée qu'à qui a la lentille
   # (`mutable_notification_kinds`).
-  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed registration mail_message].freeze
+  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed registration mail_message mail_received].freeze
   ACADEMY_NOTIFICATION_KINDS = %w[registration].freeze
-  # 2026-12-23: a new email in a conversation given to me, for the Mail lens only.
-  MAIL_NOTIFICATION_KINDS = %w[mail_message].freeze
+  # A new email in a conversation given to me, or in my own mailbox: for the Mail
+  # lens only.
+  MAIL_NOTIFICATION_KINDS = %w[mail_message mail_received].freeze
 
   # Les types que CETTE personne peut couper (l'écran « Quoi »). Enregistrer
   # l'écran ne touche que ceux-là : un type caché garde son état.

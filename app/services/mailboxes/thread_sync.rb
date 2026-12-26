@@ -16,6 +16,8 @@ module Mailboxes
   class ThreadSync
     # At first sight, only what is recent and still in the inbox waits for someone.
     FRESH = 30.days
+    # After a longer silence of the sync, an email is no longer news.
+    NEWS = 1.hour
 
     def initialize(mailbox, gmail: mailbox.gmail)
       @mailbox = mailbox
@@ -63,6 +65,9 @@ module Mailboxes
       end
       MailDelivery.hold_scheduled!(conversation) if written
       MailNotice.tell(conversation, kind: "mail_message", to: conversation.assignee) if arrived
+      MailNotice.tell(conversation, kind: "mail_received", to: @mailbox.owner) if @calls_me
+      # Archived or thrown away, here or in Gmail: it no longer calls.
+      MailNotice.withdraw!(conversation, @mailbox.owner, kinds: %w[mail_received]) if @mailbox.personal? && !conversation.destroyed? && !conversation.in_inbox
       return nil if conversation.destroyed?
 
       settle_newsletter(conversation)
@@ -76,7 +81,7 @@ module Mailboxes
 
     # True when a new email waits for the person it is given to.
     def update(conversation, parsed)
-      @written = false
+      @written = @calls_me = false
       first_sight = conversation.previously_new_record?
       known = conversation.messages.index_by(&:gmail_id)
       fresh = parsed.reject { |m| known.key?(m.gmail_id) }
@@ -100,6 +105,7 @@ module Mailboxes
 
       in_inbox = visible.any?(&:in_inbox?)
       @written = news.any?
+      @calls_me = @mailbox.personal? && @mailbox.import_finished? && news.any? { |m| m.calls_me? && m.sent_at > NEWS.ago }
       newsletter = newsletter_of(conversation, visible, news)
       @pair = newsletter if newsletter && (news.any? || conversation.hidden)
       status = if first_sight then first_status(visible, in_inbox)

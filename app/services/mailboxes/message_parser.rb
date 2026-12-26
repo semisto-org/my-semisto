@@ -36,6 +36,12 @@ module Mailboxes
     def hidden? = spam? || labels.include?("TRASH")
     def in_inbox? = labels.include?("INBOX") && !hidden?
 
+    # Written to me by someone, still unread: neither a letter, nor what a machine
+    # sends, nor what Gmail files under its other tabs.
+    TABS = %w[CATEGORY_PROMOTIONS CATEGORY_SOCIAL CATEGORY_UPDATES CATEGORY_FORUMS].freeze
+    def calls_me? = in_inbox? && !outgoing? && labels.include?("UNREAD") && !labels.intersect?(TABS) && !automatic?
+    def automatic? = list_id.present? || unsubscribe.present? || [ nil, "no" ].exclude?(header("Auto-Submitted")&.downcase) || header("Precedence").to_s.match?(/bulk|list|junk/i)
+
     # Sent by us. A website form that writes from our own address TO our own
     # address sits in the inbox: that one is received, not sent.
     def outgoing? = @outgoing || (labels.include?("SENT") && !labels.include?("INBOX"))

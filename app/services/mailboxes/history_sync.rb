@@ -17,6 +17,7 @@ module Mailboxes
       threads, history_id = changes
       sync = ThreadSync.new(@mailbox, gmail: @gmail)
       threads.each { |id| safely { sync.call(id) } }
+      safely { read_in_gmail } if @mailbox.personal?
       safely { DraftsSync.new(@mailbox, gmail: @gmail).call } if @drafts
       safely { InvitationsCatchUp.new(@mailbox, gmail: @gmail).call } if @mailbox.invitations_read_at.nil?
       @mailbox.update!(history_id: history_id, synced_at: Time.current, last_error: nil)
@@ -45,7 +46,15 @@ module Mailboxes
       everything_recent
     end
 
+    # My own mailbox: what I have read in Gmail no longer calls me here.
+    def read_in_gmail
+      @mailbox.conversations.where(gmail_thread_id: read_threads.to_a).joins(:notifications).merge(Notification.unread.where(kind: "mail_received")).distinct.each { |c| MailNotice.seen!(c, @mailbox.owner) }
+    end
+
+    def read_threads = @read_threads ||= Set.new
+
     def touched(entry)
+      read_threads.merge(Array(entry["labelsRemoved"]).select { |c| Array(c["labelIds"]).include?("UNREAD") }.filter_map { |c| c.dig("message", "threadId") })
       moved = %w[messagesAdded messagesDeleted].flat_map { |k| Array(entry[k]) }
       @drafts ||= moved.any? { |c| Array(c.dig("message", "labelIds")).include?("DRAFT") || known_drafts.include?(c.dig("message", "id")) }
       relabelled = %w[labelsAdded labelsRemoved].flat_map { |k| Array(entry[k]) }.select { |c| Array(c["labelIds"]).intersect?(LABELS) }

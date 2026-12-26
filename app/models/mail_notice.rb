@@ -1,6 +1,6 @@
 # A notification about a conversation of the Mail space: it was given to me,
-# someone called me or commented, a new email came in what is mine, the day I
-# had chosen has come, what I had planned to send has not left, a colleague asks me
+# someone called me or commented, a new email came in what is mine or in my own
+# mailbox, the day I had chosen has come, what I had planned to send has not left, a colleague asks me
 # to read an email, has read mine or sent it. The rest arrives in silence: a shared
 # mailbox receives too much to announce it all.
 #
@@ -10,7 +10,7 @@
 # hours), plus two: only those who have the Mail lens, and one line per
 # conversation and kind, the latest.
 module MailNotice
-  KINDS = %w[assignment mention comment mail_message mail_reminder mail_unsent mail_review mail_reviewed mail_review_sent].freeze
+  KINDS = %w[assignment mention comment mail_message mail_received mail_reminder mail_unsent mail_review mail_reviewed mail_review_sent].freeze
 
   # An email read by a colleague before it leaves: the line says what happens to it.
   READING = %w[mail_review mail_reviewed mail_review_sent].freeze
@@ -55,6 +55,7 @@ module MailNotice
     return if !user.web_push_enabled? || user.in_quiet_hours? || user.notifications_silenced?
 
     who = notification.actor&.display_name
+    who ||= notification.mail_conversation&.then { |c| c.correspondent_name.presence || c.correspondent_email } if notification.kind == "mail_received"
     lead = notification.kind.in?(READING) ? [ who, I18n.t("notifications.kinds.#{notification.kind}") ].compact.join(" ") : who || I18n.t("notifications.push.#{notification.kind}")
     WebPushService.deliver(user: user, title: I18n.t("app.name"), body: [ lead, notification.title ].compact_blank.join(" · "),
                            path: door_path(notification))

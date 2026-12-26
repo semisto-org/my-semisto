@@ -488,7 +488,7 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/account/notifications", headers: @auth_membre, params: { notify_kinds: %w[mention] }, as: :json
     # The boxes hidden from those without the Academy or the Mail lens keep their state.
-    assert_equal User::MUTABLE_NOTIFICATION_KINDS - %w[mention registration mail_message], @membre.reload.muted_notification_kinds
+    assert_equal User::MUTABLE_NOTIFICATION_KINDS - %w[mention registration mail_message mail_received], @membre.reload.muted_notification_kinds
 
     patch "/api/v1/account/daily_digest", headers: @auth_membre, params: { enabled: true }, as: :json
     assert @membre.reload.daily_digest_enabled
