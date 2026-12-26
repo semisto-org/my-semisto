@@ -381,6 +381,7 @@ module Api
         "Session"  => "session d'authentification (infra)",
         "EmailDelivery" => "journal des emails sortants (2026-10-27) — lu par GET /hub_settings/email_deliveries, réservé aux admins et borné aux adresses des personnes du hub ; une ressource générique l'ouvrirait sans ce périmètre",
         "LoginCode" => "demande de connexion sans mot de passe (ISC-1554) — empreintes d'un lien et d'un code à usage unique ; exposer ces lignes par l'API ouvrirait une porte d'authentification, pas une ressource",
+        "BackupOrphan" => "infrastructure: files the off-server backup keeps for a while after their deletion (FileBackup), written by the nightly job only",
         "ApiToken" => "mécanisme d'auth de l'API lui-même",
         "OauthAuthorizationCode" => "code de consentement OAuth du serveur MCP — empreinte à usage unique, dix minutes ; l'exposer ouvrirait une porte d'authentification, pas une ressource",
         "Hub"      => "tenant — provisioning via superadmin (Phase 5.7), pas de CRUD API",
