@@ -128,6 +128,7 @@ class UserMerge
     "mailboxes.connected_by_id"             => {},
     "mailboxes.owner_id"                    => { dedupe: %w[hub_id] },
     "mail_conversations.assignee_id"        => {},
+    "mail_conversations.binned_by_id"       => {},
     "mail_messages.author_id"               => {},
     "mail_deliveries.author_id"             => {},
     "mail_comments.creator_id"              => {},
