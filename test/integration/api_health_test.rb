@@ -19,6 +19,31 @@ class ApiHealthTest < ActionDispatch::IntegrationTest
     ENV["SOURCE_COMMIT"] = previous
   end
 
+  test "health gives the version of the deployed frontend, the one the page carries" do
+    before = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    get "/api/v1/health"
+    version = JSON.parse(response.body)["frontend"]
+    assert_match(/\A\h{12}\z/, version)
+    assert_equal "no-store", response.headers["Cache-Control"]
+
+    sign_in_as users(:one)
+    get "/app"
+    assert_select %(meta[name="app-version"][content="#{version}"])
+  ensure
+    SpaController.html_path = before
+  end
+
+  test "health gives no frontend version when the app is not built" do
+    before = SpaController.html_path
+    SpaController.html_path = Rails.root.join("tmp/absent/spa.html")
+    get "/api/v1/health"
+    assert_response :success
+    assert_nil JSON.parse(response.body)["frontend"]
+  ensure
+    SpaController.html_path = before
+  end
+
   test "health stays honest without a build revision (local, test)" do
     previous = ENV["SOURCE_COMMIT"]
     ENV["SOURCE_COMMIT"] = nil

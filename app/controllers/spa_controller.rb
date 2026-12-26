@@ -17,6 +17,15 @@
 class SpaController < ApplicationController
   class_attribute :html_path, default: Rails.root.join("build/spa/spa.html")
 
+  # The version of the deployed frontend: a digest of the built HTML, which names
+  # its JS and CSS by content hash. It changes when the screens change, not on a
+  # deploy that only touches the server. Nil when the app is not built. The page
+  # carries the one it was opened with (`app-version`), and /api/v1/health gives
+  # the deployed one: when they differ, React offers to reload (`UpdateNotice`).
+  def self.build_version
+    Digest::SHA256.file(html_path).hexdigest.first(12) if html_path.exist?
+  end
+
   # Le portail est lu à la place de la session d'équipe, jamais en plus d'elle.
   skip_before_action :require_authentication
   before_action :require_spa_session
@@ -61,7 +70,7 @@ class SpaController < ApplicationController
     # un Hash que la v1 rend dans sa page) passe par les mêmes deux messages : l'écran React ne le perd pas.
     notice = flash[:notice].presence || (deplacement["text"].presence if deplacement && !deplacement["refused"])
     alerte = flash[:alert].presence || (deplacement["text"].presence if deplacement && deplacement["refused"])
-    metas = { "flash-notice" => notice, "flash-alert" => alerte,
+    metas = { "app-version" => self.class.build_version, "flash-notice" => notice, "flash-alert" => alerte,
               "session-kind" => (@session_membre_seule ? "member_only" : nil) }
                 .select { |_nom, texte| texte.is_a?(String) }
     return html if metas.empty?
