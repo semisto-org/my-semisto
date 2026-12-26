@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useCorbeilleBibliotheque, useDossiersOuRanger, type DossierOuRanger } from "../../api/bibliotheque";
 import { Icon } from "../../ui/Icon";
@@ -35,6 +35,12 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
     }
     setOuverts((avant) => new Set([ ...avant, ...chemin ]));
   }, [dossiers, courantId]);
+
+  // Sur mobile, l'arbre se replie derrière un bouton : il répéterait la liste des
+  // dossiers sur tout le premier écran. Il se referme quand on change de dossier.
+  const [deplie, setDeplie] = useState(false);
+  const contenuId = useId();
+  useEffect(() => setDeplie(false), [courantId, corbeille]);
 
   const basculer = (id: number) =>
     setOuverts((avant) => {
@@ -94,27 +100,42 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
 
   const racineActive = racine.id === courantId;
   return (
-    <nav aria-label="Dossiers de la Bibliothèque" data-help="library-tree" className="w-full shrink-0 self-start rounded-2xl border border-encre/10 bg-white p-3 md:w-72">
-      <Link
-        to="/bibliotheque"
-        data-drop-folder={racine.id}
-        aria-current={racineActive ? "page" : undefined}
-        className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${racineActive ? "bg-tuile-ble font-black hover:bg-tuile-ble" : "font-bold"} ${cible === racine.id ? "outline-2 outline-prune" : ""}`}
+    <nav aria-label="Dossiers de la Bibliothèque" data-help="library-tree" className="w-full shrink-0 self-start rounded-2xl border border-encre/10 bg-white p-1.5 md:w-72 md:p-3">
+      <button
+        type="button"
+        onClick={() => setDeplie((v) => !v)}
+        aria-expanded={deplie}
+        aria-controls={contenuId}
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune md:hidden"
       >
         <Icon name="bibliotheque" size={17} />
-        Toute la Bibliothèque
-      </Link>
-      <ul className="m-0 mt-1 list-none p-0">{branche(racine.id, 0)}</ul>
-      <div className="mt-2 border-t border-encre/10 pt-2">
+        <span className="flex-1">Parcourir les dossiers</span>
+        <span className={`inline-flex text-texte-discret transition-transform motion-reduce:transition-none ${deplie ? "rotate-90" : ""}`}>
+          <Icon name="chevronDroite" size={16} />
+        </span>
+      </button>
+      <div id={contenuId} className={`${deplie ? "mt-1.5 border-t border-encre/10 p-1.5" : "hidden"} md:mt-0 md:block md:border-t-0 md:p-0`}>
         <Link
-          to="/bibliotheque/corbeille"
-          aria-current={corbeille ? "page" : undefined}
-          className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${corbeille ? "bg-tuile-ble font-black hover:bg-tuile-ble" : ""}`}
+          to="/bibliotheque"
+          data-drop-folder={racine.id}
+          aria-current={racineActive ? "page" : undefined}
+          className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${racineActive ? "bg-tuile-ble font-black hover:bg-tuile-ble" : "font-bold"} ${cible === racine.id ? "outline-2 outline-prune" : ""}`}
         >
-          <Icon name="corbeille" size={17} />
-          <span className="flex-1">Corbeille</span>
-          {jetes > 0 && <span className="text-xs font-bold text-texte-discret">{jetes}</span>}
+          <Icon name="bibliotheque" size={17} />
+          Toute la Bibliothèque
         </Link>
+        <ul className="m-0 mt-1 list-none p-0">{branche(racine.id, 0)}</ul>
+        <div className="mt-2 border-t border-encre/10 pt-2">
+          <Link
+            to="/bibliotheque/corbeille"
+            aria-current={corbeille ? "page" : undefined}
+            className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${corbeille ? "bg-tuile-ble font-black hover:bg-tuile-ble" : ""}`}
+          >
+            <Icon name="corbeille" size={17} />
+            <span className="flex-1">Corbeille</span>
+            {jetes > 0 && <span className="text-xs font-bold text-texte-discret">{jetes}</span>}
+          </Link>
+        </div>
       </div>
     </nav>
   );

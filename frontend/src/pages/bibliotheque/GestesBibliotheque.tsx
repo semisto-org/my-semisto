@@ -111,7 +111,7 @@ export function ChoixDeMenu({ icone, onClick, danger = false, children }: { icon
   );
 }
 
-// Une case à cocher ronde, posée sur une tuile ou une ligne.
+// Une case à cocher ronde, posée sur une ligne.
 export function CaseDeChoix({ item, choisi, onBasculer }: { item: ItemBibliotheque; choisi: boolean; onBasculer: (id: number) => void }) {
   return (
     <input
@@ -313,7 +313,7 @@ export function PanneauDeplacer({
   );
 }
 
-// Glisser des éléments de la liste sur un dossier (tuile ou arbre, `data-drop-folder`).
+// Glisser des éléments de la liste sur un dossier (rangée ou arbre, `data-drop-folder`).
 // Le type maison les distingue des fichiers venus de l'ordinateur (`useFileDrop`).
 export const TYPE_GLISSE = "application/x-semisto-bibliotheque";
 

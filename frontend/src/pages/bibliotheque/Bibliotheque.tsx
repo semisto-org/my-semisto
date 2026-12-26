@@ -114,7 +114,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
     id === data.id ? data.title : (data.items.find((i) => i.id === id)?.title ?? arbre?.find((d) => d.id === id)?.title ?? "ce dossier");
 
   // Les fichiers arrivent par « Envoyer des fichiers » ou glissés depuis l'ordinateur :
-  // dans le dossier ouvert, ou dans celui dont on survole la tuile.
+  // dans le dossier ouvert, ou dans celui dont on survole la rangée.
   const sendFiles = (parentId: number, files: File[], directories: string[] = []) => {
     if (hubId === null || (files.length === 0 && directories.length === 0)) return;
     if (deposer.isPending) {
@@ -296,7 +296,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
   };
 
   const glisses = useRef<number[]>([]);
-  // Glisser des éléments sur un dossier de l'arbre ou une tuile : jamais sur lui-même, ni sur le dossier ouvert.
+  // Glisser des éléments sur un dossier de l'arbre ou de la liste : jamais sur lui-même, ni sur le dossier ouvert.
   const glisseVers = useGlisserVersDossier(
     data.writable,
     (id) => id === data.id || glisses.current.includes(id),
@@ -509,14 +509,14 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
               {dossiers.length > 0 && (
                 <>
                   <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Dossiers</h2>
-                  <ul className="m-0 mb-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" data-help="library-folders">
+                  <ul className={`${LISTE} mb-8`} data-help="library-folders">
                     {dossiers.map((d) => (
                       <li
                         key={d.id}
                         data-drop-folder={d.id}
-                        className={cible === d.id ? "rounded-2xl outline-2 outline-offset-2 outline-prune" : undefined}
+                        className={`${RANGEE} ${cible === d.id ? "relative z-10 outline-2 outline-prune" : ""}`}
                       >
-                        <TuileDossier
+                        <LigneDossier
                           item={d}
                           gestes={data.writable ? { choisi: choisis.has(d.id), onBasculer: basculer, onGeste: geste, onGlisser: commencerGlisse(d) } : undefined}
                         />
@@ -541,9 +541,9 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                       </label>
                     )}
                   </div>
-                  <ul className="m-0 list-none overflow-hidden rounded-2xl border border-encre/10 bg-white p-0" data-help="library-files">
+                  <ul className={LISTE} data-help="library-files">
                     {fichiers.map((f) => (
-                      <li key={f.id} className="border-t border-encre/10 first:border-t-0">
+                      <li key={f.id} className={RANGEE}>
                         <LigneFichier
                           item={f}
                           nouveau={nouveaux.has(f.id)}
@@ -578,31 +578,39 @@ function ElementDeMenu({ onClick, icone, children }: { onClick: () => void; icon
 
 type GestesLigne = { choisi: boolean; onBasculer: (id: number) => void; onGeste: (g: Geste, item: ItemBibliotheque) => void; onGlisser: (e: React.DragEvent) => void };
 
-function TuileDossier({ item, gestes }: { item: ItemBibliotheque; gestes?: GestesLigne }) {
+// Dossiers et fichiers partagent la même liste. Pas d'overflow-hidden : il
+// couperait le menu « ··· » des dernières rangées ; ce sont elles qui s'arrondissent.
+const LISTE = "m-0 list-none rounded-2xl border border-encre/10 bg-white p-0";
+const RANGEE = "border-t border-encre/10 first:rounded-t-2xl first:border-t-0 last:rounded-b-2xl *:rounded-[inherit]";
+
+function LigneDossier({ item, gestes }: { item: ItemBibliotheque; gestes?: GestesLigne }) {
   return (
     <div
       draggable={!!gestes}
       onDragStart={gestes?.onGlisser}
-      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-white py-3 pl-4 pr-2 shadow-sm transition hover:border-prune/40 ${gestes?.choisi ? "border-prune" : "border-encre/10"}`}
+      className={`flex items-center gap-3 px-4 py-2 transition-colors ${gestes?.choisi ? "bg-tuile-lavande" : "hover:bg-canevas/60"}`}
     >
       {gestes && <CaseDeChoix item={item} choisi={gestes.choisi} onBasculer={gestes.onBasculer} />}
       <Link
         to={`/bibliotheque/dossiers/${item.id}`}
         draggable={false}
-        className="flex min-w-0 flex-1 items-center gap-4 text-encre no-underline focus-visible:outline-2 focus-visible:outline-prune"
+        className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 text-encre no-underline focus-visible:outline-2 focus-visible:outline-prune"
       >
-      <DossierJaune />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 font-black">
-          <span className="truncate">{item.title}</span>
-          {item.restricted && (
-            <span className="shrink-0 text-texte-discret">
-              <Icon name="cadenas" size={14} label="Accès restreint" />
-            </span>
-          )}
+        {/* Même largeur que la pastille d'un fichier : les titres des deux listes s'alignent. */}
+        <span className="flex w-11 shrink-0 justify-center">
+          <DossierJaune />
         </span>
-        <span className="block text-sm text-texte-discret">{contenu(item.contents)}</span>
-      </span>
+        <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-4">
+          <span className="flex min-w-0 items-center gap-1.5 font-bold sm:flex-1">
+            <span className="truncate group-hover:underline">{item.title}</span>
+            {item.restricted && (
+              <span className="shrink-0 text-texte-discret">
+                <Icon name="cadenas" size={14} label="Accès restreint" />
+              </span>
+            )}
+          </span>
+          <span className="shrink-0 text-sm text-texte-discret">{contenu(item.contents)}</span>
+        </span>
       </Link>
       {gestes && <MenuElement item={item} onGeste={gestes.onGeste} />}
     </div>
@@ -643,7 +651,7 @@ function LigneFichier({
     <div
       draggable={!!gestes}
       onDragStart={gestes?.onGlisser}
-      className={`flex items-center gap-3 px-4 py-3 ${nouveau ? "bg-carte-journee" : ""}`}
+      className={`flex items-center gap-3 px-4 py-3 ${gestes?.choisi ? "bg-tuile-lavande" : nouveau ? "bg-carte-journee" : ""}`}
     >
       {gestes && <CaseDeChoix item={item} choisi={gestes.choisi} onBasculer={gestes.onBasculer} />}
       {item.type === "vault" ? <DossierJaune /> : <Pastille item={item} />}
