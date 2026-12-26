@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailOverview, type MailReview, type MailView } from "../../api/mail";
+import { asksSomething, everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailOverview, type MailReview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { googleRefusal } from "../../mail/google";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -275,7 +275,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
   const navigate = useNavigate();
   const searching = place.view.kind === "search";
   const asked = place.view.kind === "search" ? place.view.query : "";
-  const within = place.view.kind === "search" ? place.view.mailboxId : undefined;
+  const filters = place.view.kind === "search" ? place.view : null;
   const [text, setText] = useState(asked);
   const field = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
@@ -288,7 +288,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
   const search = (value: string) => {
     setText(value);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => navigate(value.trim() ? pathOf({ kind: "search", query: value.trim(), mailboxId: within }) : searching ? "/mail" : pathOf(place.view, place.status), { replace: searching }), 250);
+    timer.current = window.setTimeout(() => navigate(value.trim() || (filters && asksSomething({ ...filters, query: "" })) ? pathOf({ ...filters, kind: "search", query: value.trim() }) : searching ? "/mail" : pathOf(place.view, place.status), { replace: searching }), 250);
   };
 
   return (
@@ -306,7 +306,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
           </button>
         )}
         <div className={`min-w-0 flex-1 items-center gap-2 @min-[44rem]/mail:flex @min-[44rem]/mail:max-w-[300px] @min-[60rem]/mail:hidden ${searching ? "flex" : "hidden"}`}>
-          <SearchField text={text} onSearch={search} autoFocus={searching && !asked} />
+          <SearchField text={text} onSearch={search} autoFocus={searching && !asked && !(filters && asksSomething(filters))} filters={!searching} />
           {canWrite && <WriteButton className="hidden @min-[44rem]/mail:inline-flex" />}
           {searching && <Link to="/mail" className="flex-none text-courant font-bold text-prune no-underline @min-[44rem]/mail:hidden">Fermer</Link>}
         </div>
@@ -317,7 +317,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
           <Icon name="compose" size={22} />
         </Link>
       )}
-      <div className="mb-3 hidden @min-[60rem]/mail:block"><SearchField ref={field} text={text} onSearch={search} /></div>
+      <div className="mb-3 hidden @min-[60rem]/mail:block"><SearchField ref={field} text={text} onSearch={search} filters={!searching} /></div>
     </>
   );
 }
@@ -328,8 +328,9 @@ const WriteButton = ({ className }: { className: string }) => (
   </Link>
 );
 
-function SearchField({ ref, text, onSearch, autoFocus = false }: { ref?: React.Ref<HTMLInputElement>; text: string; onSearch: (text: string) => void; autoFocus?: boolean }) {
+function SearchField({ ref, text, onSearch, autoFocus = false, filters }: { ref?: React.Ref<HTMLInputElement>; text: string; onSearch: (text: string) => void; autoFocus?: boolean; /** The way to them, before anything is typed. */ filters: boolean }) {
   return (
+    <div className="relative flex min-w-0 flex-1 items-center">
     <label className="relative flex min-w-0 flex-1 items-center">
       <span className="sr-only">Chercher un email</span>
       <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={16} /></span>
@@ -340,9 +341,15 @@ function SearchField({ ref, text, onSearch, autoFocus = false }: { ref?: React.R
         autoFocus={autoFocus}
         placeholder="Chercher un email"
         onChange={(e) => onSearch(e.target.value)}
-        className="h-11 w-full rounded-champ border border-encre/14 bg-white pl-[37px] pr-3 text-base text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-prune md:h-[38px] md:text-courant"
+        className={`h-11 w-full rounded-champ border border-encre/14 bg-white pl-[37px] ${filters ? "pr-10" : "pr-3"} text-base text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-prune md:h-[38px] md:text-courant`}
       />
     </label>
+    {filters && (
+      <Link to="/mail/search" aria-label="Filtrer les emails" data-hint="Expéditeur, date, pièce jointe" className="absolute right-1 inline-flex h-[30px] w-[30px] items-center justify-center rounded-ligne text-encre-douce hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
+        <Icon name="filtres" size={16} />
+      </Link>
+    )}
+    </div>
   );
 }
 

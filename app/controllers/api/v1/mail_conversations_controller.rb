@@ -8,7 +8,7 @@ module Api
 
       def index
         view = MailSpace::VIEWS.include?(params[:view]) ? params[:view] : "mine"
-        render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], query: params[:q], before: params[:before],
+        render json: space.list(view: view, status: params[:status], mailbox_id: params[:mailbox_id], search: mail_search, before: params[:before],
                                 commented: ActiveModel::Type::Boolean.new.cast(params[:commented]), newsletter_id: params[:newsletter_id], spam: ActiveModel::Type::Boolean.new.cast(params[:spam]))
       end
 

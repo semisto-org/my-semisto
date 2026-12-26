@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { everyMailbox, type MailboxEntry, type MailOverview, type MailView } from "../../api/mail";
+import { asksSomething, everyMailbox, type MailboxEntry, type MailOverview, type MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Icon, type IconName } from "../../ui/Icon";
 import { ConnectPersonal } from "./PersonalMailbox";
@@ -20,7 +20,7 @@ const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "
 ];
 
 export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>
-  view.kind === "search" ? "Résultats" : view.kind === "mailbox" ? (mailboxes.find((m) => m.id === view.mailboxId)?.name ?? "Boîte") : FIXED.find((f) => f.view.kind === view.kind)!.label;
+  view.kind === "search" ? (asksSomething(view) ? "Résultats" : "Recherche") : view.kind === "mailbox" ? (mailboxes.find((m) => m.id === view.mailboxId)?.name ?? "Boîte") : FIXED.find((f) => f.view.kind === view.kind)!.label;
 
 // « Relectures » and « Brouillons » are there while there is something in them.
 const shown = (overview: MailOverview, view: MailView) => FIXED.filter((f) => !f.waiting || view.kind === f.view.kind || overview[f.waiting].length > 0);

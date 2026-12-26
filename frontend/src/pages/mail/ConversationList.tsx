@@ -1,20 +1,18 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { UseInfiniteQueryResult, InfiniteData } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
-import { everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView, type MailboxEntry } from "../../api/mail";
+import { asksSomething, everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { leavingTime, listDay, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
-import { SearchList } from "./Gestures";
 import { ScheduledMails, StoppedMails } from "./Outbox";
 import { IssueRow, NewsletterFilters, pill } from "./Newsletters";
-import { Dot } from "./MailNav";
 import { PersonalMenu, ReconnectPersonal } from "./PersonalMailbox";
 import { hasStatus, pathOf } from "./paths";
-import { Popover } from "./Popover";
+import { SearchFilters } from "./SearchFilters";
 import { CheckMark, SelectionBar, useDragRows, type Selection } from "./Selection";
 
 const STATUSES: [MailStatus, string][] = [["to_handle", "À traiter"], ["waiting", "En attente"], ["done", "Traité"]];
@@ -31,8 +29,8 @@ export function ConversationList({ title, view, status, list, openId, overview, 
   const rows = list.data?.pages.flatMap((p) => p.conversations).filter((c) => !leaving.includes(c.id)) ?? [];
   const mailbox = view.kind === "mailbox" ? everyMailbox(overview).find((m) => m.id === view.mailboxId) : undefined;
   const importing = mailbox ? mailbox.importing : everyMailbox(overview).some((m) => m.importing);
-  const unasked = view.kind === "search" && !view.query;
-  const results = view.kind === "search" && !unasked && everyMailbox(overview).length > 1 ? view : null;
+  const results = view.kind === "search" ? view : null;
+  const unasked = !!results && !asksSomething(results);
   const selecting = selection.chosen !== null;
   // On a phone, the title gives its place to the three statuses.
   const beside = hasStatus(view) && !selecting;
@@ -61,7 +59,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
         </div>
         {letters && <NewsletterFilters view={letters} onSender={(id) => navigate(pathOf({ ...letters, newsletterId: id ?? undefined }))} />}
         {bin && !selecting && <BinFilters view={bin} />}
-        {results && <MailboxFilter mailboxes={everyMailbox(overview)} chosen={results.mailboxId} onPick={(id) => navigate(pathOf({ ...results, mailboxId: id ?? undefined }), { replace: true })} />}
+        {results && !selecting && <SearchFilters view={results} mailboxes={everyMailbox(overview)} found={rows} />}
         {hasStatus(view) && (
           <div className={`items-center gap-2 ${selecting ? "hidden @min-[44rem]/mail:flex" : "flex"}`}>
           <nav aria-label="Statut" className="flex min-w-0 flex-1 rounded-full border border-encre/14 bg-white p-[3px]">
@@ -88,7 +86,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
         </div>
       )}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mail-list">
-        {unasked ? null : echecInitial(list) ? (
+        {unasked ? <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">Écris un mot, ou choisis un filtre.</p> : echecInitial(list) ? (
           <div className="p-4"><Echec quoi="les emails" requete={list} /></div>
         ) : list.isPending ? (
           <div className="px-4 py-3"><Skeleton lignes={5} label="Chargement des emails" /></div>
@@ -96,7 +94,7 @@ export function ConversationList({ title, view, status, list, openId, overview, 
           <>
           {view.kind === "sent" && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}
           <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">
-            {importing && !bin ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? (view.mailboxId ? "Aucun email trouvé dans cette boîte." : "Aucun email trouvé.") : view.kind === "sent" ? "Aucun email envoyé." : bin ? (bin.spam ? "Aucun spam ces 30 derniers jours." : "La corbeille est vide.") : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
+            {importing && !bin ? "Les emails arrivent, les plus récents d'abord." : view.kind === "search" ? "Aucun email trouvé." : view.kind === "sent" ? "Aucun email envoyé." : bin ? (bin.spam ? "Aucun spam ces 30 derniers jours." : "La corbeille est vide.") : letters ? (letters.commented ? "Aucune newsletter commentée ici." : "Ouvre une newsletter dans une boîte pour la ranger ici.") : EMPTY[status]}
           </p>
           </>
         ) : (
@@ -147,29 +145,6 @@ function BinFilters({ view }: { view: Extract<MailView, { kind: "bin" }> }) {
     <div role="group" aria-label="Filtrer" className="flex min-w-0 gap-1.5">
       <Link to={pathOf({ kind: "bin" })} aria-current={view.spam ? undefined : "true"} className={pill(!view.spam)}>Supprimés</Link>
       <Link to={pathOf({ kind: "bin", spam: true })} aria-current={view.spam ? "true" : undefined} className={pill(!!view.spam)}>Spam</Link>
-    </div>
-  );
-}
-
-// The results of a search, of one mailbox only.
-function MailboxFilter({ mailboxes, chosen, onPick }: { mailboxes: MailboxEntry[]; chosen: number | undefined; onPick: (id: number | null) => void }) {
-  const mailbox = mailboxes.find((m) => m.id === chosen);
-  return (
-    <div className="flex min-w-0">
-      <Popover label={mailbox ? `Boîte : ${mailbox.name}` : "Toutes les boîtes"} align="left" width="w-72" className={`${pill(!!mailbox)} max-w-full`} trigger={<><span className="min-w-0 truncate">{mailbox?.name ?? "Toutes les boîtes"}</span><Icon name="chevronBas" size={13} /></>}>
-        {(close) => (
-          <SearchList
-            label="Boîtes"
-            search="Chercher une boîte"
-            none="Aucune boîte de ce nom"
-            choices={[
-              ...(mailbox ? [{ id: null, label: "Toutes les boîtes", lead: null, className: "font-bold" }] : []),
-              ...mailboxes.filter((m) => m !== mailbox).map((m) => ({ id: m.id, label: m.name, lead: <span className="inline-flex w-[17px] flex-none justify-center"><Dot mailbox={m} /></span> })),
-            ]}
-            onPick={(id) => { close(); onPick(id); }}
-          />
-        )}
-      </Popover>
     </div>
   );
 }

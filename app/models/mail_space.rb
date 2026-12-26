@@ -8,8 +8,6 @@ class MailSpace
   VIEWS = %w[mine unassigned sent mailbox search newsletters bin].freeze
   PAGE = 40
   RECIPIENTS = 8
-  # A search looks for the beginning of each word.
-  SEARCH_WORDS_MAX = 8
 
   # Who opens the Mail lens of a hub. Nova is no one to give a conversation to.
   def self.people_of(hub)
@@ -98,7 +96,7 @@ class MailSpace
   end
 
   # The conversations a search finds, newest first.
-  def matching(query, limit:) = search(query).order(last_message_at: :desc).limit(limit)
+  def matching(query, limit:) = found(MailSearch.new(query: query)).order(last_message_at: :desc).limit(limit)
 
   # « Transféré par Camille depuis Wallonie »
   def transfers(conversation)
@@ -157,11 +155,18 @@ class MailSpace
                  .pluck(:correspondent_email, Arel.sql("MAX(correspondent_name)")).map { |email, name| { name: name, email: email } }
   end
 
+  # Who wrote the emails a search finds, for its filter.
+  def senders(search, typed: nil, mailbox_id: nil)
+    within = mailbox_id.present? ? messages.where(mail_conversation_id: conversations.where(mailbox_id: open_mailboxes.find(mailbox_id).id).select(:id)) : messages
+    search.senders(within, typed)
+  end
+
   # One page of a view, newest first: { conversations:, next: }. `commented` and
-  # `newsletter_id` only sort the newsletters, `spam` the trash.
-  def list(view:, status: "to_handle", mailbox_id: nil, query: nil, before: nil, commented: false, newsletter_id: nil, spam: false)
+  # `newsletter_id` only sort the newsletters, `spam` the trash; `search` is a
+  # MailSearch.
+  def list(view:, status: "to_handle", mailbox_id: nil, search: MailSearch.new, before: nil, commented: false, newsletter_id: nil, spam: false)
     date = { "sent" => :last_outbound_at, "bin" => :binned_at }.fetch(view, :last_message_at)
-    scope = view == "bin" ? binned.where(bin: spam ? "spam" : "trash") : in_view(view, status, mailbox_id, query)
+    scope = view == "bin" ? binned.where(bin: spam ? "spam" : "trash") : in_view(view, status, mailbox_id, search)
     scope = scope.where(issue_of_id: nil).where.not(date => nil)
     if view == "newsletters"
       scope = scope.where(id: MailComment.select(:mail_conversation_id)) if commented
@@ -222,25 +227,24 @@ class MailSpace
                         "AND (mail_conversations.last_inbound_at IS NULL OR r.read_at >= mail_conversations.last_inbound_at))", @user.id)
   end
 
-  def in_view(view, status, mailbox_id, query)
+  def in_view(view, status, mailbox_id, search)
     status = "to_handle" unless MailConversation::STATUSES.include?(status)
     case view
     when "newsletters" then conversations.issues
     when "unassigned" then unassigned(conversations.at_work.where(status: status))
     when "mailbox" then conversations.at_work.where(mailbox_id: open_mailboxes.find(mailbox_id).id, status: status)
     when "sent" then conversations
-    when "search" then mailbox_id.present? ? search(query).where(mailbox_id: open_mailboxes.find(mailbox_id).id) : search(query)
+    when "search" then found(search, mailbox_id)
     else conversations.at_work.where(assignee: @user, status: status)
     end
   end
 
-  def search(query)
-    words = MailMessage.search_words(query).first(SEARCH_WORDS_MAX)
-    return conversations.none if words.empty?
+  # A mailbox alone is enough to ask for: everything it holds, whatever its status.
+  def found(search, mailbox_id = nil)
+    within = mailbox_id.present? ? conversations.where(mailbox_id: open_mailboxes.find(mailbox_id).id) : conversations
+    return mailbox_id.present? && !search.lost? ? within : conversations.none unless search.asked?
 
-    # The words come out of `search_words`: letters and digits only.
-    conversations.where(id: messages.where("mail_messages.search_vector @@ to_tsquery('simple', ?)", words.map { |w| "#{w}:*" }.join(" & "))
-                                    .select(:mail_conversation_id))
+    within.where(id: search.among(messages).select(:mail_conversation_id))
   end
 
   def cursor(before)

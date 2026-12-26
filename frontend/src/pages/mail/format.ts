@@ -50,6 +50,13 @@ export function dayIn(count: number, now = new Date()): string {
 /** « lun. 4 janv. » */
 export const reminderDay = (date: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
 
+/** The days of a search: « Du 3 au 12 déc. », « Depuis le 19 déc. », « Jusqu'au 12 déc. ». */
+export function daysLabel(since: string | undefined, through: string | undefined, now = new Date()): string | null {
+  const said = (date: string, month = true) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", ...(month ? { month: "short" } : {}), ...(date.slice(0, 4) === jourDe(now).slice(0, 4) || !month ? {} : { year: "numeric" }) }).format(new Date(`${date}T00:00:00Z`));
+  if (since && through) return since === through ? `Le ${said(since)}` : `Du ${said(since, since.slice(0, 7) !== through.slice(0, 7))} au ${said(through)}`;
+  return since ? `Depuis le ${said(since)}` : through ? `Jusqu'au ${said(through)}` : null;
+}
+
 export function fileSize(bytes: number | null): string {
   if (!bytes) return "";
   const units: [number, string][] = [[1e9, "Go"], [1e6, "Mo"], [1e3, "Ko"]];

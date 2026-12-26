@@ -361,6 +361,13 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: "Retrouver un email",
+        points: [
+          "Le champ « Chercher un email » cherche dans toutes les boîtes, traités compris.",
+          "Affine par boîte, par expéditeur, par date ou « Avec pièce jointe ». Les filtres suffisent, sans rien écrire : l'icône à droite du champ y mène.",
+        ],
+      },
+      {
         title: "Répondre et écrire",
         points: [
           "L'email part de l'adresse de la boîte, signé de ton prénom ou de ta signature : « Compléter ma signature », sous le texte, la règle une fois pour toutes. « Envoyer et traiter » range la conversation, « Envoyer et attendre » la met en attente d'une réponse.",

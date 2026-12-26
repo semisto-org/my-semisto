@@ -52,13 +52,13 @@ export const NoOne = () => <span aria-hidden="true" className="inline-flex w-6 j
 
 export type Choice = { id: number | null; label: string; /** Found by them too. */ words?: string; lead: ReactNode; hint?: string; className?: string };
 
-/** What one picks by typing a few letters: people, newsletters. */
-export function SearchList({ label, search, none, choices, onPick }: { label: string; search: string; none: string; choices: Choice[]; onPick: (id: number | null) => void }) {
+/** What one picks by typing a few letters: people, newsletters. `onType`: the server looks for them. */
+export function SearchList({ label, search, none, choices, onPick, onType }: { label: string; search: string; none: string; choices: Choice[]; onPick: (id: number | null) => void; onType?: (typed: string) => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();
   const words = flat(query.trim());
-  const shown = words ? choices.filter((c) => flat(`${c.label} ${c.words ?? ""}`).includes(words)) : choices;
+  const shown = words && !onType ? choices.filter((c) => flat(`${c.label} ${c.words ?? ""}`).includes(words)) : choices;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -85,7 +85,7 @@ export function SearchList({ label, search, none, choices, onPick }: { label: st
           autoComplete="off"
           value={query}
           placeholder={search}
-          onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+          onChange={(e) => { setQuery(e.target.value); setActive(0); onType?.(e.target.value.trim()); }}
           onKeyDown={onKeyDown}
           className="h-11 w-full rounded-[10px] border border-encre/14 bg-white pl-9 pr-3 text-base text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-prune md:h-9 md:text-courant"
         />

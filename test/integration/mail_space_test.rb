@@ -175,6 +175,44 @@ class MailSpaceTest < ActionDispatch::IntegrationTest
     assert_equal "nosniff", response.headers["X-Content-Type-Options"]
   end
 
+  test "a search narrows to a sender, some days, a file, with or without words" do
+    @gmail.deliver(thread: "a", from: "Hélène Marchal <helene@ecole.exemple.org>", subject: "Plan", at: Time.zone.parse("2026-11-03 23:30"), attachments: [ { filename: "plan.pdf" } ])
+    @gmail.deliver(thread: "a", from: "Odile Garnier <odile@exemple.org>", subject: "Plan", at: Time.zone.parse("2026-11-10 09:00"))
+    @gmail.deliver(thread: "b", from: "Odile Garnier <odile@exemple.org>", subject: "Greffons", at: Time.zone.parse("2026-11-04 00:10"))
+    sync
+    found = ->(**p) { list(view: "search", **p).map { |c| c["subject"] } }
+
+    assert_equal %w[Plan Greffons], found.(from: "Odile@exemple.org")
+    assert_equal %w[Plan], found.(from: "odile@exemple.org", q: "plan")
+    assert_equal %w[Plan], found.(files: 1)
+    # Said of one email: the file is Hélène's, the 10th is Odile's.
+    assert_empty found.(files: 1, from: "odile@exemple.org")
+    assert_empty found.(files: 1, since: "2026-11-10")
+    assert_equal %w[Plan], found.(through: "2026-11-03")
+    assert_equal %w[Greffons], found.(since: "2026-11-04", through: "2026-11-04")
+    assert_equal %w[Plan Greffons], found.(mailbox_id: @mailbox.id)
+    assert_empty found.()
+    assert_empty found.(since: "hier")
+    assert_empty found.(q: "&", files: 1)
+
+    senders = ->(**p) { read("/senders", **p)["senders"].map { |s| s["email"] } }
+    assert_equal %w[odile@exemple.org helene@ecole.exemple.org], senders.()
+    assert_equal %w[helene@ecole.exemple.org], senders.(sender: "helene mar")
+    assert_equal %w[helene@ecole.exemple.org], senders.(files: 1, from: "odile@exemple.org")
+    assert_empty senders.(mailbox_id: create_mailbox("academy@exemple.org", hub: @hub).id)
+  end
+
+  test "one never searches the personal mailbox of someone else" do
+    create_mailbox("perso@exemple.org", hub: @hub, owner: @colleague).then do |box|
+      c = box.conversations.create!(gmail_thread_id: "p", last_message_at: Time.current)
+      c.messages.create!(mailbox: box, gmail_id: "p1", from_email: "secret@exemple.org", sent_at: Time.current)
+      assert_empty list(view: "search", from: "secret@exemple.org")
+      assert_empty read("/senders", sender: "secret")["senders"]
+      read("/conversations", view: "search", mailbox_id: box.id)
+      assert_response :not_found
+    end
+  end
+
   test "the search looks everywhere, by the beginning of words, without accents" do
     receive("a", text: "Une forêt comestible à l'école")
     receive("b", text: "Une facture")

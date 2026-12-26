@@ -3242,6 +3242,7 @@ end
       get   "mail/signature", to: "mail_signatures#show"
       patch "mail/signature", to: "mail_signatures#update"
       get  "mail/recipients", to: "mail#recipients"
+      get  "mail/senders", to: "mail#senders"
       get  "mail/correspondent", to: "mail_contacts#show"
       get  "mail/messages/:id/contact-draft", to: "mail_contacts#draft"
       post "mail/contacts", to: "mail_contacts#create"

@@ -9,6 +9,10 @@ module Api
       private
 
       def space = @space ||= MailSpace.new(user: Current.user, hub: current_hub, private: !impersonating?)
+
+      def mail_search
+        MailSearch.new(query: params[:q], from: params[:from], since: params[:since], through: params[:through], files: ActiveModel::Type::Boolean.new.cast(params[:files]))
+      end
     end
   end
 end

@@ -3,6 +3,7 @@ import type { MailStatus, MailView } from "../../api/mail";
 // Where one is in the Mail space, all in the address: the view, its status
 // (`?status=`), the search (`?q=`, `?mailbox=`) and the open conversation.
 //   /mail · /mail/unassigned · /mail/sent · /mail/mailboxes/3 · /mail/search?q=…&mailbox=3
+//     (or only filters: &from=helene@…&since=2026-12-01&through=2026-12-24&files=1)
 //   · /mail/newsletters?commented=1&newsletter=4
 //   · /mail/bin?spam=1
 //   · /mail/reviews · /mail/reviews/7 (a new email being read)
@@ -13,6 +14,7 @@ export type MailPlace = { view: MailView; status: MailStatus; conversationId: nu
 
 export const NEW_EMAIL = "/mail/new";
 
+const day = (raw: string | null) => (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : undefined);
 const positive = (raw: string | undefined) => (raw && /^[1-9]\d*$/.test(raw) ? Number(raw) : null);
 
 export function readPlace(splat: string, params: URLSearchParams): MailPlace {
@@ -26,7 +28,7 @@ export function readPlace(splat: string, params: URLSearchParams): MailPlace {
   const mailboxId = name === "mailboxes" ? positive(id) : null;
   const view: MailView =
     mailboxId !== null ? { kind: "mailbox", mailboxId }
-    : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim(), mailboxId: positive(params.get("mailbox") ?? undefined) ?? undefined }
+    : name === "search" ? { kind: "search", query: (params.get("q") ?? "").trim(), mailboxId: positive(params.get("mailbox") ?? undefined) ?? undefined, from: params.get("from")?.trim() || undefined, since: day(params.get("since")), through: day(params.get("through")), files: params.get("files") === "1" || undefined }
     : name === "newsletters" ? { kind: "newsletters", commented: params.get("commented") === "1", newsletterId: positive(params.get("newsletter") ?? undefined) ?? undefined }
     : name === "bin" ? { kind: "bin", spam: params.get("spam") === "1" }
     : name === "unassigned" || name === "sent" || name === "reviews" || name === "drafts" ? { kind: name }
@@ -41,8 +43,14 @@ export function pathOf(view: MailView, status: MailStatus = "to_handle", convers
   const base = view.kind === "mine" ? "/mail" : view.kind === "mailbox" ? `/mail/mailboxes/${view.mailboxId}` : `/mail/${view.kind}`;
   const params = new URLSearchParams();
   if (hasStatus(view) && status !== "to_handle") params.set("status", status);
-  if (view.kind === "search" && view.query) params.set("q", view.query);
-  if (view.kind === "search" && view.mailboxId) params.set("mailbox", String(view.mailboxId));
+  if (view.kind === "search") {
+    if (view.query) params.set("q", view.query);
+    if (view.mailboxId) params.set("mailbox", String(view.mailboxId));
+    if (view.from) params.set("from", view.from);
+    if (view.since) params.set("since", view.since);
+    if (view.through) params.set("through", view.through);
+    if (view.files) params.set("files", "1");
+  }
   if (view.kind === "newsletters" && view.commented) params.set("commented", "1");
   if (view.kind === "newsletters" && view.newsletterId) params.set("newsletter", String(view.newsletterId));
   if (view.kind === "bin" && view.spam) params.set("spam", "1");
