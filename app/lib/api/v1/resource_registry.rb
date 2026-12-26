@@ -426,6 +426,7 @@ module Api
         "MailNewsletter"   => "a letter filed out of the mailboxes: /mail/newsletters and /mail/conversations/{id}/newsletter",
         "MailRead"         => "who read which conversation: written by PUT /mail/conversations/{id}/read, read as `unread` on each row",
         "MailDelivery"     => "an email on its way out: written by POST /mail/deliveries, screen only, read inside its conversation",
+        "MailInvitation"   => "a meeting a mailbox is invited to: read inside its email and in GET /agenda, answered by POST /mail/invitations/{id}/answer, screen only",
         "MailReview"       => "an email a colleague reads before it leaves: /mail/reviews, screen only, read inside its conversation too",
         "MailDraft"        => "an email left to be read again, by Claude or in Gmail: /mail/drafts, read inside its conversation too",
         "MailPresence"     => "who has a conversation open right now: PUT /mail/conversations/{id}/presence, read inside the conversation",

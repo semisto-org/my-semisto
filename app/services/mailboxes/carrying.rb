@@ -91,6 +91,7 @@ module Mailboxes
         @conversation.absorb!(twin) if twin
         places = @transfer.carried.select { |_, id| ids.include?(id) }.to_a.uniq(&:last).to_h
         mine.each { |gmail_id, row| places[gmail_id] ? row.update!(mailbox: @mailbox, gmail_id: places[gmail_id]) : row.destroy! }
+        MailInvitation.follow!(@conversation.messages.select(:id), @mailbox)
         @conversation.update!(gmail_thread_id: @thread_id, in_inbox: arrived.any?(&:in_inbox?), filed_in_gmail: false)
         @transfer.update!(status: "done")
       end

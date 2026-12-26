@@ -38,7 +38,28 @@ export type Evenement = {
   ended?: boolean;
   // The meeting's video link, only while it can be joined and for an event the reader may open.
   video_url?: string | null;
+  // Accepted from an email, it is no event of the hub: its door is the conversation it came in.
+  mail_url?: string | null;
 };
+
+// A meeting accepted from an email of the Mail space (`MailAgenda`).
+export type AgendaInvitation = {
+  id: number;
+  title: string | null;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  location: string | null;
+  video_url: string | null;
+  organizer: string | null;
+  tentative: boolean;
+  hub_id: number;
+  mailbox: string;
+  personal: boolean;
+  // null once its email is gone.
+  url: string | null;
+};
+export type UpcomingInvitations = Record<"cette_semaine" | "semaine_prochaine" | "plus_tard", (AgendaInvitation & { jour: string })[]>;
 
 // Une entrée de « À venir » : l'événement, et le jour sous lequel il s'annonce (un événement
 // commencé hier et encore en cours s'annonce aujourd'hui).
@@ -77,8 +98,50 @@ export type Agenda = {
   // Les événements de la période sans aucun filtre serveur : `total - evenements.length` est ce que la vue cache.
   total: number;
   a_venir: AVenir;
+  // Absent on older payloads.
+  invitations?: AgendaInvitation[];
+  invitations_a_venir?: UpcomingInvitations;
   abonnements: Abonnement[];
 };
+
+// An invitation takes its place among the events. Its id is negative: it never
+// meets that of an event, and each date of a series has its own.
+function asEvent(i: AgendaInvitation, rank: number): Evenement {
+  const { organizer, tentative, mailbox, personal, url, ...rest } = i;
+  return {
+    ...rest,
+    id: -(rank + 1),
+    title: `${i.title ?? "Invitation"}${tentative ? " (peut-être)" : ""}`,
+    cancelled: false,
+    project: personal ? "Invitation, ma boîte" : `Invitation, boîte ${mailbox}`,
+    project_id: 0,
+    archived: false,
+    pole: "transversal",
+    organizers: organizer ? [organizer] : [],
+    participants: 0,
+    people_count: 0,
+    mine: personal,
+    organizes: false,
+    openable: false,
+    website_url: null,
+    en_cours: !i.all_day && new Date(i.starts_at) <= new Date() && new Date() < new Date(i.ends_at),
+    mail_url: url,
+  };
+}
+
+const byStart = (a: Evenement, b: Evenement) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime() || a.id - b.id;
+
+export function withInvitations(agenda: Agenda): Agenda {
+  const { invitations = [], invitations_a_venir: next } = agenda;
+  const group = (key: keyof AVenir) => (next?.[key].length ? [...agenda.a_venir[key], ...next[key].map((i, rank) => ({ ...asEvent(i, rank), jour: i.jour }))].sort((a, b) => a.jour.localeCompare(b.jour) || byStart(a, b)) : agenda.a_venir[key]);
+  if (invitations.length === 0 && !Object.values(next ?? {}).some((g) => g.length > 0)) return agenda;
+  return {
+    ...agenda,
+    evenements: [...agenda.evenements, ...invitations.map(asEvent)].sort(byStart),
+    total: agenda.total + invitations.length,
+    a_venir: { cette_semaine: group("cette_semaine"), semaine_prochaine: group("semaine_prochaine"), plus_tard: group("plus_tard") },
+  };
+}
 
 // Les filtres de la requête (adresse de l'écran et paramètres de l'API).
 export type FiltresAgenda = {
@@ -138,6 +201,7 @@ export function useAgenda(debut: string, fin: string, f: FiltresAgenda, annee = 
   return useQuery<Agenda>({
     queryKey: ["agenda", adresse],
     queryFn: ({ signal }) => api<{ agenda: Agenda }>(`/agenda?${adresse}`, { signal }).then((r) => r.agenda),
+    select: withInvitations,
     // En changeant de semaine, l'ancienne reste affichée le temps que la suivante arrive.
     placeholderData: (precedent: Agenda | undefined) => precedent,
   });

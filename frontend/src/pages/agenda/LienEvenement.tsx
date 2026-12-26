@@ -21,5 +21,13 @@ export function LienEvenement({ e, children, className }: { e: Evenement; childr
       </a>
     );
   }
+  if (e.mail_url) {
+    return (
+      <a href={e.mail_url} className={className}>
+        {children}
+        <span className="sr-only"> (ouvrir l'email)</span>
+      </a>
+    );
+  }
   return <span className={className}>{children}</span>;
 }

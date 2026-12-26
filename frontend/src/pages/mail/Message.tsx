@@ -5,6 +5,7 @@ import { FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { FilingDrawer } from "./Filing";
 import { addressName, fileSize, longDate, shortDate } from "./format";
+import { Invitation } from "./Invitation";
 import { MessageBody } from "./MessageBody";
 import type { Sender } from "./People";
 
@@ -19,11 +20,13 @@ type Props = {
   onCreateContact?: (sender: Sender) => void;
   /** Carry it to someone else. */
   onForward?: () => void;
+  /** Whoever reads it. */
+  me?: number;
   /** A spam: its links lead nowhere. */
   wary?: boolean;
 };
 
-export function Message({ message, mailbox, onSender, onCreateContact, onForward, wary = false }: Props) {
+export function Message({ message, mailbox, onSender, onCreateContact, onForward, me, wary = false }: Props) {
   const [asked, setAsked] = useState(false);
   const older = useMailMessage(message.id, asked && !message.body);
   const body = message.body ?? older.data?.body ?? null;
@@ -95,6 +98,7 @@ export function Message({ message, mailbox, onSender, onCreateContact, onForward
         </div>
       </header>
       <div className="min-w-0 @min-[44rem]/mail:col-start-2">
+        {message.invitations?.map((i) => <Invitation key={i.id} invitation={i} me={me} />)}
         <MessageBody body={body} title={`Email de ${name}`} links={!wary} />
         <Attachments files={message.attachments} />
       </div>

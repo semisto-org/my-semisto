@@ -24,8 +24,10 @@ class OpenapiGenerator
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
             "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count, " \
             "bin (in the trash: {as (trash, spam), at, by (null: from Gmail), erased_at (Gmail erases it then)}, or null)}".freeze
+      INVITATION = "{id, title, location, video_url, starts_at, ends_at (of the next date, for a series), all_day, repeats (null, or {freq (daily, weekly, monthly, yearly), interval}), cancelled, past, " \
+                   "organizer {name, email}, answer (null, accepted, tentative, declined), answered_by, answerable, event_url (the event of our own agenda it is about, or null)}".freeze
       MESSAGE = "{id, outgoing, at, from {name, email}, to [{name, email}], cc, bcc (hidden from the others: of the emails we sent), author (the colleague who wrote it from My Semisto), excerpt, " \
-                "attachments [{id, filename, content_type, byte_size, url}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
+                "attachments [{id, filename, content_type, byte_size, url}], invitations [#{INVITATION}], body ({html}: a whole document cleaned on the server, to be shown in a sandboxed " \
                 "frame; or {text, quoted}; null when left out)}".freeze
 
       COMMENT = "{id, body, at, edited, mine, nova (she wrote it), thinking (her answer is on its way), author}".freeze
@@ -263,6 +265,11 @@ class OpenapiGenerator
           "/mail/messages/{id}" => { "get" => { "summary" => "One email with its body: {message #{MESSAGE}}. #{LENS}", "parameters" => [ ID ] } },
           "/mail/messages/{id}/files" => { "post" => {
             "summary" => "Copy the files of an email, to join the one that forwards it: {files [{filename, byte_size, picture_url (null unless the text can show it), signed_id}]}. 404 attachment_gone, 502 gmail_unavailable. #{SCREEN} #{LENS}", "parameters" => [ ID ]
+          } },
+          "/mail/invitations/{id}/answer" => { "post" => {
+            "summary" => "Answer a meeting one of the mailboxes is invited to; an email leaves to its organizer at once, and answering again replaces it. Body: {answer (accepted, tentative, declined)}. " \
+                         "Returns {invitation #{INVITATION}}. 409 not_answerable (cancelled, over, or without an organizer), 422 invalid_answer, 502 not_sent or access_lost. #{SCREEN} #{LENS}",
+            "parameters" => [ ID ]
           } },
           "/mail/attachments/{id}" => { "get" => {
             "summary" => "The file, fetched from Gmail; `download=1` to save it. 404 attachment_gone, 502 gmail_unavailable. #{LENS}", "parameters" => [ ID, query("download", "1") ]

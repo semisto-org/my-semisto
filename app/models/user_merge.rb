@@ -131,6 +131,7 @@ class UserMerge
     "mail_conversations.binned_by_id"       => {},
     "mail_messages.author_id"               => {},
     "mail_deliveries.author_id"             => {},
+    "mail_invitations.answered_by_id"       => {},
     "mail_comments.creator_id"              => {},
     "mail_reviews.author_id"                => {},
     "mail_reviews.reviewer_id"              => {},

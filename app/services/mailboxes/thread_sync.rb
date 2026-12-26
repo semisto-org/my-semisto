@@ -199,6 +199,7 @@ module Mailboxes
                                                 parsed.attachments.map(&:filename), text).join(" ")
       )
       parsed.attachments.each { |a| message.mail_attachments.create!(a.to_h) }
+      MailInvitation.record!(message, parsed.meetings)
       message
     end
   end

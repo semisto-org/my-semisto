@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1765,6 +1765,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
     t.check_constraint "num_nonnulls(mail_conversation_id, mailbox_id) = 1", name: "mail_drafts_one_place"
   end
 
+  create_table "mail_invitations", force: :cascade do |t|
+    t.bigint "mailbox_id", null: false
+    t.bigint "mail_message_id"
+    t.string "uid", null: false
+    t.string "recurrence_id", default: "", null: false
+    t.integer "sequence", default: 0, null: false
+    t.datetime "stamped_at"
+    t.boolean "cancelled", default: false, null: false
+    t.string "title"
+    t.string "location"
+    t.string "video_url"
+    t.string "organizer_name"
+    t.string "organizer_email"
+    t.string "attendee_email"
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.boolean "all_day", default: false, null: false
+    t.string "time_zone", null: false
+    t.string "rrule"
+    t.datetime "excluded_dates", default: [], null: false, array: true
+    t.string "answer"
+    t.bigint "answered_by_id"
+    t.datetime "answered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["mail_message_id"], name: "index_mail_invitations_on_mail_message_id"
+    t.index ["mailbox_id", "uid", "recurrence_id"], name: "index_mail_invitations_on_mailbox_id_and_uid_and_recurrence_id", unique: true
+  end
+
   create_table "mail_messages", force: :cascade do |t|
     t.bigint "mail_conversation_id", null: false
     t.bigint "mailbox_id", null: false
@@ -1949,6 +1978,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
     t.string "newsletters_label_id"
     t.bigint "owner_id"
     t.datetime "drafts_synced_at"
+    t.datetime "invitations_read_at"
     t.index ["connected_by_id"], name: "index_mailboxes_on_connected_by_id"
     t.index ["email_address"], name: "index_mailboxes_on_email_address", unique: true
     t.index ["hub_id"], name: "index_mailboxes_on_hub_id"
@@ -5276,6 +5306,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
   add_foreign_key "mail_drafts", "mailboxes", column: "gmail_mailbox_id", on_delete: :cascade
   add_foreign_key "mail_drafts", "mailboxes", on_delete: :cascade
   add_foreign_key "mail_drafts", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "mail_invitations", "mail_messages", on_delete: :nullify
+  add_foreign_key "mail_invitations", "mailboxes", on_delete: :cascade
+  add_foreign_key "mail_invitations", "users", column: "answered_by_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mail_conversations", on_delete: :cascade
   add_foreign_key "mail_messages", "mail_messages", column: "forwards_id", on_delete: :nullify
   add_foreign_key "mail_messages", "mailboxes", on_delete: :cascade

@@ -7,6 +7,7 @@ module Mailboxes
     # Beyond this, the formatted body is dropped and the text stays.
     HTML_MAX = 2.megabytes
     TEXT_MAX = 500.kilobytes
+    CALENDARS = %w[text/calendar application/ics].freeze
 
     # Gmail encodes in base64url, with or without padding.
     def self.decode(data)
@@ -22,6 +23,7 @@ module Mailboxes
       @texts = []
       @htmls = []
       @attachments = []
+      @calendars = []
       walk(payload["payload"] || {})
     end
 
@@ -77,7 +79,20 @@ module Mailboxes
       body.truncate_bytes(TEXT_MAX, omission: "…").strip
     end
 
-    attr_reader :attachments
+    # The calendar file of an invitation is what the screen shows as one, not a
+    # file someone sent.
+    def attachments = invites? ? @attachments.map { |a| CALENDARS.include?(a.content_type) ? a.with(inline: true) : a } : @attachments
+
+    # Told by how the email is made, without reading the file.
+    def invites? = @calendars.any? { |part| invitation_kind(part) }
+
+    # What it invites to. Read once, when the email arrives.
+    def meetings
+      return [] if outgoing?
+
+      @meetings ||= @calendars.select { |part| invitation_kind(part) }.min_by { |part| part.dig("body", "data").present? ? 0 : 1 }
+                              .then { |part| part ? CalendarFile.new(read_text(part), kind: invitation_kind(part)).meetings : [] }
+    end
 
     # The bytes of a file, found by its place in the email; `fetch` reads those
     # that did not travel with it.
@@ -99,6 +114,7 @@ module Mailboxes
       filename = clean(part["filename"].to_s)
       body = part["body"] || {}
       attached = part_header(part, "Content-Disposition").to_s.downcase.start_with?("attachment")
+      @calendars << part if CALENDARS.include?(type)
 
       if filename.blank? && !attached && %w[text/plain text/html].include?(type)
         (type == "text/html" ? @htmls : @texts) << read_text(part)
@@ -107,6 +123,12 @@ module Mailboxes
       elsif body["attachmentId"].present? || filename.present?
         add_attachment(part, type, filename, attached)
       end
+    end
+
+    # « method=REQUEST », beside the type of the part: what a program that invites says.
+    def invitation_kind(part)
+      kind = part_header(part, "Content-Type").to_s[/method="?(\w+)/i, 1].to_s.upcase
+      kind if CalendarFile::INVITES.include?(kind)
     end
 
     def add_attachment(part, type, filename, attached)

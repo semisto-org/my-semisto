@@ -41,7 +41,7 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false, mail_hubs: [])
     @user = user
     @annee = annee ? true : false
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
@@ -49,6 +49,8 @@ class AgendaPersonnel
     # The notes of an event (where a video link may live) are read on the meeting
     # page, which requires projecto: without it, only the location gives a link.
     @visio_notes = visio_notes
+    # The hubs whose mail the reader may open: the meetings accepted there stand here too.
+    @mail_hubs = mail_hubs
     @debut = debut
     @fin = [ fin, debut + (@annee ? MAX_JOURS_ANNEE : MAX_JOURS) ].min
     # Default without a remembered preference: events and dated tasks together (Agenda bascule).
@@ -85,6 +87,7 @@ class AgendaPersonnel
       poles: poles, evenements: evenements, taches: taches, conges: conges,
       # The year view does not show birthdays: a whole year of them is not sent for nothing.
       anniversaires: (@annee ? [] : anniversaires),
+      invitations: invitations, invitations_a_venir: invitations_a_venir,
       total: total, a_venir: a_venir, abonnements: (@avec_abonnements ? abonnements : [])
     }
   end
@@ -116,6 +119,24 @@ class AgendaPersonnel
     return evenements.size unless filtres_serveur?
 
     @total ||= hubs.flat_map { |hub| period_events(hub, projets_lisibles(hub), filtre: false).pluck("recordings.id") }.uniq.size
+  end
+
+  # The meetings accepted from an email (`MailAgenda`). Neither in the overview of a
+  # year, nor when the screen asks for a project or for someone else.
+  def invitations = invitations_shown? ? mail_agenda.between(debut, fin) : []
+
+  def invitations_a_venir
+    today = Date.current
+    next_week = today.end_of_week(:monday) + 7
+    groups = { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }
+    return groups unless invitations_shown?
+
+    mail_agenda.between(today, next_week).each do |i|
+      day = [ Date.iso8601(i[:starts_at][0, 10]), today ].max
+      groups[day <= next_week - 7 ? :cette_semaine : :semaine_prochaine] << i.merge(jour: day.iso8601)
+    end
+    later = mail_agenda.between(next_week + 1, today + 1.year, most: A_VENIR_PLUS_TARD * 4).reject { |i| i[:starts_at][0, 10] <= next_week.iso8601 }
+    groups.merge(plus_tard: later.first(A_VENIR_PLUS_TARD).map { |i| i.merge(jour: i[:starts_at][0, 10]) })
   end
 
   # « À venir » : à partir d'aujourd'hui, sous les mêmes filtres que l'écran.
@@ -199,6 +220,12 @@ class AgendaPersonnel
   def poles_seen = (@libelles || {}).values
 
   private
+
+  def invitations_shown?
+    !@annee && show != "tasks" && @projets_demandes.nil? && !@starred && [ nil, user.id ].include?(filtre_personne_id)
+  end
+
+  def mail_agenda = @mail_agenda ||= MailAgenda.new(user, @mail_hubs, query: @q, mine: filtre_personne_id.present?)
 
   def projets_lisibles(hub)
     Project.readable_in_hub(user, hub).or(Project.academy_vitrine_in_hub(hub)).with_calendar

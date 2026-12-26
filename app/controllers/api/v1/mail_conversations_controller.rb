@@ -16,7 +16,7 @@ module Api
         @conversation = space.readable.includes(:mailbox, :assignee, :binned_by).find(params[:id])
         return binned if @conversation.binned?
 
-        messages = @conversation.messages.visible.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
+        messages = @conversation.messages.visible.includes(:mail_attachments, :author, invitations: %i[mailbox answered_by]).order(:sent_at, :id).to_a
         with_body = messages.last(BODIES).map(&:id)
         render json: { conversation: space.present([ @conversation ]).first, reply: @conversation.reply_to, presences: space.presences(@conversation),
                        deliveries: space.deliveries(@conversation.deliveries), comments: space.comments(@conversation), nova_draft: space.nova_draft(@conversation), review: reviewed, drafts: drafted,
@@ -75,7 +75,7 @@ module Api
       # In the trash it is only read: its emails and what was said of them. What
       # may be harmful in a spam, its pictures, links and files, stays shut.
       def binned
-        messages = @conversation.messages.includes(:mail_attachments, :author).order(:sent_at, :id).to_a
+        messages = @conversation.messages.includes(:mail_attachments, :author, invitations: %i[mailbox answered_by]).order(:sent_at, :id).to_a
         spam = @conversation.bin == "spam"
         render json: { conversation: space.present([ @conversation ]).first, comments: space.comments(@conversation),
                        messages: messages.map { |m| MailMessageResource.new(m, body: true, plain: spam).as_json } }
