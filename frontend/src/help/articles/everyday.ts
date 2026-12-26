@@ -459,6 +459,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
         points: [
           "« Connecter ma boîte », sous les boîtes partagées, ajoute ton adresse à l'espace Mail. Toi seul·e la vois, pas même les admins.",
           "Transfère un email vers une boîte partagée pour que l'équipe s'en occupe. S'il y a une suite, elle arrive chez toi : transfère-la aussi, elle rejoint la conversation.",
+          "Une notification t'annonce chaque nouvel email d'une personne. Les newsletters et les messages automatiques arrivent en silence. Pour l'arrêter : Compte, « Notifications », « Nouvel email dans ma boîte personnelle ».",
           "Le menu à côté de l'adresse la déconnecte : la copie est effacée d'ici, rien ne change dans Gmail.",
         ],
       },

@@ -242,6 +242,49 @@ class MailPersonalMailboxTest < ActionDispatch::IntegrationTest
     assert_not Mailbox.exists?(@mine.id)
   end
 
+  test "someone writes to me: I am told, and no longer once it is read, there or here" do
+    c = receive(subject: "La haie", from: "Odile Garnier <odile@exemple.org>")
+    assert_equal [ [ @me.id, "mail_received", "La haie" ] ], told
+    get "/api/v1/my/notifications"
+    assert_includes response.body, "Nouvel email dans ta boîte"
+    assert_includes response.body, "(Odile Garnier)"
+
+    # Another email of the thread: one line, the latest.
+    receive(from: "Odile Garnier <odile@exemple.org>")
+    assert_equal 1, told.size
+    MailMessage.where(mail_conversation: c).pluck(:gmail_id).each { |id| @my_gmail.remove_labels(id, "UNREAD") }
+    sync @mine
+    assert_empty told
+
+    receive(from: "Odile Garnier <odile@exemple.org>")
+    assert_equal 1, told.size
+    @my_gmail.archive("t")
+    sync @mine
+    assert_empty told
+
+    receive(from: "Odile Garnier <odile@exemple.org>")
+    assert_equal 1, told.size
+    write(:put, "/mail/conversations/#{c.id}/presence", writing: false)
+    assert_empty told
+  end
+
+  test "letters, machines, what is already read or old, and my own emails say nothing" do
+    receive(thread: "letter", headers: { "List-Unsubscribe" => "<https://lettre.exemple.org/x>" })
+    receive(thread: "robot", headers: { "Auto-Submitted" => "auto-generated" })
+    receive(thread: "tab", labels: %w[INBOX UNREAD CATEGORY_PROMOTIONS])
+    receive(thread: "read", labels: %w[INBOX])
+    receive(thread: "old", at: 2.hours.ago)
+    receive(thread: "sent", from: MINE, labels: %w[SENT])
+    assert_empty told
+
+    @me.update!(muted_notification_kinds: %w[mail_received])
+    receive(thread: "muted")
+    @me.update!(muted_notification_kinds: [])
+    @mine.update!(import_finished_at: nil)
+    receive(thread: "importing")
+    assert_empty told
+  end
+
   test "it is no longer read once its owner has lost the Mail lens" do
     assert_includes Mailbox.in_use, @mine
     InterfaceGrant.where(user: @me, interface: "mail").destroy_all
@@ -251,6 +294,7 @@ class MailPersonalMailboxTest < ActionDispatch::IntegrationTest
   private
 
   def json = response.parsed_body
+  def told = Notification.unread.where(kind: "mail_received").map { |n| [ n.recipient_id, n.kind, n.title ] }
   def sync(mailbox) = Mailboxes::HistorySync.new(mailbox.reload).call
   def refused = Rack::Utils.parse_query(URI(response.location).query)["refused"]
   def write(verb, path, **params) = public_send(verb, "/api/v1#{path}", params: params, headers: ORIGIN, as: :json)

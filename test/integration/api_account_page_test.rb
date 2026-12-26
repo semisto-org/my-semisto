@@ -24,7 +24,7 @@ class ApiAccountPageTest < ActionDispatch::IntegrationTest
     assert_equal({ "key" => 2, "label" => "Février" }, choices["months"][1])
     assert_equal User::NOTIFICATION_SCOPES, choices["notification_scopes"].map { |s| s["key"] }
     # Without the Academy or the Mail lens, their boxes are not shown.
-    assert_equal User::MUTABLE_NOTIFICATION_KINDS - %w[registration mail_message], choices["notification_kinds"].map { |k| k["key"] }
+    assert_equal User::MUTABLE_NOTIFICATION_KINDS - %w[registration mail_message mail_received], choices["notification_kinds"].map { |k| k["key"] }
     assert_equal [ 1, 2, 3, 4, 5, 6, 0 ], choices["days"].map { |d| d["key"] }
     assert_equal "Dim", choices["days"].last["label"]
   end

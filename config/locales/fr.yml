@@ -168,6 +168,7 @@ fr:
         checkin: "Demandes de check-in"
         registration: "Chaque nouvelle inscription à une activité Academy"
         mail_message: "Nouvel email dans une conversation qui m'est attribuée"
+        mail_received: "Nouvel email dans ma boîte personnelle"
         boost: "Boosts (regroupés toutes les 3 h)"
       shhh:
         title: "Silence total"
@@ -3148,6 +3149,7 @@ fr:
       registration: "Nouvelle inscription :"
       # 2026-12-23, the Mail space: no actor, the subject of the email follows.
       mail_message: "Nouvel email :"
+      mail_received: "Nouvel email dans ta boîte :"
       mail_reminder: "À reprendre aujourd'hui :"
       mail_unsent: "Ton email programmé n'est pas parti :"
       mail_review: "te demande de relire"
@@ -3156,6 +3158,7 @@ fr:
     push:
       registration: "Nouvelle inscription"
       mail_message: "Nouvel email"
+      mail_received: "Nouvel email"
       mail_reminder: "À reprendre aujourd'hui"
       mail_unsent: "Ton email programmé n'est pas parti"
     mail:
