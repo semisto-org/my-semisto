@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -4814,6 +4814,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
     t.string "caption"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "pdf_conversion_requested_at"
+    t.datetime "pdf_conversion_failed_at"
   end
 
   create_table "user_email_aliases", force: :cascade do |t|

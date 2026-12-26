@@ -68,7 +68,8 @@ class OpenapiGenerator
           } },
           "/my/library/uploads/{id}" => { "get" => {
             "summary" => "One file: upload {id, title, caption, file {filename, content_type, byte_size, checksum, download_url, expires_at, preview_url, thumbnail_url}, " \
-                         "versions [{id, filename, created_at, author, byte_size}], writable, parent_id, breadcrumb}. " + FILE_DOWNLOAD_NOTE + COMMON,
+                         "versions [{id, filename, created_at, author, byte_size, download_url}], " \
+                         "pdf_conversion {available (a .docx), state (pending | failed | null)}, writable, parent_id, breadcrumb}. " + FILE_DOWNLOAD_NOTE + COMMON,
             "parameters" => ID
           } },
           "/my/library/uploads/{id}/version" => { "post" => {
@@ -76,6 +77,12 @@ class OpenapiGenerator
                          "rename (true to take the new file's name)}. 201 {upload}. 422 invalid_signed_id | upload_incomplete | too_large." + WRITE + COMMON,
             "parameters" => ID,
             "requestBody" => body(required: %i[signed_id], signed_id: { "type" => "string" }, rename: { "type" => "boolean" })
+          } },
+          "/my/library/uploads/{id}/convert_to_pdf" => { "post" => {
+            "summary" => "« Convertir en PDF » a Word file (.docx): the PDF takes its place and its name, the .docx stays in the versions. In the background: " \
+                         "202 {upload} with pdf_conversion.state pending; GET the file until it is null (done) or failed (the .docx is untouched). " \
+                         "Asking again while pending changes nothing. 422 not_convertible." + WRITE + COMMON,
+            "parameters" => ID
           } },
           "/my/library/documents" => { "post" => {
             "summary" => "Write a document (rich text) in a folder. Body {parent_id, title, body (HTML)}. 201 {document: {id}}. 422 title_required." + WRITE + COMMON,

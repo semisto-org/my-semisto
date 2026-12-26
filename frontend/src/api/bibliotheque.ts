@@ -50,8 +50,10 @@ export type DetailCommun = FilDuRecording & {
   position?: { index: number; total: number } | null;
 };
 
-export type VersionFichier = { id: number; filename: string; created_at: string; author: string | null; byte_size: number | null };
-export type DetailFichier = DetailCommun & { file: ItemBibliotheque["file"]; versions?: VersionFichier[] };
+export type VersionFichier = { id: number; filename: string; created_at: string; author: string | null; byte_size: number | null; download_url?: string | null };
+// A .docx can become a PDF; the conversion runs in the background.
+export type PdfConversion = { available: boolean; state: "pending" | "failed" | null };
+export type DetailFichier = DetailCommun & { file: ItemBibliotheque["file"]; versions?: VersionFichier[]; pdf_conversion?: PdfConversion };
 
 export type DetailDocument = DetailCommun & {
   subject_id: number;
@@ -110,6 +112,7 @@ export function useUploadBibliotheque(id?: string) {
     enabled: !!id,
     queryFn: ({ signal }) =>
       api<{ upload: DetailFichier }>(`/my/library/uploads/${id}`, { signal }).then((r) => r.upload),
+    refetchInterval: (q) => (q.state.data?.pdf_conversion?.state === "pending" ? 2000 : false),
   });
 }
 
@@ -310,6 +313,15 @@ export function useNouvelleVersion() {
       return api<{ upload: DetailFichier }>(`/my/library/uploads/${id}/version`, { method: "POST", hubId, body: { signed_id: signedId } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+// The PDF takes the .docx's place; the file is read again until it is there.
+export function useConvertToPdf() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ upload: DetailFichier }>(`/my/library/uploads/${id}/convert_to_pdf`, { method: "POST" }),
+    onSuccess: ({ upload }) => qc.setQueryData([ "bibliotheque", "upload", String(upload.id) ], upload),
   });
 }
 

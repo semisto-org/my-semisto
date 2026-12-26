@@ -170,6 +170,18 @@ module Api
         render_error("too_large", :unprocessable_content)
       end
 
+      # POST /my/library/uploads/:id/convert_to_pdf : the PDF replaces the .docx,
+      # which stays in the versions. In the background: the file says where it stands.
+      def convert_upload_to_pdf
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "Upload")
+        refute_lecture_seule!(recording)
+        return render_error("not_convertible", :unprocessable_content) unless recording.recordable.convertible_to_pdf?
+
+        recording.recordable.request_pdf_conversion!(author: Current.user)
+        render json: { upload: page.as_json_upload(recording.reload) }, status: :accepted
+      end
+
       # POST /my/library/folders/:id/archive { ids } — « Télécharger » une sélection en zip.
       # Les sous-dossiers restreints n'y entrent jamais : l'archive reste sur le
       # dossier, lisible par tous ceux qui le voient (VaultZipJob).

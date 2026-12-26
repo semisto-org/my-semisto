@@ -11,6 +11,11 @@ class Upload < ApplicationRecord
   STANDALONE_MAX_BYTES = 5.gigabytes
   DOCUMENT_MAX_BYTES = 10.gigabytes
 
+  WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document".freeze
+  WORD_EXTENSION = /\.docx\z/i
+  # Past this delay a conversion is taken for lost, and can be asked again.
+  PDF_CONVERSION_PATIENCE = 10.minutes
+
   has_one_attached :file
   # #816 — les NOTES d'un fichier, riches et éditables après coup. `caption` est
   # une ligne posée au téléversement (une légende) ; elle ne permet ni de coller
@@ -68,9 +73,35 @@ class Upload < ApplicationRecord
         version.file.attach(file.blob)
       end
       file.attach(new_blob)
+      # What was said of the previous file's conversion no longer holds.
+      assign_attributes(pdf_conversion_requested_at: nil, pdf_conversion_failed_at: nil)
       save!
     end
     self
+  end
+
+  # "Contrat.docx" → "Contrat.pdf"
+  def self.pdf_name(name) = "#{name.to_s.sub(WORD_EXTENSION, "")}.pdf"
+
+  def convertible_to_pdf?
+    file.attached? && (file.blob.content_type == WORD_TYPE || file.blob.filename.to_s.match?(WORD_EXTENSION))
+  end
+
+  # The PDF takes the file's place, the .docx stays in the versions (UploadPdfConversionJob).
+  def request_pdf_conversion!(author:)
+    asked = with_lock do
+      next false if pdf_conversion_state == "pending"
+
+      update!(pdf_conversion_requested_at: Time.current, pdf_conversion_failed_at: nil)
+      true
+    end
+    UploadPdfConversionJob.perform_later(self, file.blob, author) if asked
+  end
+
+  def pdf_conversion_state
+    return "pending" if pdf_conversion_requested_at&.after?(PDF_CONVERSION_PATIENCE.ago)
+
+    "failed" if pdf_conversion_failed_at || pdf_conversion_requested_at
   end
 
   private

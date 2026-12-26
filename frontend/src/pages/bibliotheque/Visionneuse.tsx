@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { QueryKey } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMe } from "../../api/me";
 import { tailleLisible } from "../../api/envoiDirect";
 import {
   lienDansLaBibliotheque,
+  useConvertToPdf,
   useDeplacerElements,
   useDocumentBibliotheque,
   useJeterElements,
@@ -99,6 +100,7 @@ function Fiche({
   const deplacer = useDeplacerElements();
   const jeter = useJeterElements();
   const nouvelleVersion = useNouvelleVersion();
+  const convert = useConvertToPdf();
   const versionRef = useRef<HTMLInputElement>(null);
   const [panneau, setPanneau] = useState<"renommer" | "deplacer" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -108,6 +110,19 @@ function Fiche({
   const fichier = genre === "fichier" ? (data as unknown as DetailFichier) : null;
   const telecharger = fichier?.file?.download_url ?? null;
   const ouvrirAPart = fichier?.file?.preview_url ?? null;
+
+  // The conversion runs in the background: say so when the PDF has arrived, and
+  // reread the folder, where the file changed name and type.
+  const qc = useQueryClient();
+  const conversion = fichier?.pdf_conversion?.state ?? null;
+  const previousConversion = useRef(conversion);
+  useEffect(() => {
+    const before = previousConversion.current;
+    previousConversion.current = conversion;
+    if (before !== "pending" || conversion !== null) return;
+    setAvis("Converti en PDF. Le fichier Word reste dans les versions précédentes.");
+    void qc.invalidateQueries({ queryKey: [ "bibliotheque" ] });
+  }, [conversion, qc]);
 
   // ← et → passent au voisin, comme dans la visionneuse de Claudy (sauf en écrivant).
   useEffect(() => {
@@ -145,6 +160,11 @@ function Fiche({
         onError: (e) => setAvis(raisonDuRefus(e)),
       },
     );
+  };
+
+  const convertToPdf = () => {
+    setAvis(null);
+    convert.mutate(data.id, { onError: (e) => setAvis(raisonDuRefus(e)) });
   };
 
   // La fiche se présente comme sa ligne dans le dossier : pastille de type et
@@ -264,7 +284,9 @@ function Fiche({
               placeholder="Écrire le document…"
             />
           )}
-          {genre === "fichier" && <ApercuFichierCadre file={(data as unknown as { file: { preview_url?: string | null; content_type?: string; url?: string } | null }).file} title={data.title} />}
+          {fichier?.pdf_conversion?.available && data.writable ? (
+            <WordFile state={conversion} busy={nouvelleVersion.isPending || convert.isPending} onConvert={convertToPdf} />
+          ) : genre === "fichier" && <ApercuFichierCadre file={(data as unknown as { file: { preview_url?: string | null; content_type?: string; url?: string } | null }).file} title={data.title} />}
           {genre === "lien" && (
             <div className="rounded-2xl border border-encre/10 bg-white p-6">
               <p className="m-0 text-texte-discret">Lien {(data as unknown as { service: string | null }).service || "externe"}</p>
@@ -292,7 +314,7 @@ function Fiche({
             onDeplacer={() => (setErreur(null), setPanneau("deplacer"))}
             onNouvelleVersion={fichier ? () => versionRef.current?.click() : undefined}
             onCorbeille={mettreALaCorbeille}
-            occupe={jeter.isPending || nouvelleVersion.isPending}
+            occupe={jeter.isPending || nouvelleVersion.isPending || convert.isPending || conversion === "pending"}
           />
           {fichier && (
             <input
@@ -325,6 +347,31 @@ function Fiche({
         </div>
       </aside>
     </div>
+  );
+}
+
+// A Word file has no preview: its place offers to turn it into a PDF, which has one.
+function WordFile({ state, busy, onConvert }: { state: "pending" | "failed" | null; busy: boolean; onConvert: () => void }) {
+  const pending = state === "pending";
+  return (
+    <section aria-labelledby="word-title" className="flex flex-col items-start gap-4 rounded-2xl border border-encre/10 bg-white p-6">
+      <div>
+        <h2 id="word-title" className="m-0 text-lg font-black text-encre">
+          Pas d'aperçu pour un fichier Word
+        </h2>
+        <p className="mb-0 mt-1 max-w-prose text-texte-discret">
+          Convertis-le en PDF pour le lire ici. Le PDF prend sa place, et le fichier Word reste à télécharger dans les versions précédentes.
+        </p>
+      </div>
+      {state === "failed" && (
+        <p role="alert" className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-encre">
+          La conversion n'a pas abouti. Le fichier Word est intact.
+        </p>
+      )}
+      <Button onClick={onConvert} disabled={busy || pending} icone={<Icon name="transfer" size={15} />}>
+        {pending ? "Conversion en cours…" : state === "failed" ? "Réessayer la conversion" : "Convertir en PDF"}
+      </Button>
+    </section>
   );
 }
 
@@ -415,9 +462,17 @@ function Details({
           </summary>
           <ul className="m-0 mt-2 list-none p-0 text-texte-discret">
             {fichier.versions.map((v) => (
-              <li key={v.id}>
-                {v.filename} · {quandLisible(v.created_at)}
-                {v.author ? ` par ${v.author}` : ""}
+              <li key={v.id} className="border-t border-encre/10 py-2.5 first:border-t-0">
+                <span className="block text-encre [overflow-wrap:anywhere]">{v.filename}</span>
+                <span className="block">
+                  {quandLisible(v.created_at)}
+                  {v.author ? ` par ${v.author}` : ""}
+                </span>
+                {v.download_url && (
+                  <a href={v.download_url} className="inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline lg:min-h-0">
+                    Télécharger<span className="sr-only"> {v.filename}</span>
+                  </a>
+                )}
               </li>
             ))}
           </ul>

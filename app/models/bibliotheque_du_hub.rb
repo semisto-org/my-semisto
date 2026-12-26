@@ -169,8 +169,10 @@ class BibliothequeDuHub
     {
       versions: upload.upload_versions.includes(:author, file_attachment: :blob).map { |v|
         { id: v.id, filename: v.filename, created_at: v.created_at.iso8601, author: v.author&.display_name,
-          byte_size: v.file.attached? ? v.file.blob.byte_size : nil }
+          byte_size: v.file.attached? ? v.file.blob.byte_size : nil,
+          download_url: v.file.attached? ? FileDownload.payload(v.file.blob)[:download_url] : nil }
       },
+      pdf_conversion: { available: upload.convertible_to_pdf?, state: upload.pdf_conversion_state },
       id: recording.id,
       title: recording.title,
       caption: upload.caption,

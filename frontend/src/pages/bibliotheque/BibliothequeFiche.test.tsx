@@ -28,6 +28,12 @@ const FICHIER = {
   commentaires: [], boosts: [], abonnes: [], abonne: false, references: [],
 };
 
+const WORD = {
+  ...FICHIER, title: "Contrat.docx", versions: [],
+  file: { filename: "Contrat.docx", byte_size: 2048, content_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", download_url: "https://exemple.org/dl/80" },
+  pdf_conversion: { available: true, state: null as string | null },
+};
+
 const JETES = [
   { id: 60, title: "Vieux dossier", type: "vault", created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z", trashed_at: "2026-12-10T10:00:00Z", folder: { id: 70, title: "Bibliothèque", path: [] } },
   { id: 61, title: "Brouillon.pdf", type: "upload", created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z", trashed_at: "2026-12-12T10:00:00Z", folder: { id: 71, title: "Gouvernance", path: ["Bibliothèque"] }, file: { byte_size: 4096 } },
@@ -35,7 +41,7 @@ const JETES = [
 
 type Appel = { chemin: string; corps: unknown };
 
-function renderPage(entree: string) {
+function renderPage(entree: string, fichiers: unknown[] = [FICHIER]) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -44,7 +50,8 @@ function renderPage(entree: string) {
       if ((init.method ?? "GET") !== "GET") appels.push({ chemin, corps: JSON.parse(String(init.body ?? "{}")) });
       const json = (corps: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status }));
       if (url.endsWith("/me")) return json(ME);
-      if (chemin === "/my/library/uploads/80") return json({ upload: FICHIER });
+      if (chemin === "/my/library/uploads/80") return json({ upload: fichiers.length > 1 ? fichiers.shift() : fichiers[0] });
+      if (chemin === "/my/library/uploads/80/convert_to_pdf") return json({ upload: { ...WORD, pdf_conversion: { available: true, state: "pending" } } }, 202);
       if (chemin === "/my/library/trash") return json({ items: JETES });
       if (chemin === "/my/library/restore") return json({ restored: [] });
       if (chemin === "/my/library/purge") return json({ purged: [61] });
@@ -101,6 +108,44 @@ describe("Bibliothèque : la fiche d'un fichier", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/bibliotheque/dossiers/71"));
     expect(appels).toContainEqual({ chemin: "/my/library/trash", corps: { ids: [80] } });
+  });
+});
+
+describe("Bibliothèque : convertir un fichier Word en PDF", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const PDF = {
+    ...FICHIER, title: "Contrat.pdf", pdf_conversion: { available: false, state: null },
+    versions: [{ id: 2, filename: "Contrat.docx", created_at: "2026-12-26T10:00:00Z", author: "Léa", byte_size: 2048, download_url: "https://exemple.org/dl/v2" }],
+  };
+
+  it("lance la conversion, attend le PDF et garde le Word à télécharger", async () => {
+    const { appels } = renderPage("/bibliotheque/fichiers/80", [WORD, PDF]);
+    fireEvent.click(await screen.findByRole("button", { name: "Convertir en PDF" }));
+    expect(await screen.findByRole("button", { name: "Conversion en cours…" })).toBeDisabled();
+    expect(appels).toContainEqual({ chemin: "/my/library/uploads/80/convert_to_pdf", corps: {} });
+    expect(await screen.findByText(/^Converti en PDF\./, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Convertir|Conversion/ })).toBeNull();
+    expect(screen.getByText("Contrat.docx", { selector: "a span" }).closest("a")).toHaveAttribute("href", "https://exemple.org/dl/v2");
+  });
+
+  it("dit l'échec et laisse réessayer", async () => {
+    renderPage("/bibliotheque/fichiers/80", [{ ...WORD, pdf_conversion: { available: true, state: "failed" } }]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Le fichier Word est intact.");
+    expect(screen.getByRole("button", { name: "Réessayer la conversion" })).toBeEnabled();
+  });
+
+  it("n'est pas proposée à qui ne peut que lire, ni pour un autre fichier", async () => {
+    renderPage("/bibliotheque/fichiers/80", [{ ...WORD, writable: false }]);
+    await screen.findByRole("region", { name: "Détails" });
+    expect(screen.queryByRole("button", { name: "Convertir en PDF" })).toBeNull();
+    cleanup();
+    renderPage("/bibliotheque/fichiers/80");
+    await screen.findByRole("region", { name: "Détails" });
+    expect(screen.queryByRole("button", { name: "Convertir en PDF" })).toBeNull();
   });
 });
 
