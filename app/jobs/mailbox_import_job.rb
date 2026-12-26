@@ -16,4 +16,10 @@ class MailboxImportJob < MailboxJob
 
     self.class.set(wait: PACE).perform_later(mailbox) if Mailboxes::Import.new(mailbox).call
   end
+
+  # Not stalled, only waiting: `MailboxesSyncJob` must not start a second one.
+  def resume(mailbox)
+    mailbox.update_columns(import_touched_at: mailbox.paused_until)
+    super
+  end
 end

@@ -6,4 +6,7 @@ class MailboxSyncJob < MailboxJob
   private
 
   def work(mailbox) = Mailboxes::HistorySync.new(mailbox).call
+
+  # The next minute asks again anyway.
+  def resume(_mailbox) = nil
 end

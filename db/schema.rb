@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1979,6 +1979,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_210000) do
     t.bigint "owner_id"
     t.datetime "drafts_synced_at"
     t.datetime "invitations_read_at"
+    t.datetime "paused_until"
+    t.string "pending_threads", default: [], null: false, array: true
     t.index ["connected_by_id"], name: "index_mailboxes_on_connected_by_id"
     t.index ["email_address"], name: "index_mailboxes_on_email_address", unique: true
     t.index ["hub_id"], name: "index_mailboxes_on_hub_id"

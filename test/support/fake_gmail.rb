@@ -8,6 +8,8 @@ class FakeGmail
   API = Mailboxes::Config::API_URL
 
   attr_reader :address, :requests, :posts
+  # What `get` answers instead: { "threads/t1" => an error }, or any path with nil.
+  attr_accessor :refusals
   attr_accessor :sending_error, :sender_name
   attr_accessor :scope, :dead, :history_floor, :refresh_token
 
@@ -77,6 +79,7 @@ class FakeGmail
 
     path = url.delete_prefix("#{API}/")
     @requests << path
+    (refusals&.dig(path) || refusals&.dig(nil))&.then { |error| raise error }
     case path
     when "settings/sendAs" then { "sendAs" => [ { "sendAsEmail" => address, "displayName" => sender_name.to_s, "isPrimary" => true } ] }
     when "profile" then { "emailAddress" => address, "historyId" => @log.size.to_s, "threadsTotal" => thread_ids.size }
