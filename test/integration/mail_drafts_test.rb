@@ -281,7 +281,7 @@ class MailDraftsTest < ActionDispatch::IntegrationTest
     mine = create_mailbox("camille@exemple.org", owner: @camille)
     @gmail.deliver(thread: "p", from: "Hélène Marchal <helene@ecole.exemple.org>", to: "camille@exemple.org", subject: "Pour toi")
     Mailboxes::HistorySync.new(mine.reload).call
-    @conversation = mine.conversations.order(:id).last!
+    @conversation = mine.conversations.find_by!(gmail_thread_id: "p")
     draft = answer_of_claude
     enter(@lucas)
     assert_empty drafts
