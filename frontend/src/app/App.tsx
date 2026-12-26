@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
+import { UpdateNotice } from "./UpdateNotice";
 import { Accueil } from "../pages/Accueil";
 import { Contacts } from "../pages/contacts/Contacts";
 import { Fiche as FicheContact } from "../pages/contacts/Fiche";
@@ -633,6 +634,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <UpdateNotice />
     </QueryClientProvider>
   );
 }

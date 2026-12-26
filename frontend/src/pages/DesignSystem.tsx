@@ -16,6 +16,7 @@ import { Chip, CountBadge, Dot } from "../ui/Chip";
 import { Breadcrumb, DataTable, SectionTabs, Tabs, TextLink } from "../ui/Navigation";
 import { PoleChip, POLES, type Pole } from "../ui/PoleChip";
 import { EmptyState, Skeleton, ToastProvider, ToastVisible, useToast } from "../ui/Retours";
+import { UpdateCard } from "../app/UpdateNotice";
 import { SearchSelect } from "../ui/SearchSelect";
 import { useAdminDuHub } from "./hub/CadreReglages";
 import { useLiveTokens, type LiveTokens } from "./designSystem/liveTokens";
@@ -601,6 +602,9 @@ function Contenu() {
             <ToastVisible stays toast={{ id: 0, message: "Événement déplacé à 10:30", annuler: () => toast("Déplacement annulé") }} onFin={() => toast("Message fermé")} />
           </div>
           <Button onClick={() => toast("Événement déplacé à 10:30", () => toast("Déplacement annulé"))}>Montrer un toast</Button>
+        </Piece>
+        <Piece nom="UpdateNotice" note="En haut de l'écran quand une nouvelle version est en ligne. Reste jusqu'au choix.">
+          <UpdateCard onReload={() => toast("La page se rechargerait")} onLater={() => toast("La notice reviendrait à la prochaine version")} />
         </Piece>
         <Piece nom="EmptyState" note="Ton « Viens, on te montre ».">
           <div className="w-[300px]">
