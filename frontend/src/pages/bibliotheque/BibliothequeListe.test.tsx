@@ -8,7 +8,7 @@ import type { DossierBibliotheque, ItemBibliotheque } from "../../api/bibliotheq
 import { quandLisible, resume, trier } from "./Bibliotheque";
 
 // La Bibliothèque à la manière des Documents de Claudy : l'arbre à gauche, le
-// résumé sous le titre, les dossiers en tuiles, les fichiers en liste, le tri,
+// résumé sous le titre, les dossiers puis les fichiers en listes, le tri,
 // la recherche et la zone de dépôt d'un dossier vide.
 
 const ME = {
@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe("Bibliothèque, vue d'un dossier", () => {
-  it("résume le dossier, montre les tuiles et la liste des fichiers", async () => {
+  it("résume le dossier, montre la liste des dossiers et celle des fichiers", async () => {
     stub();
     renderPage("/bibliotheque/dossiers/20");
     expect(await screen.findByRole("heading", { name: "Gouvernance" })).toBeInTheDocument();
