@@ -120,6 +120,8 @@ fr:
         semos_flagged: "Semos : lignes d'heures retenues"
         semos_flag_reviewed: "Semos : décision sur une ligne retenue"
         internship_invitation: Invitation à un stage au Design Labs
+      map_message_mailer:
+        mentioned: "Messagerie : cité·e sur une carte"
       my_tasks_mailer:
         weekly: Mes tâches de la semaine
       nurserio_mailer:

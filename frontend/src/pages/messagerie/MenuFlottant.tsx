@@ -13,19 +13,21 @@ const PETIT_ECRAN = "(max-width: 639px)";
 const petitEcran = () => typeof window.matchMedia === "function" && window.matchMedia(PETIT_ECRAN).matches;
 
 type Props = {
-  messageId: number;
+  messageId?: number;
   label: string;
   bouton: RefObject<HTMLButtonElement | null>;
+  // Another button than « ··· »: what it shows, and its look.
+  declencheur?: { contenu: ReactNode; className: string; title?: string };
   // `choisir(action)`: closes the menu, then acts; `rendre` false leaves the focus to the action.
   children: (choisir: (action: () => void, rendre?: boolean) => () => void, fermer: () => void) => ReactNode;
 };
 
-export function MenuFlottant({ messageId, label, bouton, children }: Props) {
+export function MenuFlottant({ messageId, label, bouton, declencheur, children }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [feuille, setFeuille] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const liste = useRef<HTMLDivElement>(null);
-  const items = () => [...(liste.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+  const items = () => [...(liste.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
 
   // La position se calcule avant que le menu ne se peigne : sous le bouton, ou
   // au-dessus si la place manque, jamais hors de l'écran.
@@ -123,9 +125,10 @@ export function MenuFlottant({ messageId, label, bouton, children }: Props) {
         aria-expanded={ouvert}
         aria-label={label}
         onClick={basculer}
-        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste md:h-7 md:w-7 md:rounded-md md:text-base ${focus}`}
+        title={declencheur?.title}
+        className={declencheur?.className ?? `inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste md:h-7 md:w-7 md:rounded-md md:text-base ${focus}`}
       >
-        <span aria-hidden="true">···</span>
+        {declencheur?.contenu ?? <span aria-hidden="true">···</span>}
       </button>
       {ouvert &&
         createPortal(

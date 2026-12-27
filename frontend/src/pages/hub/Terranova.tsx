@@ -49,6 +49,7 @@ function Screen({ link }: { link: HubTerranova["link"] }) {
           <li>Chaque membre ne voit que les cartes auxquelles Terranova lui donne accès.</li>
           <li>Terranova reconnaît les membres à leurs adresses e-mail confirmées dans My Semisto.</li>
           <li>Rien n'est copié : les messages restent dans Terranova. Lus ici, ils sont lus là-bas aussi.</li>
+          <li>Un message ne prévient qu'une fois, depuis My Semisto. Chacun règle chaque discussion avec sa cloche.</li>
         </ul>
       </Card>
     </>

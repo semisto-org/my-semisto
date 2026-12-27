@@ -18,6 +18,7 @@ import { Icon } from "../../../ui/Icon";
 import { auTelephone, centrer, jourDuFil, lienMessagerie, mapLink } from "../Fil";
 import { useStayAtBottom } from "../useStayAtBottom";
 import { joinPages, spokenPlaces, threads, withMessage, withoutMessage } from "./discussion";
+import { LevelMenu } from "./LevelMenu";
 import { MapMessageRow, type Gestures } from "./MapMessageRow";
 import { MapTile, NumberPin, PlacesSketch } from "./MapOutline";
 import { whyNothing } from "./MapRoomList";
@@ -291,6 +292,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
             </h2>
             <p className="m-0 mt-0.5 truncate text-pastille text-texte-discret">Projet de design, dans Terranova</p>
           </div>
+          <LevelMenu hubId={hubId} mapId={mapId} name={map.name} level={data!.level ?? "all"} onSaid={say} onFailed={setFailure} />
           <a
             href={map.url.replace("/messages/maps/", "/maps/")}
             target="_blank"

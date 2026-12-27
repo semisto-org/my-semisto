@@ -172,4 +172,12 @@ class TerranovaDiscussionsTest < ActionDispatch::IntegrationTest
     assert_equal [ "moi@exemple.org" ], @user.reload.proven_emails
     assert_not member.secondary_emails.find_by(email: "collegue@exemple.org").confirmed?
   end
+
+  test "the level chosen goes to Terranova" do
+    link!
+    @terranova.answer "/api/hub/maps/12/level", {}
+    put "#{MAPS}/12/level", params: { level: "mentions" }, headers: ORIGIN, as: :json
+    assert_response :no_content
+    assert_equal [ "PUT", { level: "mentions" } ], @terranova.requests.last.values_at(:verb, :form)
+  end
 end

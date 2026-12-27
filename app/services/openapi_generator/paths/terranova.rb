@@ -37,7 +37,7 @@ class OpenapiGenerator
                          "last (null, or {author, mine, excerpt, at}), url}]}, the last spoken in first. Always 200. #{READER}"
           } },
           "/my/messaging/maps/{id}/messages" => { "get" => {
-            "summary" => "One map's team discussion: {map {id, name, open (false: read only), files (the caller may join some), url}, people [{name, handle (to write after « @ »), agent}], last_read_at, older, messages [{id, parent_id (the message it answers, one level), deleted, " \
+            "summary" => "One map's team discussion: {map {id, name, open (false: read only), files (the caller may join some), url}, level (how much of it reaches the caller, in both apps: all, mentions or none), people [{name, handle (to write after « @ »), agent}], last_read_at, older, messages [{id, parent_id (the message it answers, one level), deleted, " \
                          "body (plain text with light Markdown: **bold**, *italic*, ~~struck~~, `code`, lists, > quotes), author {id, name}, mine, can_edit, can_delete, created_at, edited, mentions [handle, after « @ » in the body], " \
                          "elements [{id, name (after « # » in the body), url}], location ([lng, lat] or null), applause {count, mine, names}, voice (null, or {seconds, peaks}), photo (null, or {caption, video}), " \
                          "document (null, or {title, kind, byte_size}), to_check_on_site (null, or {done})}]}: 60 messages with their answers, oldest first. Marks nothing as read. #{REFUSED} #{READER}",
@@ -60,6 +60,15 @@ class OpenapiGenerator
           },
           "/my/messaging/maps/{id}/read" => { "post" => {
             "summary" => "The discussion was read, in both apps. 204. #{REFUSED} #{READER}", "parameters" => [ id("id") ]
+          } },
+          "/my/messaging/maps/{id}/level" => { "put" => {
+            "summary" => "How much of the discussion reaches the caller, in both apps. Body: {level: all, mentions or none}. 204, 422 invalid. #{REFUSED} #{READER}", "parameters" => [ id("id") ]
+          } },
+          "/terranova/alerts" => { "post" => {
+            "summary" => "Semisto Terranova only, signed with the digest of the hub's key (X-Terranova-Signature: t=…,v1=HMAC-SHA256 of \"t.body\", 5 minutes): a message was written on a map of the team. " \
+                         "Body: {map {id, name}, message {id, parent_id, author, excerpt}, people [{id, email, mentioned, phone, emails}]}. Returns {taken: [ids]}, those My Semisto warns. " \
+                         "401 invalid_signature. No token, no session.",
+            "security" => []
           } },
           "/my/messaging/maps/{id}/messages/{message_id}/{kind}" => { "get" => {
             "summary" => "{url}: a link to the voice note, the photo or the document of a message, good for an hour without signing in. #{REFUSED} #{READER}",

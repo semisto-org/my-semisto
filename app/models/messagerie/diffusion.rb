@@ -51,6 +51,11 @@ module Messagerie::Diffusion
     sans_casser { ActionCable.server.broadcast(personnel(user, hub), { type: "colonne" }) }
   end
 
+  # A discussion of a map in Terranova moved (`Messagerie::MapAlert`).
+  def map!(user, hub, map_id)
+    sans_casser { ActionCable.server.broadcast(personnel(user, hub), { type: "map", id: map_id }) }
+  end
+
   # « … écrit » : un signal que le client éteint seul après quelques secondes.
   def ecrit!(destinataire, hub, lieu:, id:, auteur:)
     sans_casser do

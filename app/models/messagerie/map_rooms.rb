@@ -29,10 +29,12 @@ class Messagerie
       {
         map: data.fetch("map").slice("id", "name", "open", "files", "url"),
         people: Array(data["people"]).map { |person| person.slice("name", "handle").merge("agent" => person["agent"] == true) },
-        last_read_at: data["lastReadAt"], older: data["older"],
+        level: data["level"], last_read_at: data["lastReadAt"], older: data["older"],
         messages: data.fetch("messages").map { |message| message_json(message, map_id, me) }
       }
     end
+
+    def level!(map_id, level) = discussions.level!(map_id, level, @user.proven_emails)
 
     def read!(map_id) = discussions.read!(map_id, @user.proven_emails)
 

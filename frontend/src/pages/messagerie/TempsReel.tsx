@@ -17,6 +17,7 @@ import { consommateur } from "../../lib/cable";
 type Signal =
   | { type: "message"; quoi: "cree" | "modifie" | "retire"; id: number; racine_id: number | null; dans_le_flux?: boolean }
   | { type: "colonne" }
+  | { type: "map"; id: number }
   | { type: "ecrit"; lieu: Lieu; id: number; qui: { id: number; name: string } };
 
 // v1 : l'indicateur « … écrit » reste allumé 6 s après le dernier signal.
@@ -189,6 +190,9 @@ export function useTempsReel(hubId: number | null | undefined, hubCle: number | 
         } else if (s.type === "colonne") {
           marquer([...base, "sommaire"]);
           marquer([...base, "fils"]);
+        } else if (s.type === "map") {
+          marquer([...base, "maps", "list"]);
+          marquer([...base, "maps", "discussion", s.id]);
         } else if (s.type === "ecrit") {
           noterEcriture(s.lieu, s.id, s.qui);
         }
