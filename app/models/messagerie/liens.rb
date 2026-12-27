@@ -44,6 +44,12 @@ module Messagerie::Liens
     "#{RACINE}/#{lieu}/#{id}/fil/#{racine_id}#{"?#{query}" if query.present?}"
   end
 
+  # The discussion of a map of Terranova, or one of its threads.
+  def map(map_id, message: nil, thread: nil, hub: nil)
+    query = { hub: hub, message: message }.compact.to_query
+    "#{RACINE}/maps/#{map_id}#{"/thread/#{thread}" if thread}#{"?#{query}" if query.present?}"
+  end
+
   # La vue « Fils » de la colonne.
   def fils(hub: nil)
     vue_react("fils", hub: hub)

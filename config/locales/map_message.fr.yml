@@ -1,0 +1,7 @@
+fr:
+  mailers:
+    map_message:
+      subject: "%{author} t'a cité·e sur « %{map} »"
+      intro: "%{author} t'a cité·e dans la discussion de la carte « %{map} »."
+      button: "Répondre dans la Messagerie"
+      why: "Tu reçois cet e-mail parce qu'aucun de tes appareils ne peut te prévenir. Active les notifications sur ton téléphone dans Mon compte, Notifications."

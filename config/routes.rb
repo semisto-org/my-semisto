@@ -3476,6 +3476,7 @@ end
       match "my/messaging/maps/:id/messages/:message_id/applause", to: "my_messaging_maps#applaud", via: %i[post delete],
                                                                     constraints: { id: /\d+/, message_id: /\d+/ }
       post "my/messaging/maps/:id/read", to: "my_messaging_maps#read", constraints: { id: /\d+/ }
+      put "my/messaging/maps/:id/level", to: "my_messaging_maps#level", constraints: { id: /\d+/ }
       get "my/messaging/maps/:id/messages/:message_id/:kind", to: "my_messaging_maps#file",
                                                               constraints: { id: /\d+/, message_id: /\d+/, kind: /voice|photo|document/ }
       # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
@@ -3599,6 +3600,8 @@ end
       resources :registrations, only: [ :create ]
       resources :checkouts, only: [ :create ]
       post "stripe/webhook", to: "stripe_webhooks#create"
+      # Semisto Terranova, server to server: a message on a map of a linked team.
+      post "terranova/alerts", to: "terranova_alerts#create"
       # ISC-237/238 — API réseau superadmin : cross-hub, scope `network` requis, hors
       # isolation par hub. CRUD hubs + stats agrégées (jamais le contenu, ISC-241).
       resources :hubs, only: %i[index show create update destroy], module: :network

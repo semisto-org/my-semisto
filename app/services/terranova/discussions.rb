@@ -21,6 +21,9 @@ module Terranova
     # Read in both apps at once.
     def read!(map_id, emails) = request(:post, "/api/hub/maps/#{Integer(map_id)}/read", emails)
 
+    # How much of it reaches them, in both apps: all, mentions or none.
+    def level!(map_id, level, emails) = request(:put, "/api/hub/maps/#{Integer(map_id)}/level", emails, { level: level })
+
     # A link to one file of a message, good for an hour.
     def file(map_id, message_id, kind, emails)
       get("/api/hub/maps/#{Integer(map_id)}/messages/#{Integer(message_id)}/#{kind}", emails).fetch("url")

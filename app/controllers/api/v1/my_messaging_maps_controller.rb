@@ -49,6 +49,11 @@ module Api
         head :no_content
       end
 
+      def level
+        map_rooms.level!(params[:id], params[:level].to_s)
+        head :no_content
+      end
+
       def file = render(json: { url: map_rooms.file(params[:id], params[:message_id], params[:kind]) })
 
       private

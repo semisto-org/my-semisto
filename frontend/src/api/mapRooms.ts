@@ -54,10 +54,14 @@ export type MapMessage = {
 // Someone « @ » can call on a map, by their handle.
 export type MapPerson = { name: string; handle: string; agent: boolean };
 
+// How much of a discussion reaches me, the same choice in both apps.
+export type Level = "all" | "mentions" | "none";
+
 export type MapDiscussion = {
   // files: this person may join some to a message.
   map: { id: number; name: string; open: boolean; files: boolean; url: string };
   people: MapPerson[];
+  level: Level;
   last_read_at: string | null;
   older: boolean;
   messages: MapMessage[];
@@ -107,6 +111,17 @@ export function useReadMap(hubId: number | null) {
         [...key(hubId), "list"],
         (list) => list && { ...list, rooms: list.rooms.map((room) => (room.id === mapId ? { ...room, unread: 0, mentions: 0 } : room)) },
       ),
+  });
+}
+
+export function useMapLevel(hubId: number | null, mapId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (level: Level) => api<void>(`/my/messaging/maps/${mapId}/level`, { method: "PUT", body: { level }, hubId }),
+    onSuccess: (_, level) => {
+      client.setQueryData<MapDiscussion>([...key(hubId), "discussion", mapId], (d) => d && { ...d, level });
+      void client.invalidateQueries({ queryKey: [...key(hubId), "list"] });
+    },
   });
 }
 

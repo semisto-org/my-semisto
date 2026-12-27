@@ -30,7 +30,7 @@ const message = (id: number, body: string, o: Partial<MapMessage> = {}): MapMess
   edited: false, mentions: [], elements: [], location: null, applause: { count: 0, mine: false, names: [] }, voice: null, photo: null, document: null, to_check_on_site: null, ...o,
 });
 const DISCUSSION: MapDiscussion = {
-  map: { id: 7, name: "Verger du Moulin", open: true, files: true, url: URL_7 }, people: [{ name: "Lou Demo", handle: "lou", agent: false }], last_read_at: "2026-12-01T10:15:00Z", older: false,
+  map: { id: 7, name: "Verger du Moulin", open: true, files: true, url: URL_7 }, people: [{ name: "Lou Demo", handle: "lou", agent: false }], level: "all", last_read_at: "2026-12-01T10:15:00Z", older: false,
   messages: [
     message(10, "L'eau stagne **encore** ici.", { location: [4.905, 50.302], elements: [{ id: 3, name: "Le bas du pré", url: "https://terranova.exemple.org/maps/7?feature=3" }] }),
     message(11, "Merci !", { mine: true, can_edit: true, can_delete: true, author: { id: 1, name: "Léa Martin" }, applause: { count: 2, mine: false, names: ["Lou Demo", "Sam Demo"] } }),
@@ -228,6 +228,21 @@ describe("Projets de design, dans la Messagerie", () => {
     fireEvent.click(thread.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(asked.at(-1)).toBe('POST /messages {"body":"@lou je passe","parent_id":10}'));
     expect(asked.slice(0, 2)).toEqual(["POST /messages/10/applause {}", 'PATCH /messages/11 {"body":"Merci à toi"}']);
+  });
+
+  it("says what reaches me, for both apps, with the arrows of the keyboard too", async () => {
+    const calls = stub();
+    open("/messagerie/maps/7");
+    const bell = await screen.findByRole("button", { name: "Notifications de Verger du Moulin : tous les messages" });
+    fireEvent.click(bell);
+    const choices = await screen.findAllByRole("menuitemradio");
+    expect(choices.map((c) => c.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
+    expect(choices[0]).toHaveFocus();
+    fireEvent.keyDown(choices[0]!, { key: "ArrowDown" });
+    expect(choices[1]).toHaveFocus();
+    fireEvent.click(choices[1]!);
+    expect(await screen.findByRole("button", { name: "Notifications de Verger du Moulin : seulement mes mentions" })).toBeInTheDocument();
+    expect(calls).toContain("PUT /api/v1/my/messaging/maps/7/level");
   });
 
   it("offers no file to who may not join any", async () => {

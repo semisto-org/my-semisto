@@ -24,5 +24,12 @@ class TerranovaLink < ApplicationRecord
 
   def key = Terranova::Vault.decrypt(key_ciphertext)
 
+  # Terranova keeps the digest of the key only, and signs with it.
+  def signed?(mark, text)
+    return false if key.blank?
+
+    ActiveSupport::SecurityUtils.secure_compare(OpenSSL::HMAC.hexdigest("SHA256", OpenSSL::Digest::SHA256.hexdigest(key), text), mark)
+  end
+
   def discussions = Terranova::Discussions.new(key)
 end
