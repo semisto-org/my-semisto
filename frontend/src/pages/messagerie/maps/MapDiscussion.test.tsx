@@ -18,7 +18,7 @@ const URL_7 = "https://terranova.exemple.org/messages/maps/7";
 const FIELD = { type: "Polygon", coordinates: [[[4.9, 50.3], [4.91, 50.3], [4.91, 50.31], [4.9, 50.3]]] };
 
 const room = (id: number, name: string, o: Partial<MapRoom> = {}): MapRoom => ({
-  id, name, address: null, open: true, outline: FIELD, unread: 0, mentions: 0, last: null, url: `https://terranova.exemple.org/messages/maps/${id}`, ...o,
+  id, name, address: null, open: true, outline: FIELD, unread: 0, mentions: 0, last: null, client: null, url: `https://terranova.exemple.org/messages/maps/${id}`, ...o,
 });
 const ROOMS: MapRooms = {
   state: "ready", team: "Semisto Demo",
@@ -26,11 +26,11 @@ const ROOMS: MapRooms = {
 };
 
 const message = (id: number, body: string, o: Partial<MapMessage> = {}): MapMessage => ({
-  id, parent_id: null, deleted: false, body, author: { id: 2, name: "Lou Demo" }, mine: false, can_edit: false, can_delete: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  id, parent_id: null, deleted: false, body, author: { id: 2, name: "Lou Demo" }, mine: false, client: false, by_email: false, can_edit: false, can_delete: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
   edited: false, mentions: [], elements: [], location: null, applause: { count: 0, mine: false, names: [] }, voice: null, photo: null, document: null, to_check_on_site: null, ...o,
 });
 const DISCUSSION: MapDiscussion = {
-  map: { id: 7, name: "Verger du Moulin", open: true, files: true, url: URL_7 }, people: [{ name: "Lou Demo", handle: "lou", agent: false }], level: "all", last_read_at: "2026-12-01T10:15:00Z", older: false,
+  map: { id: 7, name: "Verger du Moulin", open: true, files: true, url: URL_7 }, people: [{ name: "Lou Demo", handle: "lou", agent: false }], guests: null, level: "all", last_read_at: "2026-12-01T10:15:00Z", older: false,
   messages: [
     message(10, "L'eau stagne **encore** ici.", { location: [4.905, 50.302], elements: [{ id: 3, name: "Le bas du pré", url: "https://terranova.exemple.org/maps/7?feature=3" }] }),
     message(11, "Merci !", { mine: true, can_edit: true, can_delete: true, author: { id: 1, name: "Léa Martin" }, applause: { count: 2, mine: false, names: ["Lou Demo", "Sam Demo"] } }),
@@ -51,14 +51,14 @@ function stub({ maps = ROOMS, discussion = DISCUSSION, older, write }: Answers =
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/messaging")) return ok(SOMMAIRE_VIDE);
       if (url.endsWith("/my/messaging/maps")) return ok({ map_rooms: maps });
-      if (write && init?.method && init.method !== "GET" && /\/maps\/7\/messages/.test(url)) {
+      if (write && init?.method && init.method !== "GET" && /\/maps\/7(\/client)?\/messages/.test(url)) {
         const [body, status] = write({ method: init.method, url, body: init.body ? JSON.parse(String(init.body)) : {} });
         return status === 204 ? Promise.resolve(new Response(null, { status })) : ok(body, status);
       }
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("?before=")) return ok(older);
       if (url.endsWith("/voice")) return ok({ url: "https://fichiers.exemple.org/voix.m4a" });
-      if (url.includes("/my/messaging/maps/7/messages")) return "status" in discussion ? ok({ error: { code: discussion.code } }, discussion.status) : ok(discussion);
+      if (/\/my\/messaging\/maps\/7(\/client)?\/messages/.test(url)) return "status" in discussion ? ok({ error: { code: discussion.code } }, discussion.status) : ok(discussion);
       return ok({});
     }),
   );
@@ -282,5 +282,71 @@ describe("Projets de design, dans la Messagerie", () => {
     expect(panel.getByRole("link", { name: "Ouvrir en grand" })).toHaveAttribute("href", "/messagerie/maps/7");
     fireEvent.click(panel.getByRole("button", { name: /Conversations/ }));
     expect(await panel.findByTestId("map-rooms")).toBeInTheDocument();
+  });
+
+  describe("« Avec le client »", () => {
+    const CLIENT_URL = `${URL_7}/client`;
+    const WITH_CLIENT: MapRooms = {
+      state: "ready", team: "Semisto Demo",
+      rooms: [room(7, "Verger du Moulin", { client: { people: ["Nora Exemple"], open: true, unread: 1, mentions: 0, last: { author: "Nora Exemple", mine: false, excerpt: "Oui", at: "2026-12-02T10:00:00Z" }, url: CLIENT_URL } })],
+    };
+    const EXCHANGE: MapDiscussion = {
+      ...DISCUSSION, map: { ...DISCUSSION.map, url: CLIENT_URL },
+      guests: [{ id: 3, name: "Nora Exemple", emails: true, last_read_at: null }],
+      messages: [message(30, "Oui, chaque hiver", { author: { id: -3, name: "Nora Exemple" }, client: true, by_email: true })],
+    };
+
+    it("gives a client's words their own line, and keeps the project on its team", async () => {
+      stub({ maps: WITH_CLIENT });
+      open("/messagerie");
+      const unread = await screen.findByRole("region", { name: "Non lus" });
+      const line = within(unread).getByTitle("Verger du Moulin");
+      expect(line).toHaveAttribute("href", "/messagerie/maps/7/client");
+      expect(within(line).getByText("Client")).toBeInTheDocument();
+      expect(within(screen.getByTestId("map-rooms")).getByTitle("Verger du Moulin")).toHaveAttribute("href", "/messagerie/maps/7");
+    });
+
+    it("says who reads, on its own address", async () => {
+      const calls = stub({ maps: WITH_CLIENT, discussion: EXCHANGE });
+      open("/messagerie/maps/7/client");
+      expect(await screen.findByTestId("client-banner")).toHaveTextContent("Nora lit cette conversation.");
+      const sides = screen.getByRole("navigation", { name: "Avec qui" });
+      expect(within(sides).getByRole("link", { name: "Avec le client" })).toHaveAttribute("aria-current", "page");
+      expect(within(sides).getByRole("link", { name: "Équipe" })).toHaveAttribute("href", "/messagerie/maps/7");
+      expect(screen.getByText("Répondu par e-mail")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Message à Nora, sur Verger du Moulin" })).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: /Ouvrir la carte/ })[0]).toHaveAttribute("href", "https://terranova.exemple.org/maps/7");
+      await waitFor(() => expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/my/messaging/maps/7/client/read"))).toBe(true));
+      expect(calls.some((c) => c.endsWith("/my/messaging/maps/7/messages"))).toBe(false);
+    });
+
+    it("takes back what was just sent, and gives the words back", async () => {
+      const wrote: string[] = [];
+      stub({
+        maps: WITH_CLIENT, discussion: EXCHANGE,
+        write: ({ method, url, body }) => {
+          wrote.push(`${method} ${url.replace(/^.*\/my\//, "")}`);
+          return method === "DELETE" ? [null, 204] : [{ message: message(31, String(body.body), { mine: true, can_delete: true, author: { id: 1, name: "Léa Martin" } }) }, 201];
+        },
+      });
+      open("/messagerie/maps/7/client");
+      const field = await screen.findByRole("textbox", { name: "Message à Nora, sur Verger du Moulin" });
+      field.innerHTML = "Trop vite";
+      fireEvent.input(field);
+      fireEvent.click(screen.getByRole("button", { name: "Envoyer à Nora" }));
+      const undo = await screen.findByRole("button", { name: /Annuler l'envoi/ });
+      expect(field).toHaveTextContent("");
+      fireEvent.click(undo);
+      await waitFor(() => expect(field).toHaveTextContent("Trop vite"));
+      expect(wrote).toEqual(["POST messaging/maps/7/client/messages", "DELETE messaging/maps/7/client/messages/31"]);
+      expect(screen.queryByRole("button", { name: /Annuler l'envoi/ })).toBeNull();
+    });
+
+    it("offers no field while nobody reads there", async () => {
+      stub({ maps: WITH_CLIENT, discussion: { ...EXCHANGE, guests: [], messages: [] } });
+      open("/messagerie/maps/7/client");
+      expect(await screen.findByRole("link", { name: "Invite le client dans Terranova" })).toHaveAttribute("href", CLIENT_URL);
+      expect(screen.queryByRole("textbox", { name: /Message/ })).toBeNull();
+    });
   });
 });

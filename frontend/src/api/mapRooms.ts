@@ -9,16 +9,25 @@ import { cleMessagerie } from "./messagerie";
 
 export type Outline = { type: string; coordinates: unknown } | null;
 
-export type MapRoom = {
-  id: number;
-  name: string;
-  address: string | null;
+// A map has two conversations: its team's, and « Avec le client », which the
+// people the project is for read too. They never mix: each has its own address.
+export type MapSide = "team" | "client";
+export type MapRef = { id: number; side: MapSide };
+
+export type SideState = {
   open: boolean;
-  outline: Outline;
   unread: number;
   mentions: number;
   last: { author: string | null; mine: boolean; excerpt: string | null; at: string } | null;
   url: string;
+};
+export type MapRoom = SideState & {
+  id: number;
+  name: string;
+  address: string | null;
+  outline: Outline;
+  // Null: no client side here, or none this person may see. `people`: who reads there.
+  client: (SideState & { people: string[] }) | null;
 };
 
 export type MapRooms = {
@@ -37,6 +46,9 @@ export type MapMessage = {
   body: string;
   author: { id: number | null; name: string | null };
   mine: boolean;
+  // Written by someone the project is for; `by_email`: as an answer to our e-mail.
+  client: boolean;
+  by_email: boolean;
   can_edit: boolean;
   can_delete: boolean;
   created_at: string;
@@ -54,6 +66,9 @@ export type MapMessage = {
 // Someone « @ » can call on a map, by their handle.
 export type MapPerson = { name: string; handle: string; agent: boolean };
 
+// Someone who reads the client side. `emails`: false once they turned ours off.
+export type MapGuest = { id: number; name: string; emails: boolean; last_read_at: string | null };
+
 // How much of a discussion reaches me, the same choice in both apps.
 export type Level = "all" | "mentions" | "none";
 
@@ -61,6 +76,8 @@ export type MapDiscussion = {
   // files: this person may join some to a message.
   map: { id: number; name: string; open: boolean; files: boolean; url: string };
   people: MapPerson[];
+  // The client side only.
+  guests: MapGuest[] | null;
   level: Level;
   last_read_at: string | null;
   older: boolean;
@@ -75,6 +92,8 @@ const DISCUSSION_EVERY = 12_000;
 const LINK_KEPT = 45 * 60_000;
 
 const key = (hubId: number | null) => [...cleMessagerie(hubId), "maps"] as const;
+const keyOf = (hubId: number | null, map: MapRef) => [...key(hubId), "discussion", map.id, map.side] as const;
+const at = (map: MapRef) => `/my/messaging/maps/${map.id}${map.side === "client" ? "/client" : ""}`;
 
 export function useMapRooms(hubId: number | null, enabled = true) {
   return useQuery({
@@ -89,50 +108,53 @@ export function useMapRooms(hubId: number | null, enabled = true) {
 
 const gone = (error: unknown) => error instanceof ApiError && error.status < 500;
 
-export function useMapDiscussion(hubId: number | null, mapId: number) {
+export function useMapDiscussion(hubId: number | null, map: MapRef) {
   return useQuery({
-    queryKey: [...key(hubId), "discussion", mapId],
-    queryFn: ({ signal }) => api<MapDiscussion>(`/my/messaging/maps/${mapId}/messages`, { signal, hubId }),
+    queryKey: keyOf(hubId, map),
+    queryFn: ({ signal }) => api<MapDiscussion>(`${at(map)}/messages`, { signal, hubId }),
     retry: (count, error) => !gone(error) && count < 1,
     refetchInterval: DISCUSSION_EVERY,
   });
 }
 
-export const readOlderMapMessages = (hubId: number | null, mapId: number, before: number) =>
-  api<MapDiscussion>(`/my/messaging/maps/${mapId}/messages?before=${before}`, { hubId });
+export const readOlderMapMessages = (hubId: number | null, map: MapRef, before: number) =>
+  api<MapDiscussion>(`${at(map)}/messages?before=${before}`, { hubId });
+
+const readSide = (room: MapRoom, side: MapSide): MapRoom =>
+  side === "team" ? { ...room, unread: 0, mentions: 0 } : { ...room, client: room.client && { ...room.client, unread: 0, mentions: 0 } };
 
 // Read here is read in Terranova too.
 export function useReadMap(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (mapId: number) => api<void>(`/my/messaging/maps/${mapId}/read`, { method: "POST", hubId }),
-    onSuccess: (_, mapId) =>
+    mutationFn: (map: MapRef) => api<void>(`${at(map)}/read`, { method: "POST", hubId }),
+    onSuccess: (_, map) =>
       client.setQueryData<MapRooms>(
         [...key(hubId), "list"],
-        (list) => list && { ...list, rooms: list.rooms.map((room) => (room.id === mapId ? { ...room, unread: 0, mentions: 0 } : room)) },
+        (list) => list && { ...list, rooms: list.rooms.map((room) => (room.id === map.id ? readSide(room, map.side) : room)) },
       ),
   });
 }
 
-export function useMapLevel(hubId: number | null, mapId: number) {
+export function useMapLevel(hubId: number | null, map: MapRef) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (level: Level) => api<void>(`/my/messaging/maps/${mapId}/level`, { method: "PUT", body: { level }, hubId }),
+    mutationFn: (level: Level) => api<void>(`${at(map)}/level`, { method: "PUT", body: { level }, hubId }),
     onSuccess: (_, level) => {
-      client.setQueryData<MapDiscussion>([...key(hubId), "discussion", mapId], (d) => d && { ...d, level });
+      client.setQueryData<MapDiscussion>(keyOf(hubId, map), (d) => d && { ...d, level });
       void client.invalidateQueries({ queryKey: [...key(hubId), "list"] });
     },
   });
 }
 
 export type FileKind = "voice" | "photo" | "document";
-export const mapFileLink = (hubId: number | null, mapId: number, messageId: number, kind: FileKind) =>
-  api<{ url: string }>(`/my/messaging/maps/${mapId}/messages/${messageId}/${kind}`, { hubId }).then((r) => r.url);
+export const mapFileLink = (hubId: number | null, map: MapRef, messageId: number, kind: FileKind) =>
+  api<{ url: string }>(`${at(map)}/messages/${messageId}/${kind}`, { hubId }).then((r) => r.url);
 
-export const useMapFile = (hubId: number | null, mapId: number, messageId: number, kind: FileKind) =>
+export const useMapFile = (hubId: number | null, map: MapRef, messageId: number, kind: FileKind) =>
   useQuery({
-    queryKey: [...key(hubId), "file", mapId, messageId, kind],
-    queryFn: () => mapFileLink(hubId, mapId, messageId, kind),
+    queryKey: [...key(hubId), "file", map.id, map.side, messageId, kind],
+    queryFn: () => mapFileLink(hubId, map, messageId, kind),
     staleTime: LINK_KEPT,
     refetchInterval: LINK_KEPT,
     retry: 1,
@@ -146,23 +168,23 @@ export const MAP_VOICE_MAX = 5 * 60;
 // same message is sent again, so that it is never written twice.
 export type NewMapMessage = { body: string; parent_id: number | null; key: string; file?: string; voice?: string };
 
-const messagesOf = (mapId: number) => `/my/messaging/maps/${mapId}/messages`;
+const messagesOf = (map: MapRef) => `${at(map)}/messages`;
 const written = (answer: { message: MapMessage }) => answer.message;
 
-export const writeMapMessage = (hubId: number | null, mapId: number, message: NewMapMessage) =>
-  api<{ message: MapMessage }>(messagesOf(mapId), { method: "POST", hubId, body: message }).then(written);
-export const editMapMessage = (hubId: number | null, mapId: number, id: number, body: string) =>
-  api<{ message: MapMessage }>(`${messagesOf(mapId)}/${id}`, { method: "PATCH", hubId, body: { body } }).then(written);
-export const deleteMapMessage = (hubId: number | null, mapId: number, id: number) => api<void>(`${messagesOf(mapId)}/${id}`, { method: "DELETE", hubId });
-export const applaudMapMessage = (hubId: number | null, mapId: number, id: number, on: boolean) =>
-  api<{ message: MapMessage }>(`${messagesOf(mapId)}/${id}/applause`, { method: on ? "POST" : "DELETE", hubId }).then(written);
+export const writeMapMessage = (hubId: number | null, map: MapRef, message: NewMapMessage) =>
+  api<{ message: MapMessage }>(messagesOf(map), { method: "POST", hubId, body: message }).then(written);
+export const editMapMessage = (hubId: number | null, map: MapRef, id: number, body: string) =>
+  api<{ message: MapMessage }>(`${messagesOf(map)}/${id}`, { method: "PATCH", hubId, body: { body } }).then(written);
+export const deleteMapMessage = (hubId: number | null, map: MapRef, id: number) => api<void>(`${messagesOf(map)}/${id}`, { method: "DELETE", hubId });
+export const applaudMapMessage = (hubId: number | null, map: MapRef, id: number, on: boolean) =>
+  api<{ message: MapMessage }>(`${messagesOf(map)}/${id}/applause`, { method: on ? "POST" : "DELETE", hubId }).then(written);
 
 // After something was written: a reading already on its way would not know of it.
-export function useRereadMap(hubId: number | null, mapId: number) {
+export function useRereadMap(hubId: number | null, map: MapRef) {
   const client = useQueryClient();
   return async () => {
-    await client.cancelQueries({ queryKey: [...key(hubId), "discussion", mapId] });
-    void client.invalidateQueries({ queryKey: [...key(hubId), "discussion", mapId] });
+    await client.cancelQueries({ queryKey: keyOf(hubId, map) });
+    void client.invalidateQueries({ queryKey: keyOf(hubId, map) });
     void client.invalidateQueries({ queryKey: [...key(hubId), "list"] });
   };
 }

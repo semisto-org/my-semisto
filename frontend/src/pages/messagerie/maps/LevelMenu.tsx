@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useMapLevel, type Level } from "../../../api/mapRooms";
+import { useMapLevel, type Level, type MapRef } from "../../../api/mapRooms";
 import { Icon } from "../../../ui/Icon";
 import { itemDeMenu, MenuFlottant } from "../MenuFlottant";
 import { whyRefused } from "./refusals";
@@ -10,12 +10,12 @@ const LEVELS = [
   { level: "none", icon: "sourdine", label: "Rien", hint: "Ni alerte, ni pastille." },
 ] as const;
 
-type Props = { hubId: number | null; mapId: number; name: string; level: Level; onSaid: (phrase: string) => void; onFailed: (why: string) => void };
+type Props = { hubId: number | null; map: MapRef; name: string; level: Level; onSaid: (phrase: string) => void; onFailed: (why: string) => void };
 
 // What of a map's discussion reaches me: one choice for My Semisto and Terranova.
-export function LevelMenu({ hubId, mapId, name, level, onSaid, onFailed }: Props) {
+export function LevelMenu({ hubId, map, name, level, onSaid, onFailed }: Props) {
   const button = useRef<HTMLButtonElement>(null);
-  const change = useMapLevel(hubId, mapId);
+  const change = useMapLevel(hubId, map);
   const shown = (change.isPending && change.variables) || level;
   const current = LEVELS.find((l) => l.level === shown) ?? LEVELS[0];
   const choose = (next: Level) => {

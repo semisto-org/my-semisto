@@ -31,5 +31,5 @@ class TerranovaLink < ApplicationRecord
     ActiveSupport::SecurityUtils.secure_compare(OpenSSL::HMAC.hexdigest("SHA256", OpenSSL::Digest::SHA256.hexdigest(key), text), mark)
   end
 
-  def discussions = Terranova::Discussions.new(key)
+  def discussions(side: "team") = Terranova::Discussions.new(key, side: side)
 end

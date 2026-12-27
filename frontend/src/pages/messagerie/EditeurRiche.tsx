@@ -35,6 +35,8 @@ const CODE_FERME = /:([a-z0-9_+-]{1,40}):$/i;
 export type EditeurHandle = {
   focus: () => void;
   vider: () => void;
+  // Put back what was written (a message taken back).
+  remettre: (html: string) => void;
   html: () => string;
   // Insérer du texte là où était le curseur (le sélecteur d'emoji).
   inserer: (texte: string) => void;
@@ -101,6 +103,9 @@ type Props = {
   // borderless writing area, and `pied` as the action row: under the text, and
   // beside it only when the composer is wide (@xl), never in a side panel.
   conversation?: boolean;
+  // The people a project is for read what is written here: the card changes colour,
+  // and `pied` has its own line, wide enough to name them.
+  withClient?: boolean;
   pied?: (forme: FormeComposer | null) => ReactNode;
   // Only what light Markdown keeps (a map's discussion, sent to Terranova): bold,
   // italic, strike, lists, quote and code; no underline, headings nor link tool.
@@ -149,7 +154,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, emojis = false, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, lightMarks = false, pied },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, emojis = false, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, lightMarks = false, withClient = false, pied },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -313,6 +318,12 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         setVide(true);
         setRequete(null);
         setRequeteEmoji(null);
+      },
+      remettre: (html) => {
+        if (!zone.current) return;
+        zone.current.innerHTML = html;
+        setVide(!html);
+        signaler();
       },
       html: lireHtml,
       enCours: () => nEnvois.current > 0,
@@ -1124,16 +1135,16 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       data-composer={conversation ? "conversation" : undefined}
       className={
         conversation
-          ? "@container flex w-full min-w-0 flex-col rounded-[14px] border border-filet-champ bg-white focus-within:border-prune focus-within:ring-2 focus-within:ring-prune/25"
+          ? `@container flex w-full min-w-0 flex-col rounded-[14px] border bg-white focus-within:ring-2 ${withClient ? "border-client focus-within:ring-client/25" : "border-filet-champ focus-within:border-prune focus-within:ring-prune/25"}`
           : carte
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-filet-champ bg-white"
             : "flex min-w-0 flex-1 flex-col gap-1"
       }
     >
       {barreEnHaut && barreOutils}
-      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? "flex min-h-0 flex-1 flex-wrap items-end gap-x-1 @xl:flex-nowrap" : "flex min-h-0 flex-1 items-stretch gap-1"}>
+      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : conversation ? `flex min-h-0 flex-1 flex-wrap items-end gap-x-1 ${withClient ? "" : "@xl:flex-nowrap"}` : "flex min-h-0 flex-1 items-stretch gap-1"}>
         {!carte && boutons}
-        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? "relative min-w-full flex-1 @xl:min-w-0" : "relative min-w-0 flex-1"}>
+        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : conversation ? `relative min-w-full flex-1 ${withClient ? "" : "@xl:min-w-0"}` : "relative min-w-0 flex-1"}>
           {vide && placeholder && (
             <span aria-hidden="true" className={`pointer-events-none absolute left-3 right-3 top-2 truncate text-[15px] text-texte-discret ${emojis ? "" : "leading-relaxed"}`}>
               {placeholder}
@@ -1252,7 +1263,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           </p>
         </div>
         {conversation && (
-          <div className="ml-auto flex flex-none items-center gap-0.5 py-1 pr-1">
+          <div className={`flex items-center gap-0.5 py-1 pr-1 ${withClient ? "min-w-0 flex-1 pl-1" : "ml-auto flex-none"}`}>
             {pied?.(sansBarre ? null : { ouverte: barre, basculer: () => setBarre((b) => !b), idBarre: `${id}-barre` })}
           </div>
         )}

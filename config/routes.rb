@@ -3469,16 +3469,20 @@ end
       get "my/messaging", to: "my_messaging#index"
       # The discussions of the hub's maps in Semisto Terranova.
       get "my/messaging/maps", to: "my_messaging_maps#index"
-      get "my/messaging/maps/:id/messages", to: "my_messaging_maps#messages", constraints: { id: /\d+/ }
-      post "my/messaging/maps/:id/messages", to: "my_messaging_maps#write", constraints: { id: /\d+/ }
-      patch "my/messaging/maps/:id/messages/:message_id", to: "my_messaging_maps#edit", constraints: { id: /\d+/, message_id: /\d+/ }
-      delete "my/messaging/maps/:id/messages/:message_id", to: "my_messaging_maps#destroy", constraints: { id: /\d+/, message_id: /\d+/ }
-      match "my/messaging/maps/:id/messages/:message_id/applause", to: "my_messaging_maps#applaud", via: %i[post delete],
-                                                                    constraints: { id: /\d+/, message_id: /\d+/ }
-      post "my/messaging/maps/:id/read", to: "my_messaging_maps#read", constraints: { id: /\d+/ }
-      put "my/messaging/maps/:id/level", to: "my_messaging_maps#level", constraints: { id: /\d+/ }
-      get "my/messaging/maps/:id/messages/:message_id/:kind", to: "my_messaging_maps#file",
-                                                              constraints: { id: /\d+/, message_id: /\d+/, kind: /voice|photo|document/ }
+      # Each has two sides: its team's, and « Avec le client ».
+      { "my/messaging/maps/:id" => "team", "my/messaging/maps/:id/client" => "client" }.each do |map, side|
+        message = { id: /\d+/, message_id: /\d+/ }
+        scope defaults: { side: side } do
+          get "#{map}/messages", to: "my_messaging_maps#messages", constraints: { id: /\d+/ }
+          post "#{map}/messages", to: "my_messaging_maps#write", constraints: { id: /\d+/ }
+          patch "#{map}/messages/:message_id", to: "my_messaging_maps#edit", constraints: message
+          delete "#{map}/messages/:message_id", to: "my_messaging_maps#destroy", constraints: message
+          match "#{map}/messages/:message_id/applause", to: "my_messaging_maps#applaud", via: %i[post delete], constraints: message
+          post "#{map}/read", to: "my_messaging_maps#read", constraints: { id: /\d+/ }
+          put "#{map}/level", to: "my_messaging_maps#level", constraints: { id: /\d+/ }
+          get "#{map}/messages/:message_id/:kind", to: "my_messaging_maps#file", constraints: { **message, kind: /voice|photo|document/ }
+        end
+      end
       # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
       get "my/reading-queue", to: "my_reading_queue#show"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

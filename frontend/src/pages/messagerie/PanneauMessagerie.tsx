@@ -2,11 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { useSonDesNouveaux } from "./Son";
 import { Link, NavLink, useLocation } from "react-router";
 import { useMe } from "../../api/me";
-import { useMapRooms } from "../../api/mapRooms";
+import { useMapRooms, type MapRef } from "../../api/mapRooms";
 import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
 import { Icon } from "../../ui/Icon";
 import { correspond, Fil, lienMessagerie, mapLink } from "./Fil";
 import { MapDiscussion } from "./maps/MapDiscussion";
+import { placeOf, sideOf, unreadSides } from "./maps/MapRoomList";
 import { Colonne, type Conversation } from "./Messagerie";
 import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel } from "./TempsReel";
 
@@ -30,7 +31,8 @@ export const ID_PANNEAU = "panneau-messagerie";
 const LARGE = "(min-width: 1024px)";
 
 type Ouverte = Conversation;
-const isOurs = (o: Ouverte): o is { lieu: Lieu; id: number } => o.lieu !== "map";
+const isOurs = (o: Ouverte): o is { lieu: Lieu; id: number } => o.lieu !== "map" && o.lieu !== "client";
+const mapOf = (o: Ouverte): MapRef | null => (o.lieu === "map" || o.lieu === "client" ? { id: o.id, side: sideOf(o.lieu) } : null);
 
 // Le compte de la boule : la somme des non-lus de chaque conversation, une
 // seule fois chacune (une conversation non lue est aussi dans sa section), sans
@@ -76,7 +78,7 @@ export function useBarreMessagerie(actif = true) {
   const sommaire = useSommaire(null, actif && Boolean(me.data));
   const { total: ours, lignes } = compterNonLus(sommaire.data);
   // The discussions of the hub's maps in Terranova count like the others.
-  const unreadMaps = (useMapRooms(null, actif && Boolean(me.data)).data?.rooms ?? []).filter((r) => r.unread > 0);
+  const unreadMaps = unreadSides(useMapRooms(null, actif && Boolean(me.data)).data?.rooms ?? []);
   const total = ours + unreadMaps.reduce((n, r) => n + r.unread, 0);
   // The new-message chime, once for the whole shell (the bubble, the rail
   // and the full page all read this same count).
@@ -110,7 +112,7 @@ export function useBarreMessagerie(actif = true) {
     // Du nouveau à un seul endroit : on y mène tout droit (v1, `nouveau=1`) ;
     // à plusieurs, la colonne, qui les met en tête. Rien de neuf : là où on
     // l'avait laissé.
-    const nouvelles: Ouverte[] = [...lignes.map((l) => ({ lieu: l.lieu, id: l.id })), ...unreadMaps.map((r) => ({ lieu: "map" as const, id: r.id }))];
+    const nouvelles: Ouverte[] = [...lignes.map((l) => ({ lieu: l.lieu, id: l.id })), ...unreadMaps.map((r) => ({ lieu: placeOf(r.side), id: r.room.id }))];
     if (nouvelles.length === 1) setOuverte(nouvelles[0]!);
     else if (nouvelles.length > 1) setOuverte(null);
     setOuvert(true);
@@ -247,6 +249,7 @@ function Panneau({ barre }: { barre: Barre }) {
     if (!ouverte && colonne.current) colonne.current.scrollTop = barre.defilementColonne.current;
   }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const openMap = ouverte && mapOf(ouverte);
   const choisir = (o: Ouverte) => setOuverte(o);
   const retour = () => {
     const quittee = ouverte;
@@ -311,7 +314,7 @@ function Panneau({ barre }: { barre: Barre }) {
           Messagerie
         </h2>
         <Link
-          to={ouverte && !isOurs(ouverte) ? mapLink(ouverte.id, null) : lienMessagerie(ouverte?.lieu ?? null, ouverte?.id ?? null, null)}
+          to={openMap ? mapLink(openMap, null) : ouverte && isOurs(ouverte) ? lienMessagerie(ouverte.lieu, ouverte.id, null) : lienMessagerie(null, null, null)}
           className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-prune underline ${focus}`}
         >
           Ouvrir en grand
@@ -330,9 +333,15 @@ function Panneau({ barre }: { barre: Barre }) {
         {annonce}
       </p>
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2">
-        {ouverte && !isOurs(ouverte) ? (
-          <MapDiscussion key={`map-${ouverte.id}`} hubId={null} mapId={ouverte.id} panel={{ back: retour }} />
-        ) : ouverte ? (
+        {openMap ? (
+          <MapDiscussion
+            key={`${openMap.side}-${openMap.id}`}
+            hubId={null}
+            mapId={openMap.id}
+            side={openMap.side}
+            panel={{ back: retour, choose: (side) => setOuverte({ lieu: placeOf(side), id: openMap.id }) }}
+          />
+        ) : ouverte && isOurs(ouverte) ? (
           userId !== null ? (
             <Fil key={`${ouverte.lieu}-${ouverte.id}`} hubId={null} userId={userId} lieu={ouverte.lieu} id={ouverte.id} panneau={{ retour, partir }} />
           ) : (

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { MapMessage, MapPerson } from "../../../api/mapRooms";
+import type { MapMessage, MapPerson, MapRef } from "../../../api/mapRooms";
 import { FUSEAU, heure, ilYa } from "../../../lib/dates";
 import { Avatar } from "../../../ui/Avatar";
 import { Icon } from "../../../ui/Icon";
@@ -9,6 +9,7 @@ import { itemDeMenu, MenuFlottant } from "../MenuFlottant";
 import { DocumentLink, Photo, VoiceNote } from "./MapFiles";
 import { NumberPin } from "./MapOutline";
 import { formatBlocks, tokenize, type Mark, type Span } from "./messageFormat";
+import { ClientTag } from "./ClientSide";
 import { callable } from "./MapWriting";
 import { htmlToSigns, signsToHtml } from "./messageSigns";
 
@@ -178,7 +179,7 @@ function Editing({ m, gestures, close }: { m: MapMessage; gestures: Gestures; cl
 export function MapMessageRow({
   m,
   hubId,
-  mapId,
+  map,
   mapUrl,
   joined = false,
   spot,
@@ -188,7 +189,7 @@ export function MapMessageRow({
 }: {
   m: MapMessage;
   hubId: number | null;
-  mapId: number;
+  map: MapRef;
   mapUrl: string;
   // Same author a few minutes after: neither avatar nor name.
   joined?: boolean;
@@ -215,7 +216,7 @@ export function MapMessageRow({
   // The one element it names is what the spot is called.
   const called = m.location && m.elements.length === 1 ? m.elements[0]!.name : null;
   const chips = called ? [] : others;
-  const where = { hubId, mapId, messageId: m.id };
+  const where = { hubId, map, messageId: m.id };
   return (
     <article
       data-row={m.id}
@@ -232,7 +233,7 @@ export function MapMessageRow({
           </time>
         ) : (
           <span className="block pt-0.5">
-            <Avatar name={m.author.name ?? "?"} size={36} />
+            <Avatar name={m.author.name ?? "?"} size={36} {...(m.client && { color: "var(--color-client)", src: null })} />
           </span>
         )}
       </span>
@@ -246,6 +247,7 @@ export function MapMessageRow({
         ) : (
           <p className="m-0 flex flex-wrap items-baseline gap-x-2">
             <span className="text-courant font-black text-encre">{name}</span>
+            {m.client && <ClientTag />}
             <time
               dateTime={m.created_at}
               className="text-pastille text-texte-discret"
@@ -282,6 +284,11 @@ export function MapMessageRow({
               </p>
             )}
           </>
+        )}
+        {m.by_email && !m.deleted && (
+          <p className="m-0 mt-1 flex items-center gap-1.5 text-pastille text-texte-discret">
+            <Icon name="mail" size={14} /> Répondu par e-mail
+          </p>
         )}
         {(m.applause.count > 0 || m.to_check_on_site || (answers && answers.length > 0 && threadLink)) && (
           <p className="m-0 mb-1 mt-1.5 flex flex-wrap items-center gap-1.5">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { mapFileLink, useMapFile, type MapMessage } from "../../../api/mapRooms";
+import { mapFileLink, useMapFile, type MapMessage, type MapRef } from "../../../api/mapRooms";
 import { Icon } from "../../../ui/Icon";
 import { Visionneuse } from "../Pieces";
 
@@ -7,7 +7,7 @@ import { Visionneuse } from "../Pieces";
 // Each file is a short-lived link, asked for one by one.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-type Where = { hubId: number | null; mapId: number; messageId: number };
+type Where = { hubId: number | null; map: MapRef; messageId: number };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
@@ -16,7 +16,7 @@ let playing: HTMLAudioElement | null = null;
 
 export function VoiceNote({ voice, author, ...where }: Where & { voice: NonNullable<MapMessage["voice"]>; author: string }) {
   // Asked for at once: on an iPhone, sound only starts right on the tap.
-  const link = useMapFile(where.hubId, where.mapId, where.messageId, "voice");
+  const link = useMapFile(where.hubId, where.map, where.messageId, "voice");
   const audio = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
   const [at, setAt] = useState(0);
@@ -98,7 +98,7 @@ export function VoiceNote({ voice, author, ...where }: Where & { voice: NonNulla
 }
 
 export function Photo({ photo, mapUrl, ...where }: Where & { photo: NonNullable<MapMessage["photo"]>; mapUrl: string }) {
-  const link = useMapFile(where.hubId, where.mapId, where.messageId, "photo");
+  const link = useMapFile(where.hubId, where.map, where.messageId, "photo");
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const name = photo.caption || (photo.video ? "Vidéo" : "Photo");
@@ -146,7 +146,7 @@ export function DocumentLink({ document, ...where }: Where & { document: NonNull
   const download = () => {
     if (state === "busy") return;
     setState("busy");
-    mapFileLink(where.hubId, where.mapId, where.messageId, "document")
+    mapFileLink(where.hubId, where.map, where.messageId, "document")
       .then((url) => {
         window.location.assign(url);
         setState("idle");

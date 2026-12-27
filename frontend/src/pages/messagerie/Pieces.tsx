@@ -493,6 +493,7 @@ export function OutilsComposer({
   editeur,
   forme = null,
   sansFichiers = false,
+  short = false,
 }: {
   pj: Pieces;
   note: Note;
@@ -500,6 +501,8 @@ export function OutilsComposer({
   forme?: FormeComposer | null;
   // No file from this person here: no paperclip.
   sansFichiers?: boolean;
+  // Files and voice only: beside a wide send button.
+  short?: boolean;
 }) {
   const champ = useRef<HTMLInputElement>(null);
   return (
@@ -538,8 +541,8 @@ export function OutilsComposer({
           <span aria-hidden="true">Aa</span>
         </button>
       )}
-      <ChoixEmoji editeur={editeur} />
-      <button
+      {!short && <ChoixEmoji editeur={editeur} />}
+      {!short && <button
         type="button"
         aria-label="Citer quelqu'un"
         title="Citer quelqu'un"
@@ -548,7 +551,7 @@ export function OutilsComposer({
         className={`${outil} text-base font-bold`}
       >
         <span aria-hidden="true">@</span>
-      </button>
+      </button>}
       {note.possible && note.etat === "repos" && (
         <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={outil}>
           <Trait>
@@ -564,8 +567,24 @@ export function OutilsComposer({
 
 // Send control: a paper-plane icon. The accessible name stays « Envoyer ».
 // `aide`: the keyboard help, shown in the send button's tooltip (the field
-// keeps it as its accessible description).
-export function BoutonEnvoyer({ inactif, envoi, aide }: { inactif: boolean; envoi: boolean; aide?: string }) {
+// keeps it as its accessible description). `to`: someone outside the team
+// receives it, so the button names them.
+export function BoutonEnvoyer({ inactif, envoi, aide, to }: { inactif: boolean; envoi: boolean; aide?: string; to?: string }) {
+  if (to)
+    return (
+      <button
+        type="submit"
+        title={aide}
+        aria-disabled={inactif || undefined}
+        className={`ml-auto inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-[10px] bg-client px-4 text-courant font-bold text-white hover:bg-client-texte aria-disabled:opacity-55 aria-disabled:hover:bg-client md:h-9 ${focus}`}
+      >
+        <Trait>
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </Trait>
+        <span className="min-w-0 truncate">{envoi ? "Envoi…" : `Envoyer à ${to}`}</span>
+      </button>
+    );
   return (
     <button
       type="submit"

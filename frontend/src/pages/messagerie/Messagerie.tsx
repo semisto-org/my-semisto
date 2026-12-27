@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
-import { useMapRooms } from "../../api/mapRooms";
+import { useMapRooms, type MapRoom, type MapSide } from "../../api/mapRooms";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
@@ -9,7 +9,7 @@ import { NouveauCanal, NouveauDirect } from "./Gestion";
 import { basculerSon, jouerSon, useSonActive } from "./Son";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { MapDiscussion } from "./maps/MapDiscussion";
-import { MapRoomRow, MapRoomSection, sortRooms } from "./maps/MapRoomList";
+import { MapRoomRow, MapRoomSection, placeOf, sideOf, sortRooms, unreadSides } from "./maps/MapRoomList";
 import { PanneauFil } from "./PanneauFil";
 import { phraseEcrit, useEcrivent, useTempsReel } from "./TempsReel";
 import { VueFils, VueGardes } from "./Vues";
@@ -30,10 +30,10 @@ import { VueFils, VueGardes } from "./Vues";
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 type Vue = "fils" | "gardes";
-// A conversation of ours, or the discussion of a map of Semisto Terranova.
-export type Conversation = { lieu: Lieu | "map"; id: number };
+// A conversation of ours, or one side of a map of Semisto Terranova: its team's, or its client's.
+export type Conversation = { lieu: Lieu | "map" | "client"; id: number };
 
-export function Messagerie({ vue = null }: { vue?: Vue | null }) {
+export function Messagerie({ vue = null, mapSide = "team" }: { vue?: Vue | null; mapSide?: MapSide }) {
   const { lieu: lieuBrut, id: idBrut, racine: racineBrute, mapId: mapParam, root: rootParam } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe();
@@ -73,7 +73,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   const cible = Number.isInteger(cibleLue) && cibleLue > 0 ? cibleLue : null;
   const mapId = Number(mapParam) > 0 ? Number(mapParam) : null;
   const mapRoot = mapId && Number(rootParam) > 0 ? Number(rootParam) : null;
-  const affichee: Conversation | null = mapId ? { lieu: "map", id: mapId } : ouverte;
+  const affichee: Conversation | null = mapId ? { lieu: placeOf(mapSide), id: mapId } : ouverte;
   const cleAffichee = affichee ? `${affichee.lieu}-${affichee.id}` : null;
   const aDroite = Boolean(affichee || vue);
   // Le temps réel : la colonne du hub montré, et la conversation ouverte.
@@ -182,7 +182,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
             {vue === "fils" ? <VueFils hubId={hubId} /> : <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />}
           </div>
         ) : mapId ? (
-          <MapDiscussion key={`${hubId}-${mapId}`} hubId={hubId} mapId={mapId} root={mapRoot} target={cible} />
+          <MapDiscussion key={`${hubId}-${mapId}-${mapSide}`} hubId={hubId} mapId={mapId} side={mapSide} root={mapRoot} target={cible} />
         ) : ouverte ? (
           me.data ? (
             <>
@@ -281,23 +281,26 @@ export function Colonne({
   const maps = useMapRooms(hubId).data ?? null;
   const rooms = useMemo(() => sortRooms(maps?.rooms ?? []), [maps]);
   const foundRooms = motif ? rooms.filter((r) => plat(r.name).includes(motif)) : rooms;
-  const unreadRooms = foundRooms.filter((r) => r.unread > 0);
-  const openMap = ouverte?.lieu === "map" ? ouverte.id : null;
-  const mapRow = (room: (typeof rooms)[number]) => {
-    const current = room.id === openMap;
+  const unreadLines = unreadSides(foundRooms);
+  const openSide = ouverte?.lieu === "map" || ouverte?.lieu === "client" ? sideOf(ouverte.lieu) : null;
+  const openMap = openSide ? ouverte!.id : null;
+  // A project has one row in its section, whichever side is open, and one for
+  // each side where something waits among the unread.
+  const mapRow = (room: MapRoom, side: MapSide = "team", unread = room.unread, current = room.id === openMap) => {
     return (
       <MapRoomRow
-        key={`map-${room.id}`}
+        key={`${side}-${room.id}`}
         room={room}
+        side={side}
         hubId={hubId}
         current={current}
-        className={`${classeLigne} ${current ? actif : room.unread > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
-        onChoose={choisir && ((id) => choisir({ lieu: "map", id }))}
+        className={`${classeLigne} ${current ? actif : unread > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
+        onChoose={choisir && ((map) => choisir({ lieu: placeOf(map.side), id: map.id }))}
       />
     );
   };
   const titled = visibles.some((g) => g.cle === "non-lus");
-  const groups = unreadRooms.length > 0 && !titled ? [{ cle: "non-lus", titre: "Non lus", lignes: [] as Ligne[] } as (typeof visibles)[number], ...visibles] : visibles;
+  const groups = unreadLines.length > 0 && !titled ? [{ cle: "non-lus", titre: "Non lus", lignes: [] as Ligne[] } as (typeof visibles)[number], ...visibles] : visibles;
   // Between « Favoris » and the channels.
   const lead = groups.filter((g) => g.cle === "non-lus" || g.cle === "favoris");
   const channels = groups.filter((g) => !lead.includes(g));
@@ -318,7 +321,7 @@ export function Colonne({
         {resteVisible(g.cle, g.lignes).map((l) => (
           <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
         ))}
-        {g.cle === "non-lus" && unreadRooms.map(mapRow)}
+        {g.cle === "non-lus" && unreadLines.map((l) => mapRow(l.room, l.side, l.unread, l.room.id === openMap && l.side === openSide))}
       </ul>
     </section>
   );
@@ -416,7 +419,7 @@ export function Colonne({
               rooms={replie("maps") ? foundRooms.filter((r) => r.unread > 0 || r.id === openMap) : foundRooms}
               searching={Boolean(motif)}
               folded={replie("maps")}
-              row={mapRow}
+              row={(room) => mapRow(room)}
             />
           </section>
         )}

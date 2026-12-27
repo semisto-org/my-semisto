@@ -10,11 +10,21 @@ class OpenapiGenerator
       REFUSED = "404 not_found, 403 unknown_member or several_members (their addresses name nobody of the team, or two people), 503 terranova_unreachable.".freeze
 
       WRITTEN = "Returns {message}, as the discussion gives it. Refused by Terranova: 403 closed, not_yours, cannot_join; 409 being_sent (the same key is on its way); " \
-                "422 thread_gone, too_large, or invalid with its message for the caller; 429 too_many.".freeze
+                "422 thread_gone, no_guest (client side: nobody reads there), too_large, or invalid with its message for the caller; 429 too_many.".freeze
 
       def self.id(name) = { "name" => name, "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
 
-      def self.paths = settings.merge(maps)
+      def self.paths = settings.merge(maps).merge(client_side)
+
+      CLIENT = "« Avec le client »: the same, on the exchange with the people the project is for. THEY READ IT, by e-mail and on their own page; " \
+               "404 when the caller may not see it. ".freeze
+
+      # The second side of a map answers the same paths, under `/client`.
+      def self.client_side
+        maps.select { |path, _| path.start_with?("/my/messaging/maps/{id}/") }.to_h do |path, verbs|
+          [ path.sub("{id}/", "{id}/client/"), verbs.transform_values { |operation| operation.merge("summary" => "#{CLIENT}#{operation["summary"]}") } ]
+        end
+      end
 
       def self.settings
         {
@@ -34,11 +44,11 @@ class OpenapiGenerator
           "/my/messaging/maps" => { "get" => {
             "summary" => "« Projets de design » of the Messagerie: map_rooms {state (ready; off: no team linked to the hub; unknown_member, several_members; unreachable), team, " \
                          "email_unproven (the caller's main address waits for a sign-in code), rooms [{id (of the map), name, address, open, outline (GeoJSON or null), unread, mentions, " \
-                         "last (null, or {author, mine, excerpt, at}), url}]}, the last spoken in first. Always 200. #{READER}"
+                         "last (null, or {author, mine, excerpt, at}), url, client (« Avec le client »: null when there is none for the caller, or {people (names), open, unread, mentions, last, url})}]}, the last spoken in first. Always 200. #{READER}"
           } },
           "/my/messaging/maps/{id}/messages" => { "get" => {
-            "summary" => "One map's team discussion: {map {id, name, open (false: read only), files (the caller may join some), url}, level (how much of it reaches the caller, in both apps: all, mentions or none), people [{name, handle (to write after « @ »), agent}], last_read_at, older, messages [{id, parent_id (the message it answers, one level), deleted, " \
-                         "body (plain text with light Markdown: **bold**, *italic*, ~~struck~~, `code`, lists, > quotes), author {id, name}, mine, can_edit, can_delete, created_at, edited, mentions [handle, after « @ » in the body], " \
+            "summary" => "One map's team discussion: {map {id, name, open (false: read only), files (the caller may join some), url}, level (how much of it reaches the caller, in both apps: all, mentions or none), people [{name, handle (to write after « @ »), agent}], last_read_at, older, guests (client side: [{id, name, emails (false: they turned them off), last_read_at}], otherwise null), messages [{id, parent_id (the message it answers, one level), deleted, " \
+                         "body (plain text with light Markdown: **bold**, *italic*, ~~struck~~, `code`, lists, > quotes), author {id, name}, mine, client (written by one of them), by_email (they answered by e-mail), can_edit, can_delete, created_at, edited, mentions [handle, after « @ » in the body], " \
                          "elements [{id, name (after « # » in the body), url}], location ([lng, lat] or null), applause {count, mine, names}, voice (null, or {seconds, peaks}), photo (null, or {caption, video}), " \
                          "document (null, or {title, kind, byte_size}), to_check_on_site (null, or {done})}]}: 60 messages with their answers, oldest first. Marks nothing as read. #{REFUSED} #{READER}",
             "parameters" => [ id("id"), { "name" => "before", "in" => "query", "required" => false, "description" => "the id of the oldest message shown: the ones before it",
@@ -66,7 +76,7 @@ class OpenapiGenerator
           } },
           "/terranova/alerts" => { "post" => {
             "summary" => "Semisto Terranova only, signed with the digest of the hub's key (X-Terranova-Signature: t=…,v1=HMAC-SHA256 of \"t.body\", 5 minutes): a message was written on a map of the team. " \
-                         "Body: {map {id, name}, message {id, parent_id, author, excerpt}, people [{id, email, mentioned, phone, emails}]}. Returns {taken: [ids]}, those My Semisto warns. " \
+                         "Body: {map {id, name}, side (team or client), message {id, parent_id, author, excerpt}, people [{id, email, mentioned, phone, emails}]}. Returns {taken: [ids]}, those My Semisto warns. " \
                          "401 invalid_signature. No token, no session.",
             "security" => []
           } },

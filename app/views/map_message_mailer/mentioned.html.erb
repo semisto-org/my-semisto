@@ -1,5 +1,5 @@
 <h1 style="<%= tn_mail(:titre) %>"><%= t("ui.bonjour") %> <%= @user.full_name %>,</h1>
-<p style="<%= tn_mail(:intro) %>"><%= t("mailers.map_message.intro", author: @message["author"], map: @map["name"]) %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("mailers.map_message.#{@intro}", author: @message["author"], map: @map["name"]) %></p>
 <p style="margin:0 0 20px;padding:12px 16px;border-radius:12px;background-color:<%= tn_mail_couleur(:canvas) %>;font-size:15px;line-height:22px;"><%= @message["excerpt"] %></p>
 <p style="margin:20px 0;"><%= link_to t("mailers.map_message.button"), @url, style: tn_mail(:bouton) %></p>
 <p style="<%= tn_mail(:meta) %>"><%= t("mailers.map_message.why") %></p>

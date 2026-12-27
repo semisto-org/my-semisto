@@ -16,8 +16,8 @@ class TerranovaAlertsTest < ActionDispatch::IntegrationTest
 
   def person(email = @user.email_address, **more) = { id: 7, email: email, mentioned: false, phone: false, emails: true }.merge(more)
 
-  def tell(*people, key: KEY, at: Time.current.to_i)
-    body = { map: { id: 12, name: "Le verger" }, message: { id: 40, parent_id: 38, author: "Zoé", excerpt: "La mare déborde" }, people: people }.to_json
+  def tell(*people, key: KEY, at: Time.current.to_i, side: nil)
+    body = { side: side, map: { id: 12, name: "Le verger" }, message: { id: 40, parent_id: 38, author: "Zoé", excerpt: "La mare déborde" }, people: people }.to_json
     mark = OpenSSL::HMAC.hexdigest("SHA256", OpenSSL::Digest::SHA256.hexdigest(key), "#{at}.#{body}")
     post PATH, params: body, headers: { "CONTENT_TYPE" => "application/json", "X-Terranova-Signature" => "t=#{at},v1=#{mark}" }
   end
@@ -84,5 +84,17 @@ class TerranovaAlertsTest < ActionDispatch::IntegrationTest
     assert_equal [ @user.email_address ], mail.to
     assert_equal "Zoé t'a cité·e sur « Le verger »", mail.subject
     assert_includes mail.text_part.decoded, "/app/messagerie/maps/12/thread/38"
+  end
+
+  test "says that it was said with the client, and opens that side" do
+    device!
+    said = rung { tell person(mentioned: true), side: "client" }.sole
+    assert_equal "Le verger · avec le client", said[:title]
+    assert_equal "/app/messagerie/maps/12/client/thread/38?hub=#{@hub.id}&message=40", said[:path]
+    @user.push_subscriptions.destroy_all
+    perform_enqueued_jobs { tell person(mentioned: true), side: "client" }
+    text = ActionMailer::Base.deliveries.last.text_part.decoded
+    assert_includes text, "Le client lit cette conversation"
+    assert_includes text, "/app/messagerie/maps/12/client/thread/38"
   end
 end

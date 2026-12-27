@@ -154,6 +154,10 @@
   --color-texte-sur-encre: #cfcbe0;
   --color-piste-switch: #d9d6e4;
   --color-point-miel: #e8b93a;
+  /* What a client reads (« Avec le client »): never the colours of the team's side. */
+  --color-client: #8a5000;
+  --color-client-teinte: #fde7c2;
+  --color-client-texte: #5f3700;
   --color-halo-lilas: #efe4f3;
   --color-halo-peche: #f6e6d6;
   --color-encre-editoriale: #2f4a33;
