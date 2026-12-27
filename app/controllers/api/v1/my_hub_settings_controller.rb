@@ -37,6 +37,11 @@ module Api
         render json: { hub_mailboxes: frame.merge(HubMailboxes.new(hub: current_hub).as_json) }
       end
 
+      # The hub's team in Semisto Terranova (`/app/hub/settings/terranova`).
+      def terranova
+        render json: { hub_terranova: frame.merge(HubTerranova.new(hub: current_hub).as_json) }
+      end
+
       def nova
         render json: { hub_nova_settings: frame.merge(view.nova) }
       end

@@ -69,14 +69,16 @@ class MemberEmail < ApplicationRecord
       ancienne = member.email
       nouvelle = email
       user = member.user
+      # Never proved, the former address waits for its confirmation like any other.
+      proven = !user&.email_unproven?
       destroy!
       # Les deux écritures passent par `update_columns` le temps de l'échange :
       # pendant un instant l'ancienne adresse n'est plus nulle part, la nouvelle
       # nulle part ailleurs — les validations croisées refuseraient l'étape
       # intermédiaire sans raison.
       member.update_columns(email: nouvelle, updated_at: Time.current)
-      user&.update_columns(email_address: nouvelle, updated_at: Time.current)
-      member.secondary_emails.create!(email: ancienne, confirmed_at: Time.current)
+      user&.update_columns(email_address: nouvelle, email_unproven: false, updated_at: Time.current)
+      member.secondary_emails.create!(email: ancienne, confirmed_at: (Time.current if proven))
     end
     member
   end

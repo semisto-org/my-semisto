@@ -3177,6 +3177,7 @@ end
       get "my/hub/settings/overview", to: "my_hub_settings#overview"
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/mailboxes", to: "my_hub_settings#mailboxes"
+      get "my/hub/settings/terranova", to: "my_hub_settings#terranova"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/nova_usage", to: "my_hub_settings#nova_usage"
       # v2 : le tableau de bord Adminland (v1 `/adminland`), admins du hub.
@@ -3466,6 +3467,12 @@ end
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
+      # The discussions of the hub's maps in Semisto Terranova, to read.
+      get "my/messaging/maps", to: "my_messaging_maps#index"
+      get "my/messaging/maps/:id/messages", to: "my_messaging_maps#messages", constraints: { id: /\d+/ }
+      post "my/messaging/maps/:id/read", to: "my_messaging_maps#read", constraints: { id: /\d+/ }
+      get "my/messaging/maps/:id/messages/:message_id/:kind", to: "my_messaging_maps#file",
+                                                              constraints: { id: /\d+/, message_id: /\d+/, kind: /voice|photo|document/ }
       # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
       get "my/reading-queue", to: "my_reading_queue#show"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

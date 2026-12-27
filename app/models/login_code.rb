@@ -92,7 +92,7 @@ MAX_ATTEMPTS_PER_DAY = 10
 
     # Émet une demande pour `user`. `nil` si le compte n'y a pas droit ou si le
     # plafond (horaire ou journalier) est atteint — l'appelant n'envoie alors rien.
-    def issue_for(user, now: Time.current) # `user` : un User ou un Member
+    def issue_for(user, sent_to: nil, now: Time.current) # `user` : un User ou un Member
       return nil unless eligible?(user)
 
       token = SecureRandom.urlsafe_base64(32)
@@ -112,7 +112,8 @@ MAX_ATTEMPTS_PER_DAY = 10
         user.login_codes.create!(
           token_digest: digest_token(token),
           code_digest: digest_code(user, code),
-          expires_at: now + EXPIRES_IN
+          expires_at: now + EXPIRES_IN,
+          sent_to: sent_to
         )
       end
       return nil if record.nil?
@@ -193,6 +194,7 @@ MAX_ATTEMPTS_PER_DAY = 10
     return false unless claimed == 1
 
     owner.login_codes.live.where.not(id: id).update_all(expires_at: now, updated_at: now)
+    user&.email_proven!(sent_to)
     true
   end
 end

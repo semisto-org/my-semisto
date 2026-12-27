@@ -23,7 +23,7 @@ class LoginCodeDeliveryJob < ApplicationJob
     # 2026-12-16 — un compte de l'app, ou un membre de l'ASBL sans compte
     # (une seule porte pour tout le monde) : les deux reçoivent un code.
     user = LoginCode.owner_for_email(address)
-    issued = LoginCode.issue_for(user) if user
+    issued = LoginCode.issue_for(user, sent_to: address) if user
     if issued.nil? # inconnu, IA, ou plafond atteint : rien ne part
       journaliser_code_retenu(user, address)
       return
