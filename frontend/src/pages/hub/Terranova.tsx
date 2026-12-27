@@ -39,8 +39,8 @@ function Screen({ link }: { link: HubTerranova["link"] }) {
     <>
       <p className="m-0 max-w-2xl text-corps text-encre-douce">
         {link
-          ? "Les discussions des cartes de cette équipe se lisent dans la Messagerie, sous « Projets de design »."
-          : "Relie l'équipe du hub dans Semisto Terranova : les discussions de ses cartes se lisent alors dans la Messagerie, sous « Projets de design »."}
+          ? "Les discussions des cartes de cette équipe se suivent dans la Messagerie, sous « Projets de design »."
+          : "Relie l'équipe du hub dans Semisto Terranova : les discussions de ses cartes se suivent alors dans la Messagerie, sous « Projets de design »."}
       </p>
       <Announcement message={message} alertRef={alertRef} />
       {link ? <LinkedTeam link={link} announce={announce} /> : <Connect announce={announce} />}

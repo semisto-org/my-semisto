@@ -130,7 +130,25 @@ function Editing({ m, gestures, close }: { m: MapMessage; gestures: Gestures; cl
         ref={field}
         id={`map-edit-${m.id}`}
         emojis
+        conversation
         lightMarks
+        pied={(format) =>
+          format && (
+            <button
+              type="button"
+              aria-label="Mise en forme"
+              title="Mise en forme"
+              aria-pressed={format.ouverte}
+              aria-expanded={format.ouverte}
+              aria-controls={format.ouverte ? format.idBarre : undefined}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={format.basculer}
+              className={`inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-[15px] font-bold tracking-tight text-encre-douce hover:bg-survol-liste aria-pressed:bg-tuile-lavande aria-pressed:text-encre md:h-8 md:min-w-8 ${focus}`}
+            >
+              <span aria-hidden="true">Aa</span>
+            </button>
+          )
+        }
         label="Modifier ton message"
         initial={initial}
         onChange={(html) => setEmpty(!htmlToSigns(html))}
@@ -184,10 +202,12 @@ export function MapMessageRow({
 }) {
   const [editing, setEditing] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
-  const closeEdit = () => {
-    setEditing(false);
-    menu.current?.focus();
-  };
+  // The menu steps aside for the editor, and takes the focus back after it.
+  const edited = useRef(false);
+  useEffect(() => {
+    if (edited.current && !editing) menu.current?.focus({ preventScroll: true });
+    edited.current = editing;
+  }, [editing]);
   const active = gestures && !m.deleted ? gestures : null;
   const name = m.mine ? "Toi" : (m.author.name ?? "Quelqu'un");
   const said = new Set(tokenize(m.body, m.mentions, m.elements).flatMap((t) => (t.kind === "element" ? [t.url] : [])));
@@ -218,7 +238,7 @@ export function MapMessageRow({
       </span>
       <div className="min-w-0 flex-1">
         {/* Phone: the text flows around the ··· button, in the corner. */}
-        {active && <span aria-hidden="true" className="float-right h-8 w-9 md:hidden" />}
+        {active && !editing && <span aria-hidden="true" className="float-right h-8 w-9 md:hidden" />}
         {joined ? (
           <p className="sr-only">
             {name}, {heure(m.created_at)}
@@ -240,7 +260,7 @@ export function MapMessageRow({
           <p className="m-0 text-[15px] italic text-texte-discret">Message supprimé.</p>
         ) : (
           <>
-            {editing && active ? <Editing m={m} gestures={active} close={closeEdit} /> : m.body && <Body m={m} />}
+            {editing && active ? <Editing m={m} gestures={active} close={() => setEditing(false)} /> : m.body && <Body m={m} />}
             {m.voice && <VoiceNote {...where} voice={m.voice} author={m.author.name ?? "quelqu'un"} />}
             {m.photo && <Photo {...where} photo={m.photo} mapUrl={mapUrl} />}
             {m.document && <DocumentLink {...where} document={m.document} />}
@@ -286,7 +306,7 @@ export function MapMessageRow({
           </p>
         )}
       </div>
-      {active && (
+      {active && !editing && (
         <div
           className={`absolute right-0 ${joined ? "-top-2" : "top-0"} md:-top-3.5 md:right-3 md:z-10 md:flex md:items-center md:gap-0.5 md:rounded-icone md:border md:border-encre/12 md:bg-white md:p-0.5 md:opacity-0 md:shadow-carte-douce md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:has-[[aria-expanded=true]]:opacity-100`}
         >
@@ -316,7 +336,7 @@ export function MapMessageRow({
                   </button>
                 )}
                 {m.can_delete && (
-                  <button type="button" role="menuitem" onClick={choose(() => active.remove(m))} className={`${itemDeMenu} text-alerte`}>
+                  <button type="button" role="menuitem" onClick={choose(() => active.remove(m))} className={`${itemDeMenu} text-alerte!`}>
                     Supprimer
                   </button>
                 )}

@@ -351,7 +351,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
           </button>
         )}
         {m.destroyable && (
-          <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-alerte`}>
+          <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-alerte!`}>
             Supprimer
           </button>
         )}
