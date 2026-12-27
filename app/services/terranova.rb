@@ -1,14 +1,16 @@
-# Semisto Terranova, where the maps and their discussions live. My Semisto only
-# shows them: nothing said on a map is copied here, and Terranova decides at each
-# request what a member may read.
+# Semisto Terranova, where the maps and their discussions live. My Semisto
+# shows them and passes on what is written there: nothing is copied here, and
+# Terranova decides at each request what a member may read and write.
 module Terranova
-  # `code`: unreachable, invalid_key, unknown_member, several_members, not_found.
+  # `code`: unreachable, invalid_key, not_found, or one of `Discussions::REFUSALS`.
+  # `reason`: what Terranova says of it to the member, in their language.
   class Error < StandardError
-    attr_reader :code
+    attr_reader :code, :reason
 
-    def initialize(code)
+    def initialize(code, reason = nil)
       @code = code
-      super
+      @reason = reason
+      super(code)
     end
   end
 

@@ -1,11 +1,11 @@
 module Terranova
-  # The discussions of a team's maps, read for one member at a time. `emails`
+  # The discussions of a team's maps, read and written for one member at a time. `emails`
   # are the addresses that member proved are theirs (`User#proven_emails`).
   class Discussions
     # After a failure, nobody waits for Terranova again during this time.
     PAUSE = 20.seconds
     PAUSED = "terranova/unreachable".freeze
-    REFUSALS = %w[unknown_member several_members].freeze
+    REFUSALS = %w[unknown_member several_members closed not_yours cannot_join thread_gone being_sent too_large too_many invalid].freeze
 
     def initialize(key)
       @key = key
@@ -26,19 +26,28 @@ module Terranova
       get("/api/hub/maps/#{Integer(map_id)}/messages/#{Integer(message_id)}/#{kind}", emails).fetch("url")
     end
 
+    # `message`: body, parent_id, key (the same when it is sent again), file and
+    # voice (blobs). Each gesture gives back the member and the message.
+    def write(map_id, message, emails) = request(:post, "/api/hub/maps/#{Integer(map_id)}/messages", emails, message.compact)
+    def edit(map_id, message_id, body, emails) = request(:patch, message_path(map_id, message_id), emails, { body: body })
+    def delete(map_id, message_id, emails) = request(:delete, message_path(map_id, message_id), emails)
+    def applaud(map_id, message_id, on, emails) = request(on ? :post : :delete, "#{message_path(map_id, message_id)}/applause", emails)
+
     private
+
+    def message_path(map_id, message_id) = "/api/hub/maps/#{Integer(map_id)}/messages/#{Integer(message_id)}"
 
     def get(path, emails = nil) = request(:get, path, emails)
 
-    def request(verb, path, emails)
+    def request(verb, path, emails, form = nil)
       raise Error.new("invalid_key") if @key.blank?
       raise Error.new("unknown_member") if emails && emails.empty?
       raise Error.new("unreachable") if Rails.cache.exist?(PAUSED)
 
-      status, body = Terranova.http.public_send(verb, path, headers(emails))
+      status, body = Terranova.http.call(verb, path, headers(emails), form)
       return body if status.between?(200, 299)
 
-      raise Error.new(refusal(status, body))
+      raise Error.new(refusal(status, body), body["message"])
     rescue Error => e
       Rails.cache.write(PAUSED, true, expires_in: PAUSE) if e.code == "unreachable"
       raise
@@ -51,7 +60,7 @@ module Terranova
     def refusal(status, body)
       case status
       when 401 then "invalid_key"
-      when 403 then REFUSALS.include?(body["code"]) ? body["code"] : "unreachable"
+      when 403, 409, 422, 429 then REFUSALS.include?(body["code"]) ? body["code"] : "unreachable"
       when 404 then "not_found"
       else "unreachable"
       end
