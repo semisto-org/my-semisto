@@ -2,10 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { useSonDesNouveaux } from "./Son";
 import { Link, NavLink, useLocation } from "react-router";
 import { useMe } from "../../api/me";
+import { useMapRooms } from "../../api/mapRooms";
 import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
 import { Icon } from "../../ui/Icon";
-import { correspond, Fil, lienMessagerie } from "./Fil";
-import { Colonne } from "./Messagerie";
+import { correspond, Fil, lienMessagerie, mapLink } from "./Fil";
+import { MapDiscussion } from "./maps/MapDiscussion";
+import { Colonne, type Conversation } from "./Messagerie";
 import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel } from "./TempsReel";
 
 // Le panneau Messagerie de la barre de navigation, d'après celui de la My Bar
@@ -27,7 +29,8 @@ import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel }
 export const ID_PANNEAU = "panneau-messagerie";
 const LARGE = "(min-width: 1024px)";
 
-type Ouverte = { lieu: Lieu; id: number };
+type Ouverte = Conversation;
+const isOurs = (o: Ouverte): o is { lieu: Lieu; id: number } => o.lieu !== "map";
 
 // Le compte de la boule : la somme des non-lus de chaque conversation, une
 // seule fois chacune (une conversation non lue est aussi dans sa section), sans
@@ -71,7 +74,10 @@ export function useBarreMessagerie(actif = true) {
   const surLaMessagerie = location.pathname === "/messagerie" || location.pathname.startsWith("/messagerie/");
   const me = useMe();
   const sommaire = useSommaire(null, actif && Boolean(me.data));
-  const { total, lignes } = compterNonLus(sommaire.data);
+  const { total: ours, lignes } = compterNonLus(sommaire.data);
+  // The discussions of the hub's maps in Terranova count like the others.
+  const unreadMaps = (useMapRooms(null, actif && Boolean(me.data)).data?.rooms ?? []).filter((r) => r.unread > 0);
+  const total = ours + unreadMaps.reduce((n, r) => n + r.unread, 0);
   // The new-message chime, once for the whole shell (the bubble, the rail
   // and the full page all read this same count).
   useSonDesNouveaux(sommaire.data ? total : null);
@@ -84,7 +90,7 @@ export function useBarreMessagerie(actif = true) {
   // Le temps réel suit la colonne partout (la boule, le point « écrit ») et la
   // conversation du panneau quand elle est sous les yeux. Sur /messagerie,
   // c'est la page qui s'abonne.
-  useTempsReel(surLaMessagerie ? null : sommaire.data?.hub.id, null, visible ? ouverte : null);
+  useTempsReel(surLaMessagerie ? null : sommaire.data?.hub.id, null, visible && ouverte && isOurs(ouverte) ? ouverte : null);
 
   const rendreLeFocus = useCallback(() => {
     // L'entrée visible (le rail au bureau, la barre au téléphone).
@@ -104,8 +110,9 @@ export function useBarreMessagerie(actif = true) {
     // Du nouveau à un seul endroit : on y mène tout droit (v1, `nouveau=1`) ;
     // à plusieurs, la colonne, qui les met en tête. Rien de neuf : là où on
     // l'avait laissé.
-    if (lignes.length === 1) setOuverte({ lieu: lignes[0]!.lieu, id: lignes[0]!.id });
-    else if (lignes.length > 1) setOuverte(null);
+    const nouvelles: Ouverte[] = [...lignes.map((l) => ({ lieu: l.lieu, id: l.id })), ...unreadMaps.map((r) => ({ lieu: "map" as const, id: r.id }))];
+    if (nouvelles.length === 1) setOuverte(nouvelles[0]!);
+    else if (nouvelles.length > 1) setOuverte(null);
     setOuvert(true);
   };
 
@@ -304,7 +311,7 @@ function Panneau({ barre }: { barre: Barre }) {
           Messagerie
         </h2>
         <Link
-          to={lienMessagerie(ouverte?.lieu ?? null, ouverte?.id ?? null, null)}
+          to={ouverte && !isOurs(ouverte) ? mapLink(ouverte.id, null) : lienMessagerie(ouverte?.lieu ?? null, ouverte?.id ?? null, null)}
           className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-prune underline ${focus}`}
         >
           Ouvrir en grand
@@ -323,7 +330,9 @@ function Panneau({ barre }: { barre: Barre }) {
         {annonce}
       </p>
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2">
-        {ouverte ? (
+        {ouverte && !isOurs(ouverte) ? (
+          <MapDiscussion key={`map-${ouverte.id}`} hubId={null} mapId={ouverte.id} panel={{ back: retour }} />
+        ) : ouverte ? (
           userId !== null ? (
             <Fil key={`${ouverte.lieu}-${ouverte.id}`} hubId={null} userId={userId} lieu={ouverte.lieu} id={ouverte.id} panneau={{ retour, partir }} />
           ) : (

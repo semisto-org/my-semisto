@@ -86,6 +86,8 @@ const PATHS = {
   // Le lieu d'un événement : une épingle de carte.
   lieu: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   // « Rejoindre la visio »: a camera.
+  // A folded map.
+  map: "M9 4.5 3.5 7v12.5L9 17l6 2.5 5.5-2.5V4.5L15 7zM9 4.5V17M15 7v12.5",
   visio: "M4 7h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 10.5l5-3v9l-5-3",
   // Down chevron.
   chevronBas: "M6 9l6 6 6-6",

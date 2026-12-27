@@ -1,0 +1,482 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ApiError } from "../../../api/client";
+import { readOlderMapMessages, useMapDiscussion, useMapRooms, useReadMap, type MapMessage } from "../../../api/mapRooms";
+import { jourDe } from "../../../lib/dates";
+import { Icon } from "../../../ui/Icon";
+import { auTelephone, centrer, jourDuFil, lienMessagerie, mapLink } from "../Fil";
+import { useStayAtBottom } from "../useStayAtBottom";
+import { joinPages, spokenPlaces, threads } from "./discussion";
+import { MapMessageRow } from "./MapMessageRow";
+import { MapTile, NumberPin, PlacesSketch } from "./MapOutline";
+import { whyNothing } from "./MapRoomList";
+
+// The team discussion of a map of Semisto Terranova, in the Messagerie: read
+// live from there, read marks shared, its threads in the drawer of the other
+// conversations, and the places it speaks of beside it on a wide screen.
+// Answers are written in Terranova.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const pill = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-courant font-bold no-underline ${focus}`;
+const JOINED_WITHIN = 5 * 60_000;
+
+export type MapDiscussionProps = {
+  hubId: number | null;
+  mapId: number;
+  // The open thread: the message its answers hang on.
+  root?: number | null;
+  // « Voir le message »: brought into view on arrival.
+  target?: number | null;
+  // In the side panel of the My Bar: compact, « Conversations » goes back to its list.
+  panel?: { back: () => void };
+};
+
+export function MapDiscussion({ hubId, mapId, root = null, target = null, panel }: MapDiscussionProps) {
+  const query = useMapDiscussion(hubId, mapId);
+  const room = useMapRooms(hubId).data?.rooms.find((r) => r.id === mapId);
+  const data = query.data;
+
+  const known = useRef<MapMessage[]>([]);
+  const [messages, setMessages] = useState<MapMessage[]>([]);
+  const [older, setOlder] = useState(false);
+  // Where the unread part starts, on the first fresh answer: afterwards it is read.
+  const [arrival, setArrival] = useState<{ firstUnread: number | null } | null>(null);
+  const show = (next: MapMessage[]) => {
+    known.current = next;
+    setMessages(next);
+  };
+  useEffect(() => {
+    if (!data || !query.isFetchedAfterMount) return;
+    const before = known.current[0]?.id;
+    const next = joinPages(known.current, data.messages, data.older);
+    show(next);
+    if (before === undefined || next[0]?.id !== before) setOlder(data.older);
+    setArrival((a) => a ?? { firstUnread: firstUnreadId(data.messages, data.last_read_at) });
+  }, [data, query.dataUpdatedAt, query.isFetchedAfterMount]);
+
+  // Read, here and over there, once it is in front of someone.
+  const { mutate: markRead } = useReadMap(hubId);
+  const last = messages.reduce((max, m) => Math.max(max, m.id), 0);
+  const marked = useRef<number | null>(null);
+  useEffect(() => {
+    const mark = () => {
+      if (!arrival || marked.current === last || document.visibilityState === "hidden") return;
+      marked.current = last;
+      markRead(mapId);
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [arrival, last, mapId, markRead]);
+
+  const { roots, answers } = useMemo(() => threads(messages), [messages]);
+  const places = useMemo(() => spokenPlaces(messages), [messages]);
+  const spots = useMemo(() => new Map(places.map((p) => [p.messageId, p.number])), [places]);
+
+  const area = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const atBottom = useRef(true);
+  const anchor = useRef<{ id: number; top: number } | null>(null);
+  const [history, setHistory] = useState<"idle" | "loading" | "failed">("idle");
+  const [said, setSaid] = useState("");
+
+  useLayoutEffect(() => {
+    const zone = area.current;
+    if (!zone) return;
+    if (anchor.current) {
+      const row = rowOf(zone, anchor.current.id);
+      if (row) zone.scrollTop = row.offsetTop - anchor.current.top;
+      anchor.current = null;
+    } else if (atBottom.current) zone.scrollTop = zone.scrollHeight;
+  }, [messages]);
+  useStayAtBottom(area, atBottom, arrival !== null);
+  // A photo that comes in makes the list taller: whoever was at the bottom stays there.
+  const list = useRef<HTMLOListElement>(null);
+  const filled = roots.length > 0;
+  useEffect(() => {
+    if (!list.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (area.current && atBottom.current) area.current.scrollTop = area.current.scrollHeight;
+    });
+    observer.observe(list.current);
+    return () => observer.disconnect();
+  }, [filled, arrival]);
+
+  const loadOlder = () => {
+    const first = roots[0];
+    if (!first || !older || history === "loading") return;
+    setHistory("loading");
+    readOlderMapMessages(hubId, mapId, first.id)
+      .then((page) => {
+        const zone = area.current;
+        const row = zone && rowOf(zone, first.id);
+        if (zone && row) anchor.current = { id: first.id, top: row.offsetTop - zone.scrollTop };
+        const ids = new Set(known.current.map((m) => m.id));
+        show([...page.messages.filter((m) => !ids.has(m.id)), ...known.current]);
+        setOlder(page.older);
+        setHistory("idle");
+        setSaid("Messages plus anciens chargés.");
+      })
+      .catch(() => setHistory("failed"));
+  };
+
+  const goTo = (id: number) => {
+    const zone = area.current;
+    const row = zone && rowOf(zone, messages.find((m) => m.id === id)?.parent_id ?? id);
+    if (!zone || !row) return false;
+    atBottom.current = false;
+    centrer(zone, row);
+    row.focus({ preventScroll: true });
+    return true;
+  };
+  const targeted = useRef<number | null>(null);
+  useEffect(() => {
+    if (!target || targeted.current === target || !arrival || history !== "idle") return;
+    if (!goTo(target) && older) return loadOlder();
+    targeted.current = target;
+  }, [target, arrival, messages, history]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The list goes away on a phone and in the panel: the title takes the focus.
+  useEffect(() => {
+    if (arrival && !root && !target && (panel || auTelephone())) title.current?.focus();
+  }, [arrival]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Closing the thread gives the focus back to its summary.
+  const openThread = useRef(root);
+  useEffect(() => {
+    const closed = openThread.current;
+    openThread.current = root;
+    if (closed && !root) document.querySelector<HTMLElement>(`[data-map-thread="${closed}"]`)?.focus();
+  }, [root]);
+
+  const back = panel ? (
+    <button
+      type="button"
+      onClick={panel.back}
+      className={`inline-flex min-h-11 items-center gap-1 self-start rounded-lg bg-transparent px-1 font-bold text-prune hover:underline ${focus}`}
+    >
+      <span aria-hidden="true">‹</span> Conversations
+    </button>
+  ) : (
+    <Link
+      to={lienMessagerie(null, null, hubId)}
+      className={`inline-flex min-h-11 items-center gap-1 self-start font-bold text-prune no-underline hover:underline md:hidden ${focus}`}
+    >
+      <span aria-hidden="true">‹</span> Conversations
+    </Link>
+  );
+
+  if (!arrival) {
+    const missing = query.error instanceof ApiError && query.error.status === 404;
+    return (
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 ${panel ? "" : "p-4 md:p-6"}`}>
+        {back}
+        {query.isError ? (
+          <>
+            <h2 className="m-0 text-xl font-black text-encre">{missing ? "Discussion introuvable" : "Discussion indisponible"}</h2>
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <p className="m-0 max-w-xl">
+                {missing
+                  ? "Ce projet n'existe plus dans Terranova, ou tu n'y as pas accès."
+                  : whyNothing(query.error instanceof ApiError ? query.error.code : undefined)}
+              </p>
+              {!missing && (
+                <button
+                  type="button"
+                  onClick={() => void query.refetch()}
+                  aria-disabled={query.isFetching}
+                  className={`${pill} bg-encre text-white aria-disabled:cursor-wait`}
+                >
+                  Réessayer
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <p role="status" className="m-0 text-texte-discret">
+            Chargement de la discussion…
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const map = data!.map;
+  const outline = room?.outline ?? null;
+  const beside = !panel && !root && (places.length > 0 || Boolean(outline));
+  const thread = root ? messages.find((m) => m.id === root) : undefined;
+
+  return (
+    <section aria-labelledby="map-title" className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
+      <div className={`flex min-h-0 flex-1 flex-col ${panel ? "gap-2" : ""} ${root ? "hidden lg:flex" : ""}`}>
+        <div className={panel ? "" : "px-4 pt-2 md:hidden"}>{back}</div>
+        <header className={`flex shrink-0 items-center gap-2.5 md:gap-3 ${panel ? "" : "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6"}`}>
+          <MapTile outline={outline} size={32} />
+          <div className="min-w-0 flex-1">
+            <h2
+              id="map-title"
+              ref={title}
+              tabIndex={-1}
+              title={map.name}
+              className="m-0 line-clamp-2 text-[17px] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none md:truncate"
+            >
+              {map.name}
+            </h2>
+            <p className="m-0 mt-0.5 truncate text-pastille text-texte-discret">Projet de design, dans Terranova</p>
+          </div>
+          <a
+            href={map.url.replace("/messages/maps/", "/maps/")}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ouvrir la carte de ${map.name} dans Terranova`}
+            title="Ouvrir la carte"
+            className={`inline-flex h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-ligne bg-pole-heroes-teinte/60 text-courant font-bold text-pole-heroes-texte no-underline hover:bg-pole-heroes-teinte md:h-9 md:px-3 ${focus} ${beside ? "xl:hidden" : ""}`}
+          >
+            <Icon name="map" size={18} />
+            {!panel && <span className="hidden md:inline">Ouvrir la carte</span>}
+          </a>
+        </header>
+
+        <div className="flex min-h-0 flex-1">
+          <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${panel ? "gap-2" : ""}`}>
+            <div
+              ref={area}
+              onScroll={(e) => {
+                const zone = e.currentTarget;
+                atBottom.current = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 48;
+              }}
+              tabIndex={0}
+              role="region"
+              aria-label={`Messages de ${map.name}`}
+              className={`relative flex min-h-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${
+                panel ? "rounded-2xl border border-encre/10 bg-white px-1 py-2" : "px-2 py-3 md:px-3"
+              }`}
+            >
+              <div aria-hidden="true" className="flex-1" />
+              {older ? (
+                <p className="m-0 flex justify-center py-2">
+                  <button
+                    type="button"
+                    onClick={loadOlder}
+                    aria-disabled={history === "loading"}
+                    className={`${pill} text-prune underline aria-disabled:cursor-wait`}
+                  >
+                    {history === "loading" ? "Chargement des messages plus anciens…" : "Afficher les messages plus anciens"}
+                  </button>
+                </p>
+              ) : (
+                roots.length > 0 && <p className="m-0 py-2 text-center text-sm text-texte-discret">Début de la discussion.</p>
+              )}
+              {history === "failed" && (
+                <p role="alert" className="m-0 text-center text-sm text-encre-douce">
+                  Impossible de charger les messages plus anciens.
+                </p>
+              )}
+              {roots.length === 0 ? (
+                <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.</p>
+              ) : (
+                <ol ref={list} className="m-0 list-none p-0">
+                  {roots.map((m, i) => {
+                    const previous = roots[i - 1];
+                    const day = jourDe(m.created_at);
+                    const newDay = !previous || jourDe(previous.created_at) !== day;
+                    return (
+                      <li key={m.id} data-map-message={m.id} tabIndex={-1} className={focus}>
+                        {newDay && (
+                          <p className="m-0 mb-1 mt-4 flex items-center gap-3 px-3 first:mt-1">
+                            <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+                            <span className="rounded-full border border-encre/10 bg-white px-3 py-0.5 text-pastille font-bold text-texte-discret">
+                              {jourDuFil(day)}
+                            </span>
+                            <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+                          </p>
+                        )}
+                        {arrival.firstUnread === m.id && (
+                          <p className="m-0 my-2 flex items-center gap-2 px-3 text-[11px] font-black uppercase tracking-[0.06em] text-alerte">
+                            <span aria-hidden="true" className="h-px flex-1 bg-alerte/35" />
+                            Nouveaux messages
+                          </p>
+                        )}
+                        <MapMessageRow
+                          m={m}
+                          hubId={hubId}
+                          mapId={mapId}
+                          mapUrl={map.url}
+                          joined={!newDay && arrival.firstUnread !== m.id && follows(previous, m)}
+                          spot={spots.get(m.id)}
+                          answers={answers.get(m.id)}
+                          threadLink={mapLink(mapId, hubId, m.id)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+            <p role="status" className="sr-only">
+              {said}
+            </p>
+            <Answering open={map.open} url={map.url} compact={panel ? "panel" : undefined} />
+          </div>
+
+          {beside && (
+            <aside aria-labelledby="map-places" className="hidden w-[248px] flex-none flex-col gap-3 overflow-y-auto border-l border-encre/8 p-4 xl:flex">
+              <h3 id="map-places" className="m-0 text-courant font-black text-encre">
+                {places.length > 0 ? "On parle de ces endroits" : "Le terrain"}
+              </h3>
+              <PlacesSketch name={map.name} outline={outline} places={places} onOpen={goTo} />
+              {places.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                  {places.map((p) => (
+                    <li key={p.messageId}>
+                      <button
+                        type="button"
+                        onClick={() => goTo(p.messageId)}
+                        className={`flex min-h-9 w-full items-center gap-2 rounded-ligne bg-transparent px-1 text-left text-courant text-encre hover:bg-survol-liste ${focus}`}
+                      >
+                        <NumberPin n={p.number} />
+                        <span className="min-w-0 truncate">{p.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <a
+                href={map.url.replace("/messages/maps/", "/maps/")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${pill} bg-pole-heroes-fort text-white hover:opacity-90`}
+              >
+                <Icon name="map" size={16} />
+                Ouvrir la carte
+              </a>
+            </aside>
+          )}
+        </div>
+      </div>
+
+      {root && (
+        <Thread
+          key={root}
+          root={thread}
+          answers={answers.get(root) ?? []}
+          mapName={map.name}
+          close={mapLink(mapId, hubId)}
+          row={(m) => <MapMessageRow m={m} hubId={hubId} mapId={mapId} mapUrl={map.url} spot={spots.get(m.id)} />}
+          footer={<Answering open={map.open} url={`${map.url}?message=${root}`} compact="thread" />}
+        />
+      )}
+    </section>
+  );
+}
+
+const rowOf = (zone: HTMLElement, id: number) => zone.querySelector<HTMLElement>(`[data-map-message="${id}"]`);
+
+const follows = (previous: MapMessage | undefined, m: MapMessage) =>
+  previous !== undefined &&
+  previous.author.id !== null &&
+  previous.author.id === m.author.id &&
+  new Date(m.created_at).getTime() - new Date(previous.created_at).getTime() < JOINED_WITHIN;
+
+// The first message outside the threads that someone else wrote since the last visit.
+function firstUnreadId(messages: MapMessage[], lastRead: string | null): number | null {
+  if (!lastRead) return null;
+  const since = new Date(lastRead).getTime();
+  return messages.find((m) => m.parent_id === null && !m.mine && new Date(m.created_at).getTime() > since)?.id ?? null;
+}
+
+// Where the composer of the other conversations is.
+function Answering({ open, url, compact }: { open: boolean; url: string; compact?: "panel" | "thread" }) {
+  const margins = { panel: "", thread: "mx-3 mb-3", page: "mx-4 mb-4 md:mx-6" }[compact ?? "page"];
+  if (!open)
+    return (
+      <p className={`m-0 rounded-xl bg-tuile-ble px-4 py-3 text-courant text-encre ${margins}`}>
+        Ce projet est clos : sa discussion se lit encore, on n'y écrit plus.
+      </p>
+    );
+  // Where the room is short, the button says it alone.
+  return (
+    <div className={`flex shrink-0 items-center ${margins} ${compact ? "" : "md:justify-between md:gap-4 md:rounded-xl md:bg-pole-heroes-teinte/50 md:px-4 md:py-2"}`}>
+      {!compact && <p className="m-0 hidden text-courant text-encre-douce md:block">Ici, tu lis. Pour écrire, ouvre Terranova.</p>}
+      <a href={url} target="_blank" rel="noopener noreferrer" className={`${pill} flex-1 bg-pole-heroes-fort text-white hover:opacity-90 ${compact ? "" : "md:min-h-9 md:flex-none"}`}>
+        Répondre dans Terranova
+      </a>
+    </div>
+  );
+}
+
+// The open thread: a drawer over the discussion on a large screen, the whole
+// card on a smaller one, like the threads of the other conversations.
+function Thread({
+  root,
+  answers,
+  mapName,
+  close,
+  row,
+  footer,
+}: {
+  root: MapMessage | undefined;
+  answers: MapMessage[];
+  mapName: string;
+  close: string;
+  row: (m: MapMessage) => React.ReactNode;
+  footer: React.ReactNode;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => {
+    if (zone.current) zone.current.scrollTop = zone.current.scrollHeight;
+  }, [answers.length]);
+  return (
+    <aside
+      aria-labelledby="map-thread-title"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        e.preventDefault();
+        void navigate(close);
+      }}
+      className="flex h-full min-h-0 w-full min-w-0 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:z-20 lg:w-[420px] lg:border-l lg:border-encre/10 lg:shadow-menu"
+    >
+      <div className="flex shrink-0 items-center gap-2 border-b border-encre/8 px-4 py-2 lg:min-h-[62px] lg:pl-5">
+        <Link to={close} className={`inline-flex min-h-11 flex-none items-center gap-1 font-bold text-prune no-underline hover:underline lg:hidden ${focus}`}>
+          <span aria-hidden="true">‹</span> Retour
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h2 id="map-thread-title" ref={title} tabIndex={-1} className="m-0 text-[17px] font-black leading-tight text-encre focus:outline-none">
+            Fil
+          </h2>
+          <p className="m-0 mt-0.5 truncate text-pastille text-texte-discret">{mapName}</p>
+        </div>
+        <Link
+          to={close}
+          aria-label="Fermer le fil"
+          title="Fermer le fil"
+          className={`hidden h-[29px] w-[29px] flex-none items-center justify-center rounded-icone border border-encre/20 bg-white text-prune no-underline hover:bg-canevas lg:inline-flex ${focus}`}
+        >
+          <Icon name="fermer" size={14} />
+        </Link>
+      </div>
+      <div ref={zone} tabIndex={0} role="region" aria-label="Messages du fil" className={`relative min-h-0 flex-1 overflow-y-auto px-2 py-3 ${focus}`}>
+        {root ? (
+          <>
+            {row(root)}
+            <p className="m-0 my-2 flex items-center gap-3 px-3 text-pastille font-bold text-texte-discret">
+              {answers.length} réponse{answers.length > 1 ? "s" : ""}
+              <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+            </p>
+            <ol className="m-0 list-none p-0">
+              {answers.map((m) => (
+                <li key={m.id}>{row(m)}</li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p className="m-0 p-3 text-texte-discret">Ce fil n'est pas dans les messages chargés. Remonte la discussion pour le retrouver.</p>
+        )}
+      </div>
+      {footer}
+    </aside>
+  );
+}

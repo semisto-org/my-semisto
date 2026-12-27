@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
+import { useMapRooms } from "../../api/mapRooms";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { NouveauCanal, NouveauDirect } from "./Gestion";
 import { basculerSon, jouerSon, useSonActive } from "./Son";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
+import { MapDiscussion } from "./maps/MapDiscussion";
+import { MapRoomRow, MapRoomSection, sortRooms } from "./maps/MapRoomList";
 import { PanneauFil } from "./PanneauFil";
 import { phraseEcrit, useEcrivent, useTempsReel } from "./TempsReel";
 import { VueFils, VueGardes } from "./Vues";
@@ -27,9 +30,11 @@ import { VueFils, VueGardes } from "./Vues";
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 type Vue = "fils" | "gardes";
+// A conversation of ours, or the discussion of a map of Semisto Terranova.
+export type Conversation = { lieu: Lieu | "map"; id: number };
 
 export function Messagerie({ vue = null }: { vue?: Vue | null }) {
-  const { lieu: lieuBrut, id: idBrut, racine: racineBrute } = useParams();
+  const { lieu: lieuBrut, id: idBrut, racine: racineBrute, mapId: mapParam, root: rootParam } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe();
   const hubs = me.data?.hubs ?? [];
@@ -66,7 +71,11 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   // « Voir le message » : `?message=` désigne le message à montrer en arrivant.
   const cibleLue = Number(params.get("message"));
   const cible = Number.isInteger(cibleLue) && cibleLue > 0 ? cibleLue : null;
-  const aDroite = Boolean(ouverte || vue);
+  const mapId = Number(mapParam) > 0 ? Number(mapParam) : null;
+  const mapRoot = mapId && Number(rootParam) > 0 ? Number(rootParam) : null;
+  const affichee: Conversation | null = mapId ? { lieu: "map", id: mapId } : ouverte;
+  const cleAffichee = affichee ? `${affichee.lieu}-${affichee.id}` : null;
+  const aDroite = Boolean(affichee || vue);
   // Le temps réel : la colonne du hub montré, et la conversation ouverte.
   useTempsReel(hubId ?? sommaire.data?.hub.id, hubId, ouverte);
 
@@ -85,14 +94,14 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   }, [racine]);
 
   // Au téléphone, revenir à la liste rend le focus à la conversation qu'on quitte.
-  const precedente = useRef<string | null>(cleOuverte);
+  const precedente = useRef<string | null>(cleAffichee);
   useEffect(() => {
     const quittee = precedente.current;
-    precedente.current = cleOuverte;
+    precedente.current = cleAffichee;
     // Une annonce reçue ne survit pas à la navigation suivante.
     if (!annonceRecue) setAnnonce("");
-    if (quittee && !cleOuverte && auTelephone() && !annonceRecue) document.querySelector<HTMLElement>(`[data-conversation="${quittee}"]`)?.focus();
-  }, [cleOuverte]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (quittee && !cleAffichee && auTelephone() && !annonceRecue) document.querySelector<HTMLElement>(`[data-conversation="${quittee}"]`)?.focus();
+  }, [cleAffichee]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // « Réessayer » rend le focus au titre une fois la colonne rendue.
   useEffect(() => {
@@ -161,7 +170,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
             </div>
           </>
         ) : (
-          <Colonne s={sommaire.data} ouverte={ouverte} vue={vue} hubId={hubId} entete={entete} />
+          <Colonne s={sommaire.data} ouverte={affichee} vue={vue} hubId={hubId} entete={entete} />
         )}
       </div>
 
@@ -172,6 +181,8 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
           <div className="relative min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-vue-defilante="">
             {vue === "fils" ? <VueFils hubId={hubId} /> : <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />}
           </div>
+        ) : mapId ? (
+          <MapDiscussion key={`${hubId}-${mapId}`} hubId={hubId} mapId={mapId} root={mapRoot} target={cible} />
         ) : ouverte ? (
           me.data ? (
             <>
@@ -223,10 +234,10 @@ export function Colonne({
   entete,
 }: {
   s: Sommaire;
-  ouverte: { lieu: Lieu; id: number } | null;
+  ouverte: Conversation | null;
   vue: Vue | null;
   hubId: number | null;
-  choisir?: (l: { lieu: Lieu; id: number }) => void;
+  choisir?: (l: Conversation) => void;
   entete?: ReactNode;
 }) {
   const [recherche, setRecherche] = useState("");
@@ -265,7 +276,52 @@ export function Colonne({
     const p = seul(l);
     return p ? (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne)) : false;
   };
-  const rien = motif && visibles.length === 0 && directs.length === 0 && archivesVisibles.length === 0;
+  // « Projets de design »: the discussions of the team's maps in Terranova. The
+  // unread ones are on top with the others.
+  const maps = useMapRooms(hubId).data ?? null;
+  const rooms = useMemo(() => sortRooms(maps?.rooms ?? []), [maps]);
+  const foundRooms = motif ? rooms.filter((r) => plat(r.name).includes(motif)) : rooms;
+  const unreadRooms = foundRooms.filter((r) => r.unread > 0);
+  const openMap = ouverte?.lieu === "map" ? ouverte.id : null;
+  const mapRow = (room: (typeof rooms)[number]) => {
+    const current = room.id === openMap;
+    return (
+      <MapRoomRow
+        key={`map-${room.id}`}
+        room={room}
+        hubId={hubId}
+        current={current}
+        className={`${classeLigne} ${current ? actif : room.unread > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
+        onChoose={choisir && ((id) => choisir({ lieu: "map", id }))}
+      />
+    );
+  };
+  const titled = visibles.some((g) => g.cle === "non-lus");
+  const groups = unreadRooms.length > 0 && !titled ? [{ cle: "non-lus", titre: "Non lus", lignes: [] as Ligne[] } as (typeof visibles)[number], ...visibles] : visibles;
+  // Between « Favoris » and the channels.
+  const lead = groups.filter((g) => g.cle === "non-lus" || g.cle === "favoris");
+  const channels = groups.filter((g) => !lead.includes(g));
+  const rien = motif && foundRooms.length === 0 && visibles.length === 0 && directs.length === 0 && archivesVisibles.length === 0;
+
+  const section = (g: (typeof visibles)[number]) => (
+    <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
+      <TitreRepliable id={`messagerie-${g.cle}`} replie={replie(g.cle)} basculer={() => basculer(g.cle)}>
+        {g.etoile && (
+          <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
+            <Icon name="etoile" size={11} />
+          </span>
+        )}
+        {g.couleur && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.couleur }} />}
+        <span className="truncate">{g.titre}</span>
+      </TitreRepliable>
+      <ul className="m-0 list-none p-0">
+        {resteVisible(g.cle, g.lignes).map((l) => (
+          <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
+        ))}
+        {g.cle === "non-lus" && unreadRooms.map(mapRow)}
+      </ul>
+    </section>
+  );
 
   const nouveaux = (
     <span className="flex flex-none items-center gap-0.5">
@@ -346,24 +402,26 @@ export function Colonne({
 
         {rien && <p className="m-0 mt-3 px-2 text-courant text-texte-discret">Aucune conversation ne correspond à « {recherche.trim()} ».</p>}
 
-        {visibles.map((g) => (
-          <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
-            <TitreRepliable id={`messagerie-${g.cle}`} replie={replie(g.cle)} basculer={() => basculer(g.cle)}>
-              {g.etoile && (
-                <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
-                  <Icon name="etoile" size={11} />
-                </span>
-              )}
-              {g.couleur && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.couleur }} />}
-              <span className="truncate">{g.titre}</span>
+        {lead.map(section)}
+
+        {maps && maps.state !== "off" && !(motif && foundRooms.length === 0) && (
+          <section aria-labelledby="messagerie-maps" data-testid="map-rooms">
+            <TitreRepliable id="messagerie-maps" replie={replie("maps")} basculer={() => basculer("maps")}>
+              <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full bg-pole-heroes-fort" />
+              <span className="truncate">Projets de design</span>
+              <span className="ml-auto flex-none text-[10px] font-bold normal-case tracking-normal text-pole-heroes-texte">Terranova</span>
             </TitreRepliable>
-            <ul className="m-0 list-none p-0">
-              {resteVisible(g.cle, g.lignes).map((l) => (
-                <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
-              ))}
-            </ul>
+            <MapRoomSection
+              maps={maps}
+              rooms={replie("maps") ? foundRooms.filter((r) => r.unread > 0 || r.id === openMap) : foundRooms}
+              searching={Boolean(motif)}
+              folded={replie("maps")}
+              row={mapRow}
+            />
           </section>
-        ))}
+        )}
+
+        {channels.map(section)}
 
         {archivesVisibles.length > 0 && (
           <section aria-labelledby="messagerie-archives">
@@ -507,11 +565,11 @@ function LienConversation({
   choisir,
 }: {
   l: Ligne;
-  ouverte: { lieu: Lieu; id: number } | null;
+  ouverte: Conversation | null;
   hubId: number | null;
   enLigne: boolean;
   archive?: boolean;
-  choisir?: (l: { lieu: Lieu; id: number }) => void;
+  choisir?: (l: Conversation) => void;
 }) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
   // « … écrit » sur la ligne, comme le signal de la My Bar en v1.

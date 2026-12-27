@@ -38,7 +38,7 @@ const avecHub = (chemin: string, hubId: number | null, extra = "") => {
 };
 
 // La pastille du jour : « Aujourd'hui », « Hier », sinon « Jeudi 11 décembre ».
-function jourDuFil(jour: string): string {
+export function jourDuFil(jour: string): string {
   const aujourdhui = jourDe(new Date());
   const hier = jourDe(new Date(Date.now() - 86_400_000));
   if (jour === aujourdhui) return "Aujourd'hui";
@@ -54,6 +54,9 @@ export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | 
 // « Voir le message » : la conversation, qui va chercher ce message et le montre.
 export const lienVersMessage = (lieu: Lieu, id: number, message: number, hubId: number | null) =>
   avecHub(`/messagerie/${lieu}/${id}`, hubId, `message=${message}`);
+// The discussion of a map of Semisto Terranova, and one of its threads.
+export const mapLink = (mapId: number, hubId: number | null, root: number | null = null, extra = "") =>
+  avecHub(`/messagerie/maps/${mapId}${root ? `/thread/${root}` : ""}`, hubId, extra);
 export const lienVue = (vue: "fils" | "gardes", hubId: number | null, extra = "") => avecHub(`/messagerie/${vue}`, hubId, extra);
 
 // Ramener un message au milieu de la zone qui défile, sans faire défiler la
