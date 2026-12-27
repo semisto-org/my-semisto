@@ -1,16 +1,21 @@
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { MapMessage } from "../../../api/mapRooms";
+import type { MapMessage, MapPerson } from "../../../api/mapRooms";
 import { FUSEAU, heure, ilYa } from "../../../lib/dates";
 import { Avatar } from "../../../ui/Avatar";
 import { Icon } from "../../../ui/Icon";
+import { EditeurRiche, type EditeurHandle } from "../EditeurRiche";
+import { itemDeMenu, MenuFlottant } from "../MenuFlottant";
 import { DocumentLink, Photo, VoiceNote } from "./MapFiles";
 import { NumberPin } from "./MapOutline";
 import { formatBlocks, tokenize, type Mark, type Span } from "./messageFormat";
+import { callable } from "./MapWriting";
+import { htmlToSigns, signsToHtml } from "./messageSigns";
 
 // One message of a map's discussion, laid out like those of the Messagerie
 // (`LigneDuFil`), with what only a map has: the spot it is pinned to and the
-// elements it names. To read: answers are written in Terranova.
+// elements it names. Its gestures are those of Terranova: applaud, answer in the
+// thread, and change or delete what Terranova says this person may.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const MARKS: Record<Mark, (inner: ReactNode) => ReactNode> = {
@@ -82,6 +87,94 @@ function Body({ m }: { m: MapMessage }) {
 
 const chip = `inline-flex min-h-11 max-w-full items-center gap-2 rounded-ligne bg-pole-heroes-teinte/60 px-2.5 text-courant font-bold text-pole-heroes-texte no-underline hover:bg-pole-heroes-teinte md:min-h-8 ${focus}`;
 
+export type Gestures = {
+  people: MapPerson[];
+  applaud: (m: MapMessage) => void;
+  // Null once it is saved, otherwise why it is not.
+  edit: (m: MapMessage, body: string) => Promise<string | null>;
+  remove: (m: MapMessage) => void;
+};
+
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
+const shortcut = `hidden h-7 w-7 items-center justify-center rounded-md text-[15px] leading-none text-texte-discret no-underline hover:bg-survol-liste hover:text-encre md:inline-flex`;
+
+function Editing({ m, gestures, close }: { m: MapMessage; gestures: Gestures; close: () => void }) {
+  const field = useRef<EditeurHandle>(null);
+  const [initial] = useState(() => signsToHtml(m.body));
+  const opened = useRef("");
+  const [empty, setEmpty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Its words may all go only when something else is left of it.
+  const wordsNeeded = !m.voice && !m.photo && !m.document;
+  useEffect(() => {
+    opened.current = field.current?.html() ?? "";
+    field.current?.focus();
+  }, []);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const html = field.current?.html() ?? "";
+    const body = htmlToSigns(html);
+    if (saving || (wordsNeeded && !body)) return;
+    if (html === opened.current) return close();
+    setFailure(null);
+    setSaving(true);
+    const why = await gestures.edit(m, body);
+    setSaving(false);
+    if (why) setFailure(why);
+    else close();
+  };
+  return (
+    <form onSubmit={(e) => void save(e)} className="mt-1 flex flex-col gap-2">
+      <EditeurRiche
+        ref={field}
+        id={`map-edit-${m.id}`}
+        emojis
+        conversation
+        lightMarks
+        pied={(format) =>
+          format && (
+            <button
+              type="button"
+              aria-label="Mise en forme"
+              title="Mise en forme"
+              aria-pressed={format.ouverte}
+              aria-expanded={format.ouverte}
+              aria-controls={format.ouverte ? format.idBarre : undefined}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={format.basculer}
+              className={`inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-[15px] font-bold tracking-tight text-encre-douce hover:bg-survol-liste aria-pressed:bg-tuile-lavande aria-pressed:text-encre md:h-8 md:min-w-8 ${focus}`}
+            >
+              <span aria-hidden="true">Aa</span>
+            </button>
+          )
+        }
+        label="Modifier ton message"
+        initial={initial}
+        onChange={(html) => setEmpty(!htmlToSigns(html))}
+        onEchap={() => {
+          close();
+          return true;
+        }}
+        mentionnables={callable(gestures.people)}
+      />
+      {failure && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          {failure}
+        </p>
+      )}
+      <p className="m-0 flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={close} className={`${button} text-prune underline`}>
+          Annuler
+        </button>
+        <button type="submit" aria-disabled={saving || (wordsNeeded && empty)} className={`${button} bg-encre text-white aria-disabled:opacity-60`}>
+          {saving ? "Enregistrement…" : "Enregistrer"}
+        </button>
+      </p>
+    </form>
+  );
+}
+
 export function MapMessageRow({
   m,
   hubId,
@@ -91,6 +184,7 @@ export function MapMessageRow({
   spot,
   answers,
   threadLink,
+  gestures,
 }: {
   m: MapMessage;
   hubId: number | null;
@@ -101,8 +195,20 @@ export function MapMessageRow({
   // The number of its spot on the sketch of the place.
   spot?: number;
   answers?: MapMessage[];
+  // Absent in the thread itself.
   threadLink?: string;
+  // Absent on a closed project: it is only read.
+  gestures?: Gestures;
 }) {
+  const [editing, setEditing] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  // The menu steps aside for the editor, and takes the focus back after it.
+  const edited = useRef(false);
+  useEffect(() => {
+    if (edited.current && !editing) menu.current?.focus({ preventScroll: true });
+    edited.current = editing;
+  }, [editing]);
+  const active = gestures && !m.deleted ? gestures : null;
   const name = m.mine ? "Toi" : (m.author.name ?? "Quelqu'un");
   const said = new Set(tokenize(m.body, m.mentions, m.elements).flatMap((t) => (t.kind === "element" ? [t.url] : [])));
   const others = m.elements.filter((e) => !said.has(e.url));
@@ -112,7 +218,8 @@ export function MapMessageRow({
   const where = { hubId, mapId, messageId: m.id };
   return (
     <article
-      className={`group/msg flex gap-2.5 rounded-ligne px-2 hover:bg-canevas/70 focus-within:bg-canevas/70 md:gap-3 md:px-3 ${joined ? "py-0.5" : "mt-1.5 pb-0.5 pt-1.5"}`}
+      data-row={m.id}
+      className={`group/msg relative flex gap-2.5 rounded-ligne px-2 hover:bg-canevas/70 focus-within:bg-canevas/70 md:gap-3 md:px-3 ${joined ? "py-0.5" : "mt-1.5 pb-0.5 pt-1.5"}`}
     >
       <span className="w-9 flex-none">
         {joined ? (
@@ -130,6 +237,8 @@ export function MapMessageRow({
         )}
       </span>
       <div className="min-w-0 flex-1">
+        {/* Phone: the text flows around the ··· button, in the corner. */}
+        {active && !editing && <span aria-hidden="true" className="float-right h-8 w-9 md:hidden" />}
         {joined ? (
           <p className="sr-only">
             {name}, {heure(m.created_at)}
@@ -151,7 +260,7 @@ export function MapMessageRow({
           <p className="m-0 text-[15px] italic text-texte-discret">Message supprimé.</p>
         ) : (
           <>
-            {m.body && <Body m={m} />}
+            {editing && active ? <Editing m={m} gestures={active} close={() => setEditing(false)} /> : m.body && <Body m={m} />}
             {m.voice && <VoiceNote {...where} voice={m.voice} author={m.author.name ?? "quelqu'un"} />}
             {m.photo && <Photo {...where} photo={m.photo} mapUrl={mapUrl} />}
             {m.document && <DocumentLink {...where} document={m.document} />}
@@ -176,19 +285,7 @@ export function MapMessageRow({
         )}
         {(m.applause.count > 0 || m.to_check_on_site || (answers && answers.length > 0 && threadLink)) && (
           <p className="m-0 mb-1 mt-1.5 flex flex-wrap items-center gap-1.5">
-            {m.applause.count > 0 && (
-              <span
-                title={m.applause.names.join(", ")}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-pastille font-bold text-encre ${m.applause.mine ? "border-prune/40 bg-tuile-lavande" : "border-encre/12 bg-white"}`}
-              >
-                <span aria-hidden="true">👏</span>
-                <span aria-hidden="true">{m.applause.count}</span>
-                <span className="sr-only">
-                  Applaudi par {m.applause.names.join(", ")}
-                  {m.applause.count > m.applause.names.length && " et d'autres"}
-                </span>
-              </span>
-            )}
+            {m.applause.count > 0 && <Applause m={m} toggle={active ? () => active.applaud(m) : undefined} />}
             {m.to_check_on_site && (
               <span className="inline-flex h-7 items-center rounded-full bg-tuile-ble px-2.5 text-pastille font-bold text-encre">
                 {m.to_check_on_site.done ? "Vu sur place" : "À voir sur place"}
@@ -209,6 +306,71 @@ export function MapMessageRow({
           </p>
         )}
       </div>
+      {active && !editing && (
+        <div
+          className={`absolute right-0 ${joined ? "-top-2" : "top-0"} md:-top-3.5 md:right-3 md:z-10 md:flex md:items-center md:gap-0.5 md:rounded-icone md:border md:border-encre/12 md:bg-white md:p-0.5 md:opacity-0 md:shadow-carte-douce md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:has-[[aria-expanded=true]]:opacity-100`}
+        >
+          {/* Mouse shortcuts of the menu, which keeps every gesture for the keyboard. */}
+          <button type="button" tabIndex={-1} title={applauseLabel(m)} aria-label={applauseLabel(m)} onClick={() => active.applaud(m)} className={shortcut}>
+            👏
+          </button>
+          {threadLink && (
+            <Link to={threadLink} state={{ composer: true }} tabIndex={-1} title="Répondre dans le fil" aria-label="Répondre dans le fil" className={shortcut}>
+              <Icon name="fil" size={15} />
+            </Link>
+          )}
+          <MenuFlottant messageId={m.id} label={`Actions sur ${m.mine ? "ton message" : `le message de ${name}`}`} bouton={menu}>
+            {(choose, close) => (
+              <>
+                <button type="button" role="menuitem" onClick={choose(() => active.applaud(m))} className={itemDeMenu}>
+                  {applauseLabel(m)}
+                </button>
+                {threadLink && (
+                  <Link to={threadLink} state={{ composer: true }} role="menuitem" onClick={close} className={`${itemDeMenu} no-underline`}>
+                    Répondre dans le fil
+                  </Link>
+                )}
+                {m.can_edit && (
+                  <button type="button" role="menuitem" onClick={choose(() => setEditing(true), false)} className={itemDeMenu}>
+                    Modifier
+                  </button>
+                )}
+                {m.can_delete && (
+                  <button type="button" role="menuitem" onClick={choose(() => active.remove(m))} className={`${itemDeMenu} text-alerte!`}>
+                    Supprimer
+                  </button>
+                )}
+              </>
+            )}
+          </MenuFlottant>
+        </div>
+      )}
     </article>
+  );
+}
+
+const applauseLabel = (m: MapMessage) => (m.applause.mine ? "Retirer ton applaudissement" : "Applaudir");
+
+function Applause({ m, toggle }: { m: MapMessage; toggle?: () => void }) {
+  const { count, mine, names } = m.applause;
+  const look = `inline-flex h-8 min-w-11 items-center justify-center gap-1.5 rounded-full border px-2.5 text-pastille font-bold text-encre md:h-7 ${mine ? "border-prune/40 bg-tuile-lavande" : "border-encre/12 bg-white"}`;
+  const who = `Applaudi par ${names.join(", ")}${count > names.length ? " et d'autres" : ""}`;
+  const inside = (
+    <>
+      <span aria-hidden="true">👏</span>
+      <span aria-hidden="true">{count}</span>
+    </>
+  );
+  if (toggle)
+    return (
+      <button type="button" aria-pressed={mine} aria-label={`${who}. ${applauseLabel(m)}`} title={who} onClick={toggle} className={`${look} hover:border-prune/40 ${focus}`}>
+        {inside}
+      </button>
+    );
+  return (
+    <span title={who} className={look}>
+      {inside}
+      <span className="sr-only">{who}</span>
+    </span>
   );
 }

@@ -505,7 +505,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
           "Les canaux rassemblent une équipe ou un projet ; les messages directs, deux personnes ou plus.",
           "Réponds dans un fil pour ne pas mélanger les sujets. « Fils » rassemble ceux que tu suis.",
           "« Garder de côté » met un message de côté pour plus tard, et peut en faire une tâche.",
-          "« Projets de design » montre les discussions des cartes de Terranova, avec leurs fils et les endroits dont on parle. Tu les lis ici, tu y réponds dans Terranova.",
+          "« Projets de design » montre les discussions des cartes de Terranova, avec leurs fils et les endroits dont on parle. Tu y réponds ici ou dans Terranova : ce sont les mêmes messages.",
         ],
       },
       {

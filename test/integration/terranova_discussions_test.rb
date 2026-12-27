@@ -109,6 +109,48 @@ class TerranovaDiscussionsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "writes in the member's name, and passes a file on" do
+    link!
+    message = { id: 9, parentId: 5, body: "**Oui**", author: { id: 8, name: "Léa" }, createdAt: "2026-12-27T11:00:00Z", canEdit: true, canDelete: true }
+    @terranova.answer "/api/hub/maps/14/messages", { member: { id: 8 }, message: message }, status: 201
+    post "#{MAPS}/14/messages", params: { body: "**Oui**", parent_id: 5, key: "abcd-1234" }, headers: ORIGIN, as: :json
+    assert_response :created
+    assert_equal [ 9, 5, true, true ], body["message"].values_at("id", "parent_id", "mine", "can_edit")
+    assert_equal({ body: "**Oui**", parent_id: 5, key: "abcd-1234" }, @terranova.requests.last[:form])
+    assert_equal @user.email_address, @terranova.requests.last[:emails]
+
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("plan"), filename: "plan.pdf", content_type: "application/pdf",
+                                                  metadata: { ApiDirectUpload::MARKER => { "user_id" => @user.id, "hub_id" => @hub.id } })
+    post "#{MAPS}/14/messages", params: { body: "", file: blob.signed_id }, headers: ORIGIN, as: :json
+    assert_equal blob, @terranova.requests.last[:form][:file]
+    asked = @terranova.requests.size
+    post "#{MAPS}/14/messages", params: { body: "", file: "faux" }, headers: ORIGIN, as: :json
+    assert_equal [ 422, "invalid_signed_id", asked ], [ response.status, body.dig("error", "code"), @terranova.requests.size ]
+
+    @terranova.answer "/api/hub/maps/14/messages", { code: "invalid", message: "Trop long" }, status: 422
+    post "#{MAPS}/14/messages", params: { body: "x" }, headers: ORIGIN, as: :json
+    assert_equal [ 422, { "code" => "invalid", "message" => "Trop long" } ], [ response.status, body["error"] ]
+  end
+
+  test "edits, applauds and deletes" do
+    link!
+    message = { id: 9, parentId: nil, body: "Non", author: { id: 8, name: "Léa" }, createdAt: "2026-12-27T11:00:00Z", applause: { count: 1, mine: true, names: [ "Léa" ] } }
+    @terranova.answer "/api/hub/maps/14/messages/9", { member: { id: 8 }, message: message }
+    @terranova.answer "/api/hub/maps/14/messages/9/applause", { member: { id: 8 }, message: message }
+    patch "#{MAPS}/14/messages/9", params: { body: "Non" }, headers: ORIGIN, as: :json
+    assert_equal [ "PATCH", { body: "Non" } ], @terranova.requests.last.values_at(:verb, :form)
+    post "#{MAPS}/14/messages/9/applause", headers: ORIGIN
+    assert body["message"]["applause"]["mine"]
+    delete "#{MAPS}/14/messages/9/applause", headers: ORIGIN
+    assert_equal "DELETE", @terranova.requests.last[:verb]
+    delete "#{MAPS}/14/messages/9", headers: ORIGIN
+    assert_response :no_content
+
+    @terranova.answer "/api/hub/maps/14/messages/9", { code: "not_yours" }, status: 403
+    delete "#{MAPS}/14/messages/9", headers: ORIGIN
+    assert_equal [ 403, "not_yours" ], [ response.status, body.dig("error", "code") ]
+  end
+
   test "an address nobody proved does not open a colleague's discussions" do
     link!
     @user.update!(email_address: "collegue@exemple.org")

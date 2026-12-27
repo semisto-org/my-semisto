@@ -9,6 +9,9 @@ class OpenapiGenerator
                "Not in an impersonated session (403 impersonation_refused). Requires projecto.".freeze
       REFUSED = "404 not_found, 403 unknown_member or several_members (their addresses name nobody of the team, or two people), 503 terranova_unreachable.".freeze
 
+      WRITTEN = "Returns {message}, as the discussion gives it. Refused by Terranova: 403 closed, not_yours, cannot_join; 409 being_sent (the same key is on its way); " \
+                "422 thread_gone, too_large, or invalid with its message for the caller; 429 too_many.".freeze
+
       def self.id(name) = { "name" => name, "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
 
       def self.paths = settings.merge(maps)
@@ -34,13 +37,27 @@ class OpenapiGenerator
                          "last (null, or {author, mine, excerpt, at}), url}]}, the last spoken in first. Always 200. #{READER}"
           } },
           "/my/messaging/maps/{id}/messages" => { "get" => {
-            "summary" => "One map's team discussion: {map {id, name, open (false: read only), url}, last_read_at, older, messages [{id, parent_id (the message it answers, one level), deleted, " \
-                         "body (plain text with light Markdown: **bold**, *italic*, ~~struck~~, `code`, lists, > quotes), author {id, name}, mine, created_at, edited, mentions [handle, after « @ » in the body], " \
+            "summary" => "One map's team discussion: {map {id, name, open (false: read only), files (the caller may join some), url}, people [{name, handle (to write after « @ »), agent}], last_read_at, older, messages [{id, parent_id (the message it answers, one level), deleted, " \
+                         "body (plain text with light Markdown: **bold**, *italic*, ~~struck~~, `code`, lists, > quotes), author {id, name}, mine, can_edit, can_delete, created_at, edited, mentions [handle, after « @ » in the body], " \
                          "elements [{id, name (after « # » in the body), url}], location ([lng, lat] or null), applause {count, mine, names}, voice (null, or {seconds, peaks}), photo (null, or {caption, video}), " \
                          "document (null, or {title, kind, byte_size}), to_check_on_site (null, or {done})}]}: 60 messages with their answers, oldest first. Marks nothing as read. #{REFUSED} #{READER}",
             "parameters" => [ id("id"), { "name" => "before", "in" => "query", "required" => false, "description" => "the id of the oldest message shown: the ones before it",
                                           "schema" => { "type" => "integer" } } ]
+          }, "post" => {
+            "summary" => "Write on a map, as the caller: in Terranova everyone reads and hears of it as if it came from there. Body: {body (plain text with the same light Markdown), " \
+                         "parent_id (to answer in a thread), key (8 to 64 letters, digits, - or _: the same when the message is sent again, never written twice), " \
+                         "file and voice (signed_id from /direct_uploads, 50 MB at most each; a picture or a video joins the map's photos)}. A file or a voice needs no body. 201. " \
+                         "422 invalid_signed_id, upload_incomplete. #{WRITTEN} #{REFUSED} #{READER}",
+            "parameters" => [ id("id") ]
           } },
+          "/my/messaging/maps/{id}/messages/{message_id}" => {
+            "patch" => { "summary" => "Rewrite one's own message. Body: {body}. #{WRITTEN} #{REFUSED} #{READER}", "parameters" => [ id("id"), id("message_id") ] },
+            "delete" => { "summary" => "Delete a message, for everyone. 204, 403 not_yours. #{REFUSED} #{READER}", "parameters" => [ id("id"), id("message_id") ] }
+          },
+          "/my/messaging/maps/{id}/messages/{message_id}/applause" => {
+            "post" => { "summary" => "Applaud a message, once per person. #{WRITTEN} #{REFUSED} #{READER}", "parameters" => [ id("id"), id("message_id") ] },
+            "delete" => { "summary" => "Take one's applause back. #{WRITTEN} #{REFUSED} #{READER}", "parameters" => [ id("id"), id("message_id") ] }
+          },
           "/my/messaging/maps/{id}/read" => { "post" => {
             "summary" => "The discussion was read, in both apps. 204. #{REFUSED} #{READER}", "parameters" => [ id("id") ]
           } },

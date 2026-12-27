@@ -102,6 +102,9 @@ type Props = {
   // beside it only when the composer is wide (@xl), never in a side panel.
   conversation?: boolean;
   pied?: (forme: FormeComposer | null) => ReactNode;
+  // Only what light Markdown keeps (a map's discussion, sent to Terranova): bold,
+  // italic, strike, lists, quote and code; no underline, headings nor link tool.
+  lightMarks?: boolean;
   // Hide the « Code » block tool (meeting notes).
   sansCode?: boolean;
 };
@@ -146,7 +149,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, emojis = false, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, pied },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, emojis = false, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, lightMarks = false, pied },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -169,7 +172,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   const outilBarre = barreFixe ? outilFixe : `${outil}${conversation ? " shrink-0" : ""}`;
   const menuPanneau = barreEnHaut ? "absolute left-0 top-full z-30 mt-1" : "absolute bottom-full left-0 z-30 mb-1";
   const blocs = sansCode ? BLOCS.filter((c) => c.cle !== "code") : BLOCS;
-  const stylesBase = minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : STYLES;
+  const stylesBase = minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : lightMarks ? STYLES.filter((c) => c.cle !== "souligne") : STYLES;
   const parCle = (source: Commande[], ordre: string[]) => ordre.flatMap((cle) => {
     const c = source.find((x) => x.cle === cle);
     return c ? [c] : [];
@@ -683,10 +686,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      if (minimal) return;
+      if (minimal || lightMarks) return;
       ouvrirLien();
       return;
     }
+    if (lightMarks && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "u") return e.preventDefault();
     // Tab passe d'une cellule à la suivante ; dans la dernière, il ajoute une ligne.
     if (avance && e.key === "Tab" && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
       const sel = document.getSelection();
@@ -960,6 +964,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           {stylesAffiches.map((c, i) => bouton(c, i === 0))}
           {conversation && !minimal && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 self-center bg-encre/15" />}
           {!minimal && (<>
+          {!lightMarks && (<>
           <span className="shrink-0">
             <button
               ref={ancreTitres}
@@ -1094,6 +1099,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             )}
           </span>
           {conversation && !minimal && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 self-center bg-encre/15" />}
+          </>)}
           {blocsAffiches.map((c) => bouton(c))}
           {avance && (
             <>

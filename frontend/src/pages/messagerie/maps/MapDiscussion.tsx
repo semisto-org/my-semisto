@@ -1,20 +1,32 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../../api/client";
-import { readOlderMapMessages, useMapDiscussion, useMapRooms, useReadMap, type MapMessage } from "../../../api/mapRooms";
+import {
+  applaudMapMessage,
+  deleteMapMessage,
+  editMapMessage,
+  readOlderMapMessages,
+  useMapDiscussion,
+  useMapRooms,
+  useReadMap,
+  useRereadMap,
+  type MapMessage,
+} from "../../../api/mapRooms";
+import { useMe } from "../../../api/me";
 import { jourDe } from "../../../lib/dates";
 import { Icon } from "../../../ui/Icon";
 import { auTelephone, centrer, jourDuFil, lienMessagerie, mapLink } from "../Fil";
 import { useStayAtBottom } from "../useStayAtBottom";
-import { joinPages, spokenPlaces, threads } from "./discussion";
-import { MapMessageRow } from "./MapMessageRow";
+import { joinPages, spokenPlaces, threads, withMessage, withoutMessage } from "./discussion";
+import { MapMessageRow, type Gestures } from "./MapMessageRow";
 import { MapTile, NumberPin, PlacesSketch } from "./MapOutline";
 import { whyNothing } from "./MapRoomList";
+import { MapWriting } from "./MapWriting";
+import { whyRefused } from "./refusals";
 
 // The team discussion of a map of Semisto Terranova, in the Messagerie: read
-// live from there, read marks shared, its threads in the drawer of the other
+// and written live over there, read marks shared, its threads in the drawer of the other
 // conversations, and the places it speaks of beside it on a wide screen.
-// Answers are written in Terranova.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const pill = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-courant font-bold no-underline ${focus}`;
@@ -33,6 +45,8 @@ export type MapDiscussionProps = {
 
 export function MapDiscussion({ hubId, mapId, root = null, target = null, panel }: MapDiscussionProps) {
   const query = useMapDiscussion(hubId, mapId);
+  const userId = useMe().data?.id;
+  const navigate = useNavigate();
   const room = useMapRooms(hubId).data?.rooms.find((r) => r.id === mapId);
   const data = query.data;
 
@@ -136,6 +150,57 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
     targeted.current = target;
   }, [target, arrival, messages, history]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // What was just written shows at once, then the discussion is read again.
+  const reread = useRereadMap(hubId, mapId);
+  const say = (phrase: string) => setSaid((s) => (s === phrase ? `${phrase} ` : phrase));
+  const written = (message: MapMessage) => {
+    if (message.parent_id === null) atBottom.current = true;
+    show(withMessage(known.current, message));
+    void reread();
+  };
+  const changed = (message: MapMessage) => {
+    show(withMessage(known.current, message));
+    void reread();
+  };
+  const gestures: Gestures = {
+    people: data?.people ?? [],
+    applaud: (m) => {
+      applaudMapMessage(hubId, mapId, m.id, !m.applause.mine)
+        .then((message) => {
+          changed(message);
+          say(message.applause.mine ? "Tu applaudis ce message." : "Applaudissement retiré.");
+        })
+        .catch((error) => setFailure(whyRefused(error, "Rien n'a changé.")));
+    },
+    edit: (m, body) =>
+      editMapMessage(hubId, mapId, m.id, body)
+        .then((message) => {
+          changed(message);
+          say("Message modifié.");
+          return null;
+        })
+        .catch((error) => whyRefused(error, "Ta modification n'est pas enregistrée.")),
+    remove: (m) => {
+      if (!window.confirm(m.mine ? "Supprimer ce message pour tout le monde ?" : `Supprimer le message de ${m.author.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde.`)) return;
+      deleteMapMessage(hubId, mapId, m.id)
+        .then(() => {
+          const answered = known.current.some((x) => x.parent_id === m.id);
+          show(withoutMessage(known.current, m.id));
+          say("Message supprimé.");
+          if (root === m.id && !answered) void navigate(mapLink(mapId, hubId));
+          else (document.getElementById(root ? "map-thread-title" : "map-title") ?? title.current)?.focus({ preventScroll: true });
+          void reread();
+        })
+        .catch((error) => setFailure(whyRefused(error, "Le message n'est pas supprimé.")));
+    },
+  };
+  const [failure, setFailure] = useState<string | null>(null);
+  useEffect(() => {
+    if (!failure) return;
+    const t = window.setTimeout(() => setFailure(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [failure]);
+
   // The list goes away on a phone and in the panel: the title takes the focus.
   useEffect(() => {
     if (arrival && !root && !target && (panel || auTelephone())) title.current?.focus();
@@ -166,7 +231,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
     </Link>
   );
 
-  if (!arrival) {
+  if (!arrival || userId === undefined) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className={`flex min-h-0 flex-1 flex-col gap-3 ${panel ? "" : "p-4 md:p-6"}`}>
@@ -205,6 +270,8 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
   const outline = room?.outline ?? null;
   const beside = !panel && !root && (places.length > 0 || Boolean(outline));
   const thread = root ? messages.find((m) => m.id === root) : undefined;
+  const acting = map.open ? gestures : undefined;
+  const writing = { hubId, userId, map, people: data!.people ?? [], onWritten: written };
 
   return (
     <section aria-labelledby="map-title" className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -238,7 +305,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
         </header>
 
         <div className="flex min-h-0 flex-1">
-          <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${panel ? "gap-2" : ""}`}>
+          <MapWriting {...writing} compact={panel ? "panel" : undefined}>
             <div
               ref={area}
               onScroll={(e) => {
@@ -273,7 +340,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                 </p>
               )}
               {roots.length === 0 ? (
-                <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.</p>
+                <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.{map.open && " Lance la discussion."}</p>
               ) : (
                 <ol ref={list} className="m-0 list-none p-0">
                   {roots.map((m, i) => {
@@ -306,6 +373,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                           spot={spots.get(m.id)}
                           answers={answers.get(m.id)}
                           threadLink={mapLink(mapId, hubId, m.id)}
+                          gestures={acting}
                         />
                       </li>
                     );
@@ -316,8 +384,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
             <p role="status" className="sr-only">
               {said}
             </p>
-            <Answering open={map.open} url={map.url} compact={panel ? "panel" : undefined} />
-          </div>
+          </MapWriting>
 
           {beside && (
             <aside aria-labelledby="map-places" className="hidden w-[248px] flex-none flex-col gap-3 overflow-y-auto border-l border-encre/8 p-4 xl:flex">
@@ -362,9 +429,25 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
           answers={answers.get(root) ?? []}
           mapName={map.name}
           close={mapLink(mapId, hubId)}
-          row={(m) => <MapMessageRow m={m} hubId={hubId} mapId={mapId} mapUrl={map.url} spot={spots.get(m.id)} />}
-          footer={<Answering open={map.open} url={`${map.url}?message=${root}`} compact="thread" />}
+          row={(m) => <MapMessageRow m={m} hubId={hubId} mapId={mapId} mapUrl={map.url} spot={spots.get(m.id)} gestures={acting} />}
+          writing={(ready, body) =>
+            thread && !thread.deleted ? (
+              <MapWriting {...writing} root={root} ready={ready} compact="thread">
+                {body}
+              </MapWriting>
+            ) : (
+              body
+            )
+          }
         />
+      )}
+      {failure && (
+        <p
+          role="alert"
+          className="absolute inset-x-4 top-20 z-30 m-0 mx-auto max-w-md rounded-xl border border-alerte/30 bg-white px-4 py-3 text-courant font-bold text-alerte shadow-menu"
+        >
+          {failure}
+        </p>
       )}
     </section>
   );
@@ -385,26 +468,6 @@ function firstUnreadId(messages: MapMessage[], lastRead: string | null): number 
   return messages.find((m) => m.parent_id === null && !m.mine && new Date(m.created_at).getTime() > since)?.id ?? null;
 }
 
-// Where the composer of the other conversations is.
-function Answering({ open, url, compact }: { open: boolean; url: string; compact?: "panel" | "thread" }) {
-  const margins = { panel: "", thread: "mx-3 mb-3", page: "mx-4 mb-4 md:mx-6" }[compact ?? "page"];
-  if (!open)
-    return (
-      <p className={`m-0 rounded-xl bg-tuile-ble px-4 py-3 text-courant text-encre ${margins}`}>
-        Ce projet est clos : sa discussion se lit encore, on n'y écrit plus.
-      </p>
-    );
-  // Where the room is short, the button says it alone.
-  return (
-    <div className={`flex shrink-0 items-center ${margins} ${compact ? "" : "md:justify-between md:gap-4 md:rounded-xl md:bg-pole-heroes-teinte/50 md:px-4 md:py-2"}`}>
-      {!compact && <p className="m-0 hidden text-courant text-encre-douce md:block">Ici, tu lis. Pour écrire, ouvre Terranova.</p>}
-      <a href={url} target="_blank" rel="noopener noreferrer" className={`${pill} flex-1 bg-pole-heroes-fort text-white hover:opacity-90 ${compact ? "" : "md:min-h-9 md:flex-none"}`}>
-        Répondre dans Terranova
-      </a>
-    </div>
-  );
-}
-
 // The open thread: a drawer over the discussion on a large screen, the whole
 // card on a smaller one, like the threads of the other conversations.
 function Thread({
@@ -413,19 +476,24 @@ function Thread({
   mapName,
   close,
   row,
-  footer,
+  writing,
 }: {
   root: MapMessage | undefined;
   answers: MapMessage[];
   mapName: string;
   close: string;
   row: (m: MapMessage) => React.ReactNode;
-  footer: React.ReactNode;
+  // The messages with the field to answer them; `ready`: it takes the focus.
+  writing: (ready: boolean, body: React.ReactNode) => React.ReactNode;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  const { state } = useLocation();
+  const toAnswer = Boolean((state as { composer?: boolean } | null)?.composer) && Boolean(root) && !root!.deleted;
+  useEffect(() => {
+    if (!toAnswer) title.current?.focus({ preventScroll: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (zone.current) zone.current.scrollTop = zone.current.scrollHeight;
   }, [answers.length]);
@@ -458,25 +526,27 @@ function Thread({
           <Icon name="fermer" size={14} />
         </Link>
       </div>
-      <div ref={zone} tabIndex={0} role="region" aria-label="Messages du fil" className={`relative min-h-0 flex-1 overflow-y-auto px-2 py-3 ${focus}`}>
-        {root ? (
-          <>
-            {row(root)}
-            <p className="m-0 my-2 flex items-center gap-3 px-3 text-pastille font-bold text-texte-discret">
-              {answers.length} réponse{answers.length > 1 ? "s" : ""}
-              <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
-            </p>
-            <ol className="m-0 list-none p-0">
-              {answers.map((m) => (
-                <li key={m.id}>{row(m)}</li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <p className="m-0 p-3 text-texte-discret">Ce fil n'est pas dans les messages chargés. Remonte la discussion pour le retrouver.</p>
-        )}
-      </div>
-      {footer}
+      {writing(
+        toAnswer,
+        <div ref={zone} tabIndex={0} role="region" aria-label="Messages du fil" className={`relative min-h-0 flex-1 overflow-y-auto px-2 py-3 ${focus}`}>
+          {root ? (
+            <>
+              {row(root)}
+              <p className="m-0 my-2 flex items-center gap-3 px-3 text-pastille font-bold text-texte-discret">
+                {answers.length > 0 ? `${answers.length} réponse${answers.length > 1 ? "s" : ""}` : "Aucune réponse pour l'instant"}
+                <span aria-hidden="true" className="h-px flex-1 bg-encre/8" />
+              </p>
+              <ol className="m-0 list-none p-0">
+                {answers.map((m) => (
+                  <li key={m.id}>{row(m)}</li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p className="m-0 p-3 text-texte-discret">Ce fil n'est pas dans les messages chargés. Remonte la discussion pour le retrouver.</p>
+          )}
+        </div>,
+      )}
     </aside>
   );
 }

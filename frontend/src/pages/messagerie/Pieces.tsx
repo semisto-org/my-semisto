@@ -59,11 +59,11 @@ const apercuDe = (f: File) => (f.type.startsWith("image/") && typeof URL.createO
 const liberer = (url: string | null) => {
   if (url && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
 };
-const TROP_LOURD = "Trop lourd : 100 Mo au plus.";
-const motifDeRefus = (e: unknown) =>
-  e instanceof ApiError && e.code === "too_large" ? TROP_LOURD : "L'envoi a échoué. Retire-le et réessaie.";
+const tropLourd = (max: number) => `Trop lourd : ${Math.round(max / 1024 / 1024)} Mo au plus.`;
+const motifDeRefus = (e: unknown, max: number) =>
+  e instanceof ApiError && e.code === "too_large" ? tropLourd(max) : "L'envoi a échoué. Retire-le et réessaie.";
 
-export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) => void) {
+export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) => void, tailleMax = TAILLE_MAX) {
   const [pieces, setPieces] = useState<PieceAEnvoyer[]>([]);
   const controles = useRef(new Map<string, AbortController>());
   const courantes = useRef(pieces);
@@ -80,7 +80,7 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
       // nouveau fichier ; celui qui ferait passer la borne est refusé.
       let total = courantes.current.filter((p) => p.etat !== "erreur").reduce((n, p) => n + p.taille, 0);
       const nouvelles = pris.map((f) => {
-        const refus = f.size > TAILLE_MAX ? TROP_LOURD : total + f.size > TOTAL_MAX ? "Le message dépasserait 200 Mo." : null;
+        const refus = f.size > tailleMax ? tropLourd(tailleMax) : total + f.size > TOTAL_MAX ? "Le message dépasserait 200 Mo." : null;
         if (!refus) total += f.size;
         return { f, cle: nouvelleCle(), refus };
       });
@@ -106,18 +106,19 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
           .then((signedId) => maj(cle, { etat: "pret", signedId, progres: 1 }))
           .catch((e) => {
             if (controle.signal.aborted) return;
-            maj(cle, { etat: "erreur", erreur: motifDeRefus(e) });
-            dire(`${f.name} : ${motifDeRefus(e)}`);
+            maj(cle, { etat: "erreur", erreur: motifDeRefus(e, tailleMax) });
+            dire(`${f.name} : ${motifDeRefus(e, tailleMax)}`);
           })
           .finally(() => controles.current.delete(cle));
       }
     },
-    [hubId, dire],
+    [hubId, dire, tailleMax],
   );
 
-  const retirer = useCallback((cle: string) => {
+  // `parti`: it left with a message, nothing to say about it.
+  const retirer = useCallback((cle: string, parti = false) => {
     const p = courantes.current.find((x) => x.cle === cle);
-    if (p) dire(p.etat === "envoi" ? `Envoi de ${p.nom} annulé.` : `${p.nom} retiré du message.`);
+    if (p && !parti) dire(p.etat === "envoi" ? `Envoi de ${p.nom} annulé.` : `${p.nom} retiré du message.`);
     controles.current.get(cle)?.abort();
     controles.current.delete(cle);
     setPieces((ps) => {
@@ -168,7 +169,7 @@ export type Pieces = ReturnType<typeof usePiecesAEnvoyer>;
 // ── La note vocale ─────────────────────────────────────────────────────────
 type EtatNote = "repos" | "enregistre" | "envoi" | "prete" | "erreur";
 
-export function useNoteVocale(hubId: number | null, dire: (phrase: string) => void, de: "message" | "commentaire" | "document" = "message") {
+export function useNoteVocale(hubId: number | null, dire: (phrase: string) => void, de: "message" | "commentaire" | "document" = "message", secondesMax = Infinity) {
   const [etat, setEtat] = useState<EtatNote>("repos");
   const [secondes, setSecondes] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
@@ -282,6 +283,13 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     if (enregistreur.current && enregistreur.current.state !== "inactive") enregistreur.current.stop();
     couper();
   };
+
+  // The longest note this conversation takes: the recording stops there, and is kept.
+  useEffect(() => {
+    if (etat !== "enregistre" || secondes < secondesMax) return;
+    arreter();
+    dire(`Enregistrement arrêté : ${Math.round(secondesMax / 60)} minutes au plus.`);
+  }, [etat, secondes, secondesMax]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Annuler PENDANT l'enregistrement : on arrête, et on ne garde rien (#870).
   const annuler = () => {
@@ -484,11 +492,14 @@ export function OutilsComposer({
   note,
   editeur,
   forme = null,
+  sansFichiers = false,
 }: {
   pj: Pieces;
   note: Note;
   editeur: RefObject<EditeurHandle | null>;
   forme?: FormeComposer | null;
+  // No file from this person here: no paperclip.
+  sansFichiers?: boolean;
 }) {
   const champ = useRef<HTMLInputElement>(null);
   return (
@@ -505,11 +516,13 @@ export function OutilsComposer({
           e.target.value = "";
         }}
       />
-      <button ref={pj.joindre} type="button" onClick={() => champ.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier" className={outil}>
-        <Trait>
-          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-        </Trait>
-      </button>
+      {!sansFichiers && (
+        <button ref={pj.joindre} type="button" onClick={() => champ.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier" className={outil}>
+          <Trait>
+            <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+          </Trait>
+        </button>
+      )}
       {forme && (
         <button
           type="button"

@@ -3467,9 +3467,14 @@ end
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
-      # The discussions of the hub's maps in Semisto Terranova, to read.
+      # The discussions of the hub's maps in Semisto Terranova.
       get "my/messaging/maps", to: "my_messaging_maps#index"
       get "my/messaging/maps/:id/messages", to: "my_messaging_maps#messages", constraints: { id: /\d+/ }
+      post "my/messaging/maps/:id/messages", to: "my_messaging_maps#write", constraints: { id: /\d+/ }
+      patch "my/messaging/maps/:id/messages/:message_id", to: "my_messaging_maps#edit", constraints: { id: /\d+/, message_id: /\d+/ }
+      delete "my/messaging/maps/:id/messages/:message_id", to: "my_messaging_maps#destroy", constraints: { id: /\d+/, message_id: /\d+/ }
+      match "my/messaging/maps/:id/messages/:message_id/applause", to: "my_messaging_maps#applaud", via: %i[post delete],
+                                                                    constraints: { id: /\d+/, message_id: /\d+/ }
       post "my/messaging/maps/:id/read", to: "my_messaging_maps#read", constraints: { id: /\d+/ }
       get "my/messaging/maps/:id/messages/:message_id/:kind", to: "my_messaging_maps#file",
                                                               constraints: { id: /\d+/, message_id: /\d+/, kind: /voice|photo|document/ }

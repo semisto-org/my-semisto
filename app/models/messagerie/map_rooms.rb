@@ -1,7 +1,7 @@
 class Messagerie
   # « Projets de design » in the Messagerie: the discussions of the maps of the
-  # hub's team in Terranova, as its API gives them to this member. Read live,
-  # never stored.
+  # hub's team in Terranova, as its API gives them to this member. Read and
+  # written live, never stored.
   class MapRooms
     # Why there is nothing to show, for the screen to say it.
     STATES = {
@@ -27,7 +27,8 @@ class Messagerie
       data = discussions.messages(map_id, @user.proven_emails, before: before)
       me = data.dig("member", "id")
       {
-        map: data.fetch("map").slice("id", "name", "open", "url"),
+        map: data.fetch("map").slice("id", "name", "open", "files", "url"),
+        people: Array(data["people"]).map { |person| person.slice("name", "handle").merge("agent" => person["agent"] == true) },
         last_read_at: data["lastReadAt"], older: data["older"],
         messages: data.fetch("messages").map { |message| message_json(message, map_id, me) }
       }
@@ -37,7 +38,14 @@ class Messagerie
 
     def file(map_id, message_id, kind) = discussions.file(map_id, message_id, kind, @user.proven_emails)
 
+    def write(map_id, message) = shown(map_id, discussions.write(map_id, message, @user.proven_emails))
+    def edit(map_id, message_id, body) = shown(map_id, discussions.edit(map_id, message_id, body, @user.proven_emails))
+    def delete(map_id, message_id) = discussions.delete(map_id, message_id, @user.proven_emails)
+    def applaud(map_id, message_id, on) = shown(map_id, discussions.applaud(map_id, message_id, on, @user.proven_emails))
+
     private
+
+    def shown(map_id, data) = message_json(data.fetch("message"), map_id, data.dig("member", "id"))
 
     def discussions = (@link || raise(Terranova::Error.new("not_found"))).discussions
 
@@ -55,7 +63,7 @@ class Messagerie
       {
         id: message["id"], parent_id: message["parentId"], deleted: message["deleted"] == true, body: message["body"],
         author: { id: author["id"], name: author["name"] }, mine: author["id"].present? && author["id"] == me,
-        created_at: message["createdAt"], edited: message["editedAt"].present?,
+        can_edit: message["canEdit"] == true, can_delete: message["canDelete"] == true, created_at: message["createdAt"], edited: message["editedAt"].present?,
         mentions: Array(message["mentions"]).filter_map { |mention| mention["handle"] },
         elements: Array(message["features"]).map { |f| { id: f["id"], name: f["name"], url: "#{Terranova.base_url}/maps/#{map_id}?feature=#{f["id"]}" } },
         location: message["location"], applause: applause(message["applause"]),
