@@ -180,4 +180,34 @@ class TerranovaDiscussionsTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal [ "PUT", { level: "mentions" } ], @terranova.requests.last.values_at(:verb, :form)
   end
+
+  test "the client's side is told apart, read and written on its own paths" do
+    link!
+    said = { author: "Nora", mine: false, body: "Chaque hiver", at: "2026-12-27T10:00:00Z" }
+    @terranova.answer "/api/hub/rooms", { member: { id: 8 }, rooms: [
+      { id: 14, name: "Verger du Moulin", open: true, unread: 0, mentions: 0, last: nil, client: { people: [ "Nora" ], open: true, unread: 1, mentions: 0, last: said, url: "https://terranova.exemple.org/messages/maps/14/client" } },
+      { id: 15, name: "Jardin", open: true, unread: 0, mentions: 0, last: nil, client: nil }
+    ] }
+    get MAPS
+    with, without = body["map_rooms"]["rooms"]
+    assert_equal [ 0, [ "Nora" ], 1, "Chaque hiver" ], [ with["unread"], *with["client"].values_at("people", "unread"), with["client"]["last"]["excerpt"] ]
+    assert_nil without["client"]
+
+    message = { id: 5, body: "Chaque hiver", author: { id: -3, name: "Nora" }, client: true, byEmail: true, createdAt: "2026-12-27T10:00:00Z" }
+    @terranova.answer "/api/hub/maps/14/client/messages", { member: { id: 8 }, map: { id: 14, name: "Verger du Moulin", open: true }, older: false,
+                                                            guests: [ { id: 3, name: "Nora", emails: true, lastReadAt: nil } ], messages: [ message ], message: message }
+    get "#{MAPS}/14/client/messages"
+    assert_equal({ "id" => 3, "name" => "Nora", "emails" => true, "last_read_at" => nil }, body["guests"].sole)
+    assert_equal [ true, true, false ], body["messages"].sole.values_at("client", "by_email", "mine")
+    post "#{MAPS}/14/client/messages", params: { body: "Merci" }, headers: ORIGIN, as: :json
+    assert_equal "/api/hub/maps/14/client/messages", @terranova.requests.last[:path]
+
+    # Meant for the team: no parameter sends it to the client.
+    post "#{MAPS}/14/messages?side=client", params: { body: "Entre nous", side: "client" }, headers: ORIGIN, as: :json
+    assert_equal "/api/hub/maps/14/messages", @terranova.requests.last[:path]
+
+    @terranova.answer "/api/hub/maps/14/client/messages", { code: "no_guest" }, status: 422
+    post "#{MAPS}/14/client/messages", params: { body: "Il y a quelqu'un ?" }, headers: ORIGIN, as: :json
+    assert_equal [ 422, "no_guest" ], [ response.status, body.dig("error", "code") ]
+  end
 end

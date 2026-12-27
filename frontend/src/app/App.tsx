@@ -611,6 +611,8 @@ export const routes = [
       { path: "mail/*", element: <Mail /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
+      { path: "messagerie/maps/:mapId/client/thread/:root", element: <Messagerie mapSide="client" /> },
+      { path: "messagerie/maps/:mapId/client", element: <Messagerie mapSide="client" /> },
       { path: "messagerie/maps/:mapId/thread/:root", element: <Messagerie /> },
       { path: "messagerie/maps/:mapId", element: <Messagerie /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

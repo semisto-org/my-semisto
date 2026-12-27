@@ -6,6 +6,7 @@ const WHY: Record<string, string> = {
   not_yours: "Seule la personne qui a écrit ce message peut le changer.",
   cannot_join: "Tu ne peux pas joindre de fichier sur cette carte.",
   thread_gone: "Le message auquel tu réponds vient d'être supprimé.",
+  no_guest: "Personne ne lit encore de l'autre côté : invite d'abord le client dans Terranova.",
   too_large: "Le fichier est trop lourd : 50 Mo au plus.",
   too_many: "Beaucoup de messages d'un coup : attends une minute, puis réessaie.",
   being_sent: "Ton message est déjà en route. Attends quelques secondes.",

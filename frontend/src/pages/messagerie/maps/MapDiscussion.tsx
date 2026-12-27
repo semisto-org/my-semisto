@@ -11,12 +11,14 @@ import {
   useReadMap,
   useRereadMap,
   type MapMessage,
+  type MapSide,
 } from "../../../api/mapRooms";
 import { useMe } from "../../../api/me";
 import { jourDe } from "../../../lib/dates";
 import { Icon } from "../../../ui/Icon";
 import { auTelephone, centrer, jourDuFil, lienMessagerie, mapLink } from "../Fil";
 import { useStayAtBottom } from "../useStayAtBottom";
+import { ClientBanner, OtherSide, Sides } from "./ClientSide";
 import { joinPages, spokenPlaces, threads, withMessage, withoutMessage } from "./discussion";
 import { LevelMenu } from "./LevelMenu";
 import { MapMessageRow, type Gestures } from "./MapMessageRow";
@@ -25,7 +27,8 @@ import { whyNothing } from "./MapRoomList";
 import { MapWriting } from "./MapWriting";
 import { whyRefused } from "./refusals";
 
-// The team discussion of a map of Semisto Terranova, in the Messagerie: read
+// The discussion of a map of Semisto Terranova, in the Messagerie, on one of its two
+// sides (its team's, or « Avec le client », ClientSide.tsx): read
 // and written live over there, read marks shared, its threads in the drawer of the other
 // conversations, and the places it speaks of beside it on a wide screen.
 
@@ -36,16 +39,20 @@ const JOINED_WITHIN = 5 * 60_000;
 export type MapDiscussionProps = {
   hubId: number | null;
   mapId: number;
+  // Always the team's, unless asked for the client's.
+  side?: MapSide;
   // The open thread: the message its answers hang on.
   root?: number | null;
   // « Voir le message »: brought into view on arrival.
   target?: number | null;
   // In the side panel of the My Bar: compact, « Conversations » goes back to its list.
-  panel?: { back: () => void };
+  panel?: { back: () => void; choose: (side: MapSide) => void };
 };
 
-export function MapDiscussion({ hubId, mapId, root = null, target = null, panel }: MapDiscussionProps) {
-  const query = useMapDiscussion(hubId, mapId);
+export function MapDiscussion({ hubId, mapId, side = "team", root = null, target = null, panel }: MapDiscussionProps) {
+  const place = useMemo(() => ({ id: mapId, side }), [mapId, side]);
+  const withClient = side === "client";
+  const query = useMapDiscussion(hubId, place);
   const userId = useMe().data?.id;
   const navigate = useNavigate();
   const room = useMapRooms(hubId).data?.rooms.find((r) => r.id === mapId);
@@ -77,12 +84,12 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
     const mark = () => {
       if (!arrival || marked.current === last || document.visibilityState === "hidden") return;
       marked.current = last;
-      markRead(mapId);
+      markRead(place);
     };
     mark();
     document.addEventListener("visibilitychange", mark);
     return () => document.removeEventListener("visibilitychange", mark);
-  }, [arrival, last, mapId, markRead]);
+  }, [arrival, last, place, markRead]);
 
   const { roots, answers } = useMemo(() => threads(messages), [messages]);
   const places = useMemo(() => spokenPlaces(messages), [messages]);
@@ -121,7 +128,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
     const first = roots[0];
     if (!first || !older || history === "loading") return;
     setHistory("loading");
-    readOlderMapMessages(hubId, mapId, first.id)
+    readOlderMapMessages(hubId, place, first.id)
       .then((page) => {
         const zone = area.current;
         const row = zone && rowOf(zone, first.id);
@@ -152,7 +159,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
   }, [target, arrival, messages, history]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What was just written shows at once, then the discussion is read again.
-  const reread = useRereadMap(hubId, mapId);
+  const reread = useRereadMap(hubId, place);
   const say = (phrase: string) => setSaid((s) => (s === phrase ? `${phrase} ` : phrase));
   const written = (message: MapMessage) => {
     if (message.parent_id === null) atBottom.current = true;
@@ -163,10 +170,15 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
     show(withMessage(known.current, message));
     void reread();
   };
+  // Sent to the client, then taken back at once.
+  const takenBack = (ids: number[]) => {
+    show(ids.reduce(withoutMessage, known.current));
+    void reread();
+  };
   const gestures: Gestures = {
     people: data?.people ?? [],
     applaud: (m) => {
-      applaudMapMessage(hubId, mapId, m.id, !m.applause.mine)
+      applaudMapMessage(hubId, place, m.id, !m.applause.mine)
         .then((message) => {
           changed(message);
           say(message.applause.mine ? "Tu applaudis ce message." : "Applaudissement retiré.");
@@ -174,7 +186,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
         .catch((error) => setFailure(whyRefused(error, "Rien n'a changé.")));
     },
     edit: (m, body) =>
-      editMapMessage(hubId, mapId, m.id, body)
+      editMapMessage(hubId, place, m.id, body)
         .then((message) => {
           changed(message);
           say("Message modifié.");
@@ -182,13 +194,13 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
         })
         .catch((error) => whyRefused(error, "Ta modification n'est pas enregistrée.")),
     remove: (m) => {
-      if (!window.confirm(m.mine ? "Supprimer ce message pour tout le monde ?" : `Supprimer le message de ${m.author.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde.`)) return;
-      deleteMapMessage(hubId, mapId, m.id)
+      if (!window.confirm(m.mine ? "Supprimer ce message pour tout le monde ?" + (withClient ? " S'il est déjà parti par e-mail, le client l'a encore." : "") : `Supprimer le message de ${m.author.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde.`)) return;
+      deleteMapMessage(hubId, place, m.id)
         .then(() => {
           const answered = known.current.some((x) => x.parent_id === m.id);
           show(withoutMessage(known.current, m.id));
           say("Message supprimé.");
-          if (root === m.id && !answered) void navigate(mapLink(mapId, hubId));
+          if (root === m.id && !answered) void navigate(mapLink(place, hubId));
           else (document.getElementById(root ? "map-thread-title" : "map-title") ?? title.current)?.focus({ preventScroll: true });
           void reread();
         })
@@ -269,16 +281,18 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
 
   const map = data!.map;
   const outline = room?.outline ?? null;
-  const beside = !panel && !root && (places.length > 0 || Boolean(outline));
+  const guests = withClient ? (data!.guests ?? []) : null;
+  const beside = !panel && !root && (withClient || places.length > 0 || Boolean(outline));
+  const mapPage = map.url.replace(/\/messages\/maps\/(\d+).*/, "/maps/$1");
   const thread = root ? messages.find((m) => m.id === root) : undefined;
   const acting = map.open ? gestures : undefined;
-  const writing = { hubId, userId, map, people: data!.people ?? [], onWritten: written };
+  const writing = { hubId, userId, map, people: data!.people ?? [], guests, side, onWritten: written, onTakenBack: takenBack };
 
   return (
     <section aria-labelledby="map-title" className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <div className={`flex min-h-0 flex-1 flex-col ${panel ? "gap-2" : ""} ${root ? "hidden lg:flex" : ""}`}>
         <div className={panel ? "" : "px-4 pt-2 md:hidden"}>{back}</div>
-        <header className={`flex shrink-0 items-center gap-2.5 md:gap-3 ${panel ? "" : "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6"}`}>
+        <header className={`flex shrink-0 flex-wrap items-center gap-2.5 md:gap-3 ${panel ? "" : "md:flex-nowrap"} ${panel ? "" : "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6"}`}>
           <MapTile outline={outline} size={32} />
           <div className="min-w-0 flex-1">
             <h2
@@ -292,9 +306,10 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
             </h2>
             <p className="m-0 mt-0.5 truncate text-pastille text-texte-discret">Projet de design, dans Terranova</p>
           </div>
-          <LevelMenu hubId={hubId} mapId={mapId} name={map.name} level={data!.level ?? "all"} onSaid={say} onFailed={setFailure} />
+          {(withClient || room?.client) && <Sides room={room} map={place} hubId={hubId} choose={panel?.choose} wide={Boolean(panel)} />}
+          <LevelMenu hubId={hubId} map={place} name={withClient ? `${map.name}, avec le client` : map.name} level={data!.level ?? "all"} onSaid={say} onFailed={setFailure} />
           <a
-            href={map.url.replace("/messages/maps/", "/maps/")}
+            href={mapPage}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Ouvrir la carte de ${map.name} dans Terranova`}
@@ -302,12 +317,13 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
             className={`inline-flex h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-ligne bg-pole-heroes-teinte/60 text-courant font-bold text-pole-heroes-texte no-underline hover:bg-pole-heroes-teinte md:h-9 md:px-3 ${focus} ${beside ? "xl:hidden" : ""}`}
           >
             <Icon name="map" size={18} />
-            {!panel && <span className="hidden md:inline">Ouvrir la carte</span>}
+            {!panel && <span className={`hidden ${withClient || room?.client ? "xl:inline" : "md:inline"}`}>Ouvrir la carte</span>}
           </a>
         </header>
 
         <div className="flex min-h-0 flex-1">
           <MapWriting {...writing} compact={panel ? "panel" : undefined}>
+            {guests && <ClientBanner guests={guests} open={map.open} url={map.url} compact={Boolean(panel)} />}
             <div
               ref={area}
               onScroll={(e) => {
@@ -316,7 +332,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
               }}
               tabIndex={0}
               role="region"
-              aria-label={`Messages de ${map.name}`}
+              aria-label={withClient ? `Messages avec le client de ${map.name}` : `Messages de ${map.name}`}
               className={`relative flex min-h-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${
                 panel ? "rounded-2xl border border-encre/10 bg-white px-1 py-2" : "px-2 py-3 md:px-3"
               }`}
@@ -342,7 +358,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                 </p>
               )}
               {roots.length === 0 ? (
-                <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.{map.open && " Lance la discussion."}</p>
+                <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.{map.open && !withClient && " Lance la discussion."}</p>
               ) : (
                 <ol ref={list} className="m-0 list-none p-0">
                   {roots.map((m, i) => {
@@ -369,12 +385,12 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                         <MapMessageRow
                           m={m}
                           hubId={hubId}
-                          mapId={mapId}
+                          map={place}
                           mapUrl={map.url}
                           joined={!newDay && arrival.firstUnread !== m.id && follows(previous, m)}
                           spot={spots.get(m.id)}
                           answers={answers.get(m.id)}
-                          threadLink={mapLink(mapId, hubId, m.id)}
+                          threadLink={mapLink(place, hubId, m.id)}
                           gestures={acting}
                         />
                       </li>
@@ -411,7 +427,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                 </ul>
               )}
               <a
-                href={map.url.replace("/messages/maps/", "/maps/")}
+                href={mapPage}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${pill} bg-pole-heroes-fort text-white hover:opacity-90`}
@@ -419,6 +435,7 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
                 <Icon name="map" size={16} />
                 Ouvrir la carte
               </a>
+              {guests && <OtherSide guests={guests} open={map.open} url={map.url} />}
             </aside>
           )}
         </div>
@@ -430,8 +447,8 @@ export function MapDiscussion({ hubId, mapId, root = null, target = null, panel 
           root={thread}
           answers={answers.get(root) ?? []}
           mapName={map.name}
-          close={mapLink(mapId, hubId)}
-          row={(m) => <MapMessageRow m={m} hubId={hubId} mapId={mapId} mapUrl={map.url} spot={spots.get(m.id)} gestures={acting} />}
+          close={mapLink(place, hubId)}
+          row={(m) => <MapMessageRow m={m} hubId={hubId} map={place} mapUrl={map.url} spot={spots.get(m.id)} gestures={acting} />}
           writing={(ready, body) =>
             thread && !thread.deleted ? (
               <MapWriting {...writing} root={root} ready={ready} compact="thread">

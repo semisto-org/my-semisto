@@ -506,6 +506,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
           "Réponds dans un fil pour ne pas mélanger les sujets. « Fils » rassemble ceux que tu suis.",
           "« Garder de côté » met un message de côté pour plus tard, et peut en faire une tâche.",
           "« Projets de design » montre les discussions des cartes de Terranova, avec leurs fils et les endroits dont on parle. Tu y réponds ici ou dans Terranova : ce sont les mêmes messages.",
+          "Un projet s'ouvre toujours sur « Équipe ». « Avec le client », en ocre, est lu par le client : le bouton dit à qui tu écris, et tu peux annuler l'envoi pendant 10 secondes. Pour inviter quelqu'un, passe par Terranova.",
           "La cloche en haut d'une de ces discussions dit ce qui te prévient : tous les messages, tes mentions, ou rien. Le choix vaut aussi dans Terranova.",
         ],
       },

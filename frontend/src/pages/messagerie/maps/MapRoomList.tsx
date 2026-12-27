@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { MapRoom, MapRooms } from "../../../api/mapRooms";
+import type { MapRef, MapRoom, MapRooms, MapSide } from "../../../api/mapRooms";
 import { mapLink } from "../Fil";
+import { ClientTag } from "./ClientSide";
 import { MapTile } from "./MapOutline";
 
 // The rows of « Projets de design » in the column of the Messagerie, and what
@@ -18,52 +19,72 @@ export function whyNothing(code: string | undefined, emailUnproven = false): str
   return "Terranova ne répond pas pour l'instant. Ces discussions reviendront d'elles-mêmes.";
 }
 
+// When a project was last spoken in, on either side.
+const lastSpoken = (room: MapRoom) => [room.last?.at ?? "", room.client?.last?.at ?? ""].sort()[1]!;
+
 /** The most recent first. */
 export const sortRooms = (rooms: MapRoom[]) =>
-  [...rooms].sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || a.name.localeCompare(b.name, "fr"));
+  [...rooms].sort((a, b) => lastSpoken(b).localeCompare(lastSpoken(a)) || a.name.localeCompare(b.name, "fr"));
+
+/** Each side of each project where something waits: a client's words have their own line. */
+export const unreadSides = (rooms: MapRoom[]) =>
+  rooms.flatMap((room) =>
+    (["team", "client"] as const)
+      .map((side) => ({ room, side, unread: (side === "client" ? room.client?.unread : room.unread) ?? 0 }))
+      .filter((line) => line.unread > 0),
+  );
+
+// How a side of a map is named among the conversations that can be open.
+export const placeOf = (side: MapSide): "map" | "client" => (side === "client" ? "client" : "map");
+export const sideOf = (place: "map" | "client"): MapSide => (place === "client" ? "client" : "team");
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export function MapRoomRow({
   room,
+  side = "team",
   hubId,
   current,
   className,
   onChoose,
 }: {
   room: MapRoom;
+  side?: MapSide;
   hubId: number | null;
   current: boolean;
   // The look of a row of the column, by its state.
   className: string;
-  onChoose?: (mapId: number) => void;
+  onChoose?: (map: MapRef) => void;
 }) {
+  const map = { id: room.id, side };
+  const { unread, mentions, open } = side === "client" && room.client ? room.client : room;
   return (
     <li>
       <Link
-        to={mapLink(room.id, hubId)}
+        to={mapLink(map, hubId)}
         onClick={(e) => {
           if (!onChoose || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();
-          onChoose(room.id);
+          onChoose(map);
         }}
         title={room.name}
-        data-conversation={`map-${room.id}`}
+        data-conversation={`${placeOf(side)}-${room.id}`}
         aria-current={current ? "page" : undefined}
         className={className}
       >
         <MapTile outline={room.outline} />
         <span className="line-clamp-2 min-w-0 flex-1 py-1 leading-[1.3] [overflow-wrap:anywhere]">{room.name}</span>
-        {!room.open && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-[11px] font-bold leading-[18px] text-encre-douce">clos</span>}
-        {room.unread > 0 && !current && (
-          <span className={`flex-none rounded-full px-1.5 text-[11px] font-black leading-[18px] text-white ${room.mentions > 0 ? "bg-alerte" : "bg-encre"}`}>
+        {side === "client" && <ClientTag />}
+        {!open && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-[11px] font-bold leading-[18px] text-encre-douce">clos</span>}
+        {unread > 0 && !current && (
+          <span className={`flex-none rounded-full px-1.5 text-[11px] font-black leading-[18px] text-white ${mentions > 0 ? "bg-alerte" : "bg-encre"}`}>
             <span aria-hidden="true">
-              {room.mentions > 0 && "@ "}
-              {room.unread}
+              {mentions > 0 && "@ "}
+              {unread}
             </span>
             <span className="sr-only">
-              {plural(room.unread, "message non lu", "messages non lus")}
-              {room.mentions > 0 && `, ${plural(room.mentions, "mention", "mentions")}`}
+              {plural(unread, "message non lu", "messages non lus")}
+              {mentions > 0 && `, ${plural(mentions, "mention", "mentions")}`}
             </span>
           </span>
         )}

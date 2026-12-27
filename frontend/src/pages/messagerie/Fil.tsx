@@ -11,6 +11,7 @@ import { BoutonFavori, OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
 import { MembresDuCanal } from "./Membres";
 import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
+import type { MapRef } from "../../api/mapRooms";
 import { BoutonEnvoyer, FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
@@ -54,9 +55,9 @@ export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | 
 // « Voir le message » : la conversation, qui va chercher ce message et le montre.
 export const lienVersMessage = (lieu: Lieu, id: number, message: number, hubId: number | null) =>
   avecHub(`/messagerie/${lieu}/${id}`, hubId, `message=${message}`);
-// The discussion of a map of Semisto Terranova, and one of its threads.
-export const mapLink = (mapId: number, hubId: number | null, root: number | null = null, extra = "") =>
-  avecHub(`/messagerie/maps/${mapId}${root ? `/thread/${root}` : ""}`, hubId, extra);
+// One side of a map's discussion (Semisto Terranova), and one of its threads.
+export const mapLink = (map: MapRef, hubId: number | null, root: number | null = null, extra = "") =>
+  avecHub(`/messagerie/maps/${map.id}${map.side === "client" ? "/client" : ""}${root ? `/thread/${root}` : ""}`, hubId, extra);
 export const lienVue = (vue: "fils" | "gardes", hubId: number | null, extra = "") => avecHub(`/messagerie/${vue}`, hubId, extra);
 
 // Ramener un message au milieu de la zone qui défile, sans faire défiler la

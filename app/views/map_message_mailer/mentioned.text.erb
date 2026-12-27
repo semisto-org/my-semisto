@@ -1,6 +1,6 @@
 <%= t("ui.bonjour") %> <%= @user.full_name %>,
 
-<%= t("mailers.map_message.intro", author: @message["author"], map: @map["name"]) %>
+<%= t("mailers.map_message.#{@intro}", author: @message["author"], map: @map["name"]) %>
 
 « <%= @message["excerpt"] %> »
 

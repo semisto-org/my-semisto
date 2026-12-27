@@ -1,7 +1,8 @@
 class Messagerie
   # « Projets de design » in the Messagerie: the discussions of the maps of the
   # hub's team in Terranova, as its API gives them to this member. Read and
-  # written live, never stored.
+  # written live, never stored. `side`: "team", or "client" for the exchange with
+  # the people the project is for, who read it too.
   class MapRooms
     # Why there is nothing to show, for the screen to say it.
     STATES = {
@@ -9,9 +10,10 @@ class Messagerie
       "invalid_key" => "unreachable", "unreachable" => "unreachable"
     }.freeze
 
-    def initialize(hub:, user:)
+    def initialize(hub:, user:, side: "team")
       @link = hub.terranova_link
       @user = user
+      @side = side
     end
 
     def list
@@ -29,6 +31,7 @@ class Messagerie
       {
         map: data.fetch("map").slice("id", "name", "open", "files", "url"),
         people: Array(data["people"]).map { |person| person.slice("name", "handle").merge("agent" => person["agent"] == true) },
+        guests: data["guests"]&.map { |guest| { id: guest["id"], name: guest["name"], emails: guest["emails"] == true, last_read_at: guest["lastReadAt"] } },
         level: data["level"], last_read_at: data["lastReadAt"], older: data["older"],
         messages: data.fetch("messages").map { |message| message_json(message, map_id, me) }
       }
@@ -49,13 +52,20 @@ class Messagerie
 
     def shown(map_id, data) = message_json(data.fetch("message"), map_id, data.dig("member", "id"))
 
-    def discussions = (@link || raise(Terranova::Error.new("not_found"))).discussions
+    def discussions = (@link || raise(Terranova::Error.new("not_found"))).discussions(side: @side)
 
     def room_json(room)
-      last = room["last"]
+      client = room["client"]
       {
-        id: room["id"], name: room["name"], address: room["address"], open: room["open"], outline: room["boundary"],
-        unread: room["unread"].to_i, mentions: room["mentions"].to_i, url: room["url"],
+        id: room["id"], name: room["name"], address: room["address"], outline: room["boundary"], **side_json(room),
+        client: client && { people: Array(client["people"]), **side_json(client) }
+      }
+    end
+
+    def side_json(side)
+      last = side["last"]
+      {
+        open: side["open"], unread: side["unread"].to_i, mentions: side["mentions"].to_i, url: side["url"],
         last: last && { author: last["author"], mine: last["mine"], excerpt: last["body"], at: last["at"] }
       }
     end
@@ -65,6 +75,7 @@ class Messagerie
       {
         id: message["id"], parent_id: message["parentId"], deleted: message["deleted"] == true, body: message["body"],
         author: { id: author["id"], name: author["name"] }, mine: author["id"].present? && author["id"] == me,
+        client: message["client"] == true, by_email: message["byEmail"] == true,
         can_edit: message["canEdit"] == true, can_delete: message["canDelete"] == true, created_at: message["createdAt"], edited: message["editedAt"].present?,
         mentions: Array(message["mentions"]).filter_map { |mention| mention["handle"] },
         elements: Array(message["features"]).map { |f| { id: f["id"], name: f["name"], url: "#{Terranova.base_url}/maps/#{map_id}?feature=#{f["id"]}" } },
