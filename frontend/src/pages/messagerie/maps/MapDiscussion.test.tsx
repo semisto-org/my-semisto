@@ -26,22 +26,22 @@ const ROOMS: MapRooms = {
 };
 
 const message = (id: number, body: string, o: Partial<MapMessage> = {}): MapMessage => ({
-  id, parent_id: null, deleted: false, body, author: { id: 2, name: "Lou Demo" }, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  id, parent_id: null, deleted: false, body, author: { id: 2, name: "Lou Demo" }, mine: false, can_edit: false, can_delete: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
   edited: false, mentions: [], elements: [], location: null, applause: { count: 0, mine: false, names: [] }, voice: null, photo: null, document: null, to_check_on_site: null, ...o,
 });
 const DISCUSSION: MapDiscussion = {
-  map: { id: 7, name: "Verger du Moulin", open: true, url: URL_7 }, last_read_at: "2026-12-01T10:15:00Z", older: false,
+  map: { id: 7, name: "Verger du Moulin", open: true, files: true, url: URL_7 }, people: [{ name: "Lou Demo", handle: "lou", agent: false }], last_read_at: "2026-12-01T10:15:00Z", older: false,
   messages: [
     message(10, "L'eau stagne **encore** ici.", { location: [4.905, 50.302], elements: [{ id: 3, name: "Le bas du pré", url: "https://terranova.exemple.org/maps/7?feature=3" }] }),
-    message(11, "Merci !", { mine: true, author: { id: 1, name: "Léa Martin" }, applause: { count: 2, mine: false, names: ["Lou Demo", "Sam Demo"] } }),
+    message(11, "Merci !", { mine: true, can_edit: true, can_delete: true, author: { id: 1, name: "Léa Martin" }, applause: { count: 2, mine: false, names: ["Lou Demo", "Sam Demo"] } }),
     message(12, "Bonne idée", { parent_id: 11 }),
     message(13, "Je regarde demain", { parent_id: 11 }),
     message(20, "", { voice: { seconds: 65, peaks: [10, 80, 40] } }),
   ],
 };
 
-type Answers = { maps?: MapRooms; discussion?: MapDiscussion | { status: number; code: string }; older?: MapDiscussion };
-function stub({ maps = ROOMS, discussion = DISCUSSION, older }: Answers = {}) {
+type Answers = { maps?: MapRooms; discussion?: MapDiscussion | { status: number; code: string }; older?: MapDiscussion; write?: (request: { method: string; url: string; body: Record<string, unknown> }) => [unknown, number] };
+function stub({ maps = ROOMS, discussion = DISCUSSION, older, write }: Answers = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -51,6 +51,10 @@ function stub({ maps = ROOMS, discussion = DISCUSSION, older }: Answers = {}) {
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/messaging")) return ok(SOMMAIRE_VIDE);
       if (url.endsWith("/my/messaging/maps")) return ok({ map_rooms: maps });
+      if (write && init?.method && init.method !== "GET" && /\/maps\/7\/messages/.test(url)) {
+        const [body, status] = write({ method: init.method, url, body: init.body ? JSON.parse(String(init.body)) : {} });
+        return status === 204 ? Promise.resolve(new Response(null, { status })) : ok(body, status);
+      }
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("?before=")) return ok(older);
       if (url.endsWith("/voice")) return ok({ url: "https://fichiers.exemple.org/voix.m4a" });
@@ -123,19 +127,19 @@ describe("Projets de design, dans la Messagerie", () => {
     expect(await screen.findByText(/n'est pas encore confirmée/)).toBeInTheDocument();
   });
 
-  it("shows the discussion, its places and where to answer, and marks it read", async () => {
+  it("shows the discussion, its places and the field to answer, and marks it read", async () => {
     const calls = stub();
     open("/messagerie/maps/7");
     const talk = within(await screen.findByRole("region", { name: "Messages de Verger du Moulin" }));
     expect(talk.getByText("encore").tagName).toBe("STRONG");
     expect(talk.getByRole("link", { name: /Le bas du pré/ })).toHaveAttribute("href", `${URL_7}?message=10`);
     expect(talk.getByText("Toi")).toBeInTheDocument();
-    expect(talk.getByText(/Applaudi par Lou Demo, Sam Demo/)).toBeInTheDocument();
+    expect(talk.getByRole("button", { name: "Applaudi par Lou Demo, Sam Demo. Applaudir" })).toBeInTheDocument();
     expect(talk.queryByText("Bonne idée")).toBeNull();
     expect(talk.getByText("Nouveaux messages")).toBeInTheDocument();
     expect(await talk.findByRole("button", { name: "Écouter la note vocale de Lou Demo, 1:05" })).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "On parle de ces endroits" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Répondre dans Terranova" })).toHaveAttribute("href", URL_7);
+    expect(screen.getByRole("textbox", { name: "Message sur Verger du Moulin" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir la carte" })).toHaveAttribute("href", "https://terranova.exemple.org/maps/7");
     await waitFor(() => expect(calls).toContain("POST /api/v1/my/messaging/maps/7/read"));
     // Read: nothing left on its row.
@@ -150,10 +154,87 @@ describe("Projets de design, dans la Messagerie", () => {
     const thread = await screen.findByRole("complementary", { name: "Fil" });
     expect(within(thread).getByRole("heading", { name: "Fil" })).toHaveFocus();
     expect(within(thread).getByText("Je regarde demain")).toBeInTheDocument();
-    expect(within(thread).getByRole("link", { name: "Répondre dans Terranova" })).toHaveAttribute("href", `${URL_7}?message=11`);
+    expect(within(thread).getByRole("textbox", { name: "Répondre dans le fil" })).toBeInTheDocument();
     fireEvent.keyDown(thread, { key: "Escape" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/maps/7"));
     await waitFor(() => expect(screen.getByRole("link", { name: /2 réponses/ })).toHaveFocus());
+  });
+
+  const type = (field: HTMLElement, html: string) => {
+    field.innerHTML = html;
+    fireEvent.input(field);
+  };
+
+  it("writes on the map, and keeps the words when Terranova refuses them", async () => {
+    const sent: Record<string, unknown>[] = [];
+    stub({
+      write: ({ body }) => {
+        sent.push(body);
+        return sent.length === 1 ? [{ error: { code: "unreachable" } }, 502] : [{ message: message(30, String(body.body), { mine: true }) }, 201];
+      },
+    });
+    open("/messagerie/maps/7");
+    const field = await screen.findByRole("textbox", { name: "Message sur Verger du Moulin" });
+    type(field, "<p>On plante <strong>samedi</strong></p>");
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    expect(await screen.findByText(/Ton message n'est pas parti. Terranova ne répond pas/)).toBeInTheDocument();
+    expect(field).toHaveTextContent("On plante samedi");
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    expect((await screen.findByText("samedi", { selector: "ol strong" })).tagName).toBe("STRONG");
+    expect(field).toHaveTextContent("");
+    expect(sent[0]).toMatchObject({ body: "On plante **samedi**", parent_id: null });
+    // The same message sent again: Terranova recognises it.
+    expect(sent[1]).toEqual(sent[0]);
+  });
+
+  it("answers in the thread of any message, applauds, edits and deletes", async () => {
+    vi.stubGlobal("confirm", () => true);
+    const asked: string[] = [];
+    stub({
+      write: ({ method, url, body }) => {
+        asked.push(`${method} ${url.split("/maps/7")[1]} ${JSON.stringify({ ...body, key: undefined })}`);
+        if (method === "DELETE" && !url.endsWith("applause")) return [null, 204];
+        if (url.endsWith("applause")) return [{ message: message(10, "L'eau stagne", { applause: { count: 1, mine: true, names: ["Léa Martin"] } }) }, 200];
+        return [{ message: message(method === "PATCH" ? 11 : 31, String(body.body), { mine: true, parent_id: method === "PATCH" ? null : 10, can_edit: true, can_delete: true }) }, 200];
+      },
+    });
+    const router = open("/messagerie/maps/7");
+    const choose = async (menu: string, item: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: menu }));
+      fireEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+    await screen.findAllByRole("button", { name: "Actions sur le message de Lou Demo" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Actions sur le message de Lou Demo" })[0]!);
+    // Someone else's message is neither edited nor deleted.
+    expect(screen.queryByRole("menuitem", { name: "Modifier" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Applaudir" }));
+    expect(await screen.findByRole("button", { name: "Applaudi par Léa Martin. Retirer ton applaudissement" })).toHaveAttribute("aria-pressed", "true");
+
+    await choose("Actions sur ton message", "Modifier");
+    const editor = screen.getByRole("textbox", { name: "Modifier ton message" });
+    type(editor, "<p>Merci à toi</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Modifier ton message" })).toBeNull());
+    await choose("Actions sur ton message", "Supprimer");
+    await waitFor(() => expect(asked.at(-1)).toBe("DELETE /messages/11 {}"));
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Actions sur le message de Lou Demo" })[0]!);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Répondre dans le fil" }));
+    expect(router.state.location.pathname).toBe("/messagerie/maps/7/thread/10");
+    const thread = within(await screen.findByRole("complementary", { name: "Fil" }));
+    const field = thread.getByRole("textbox", { name: "Répondre dans le fil" });
+    expect(field).toHaveFocus();
+    type(field, "<p>@lou\u00a0je passe</p>");
+    fireEvent.click(thread.getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(asked.at(-1)).toBe('POST /messages {"body":"@lou je passe","parent_id":10}'));
+    expect(asked.slice(0, 2)).toEqual(["POST /messages/10/applause {}", 'PATCH /messages/11 {"body":"Merci à toi"}']);
+  });
+
+  it("offers no file to who may not join any", async () => {
+    stub({ discussion: { ...DISCUSSION, map: { ...DISCUSSION.map, files: false } } });
+    open("/messagerie/maps/7");
+    await screen.findByRole("textbox", { name: "Message sur Verger du Moulin" });
+    expect(screen.queryByRole("button", { name: "Joindre un fichier" })).toBeNull();
   });
 
   it("goes further back on demand, and reads a closed project only", async () => {
@@ -166,7 +247,8 @@ describe("Projets de design, dans la Messagerie", () => {
     expect(await screen.findByText("Le tout premier")).toBeInTheDocument();
     expect(screen.getByText("Début de la discussion.")).toBeInTheDocument();
     expect(screen.getByText(/Ce projet est clos/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Répondre dans Terranova" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Message sur Verger du Moulin" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Actions sur/ })).toBeNull();
   });
 
   it("says when the discussion is not theirs", async () => {

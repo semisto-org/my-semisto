@@ -53,7 +53,7 @@ describe("A message written in Terranova", () => {
 });
 
 const message = (id: number, o: Partial<MapMessage> = {}): MapMessage => ({
-  id, parent_id: null, deleted: false, body: `n° ${id}`, author: { id: 2, name: "Lou Demo" }, mine: false, created_at: new Date(Date.UTC(2026, 11, 1, 0, id)).toISOString(),
+  id, parent_id: null, deleted: false, body: `n° ${id}`, author: { id: 2, name: "Lou Demo" }, mine: false, can_edit: false, can_delete: false, created_at: new Date(Date.UTC(2026, 11, 1, 0, id)).toISOString(),
   edited: false, mentions: [], elements: [], location: null, applause: { count: 0, mine: false, names: [] }, voice: null, photo: null, document: null, to_check_on_site: null, ...o,
 });
 const ids = (messages: MapMessage[]) => messages.map((m) => m.id);

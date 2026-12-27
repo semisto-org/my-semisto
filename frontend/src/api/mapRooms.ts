@@ -3,8 +3,9 @@ import { api, ApiError } from "./client";
 import { cleMessagerie } from "./messagerie";
 
 // « Projets de design » in the Messagerie: the discussions of the hub's maps in
-// Semisto Terranova, read live through our server (my_messaging_maps_controller.rb).
-// Terranova says what each person may read; nothing is kept here.
+// Semisto Terranova, read and written live through our server
+// (my_messaging_maps_controller.rb). Terranova says what each person may do;
+// nothing is kept here.
 
 export type Outline = { type: string; coordinates: unknown } | null;
 
@@ -36,6 +37,8 @@ export type MapMessage = {
   body: string;
   author: { id: number | null; name: string | null };
   mine: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
   created_at: string;
   edited: boolean;
   mentions: string[];
@@ -48,8 +51,13 @@ export type MapMessage = {
   to_check_on_site: { done: boolean } | null;
 };
 
+// Someone « @ » can call on a map, by their handle.
+export type MapPerson = { name: string; handle: string; agent: boolean };
+
 export type MapDiscussion = {
-  map: { id: number; name: string; open: boolean; url: string };
+  // files: this person may join some to a message.
+  map: { id: number; name: string; open: boolean; files: boolean; url: string };
+  people: MapPerson[];
   last_read_at: string | null;
   older: boolean;
   messages: MapMessage[];
@@ -114,3 +122,32 @@ export const useMapFile = (hubId: number | null, mapId: number, messageId: numbe
     refetchInterval: LINK_KEPT,
     retry: 1,
   });
+
+// What Terranova takes with a message: files and voice notes of this size and length.
+export const MAP_FILE_MAX = 50 * 1024 * 1024;
+export const MAP_VOICE_MAX = 5 * 60;
+
+// `file`, `voice`: the signed_id of a direct upload. `key`: the same when the
+// same message is sent again, so that it is never written twice.
+export type NewMapMessage = { body: string; parent_id: number | null; key: string; file?: string; voice?: string };
+
+const messagesOf = (mapId: number) => `/my/messaging/maps/${mapId}/messages`;
+const written = (answer: { message: MapMessage }) => answer.message;
+
+export const writeMapMessage = (hubId: number | null, mapId: number, message: NewMapMessage) =>
+  api<{ message: MapMessage }>(messagesOf(mapId), { method: "POST", hubId, body: message }).then(written);
+export const editMapMessage = (hubId: number | null, mapId: number, id: number, body: string) =>
+  api<{ message: MapMessage }>(`${messagesOf(mapId)}/${id}`, { method: "PATCH", hubId, body: { body } }).then(written);
+export const deleteMapMessage = (hubId: number | null, mapId: number, id: number) => api<void>(`${messagesOf(mapId)}/${id}`, { method: "DELETE", hubId });
+export const applaudMapMessage = (hubId: number | null, mapId: number, id: number, on: boolean) =>
+  api<{ message: MapMessage }>(`${messagesOf(mapId)}/${id}/applause`, { method: on ? "POST" : "DELETE", hubId }).then(written);
+
+// After something was written: a reading already on its way would not know of it.
+export function useRereadMap(hubId: number | null, mapId: number) {
+  const client = useQueryClient();
+  return async () => {
+    await client.cancelQueries({ queryKey: [...key(hubId), "discussion", mapId] });
+    void client.invalidateQueries({ queryKey: [...key(hubId), "discussion", mapId] });
+    void client.invalidateQueries({ queryKey: [...key(hubId), "list"] });
+  };
+}

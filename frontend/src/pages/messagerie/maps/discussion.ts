@@ -20,6 +20,15 @@ export function joinPages(known: MapMessage[], fresh: MapMessage[], older: boole
   return [...kept, ...fresh].sort(bySent);
 }
 
+/** One message, just written or changed, put where it belongs. */
+export const withMessage = (known: MapMessage[], message: MapMessage) => [...known.filter((m) => m.id !== message.id), message].sort(bySent);
+
+/** A message just deleted: gone, or its place kept above its answers. */
+export const withoutMessage = (known: MapMessage[], id: number) =>
+  known.some((m) => m.parent_id === id)
+    ? known.map((m) => (m.id === id ? { ...m, deleted: true, body: "", voice: null, photo: null, document: null, location: null, elements: [], can_edit: false, can_delete: false } : m))
+    : known.filter((m) => m.id !== id);
+
 /** The messages outside the threads, and the answers of each one. */
 export function threads(messages: MapMessage[]) {
   const answers = new Map<number, MapMessage[]>();
