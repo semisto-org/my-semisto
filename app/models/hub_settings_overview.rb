@@ -24,6 +24,7 @@ class HubSettingsOverview
       "language" => language,
       "welcome_screen" => state(I18n.t(WelcomeScreen.enabled?(hub) ? "welcome.settings.state_on" : "welcome.settings.state_off")),
       "mailboxes" => mailboxes,
+      "terranova" => (state(hub.terranova_link.team_name) if hub.terranova_link),
       "google" => state(I18n.t(GoogleCalendarSync.enabled?(hub) ? "google_calendar.etat_allume" : "google_calendar.etat_eteint")),
       "debouches" => waiting(hub.semos_redemptions.pending.count, "hub_settings.semos_outlets.tile_pending"),
       "marketplace" => waiting(hub.marketplace_listings.awaiting_review.count, "marketplace.settings.tile_review"),

@@ -41,6 +41,9 @@ namespace :hub_settings do
     end
   end
 
+  # Its team in Semisto Terranova (screen only).
+  resource :terranova_link, only: %i[create destroy]
+
   resources :people, only: %i[index create destroy] do
     member do
       patch  :role

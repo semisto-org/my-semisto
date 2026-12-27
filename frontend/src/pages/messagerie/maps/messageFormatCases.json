@@ -1,0 +1,82 @@
+[
+  {
+    "body": "Rien de spécial, 2*3*4 et snake_case_ici.",
+    "html": "<p>Rien de spécial, 2*3*4 et snake_case_ici.</p>",
+    "plain": "Rien de spécial, 2*3*4 et snake_case_ici."
+  },
+  {
+    "body": "On plante **samedi**, pas *dimanche* ni ~~lundi~~.",
+    "html": "<p>On plante <strong>samedi</strong>, pas <em>dimanche</em> ni <s>lundi</s>.</p>",
+    "plain": "On plante samedi, pas dimanche ni lundi."
+  },
+  {
+    "body": "**Très _important_**, `code *brut*`",
+    "html": "<p><strong>Très <em>important</em></strong>, <code>code *brut*</code></p>",
+    "plain": "Très important, code *brut*"
+  },
+  {
+    "body": "***les deux***",
+    "html": "<p><strong><em>les deux</em></strong></p>",
+    "plain": "les deux"
+  },
+  {
+    "body": "Une étoile * seule, ** deux **, 5 * 4 * 3",
+    "html": "<p>Une étoile * seule, ** deux **, 5 * 4 * 3</p>",
+    "plain": "Une étoile * seule, ** deux **, 5 * 4 * 3"
+  },
+  {
+    "body": "*pas\nfermé*",
+    "html": "<p>*pas<br>fermé*</p>",
+    "plain": "*pas\nfermé*"
+  },
+  {
+    "body": "*****",
+    "html": "<p>*****</p>",
+    "plain": "*****"
+  },
+  {
+    "body": "Voir https://exemple.org/_a_/b*c* et **https://exemple.org/x**",
+    "html": "<p>Voir https://exemple.org/_a_/b*c* et <strong>https://exemple.org/x</strong></p>",
+    "plain": "Voir https://exemple.org/_a_/b*c* et https://exemple.org/x"
+  },
+  {
+    "body": "À prendre :\n- bêches\n- **gants**\n\nMerci !",
+    "html": "<p>À prendre :</p><ul><li>bêches</li><li><strong>gants</strong></li></ul><p>Merci !</p>",
+    "plain": "À prendre :\n- bêches\n- gants\nMerci !"
+  },
+  {
+    "body": "1. creuser\n2. planter\n3) arroser",
+    "html": "<ol><li>creuser</li><li>planter</li><li>arroser</li></ol>",
+    "plain": "1. creuser\n2. planter\n3. arroser"
+  },
+  {
+    "body": "4. suite",
+    "html": "<ol start=\"4\"><li>suite</li></ol>",
+    "plain": "4. suite"
+  },
+  {
+    "body": "> dit hier\n> et *avant*\nD'accord.",
+    "html": "<blockquote>dit hier<br>et <em>avant</em></blockquote><p>D'accord.</p>",
+    "plain": "dit hier\net avant\nD'accord."
+  },
+  {
+    "body": "- une\ntexte\n- deux",
+    "html": "<ul><li>une</li></ul><p>texte</p><ul><li>deux</li></ul>",
+    "plain": "- une\ntexte\n- deux"
+  },
+  {
+    "body": "Le 12. et -3 °C\n-3 °C cette nuit\n2026. Bonne année",
+    "html": "<p>Le 12. et -3 °C<br>-3 °C cette nuit<br>2026. Bonne année</p>",
+    "plain": "Le 12. et -3 °C\n-3 °C cette nuit\n2026. Bonne année"
+  },
+  {
+    "body": "Un paragraphe\n\nUn autre <b>&</b>",
+    "html": "<p>Un paragraphe<br><br>Un autre &lt;b&gt;&amp;&lt;/b&gt;</p>",
+    "plain": "Un paragraphe\n\nUn autre <b>&</b>"
+  },
+  {
+    "body": "**@Lou Demo** et (*#Mare*)",
+    "html": "<p><strong>@Lou Demo</strong> et (<em>#Mare</em>)</p>",
+    "plain": "@Lou Demo et (#Mare)"
+  }
+]

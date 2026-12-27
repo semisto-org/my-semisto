@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1635,6 +1635,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id"
     t.bigint "member_id"
+    t.string "sent_to"
     t.index ["member_id", "created_at"], name: "index_login_codes_on_member_id_and_created_at"
     t.index ["token_digest"], name: "index_login_codes_on_token_digest", unique: true
     t.index ["user_id", "created_at"], name: "index_login_codes_on_user_id_and_created_at"
@@ -4516,6 +4517,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
     t.index ["hub_id"], name: "index_tags_on_hub_id"
   end
 
+  create_table "terranova_links", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "connected_by_id"
+    t.text "key_ciphertext", null: false
+    t.string "team_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connected_by_id"], name: "index_terranova_links_on_connected_by_id"
+    t.index ["hub_id"], name: "index_terranova_links_on_hub_id", unique: true
+  end
+
   create_table "thread_reads", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "read_at", null: false
@@ -4900,6 +4912,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
     t.jsonb "view_preferences", default: {}, null: false
     t.boolean "web_push_enabled", default: true, null: false
     t.boolean "weekly_tasks_email_enabled", default: false, null: false
+    t.boolean "email_unproven", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["member_id"], name: "index_users_on_member_id"
   end
@@ -5658,6 +5671,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_223000) do
   add_foreign_key "subsidies", "projects"
   add_foreign_key "subsidies", "structures"
   add_foreign_key "tags", "hubs"
+  add_foreign_key "terranova_links", "hubs", on_delete: :cascade
+  add_foreign_key "terranova_links", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "thread_reads", "users"
   add_foreign_key "thread_unfollows", "users"
   add_foreign_key "timesheets", "mileage_claims"

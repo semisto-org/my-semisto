@@ -377,6 +377,8 @@ class User < ApplicationRecord
   # Le Member suit son compte : sans ça, changer son adresse dans « Mon compte »
   # laissait l'ancienne au Member — connexion My Semisto et adhésion divergeaient.
   after_update :sync_member_email, if: -> { saved_change_to_email_address? && member }
+  # An address changed here was not proved yet: see `proven_emails`.
+  before_update -> { self.email_unproven = true }, if: :will_save_change_to_email_address?
   validates :locale, inclusion: { in: LOCALES }
   validates :time_format, inclusion: { in: TIME_FORMATS }
   # `allow_nil` et pas `allow_blank` : `nil` est le défaut, `""` serait une
@@ -384,6 +386,19 @@ class User < ApplicationRecord
   validates :background_tint, inclusion: { in: BACKGROUND_TINT_KEYS }, allow_nil: true
   # Timezone is optional; when set it must be a real IANA/Rails zone.
   validates :timezone, inclusion: { in: ActiveSupport::TimeZone::MAPPING.keys }, allow_blank: true
+
+  # The addresses this person showed are theirs, to recognise them in another
+  # app (`Terranova::Discussions`): never one only typed in, which could be a
+  # colleague's.
+  def proven_emails
+    secondary = member ? member.secondary_emails.confirmed.pluck(:email) : []
+    [ (email_address unless email_unproven?), *secondary ].compact
+  end
+
+  # A sign-in code sent to this address came back.
+  def email_proven!(address)
+    update_columns(email_unproven: false, updated_at: Time.current) if email_unproven? && address == email_address
+  end
 
   # L'hexadécimal de la teinte choisie, ou `nil` s'il n'y en a pas. Passer par
   # ici plutôt que par `BACKGROUND_TINTS[background_tint]` dans la vue : une

@@ -126,6 +126,7 @@ class UserMerge
     "contact_request_interests.user_id"     => { dedupe: %w[contact_request_id] },
     "contact_nova_summaries.asker_id"       => {},
     "mailboxes.connected_by_id"             => {},
+    "terranova_links.connected_by_id"       => {},
     "mailboxes.owner_id"                    => { dedupe: %w[hub_id] },
     "mail_conversations.assignee_id"        => {},
     "mail_conversations.binned_by_id"       => {},
@@ -418,6 +419,8 @@ class UserMerge
     counts = preview
     absorbed_member = absorbed.member
     absorbed_email = absorbed.email_address
+    # Typed in and never proved, it waits for its confirmation (`User#proven_emails`).
+    absorbed_proven = !absorbed.email_unproven?
 
     User.transaction do
       MOVES.each { |fk, spec| move!(fk, spec) }
@@ -433,7 +436,7 @@ class UserMerge
         # La secondaire refuse une adresse encore portée par un Member : celui de
         # l'absorbé part d'abord.
         absorbed_member.reload.destroy! if absorbed_member && absorbed_member.id != survivor.member_id
-        survivor.member.secondary_emails.create!(email: absorbed_email, confirmed_at: Time.current)
+        survivor.member.secondary_emails.create!(email: absorbed_email, confirmed_at: (Time.current if absorbed_proven))
       else
         survivor.email_aliases.create!(email_address: absorbed_email)
         absorbed_member.reload.destroy! if absorbed_member && absorbed_member.id != survivor.member_id

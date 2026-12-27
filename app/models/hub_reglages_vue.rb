@@ -53,6 +53,7 @@ class HubReglagesVue
         ]),
         groupe("connexions", [
           entree("mailboxes", "/app/hub/settings/mailboxes"),
+          entree("terranova", "/app/hub/settings/terranova"),
           entree("google", "/app/hub/settings/google-calendar"),
           entree("nova", "/app/hub/settings/nova"),
           entree("jetons", "/app/hub/settings/api-tokens")

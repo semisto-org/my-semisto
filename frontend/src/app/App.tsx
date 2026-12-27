@@ -116,6 +116,7 @@ import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pa
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { Mailboxes as HubMailboxes } from "../pages/hub/Mailboxes";
+import { Terranova as HubTerranova } from "../pages/hub/Terranova";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { NovaUsage } from "../pages/hub/NovaUsage";
 import { Adminland } from "../pages/hub/Adminland";
@@ -584,6 +585,7 @@ export const routes = [
       { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/mailboxes", element: <HubMailboxes /> },
+      { path: "hub/settings/terranova", element: <HubTerranova /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/nova-usage", element: <NovaUsage /> },
       { path: "hub/settings/adminland", element: <Adminland /> },
@@ -609,6 +611,8 @@ export const routes = [
       { path: "mail/*", element: <Mail /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
+      { path: "messagerie/maps/:mapId/thread/:root", element: <Messagerie /> },
+      { path: "messagerie/maps/:mapId", element: <Messagerie /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },
       { path: "messagerie/:lieu?/:id?", element: <Messagerie /> },
       { path: "*", element: <Introuvable /> },
