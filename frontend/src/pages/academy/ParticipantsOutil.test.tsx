@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -181,7 +182,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
   it("« Inscrire quelqu'un » écrit par le point d'API de la liste", async () => {
     stub();
     const ecritures: { url: string; corps: unknown }[] = [];
-    const base = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    const base = globalThis.fetch as unknown as Mock<typeof fetch>;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -207,7 +208,7 @@ const REFUS_IDENTITE = "En prise d'identité, tu regardes les paiements sans pou
 // Toute écriture répond 403 `impersonation_refused` (avec ou sans le texte du serveur) ; les lectures passent par `stub()`.
 function refuserLesEcritures(message?: string) {
   stub();
-  const base = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+  const base = globalThis.fetch as unknown as Mock<typeof fetch>;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -251,8 +252,8 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
     for (const message of [REFUS_IDENTITE, undefined]) {
       refuserLesEcritures(message);
       // `refuserLesEcritures` rejoue `stub()` : on le rebranche sur la page à échéancier.
-      const refus = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
-      const lecture = stub(page) && (globalThis.fetch as unknown as ReturnType<typeof vi.fn>);
+      const refus = globalThis.fetch as unknown as Mock<typeof fetch>;
+      const lecture = stub(page) && (globalThis.fetch as unknown as Mock<typeof fetch>);
       vi.stubGlobal(
         "fetch",
         vi.fn().mockImplementation((url: string, init?: RequestInit) => (init?.method && init.method !== "GET" ? refus(url, init) : lecture(url, init))),
@@ -280,7 +281,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
   it("l'échéancier de l'outil dit « cette liste » quand la lecture seule le refuse, pas « cette session »", async () => {
     const page: PageSession = { ...PAGE, inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, echeancier: AVEC_ECHEANCIER }] };
     stub(page);
-    const lecture = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    const lecture = globalThis.fetch as unknown as Mock<typeof fetch>;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string, init?: RequestInit) =>
