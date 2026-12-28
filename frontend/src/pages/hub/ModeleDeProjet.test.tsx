@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -114,7 +115,7 @@ describe("Page d'un modèle de projet", () => {
   // Une écriture lente : un second envoi (Entrée tenue, double clic) ne repart pas.
   it("un second envoi pendant l'écriture est ignoré : une liste, une tâche, un renommage, une seule requête chacun", async () => {
     const appels = stub();
-    const normal = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).getMockImplementation()!;
+    const normal = (globalThis.fetch as unknown as Mock<typeof fetch>).getMockImplementation()!;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string, init?: RequestInit) => {

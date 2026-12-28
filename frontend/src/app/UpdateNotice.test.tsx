@@ -1,10 +1,11 @@
+import type { Mock } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MIN_GAP_MS, POLL_MS, UpdateNotice } from "./UpdateNotice";
 
 const TITLE = "Une nouvelle version de My Semisto est en ligne";
 let deployed: string | null;
-let fetchMock: ReturnType<typeof vi.fn>;
+let fetchMock: Mock<typeof fetch>;
 
 function openPage(version: string | null) {
   if (!version) return;

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";

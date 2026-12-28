@@ -27,9 +27,9 @@ export function ouvrirPdf(url: string): Promise<PDFDocumentProxy> {
 // Le nombre de pages d'un PDF choisi, avant de l'envoyer.
 export async function compterPages(fichier: File): Promise<number> {
   const lib = await pdfjs();
-  const doc = await lib.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) }).promise;
-  const n = doc.numPages;
-  void doc.destroy();
+  const tache = lib.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) });
+  const n = (await tache.promise).numPages;
+  void tache.destroy();
   return n;
 }
 
