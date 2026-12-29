@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { MouvementARapprocher, PropositionRapprochement } from "../../api/administratif";
+import type { MouvementARapprocher, OpenSession, PropositionRapprochement } from "../../api/administratif";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -73,7 +73,7 @@ type Appel = { url: string; method: string; body?: string };
 type Ecriture = (url: string, init: RequestInit) => Promise<Response> | undefined;
 type Liste = Record<string, unknown> & { movements: MouvementARapprocher[] };
 
-function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche }: { grants?: string[]; vues?: Record<string, Liste>; apres?: Record<string, Liste>; ecrire?: Ecriture; recherche?: PropositionRapprochement[] } = {}) {
+function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche, sessions = [] }: { sessions?: OpenSession[]; grants?: string[]; vues?: Record<string, Liste>; apres?: Record<string, Liste>; ecrire?: Ecriture; recherche?: PropositionRapprochement[] } = {}) {
   const appels: Appel[] = [];
   let ecrit = false;
   const toutes: Record<string, Liste> = { to_process: A_TRAITER as Liste, ignored: ECARTES as Liste, reconciled: RAPPROCHES as Liste, ...vues };
@@ -91,6 +91,7 @@ function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche 
         if (r) return r;
         return ok({});
       }
+      if (url.includes("/administratio/reconciliation/registrations")) return ok({ sessions });
       if (url.includes("/administratio/reconciliation/search")) return ok({ results: recherche ?? [] });
       if (url.includes("/administratio/reconciliation?")) {
         const vue = new URL(url, "http://x").searchParams.get("view") ?? "to_process";
@@ -387,5 +388,73 @@ describe("Administratif, Rapprochement", () => {
     renderPage("/administratif/rapprochement");
     expect((await screen.findAllByText(/réservé/i)).length).toBeGreaterThan(0);
     expect(appels.some((a) => a.url.includes("reconciliation"))).toBe(false);
+  });
+});
+
+describe("Répartir un virement sur des inscriptions Academy", () => {
+  const registration = (participant_id: number, name: string, due_cents: number, extra = {}) => ({
+    participant_id, name, companions: [] as string[], expected_cents: due_cents, paid_cents: 0, due_cents, named: false, url: null, ...extra,
+  });
+  const SESSIONS: OpenSession[] = [
+    { id: 5, name: "Focus sur mon jardin-forêt 03/2027", starts_on: "2027-03-15", named_count: 2, registrations: [
+      registration(1, "Isabelle Delvaux", 155000, { named: true, companions: ["Philippe Hanssens"] }),
+      registration(2, "Alice Hanssens", 58000, { named: true }),
+      registration(3, "Paul Martin", 98000),
+    ] },
+    { id: 6, name: "Taille des fruitiers", starts_on: "2027-02-01", named_count: 0, registrations: [registration(4, "Zoé Exemple", 9000)] },
+  ];
+  const transfer = { ...A_TRAITER, movements: [mouvement(1, { amount_cents: 213000, direction: "in", counterpart: "M ET MME HANSSENS DELVAUX" })] } as Liste;
+  const openPanel = async () => {
+    const panel = (await screen.findByTestId("registration-share")) as HTMLDetailsElement;
+    panel.open = true;
+    fireEvent(panel, new Event("toggle"));
+    return within(panel);
+  };
+
+  it("coche les personnes nommées, avec leur solde, et envoie la répartition", async () => {
+    const appels = stub({ vues: { to_process: transfer }, sessions: SESSIONS });
+    renderPage("/administratif/rapprochement");
+    const panel = await openPanel();
+    expect(await panel.findByLabelText("Montant pour Isabelle Delvaux")).toHaveValue("1550,00");
+    expect(panel.getByLabelText("Montant pour Alice Hanssens")).toHaveValue("580,00");
+    expect(panel.queryByLabelText("Montant pour Paul Martin")).toBeNull();
+    expect(panel.getByTestId("share-total")).toHaveTextContent("Le compte est bon.");
+    fireEvent.click(panel.getByRole("button", { name: "Encaisser et rapprocher" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST")).toBe(true));
+    const envoi = appels.find((a) => a.method === "POST")!;
+    expect(envoi.url).toContain("/administratio/transactions/1/reconcile_registrations");
+    expect(JSON.parse(envoi.body!)).toEqual({ registrations: [{ participant_id: 1, amount_cents: 155000 }, { participant_id: 2, amount_cents: 58000 }] });
+  });
+
+  it("ne part pas tant que le total ne fait pas le montant reçu", async () => {
+    const appels = stub({ vues: { to_process: transfer }, sessions: SESSIONS });
+    renderPage("/administratif/rapprochement");
+    const panel = await openPanel();
+    fireEvent.change(await panel.findByLabelText("Montant pour Alice Hanssens"), { target: { value: "600" } });
+    expect(panel.getByTestId("share-total")).toHaveTextContent("20,00 € de trop.");
+    expect(panel.getByLabelText("Montant pour Alice Hanssens")).toHaveAccessibleDescription(/dus/);
+    fireEvent.click(panel.getByRole("checkbox", { name: /Alice Hanssens/ }));
+    expect(panel.getByTestId("share-total")).toHaveTextContent("Encore 580,00 € à répartir.");
+    fireEvent.click(panel.getByRole("button", { name: "Encaisser et rapprocher" }));
+    expect(appels.filter((a) => a.method === "POST")).toHaveLength(0);
+    // The next one checked takes what is left, not its whole balance.
+    fireEvent.click(panel.getByRole("checkbox", { name: /Paul Martin/ }));
+    expect(panel.getByLabelText("Montant pour Paul Martin")).toHaveValue("580,00");
+  });
+
+  it("cherche une autre activité ; absent d'une sortie d'argent", async () => {
+    stub({ vues: { to_process: transfer }, sessions: SESSIONS });
+    renderPage("/administratif/rapprochement");
+    const panel = await openPanel();
+    const input = await panel.findByRole("combobox", { name: "Activité Academy" });
+    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: "fruitiers" } });
+    fireEvent.click(panel.getByRole("option", { name: "Taille des fruitiers" }));
+    expect(panel.getAllByTestId("share-row")).toHaveLength(1);
+    cleanup();
+    stub();
+    renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    expect(screen.queryByTestId("registration-share")).toBeNull();
   });
 });

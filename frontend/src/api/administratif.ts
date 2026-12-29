@@ -1058,6 +1058,35 @@ export function chercherPieces(transactionId: number, q: string) {
   );
 }
 
+// One incoming transfer shared among several registrations of an activity: the
+// activities with a balance to collect, and who owes what.
+export type OpenRegistration = {
+  participant_id: number;
+  name: string;
+  companions: string[];
+  expected_cents: number;
+  paid_cents: number;
+  due_cents: number;
+  // Named in the counterparty or the memo of the movement.
+  named: boolean;
+  url: string | null;
+};
+export type OpenSession = { id: number; name: string; starts_on: string | null; named_count: number; registrations: OpenRegistration[] };
+export type RegistrationPart = { participant_id: number; amount_cents: number };
+
+export function useOpenRegistrations(transactionId: number, enabled: boolean) {
+  return useQuery<OpenSession[]>({
+    queryKey: ["administratif", "rapprochement", "registrations", transactionId],
+    queryFn: ({ signal }) =>
+      api<{ sessions: OpenSession[] }>(`/administratio/reconciliation/registrations?transaction_id=${transactionId}`, { signal }).then((r) => r.sessions),
+    enabled,
+  });
+}
+
+export function reconcileRegistrations(transactionId: number, registrations: RegistrationPart[]) {
+  return api<unknown>(`/administratio/transactions/${transactionId}/reconcile_registrations`, { method: "POST", body: { registrations } });
+}
+
 // Le geste d'une proposition (rapprocher, payer une note km, encaisser une
 // inscription) : le chemin et les paramètres viennent de l'API.
 export function rapprocher(p: PropositionRapprochement) {

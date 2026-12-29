@@ -8,6 +8,7 @@ import {
   euros,
   messageRefusRapprochement,
   rapprocher,
+  reconcileRegistrations,
   refusDe,
   useRapprochement,
   type FileRapprochement,
@@ -17,6 +18,7 @@ import {
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
+import { RegistrationShare } from "./RegistrationShare";
 import { Onglets, RAPPROCHEMENT, avec as avecBase, jour, lien, voisine, type Ecran } from "./PiecesCommunes";
 
 // v2 : le Rapprochement d'Administratif (v1 `administratio/reconciliation`, en
@@ -567,6 +569,21 @@ function Detail({
             {envoi === "ecarter" ? "Un instant…" : "Écarter (frais bancaires, transfert interne)"}
           </button>
         </div>
+        {!sortie && (
+          <RegistrationShare
+            movement={m}
+            sending={envoi === "registrations"}
+            blocked={envoi !== null || Boolean(verrou)}
+            describedBy={verrou}
+            onConfirm={(parts) =>
+              geste(
+                "registrations",
+                () => reconcileRegistrations(m.id, parts),
+                `Mouvement « ${nomDe(m)} » encaissé sur ${parts.length === 1 ? "1 inscription" : `${parts.length} inscriptions`}. Mouvement suivant affiché.`,
+              )
+            }
+          />
+        )}
         <Chercher mouvement={m} envoi={envoi} verrou={verrou} onRapprocher={rapprocherAvec} />
       </section>
     </section>

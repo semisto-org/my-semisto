@@ -5,6 +5,13 @@ fr:
     reconciliation:
       erreur:
         inscription_montant: "Ce montant dépasse ce que l'inscription doit encore : rien n'a été encaissé."
+        movement_unavailable: "Ce mouvement ne peut plus être encaissé : il est déjà traité, ou ce n'est pas une entrée d'argent."
+        registrations_missing: "Choisis au moins une inscription, chacune une seule fois."
+        registrations_other_session: "Un mouvement se répartit sur les inscriptions d'une seule activité."
+        registration_cancelled: "Une des inscriptions choisies est annulée : rien n'a été encaissé."
+        share_not_positive: "Chaque inscription choisie doit recevoir un montant."
+        share_above_due: "Un des montants dépasse ce que l'inscription doit encore : rien n'a été encaissé."
+        shares_total: "La répartition doit faire exactement le montant du mouvement : rien n'a été encaissé."
       niveau:
         sur: "sûr"
         probable: "probable"

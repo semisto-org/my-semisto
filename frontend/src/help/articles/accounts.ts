@@ -134,6 +134,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
         "Traiter un mouvement",
         "Une pièce est proposée quand le montant et le nom collent : vérifie, puis confirme.",
         "Aucune pièce ? Crée-la depuis le mouvement, ou cherche-la : un montant différent reste possible, pour un paiement partiel.",
+        "Un virement paie plusieurs inscriptions ? « Répartir sur des inscriptions Academy » : choisis l'activité, coche les personnes, le total doit faire le montant reçu.",
         "Écarte ce qui n'a pas besoin de pièce, comme un virement entre deux comptes.",
       ),
       section("Se tromper", "Rien de grave : un rapprochement se défait tant que l'exercice est ouvert."),

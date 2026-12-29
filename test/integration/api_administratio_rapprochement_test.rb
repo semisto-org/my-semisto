@@ -400,4 +400,39 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  test "sharing a transfer among registrations: the list, then the gesture" do
+    lina = inscription_due
+    tx = mouvement("500", "in", counterpart: "LINA DELCOURT", memo: "Focus")
+    get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: tx.id }, headers: @auth
+    assert_response :success
+    row = body["sessions"].first["registrations"].sole
+    assert_equal [ lina.id, 78_000, true ], row.values_at("participant_id", "due_cents", "named")
+
+    geste(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 40_000 } ])
+    assert_response :unprocessable_content
+    assert_match "exactement le montant", body.dig("error", "messages").join
+    refute tx.reload.reconciled?
+
+    geste(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 50_000 } ])
+    assert_response :success
+    assert tx.reload.reconciled?
+    assert_equal 70_000, lina.reload.paid_cents
+  end
+
+  test "sharing refuses another hub's registration, an outgoing movement, and lists nothing for it" do
+    elsewhere = inscription_due(hub: @other_hub)
+    tx = mouvement("780", "in", counterpart: "LINA DELCOURT")
+    get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: tx.id }, headers: @auth
+    refute_includes body["sessions"].flat_map { _1["registrations"] }.pluck("participant_id"), elsewhere.id
+    geste(tx, "reconcile_registrations", registrations: [ { participant_id: elsewhere.id, amount_cents: 78_000 } ])
+    assert_response :not_found
+
+    lina = inscription_due
+    out = mouvement("780", "out")
+    get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: out.id }, headers: @auth
+    assert_empty body["sessions"]
+    geste(out, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 78_000 } ])
+    assert_equal "direction_mismatch", code
+  end
 end

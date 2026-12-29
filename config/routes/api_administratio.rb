@@ -28,6 +28,7 @@ namespace :administratio do
   # gestes restent sous transactions/:id/…
   resource :reconciliation, only: %i[show], controller: "reconciliation" do
     get :search
+    get :registrations
   end
   # Audit comptable 2026-10-20 — le journal des pièces, en lecture seule.
   resources :finance_audit_events, only: %i[index show], path: "journal"
@@ -45,6 +46,7 @@ namespace :administratio do
     member do
       post :reconcile_km
       post :reconcile_inscription
+      post :reconcile_registrations
       # A5 — une cellule du tableau des Mouvements (édition en ligne v1).
       patch :field
       # Rapprochement « parfait » (2026-10-20) : les propositions notées de l'écran.
