@@ -201,10 +201,32 @@ class Transaction < ApplicationRecord
     end
 
     ActiveRecord::Base.transaction do
-      payment = participant.payments.find_by(status: "pending", amount_cents: amount_cents) ||
-                participant.payments.create!(amount_cents: amount_cents, status: "pending",
-                                             kind: participant.paid_cents.zero? && amount_cents < du ? "deposit" : "balance")
-      reconcile_with_payment!(payment)
+      reconcile_with_payment!(payment_for_registration!(participant, amount_cents))
+    end
+  end
+
+  # 2026-12-29 (Michael): ONE transfer that pays SEVERAL registrations of the same
+  # activity. `shares` is [[participant, cents], ...]: the shares add up to the
+  # movement exactly, and none exceeds what the registration still owes. Each
+  # registration gets its own paid Payment (its payment plan follows); the books get
+  # ONE revenue of the transfer's amount, since a movement settles one piece, and its
+  # notes say who paid what.
+  #
+  # Everything is read again under lock: two clicks, or a payment that came in
+  # meanwhile, never cash the same money twice.
+  def reconcile_with_registrations!(shares)
+    ActiveRecord::Base.transaction do
+      lock!
+      refuse_shares!(:movement_unavailable) if reconciled? || cash_generated? || !credit?
+      # Always in the same order, so that two people reconciling cannot deadlock.
+      shares = shares.sort_by { |participant, _| participant.id }.each { |participant, _| participant.lock! }
+      check_shares!(shares)
+
+      payments = shares.map { |participant, cents| payment_for_registration!(participant, cents) }
+      revenue = registrations_revenue!(shares, payments)
+      payments.each { |payment| payment.mark_paid!(payment_method: "transfer") }
+      reconcile_with!(revenue)
+      revenue
     end
   end
 
@@ -223,6 +245,56 @@ class Transaction < ApplicationRecord
   end
 
   private
+
+  # The payment this money settles: a pending one of the same amount if there is
+  # one (never doubled), a new one otherwise.
+  def payment_for_registration!(participant, cents)
+    partial = cents < participant.expected_cents - participant.paid_cents
+    participant.payments.find_by(status: "pending", amount_cents: cents) ||
+      participant.payments.create!(amount_cents: cents, status: "pending",
+                                   kind: participant.paid_cents.zero? && partial ? "deposit" : "balance")
+  end
+
+  def check_shares!(shares)
+    people = shares.map(&:first)
+    refuse_shares!(:registrations_missing) if shares.empty? || people.uniq.size != people.size
+    refuse_shares!(:registrations_other_session) if people.map { _1.bucket&.id }.uniq.size > 1
+    refuse_shares!(:registration_cancelled) if people.any? { !_1.alive? }
+    refuse_shares!(:share_not_positive) unless shares.all? { |_, cents| cents.positive? }
+    refuse_shares!(:share_above_due) if shares.any? { |person, cents| cents > person.expected_cents - person.paid_cents }
+    refuse_shares!(:shares_total) if shares.sum(&:last) != amount_cents
+  end
+
+  def refuse_shares!(reason)
+    errors.add(:base, reason, message: I18n.t("administratio.reconciliation.erreur.#{reason}"))
+    raise ActiveRecord::RecordInvalid, self
+  end
+
+  def registrations_revenue!(shares, payments)
+    hub = cash_account.hub
+    session = shares.first.first.bucket
+    names = shares.map { |person, _| person.contact&.nom_civil.presence || "Sans nom" }
+    hub.revenues.create!(
+      name: "#{payments.first.description} (#{names.join(", ")})",
+      category: "Formations",
+      **payments.first.revenue_amounts(hub, cents: amount_cents),
+      status: "received", date: date, received_at: date, payment_method: "bank_transfer",
+      contact: payer_among(shares), project: session,
+      registration_income: true, origine_interne: "inscription",
+      notes: shares.zip(names).map { |(_, cents), name| ERB::Util.h("#{name} : #{format("%.2f", cents / 100.0).tr(".", ",")} €") }.join("<br>")
+    )
+  end
+
+  # The client of the shared revenue: the registered person the transfer names best
+  # (then the one who owes most). Nobody named: no client rather than a wrong one.
+  def payer_among(shares)
+    return shares.first.first.contact if shares.one?
+
+    words = Transaction::Propositions::Texte.new([ counterpart, memo ].compact.join(" ")).mots
+    scored = shares.map { |person, cents| [ (Transaction::Propositions::Texte.new(person.contact&.nom_civil.to_s).mots & words).size, cents, person ] }
+    best = scored.max_by { |common, cents, _| [ common, cents ] }
+    best.first.positive? ? best.last.contact : nil
+  end
 
   # Applique le sens (in/out) à la magnitude. Cohérent aussi quand le bookkeeper pose
   # un `amount_cents` déjà signé : le sens dérivé du signe le laisse inchangé.

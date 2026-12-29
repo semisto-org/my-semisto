@@ -8,6 +8,7 @@ import {
   euros,
   messageRefusRapprochement,
   rapprocher,
+  reconcileRegistrations,
   refusDe,
   useRapprochement,
   type FileRapprochement,
@@ -17,6 +18,7 @@ import {
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
+import { Chevron, RegistrationShare, summary } from "./RegistrationShare";
 import { Onglets, RAPPROCHEMENT, avec as avecBase, jour, lien, voisine, type Ecran } from "./PiecesCommunes";
 
 // v2 : le Rapprochement d'Administratif (v1 `administratio/reconciliation`, en
@@ -527,7 +529,11 @@ function Detail({
             {faibles.length === 1 ? "Une seule pièce a ce montant, mais rien d'autre ne la relie à ce mouvement." : `${faibles.length} pièces ont ce montant, mais rien d'autre ne les relie à ce mouvement.`}
           </p>
         ) : (
-          <p className="m-0 text-sm text-encre-douce">Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, ou écarte le mouvement.</p>
+          <p className="m-0 text-sm text-encre-douce">
+            {sortie
+              ? "Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, ou écarte le mouvement."
+              : "Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, répartis le montant sur des inscriptions, ou écarte le mouvement."}
+          </p>
         )}
         {faibles.length > 0 && (
           <details className="rounded-xl border border-dashed border-encre/10" open={visibles.length === 0 && faibles.length <= 2}>
@@ -567,6 +573,21 @@ function Detail({
             {envoi === "ecarter" ? "Un instant…" : "Écarter (frais bancaires, transfert interne)"}
           </button>
         </div>
+        {!sortie && (
+          <RegistrationShare
+            movement={m}
+            sending={envoi === "registrations"}
+            blocked={envoi !== null || Boolean(verrou)}
+            describedBy={verrou}
+            onConfirm={(parts) =>
+              geste(
+                "registrations",
+                () => reconcileRegistrations(m.id, parts),
+                `Mouvement « ${nomDe(m)} » encaissé sur ${parts.length === 1 ? "1 inscription" : `${parts.length} inscriptions`}. Mouvement suivant affiché.`,
+              )
+            }
+          />
+        )}
         <Chercher mouvement={m} envoi={envoi} verrou={verrou} onRapprocher={rapprocherAvec} />
       </section>
     </section>
@@ -655,8 +676,11 @@ function Chercher({ mouvement, envoi, verrou, onRapprocher }: { mouvement: Mouve
     );
   };
   return (
-    <details className="rounded-xl border border-encre/10" data-testid="chercher">
-      <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-encre ${focus}`}>Chercher une autre pièce</summary>
+    <details className="group rounded-xl border border-encre/10" data-testid="chercher">
+      <summary className={`${summary} ${focus}`}>
+        Chercher une autre pièce
+        <Chevron />
+      </summary>
       <div className="flex flex-col gap-3 px-4 pb-4">
         <p className="m-0 text-xs text-encre-douce">Les pièces ouvertes du bon sens, tous montants confondus. Un montant différent reste possible (paiement partiel, frais déduits).</p>
         <form role="search" aria-label="Chercher une autre pièce" onSubmit={envoyer} className="flex flex-wrap items-end gap-2">

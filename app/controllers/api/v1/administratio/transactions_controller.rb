@@ -25,7 +25,8 @@ module Api
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
 
         before_action :set_transaction, only: %i[show update destroy reconcile unreconcile ignore restore
-                                                 reconcile_km reconcile_inscription propositions field]
+                                                 reconcile_km reconcile_inscription reconcile_registrations
+                                                 propositions field]
 
         # GET /administratio/transactions — la forme paginée d'avant, plus ce
         # que le tableau v1 sait : onglets et compteurs, exercice, totaux des
@@ -224,6 +225,23 @@ module Api
 
             @transaction.reconcile_with_payment!(payment)
           end
+          render json: TransactionResource.new(@transaction.reload).serialize
+        end
+
+        # POST /administratio/transactions/:id/reconcile_registrations
+        # { registrations: [{ participant_id, amount_cents }] } : one incoming
+        # transfer shared among several registrations of ONE activity. The shares add
+        # up to the movement; each registration is credited, one revenue is booked.
+        def reconcile_registrations
+          return if geste_refuse?(:reconcile)
+          return render_error("direction_mismatch", :unprocessable_content) unless @transaction.credit?
+
+          rows = params.permit(registrations: %i[participant_id amount_cents]).fetch(:registrations, [])
+          people = Participant.includes(recording: :bucket).where(id: rows.pluck(:participant_id)).index_by(&:id)
+          shares = rows.map { |row| [ people[row[:participant_id].to_i], row[:amount_cents].to_i ] }
+          return render_not_found unless shares.all? { |person, _| person&.bucket&.hub_id == current_hub.id }
+
+          @transaction.reconcile_with_registrations!(shares)
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 

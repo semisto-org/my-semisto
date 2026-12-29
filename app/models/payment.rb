@@ -141,11 +141,12 @@ class Payment < ApplicationRecord
   end
 
   # The amounts of that revenue: what the person paid is the VAT-included total.
-  def revenue_amounts(hub)
+  # `cents`: the total, when the revenue groups several payments of one session.
+  def revenue_amounts(hub, cents: amount_cents)
     rate = revenue_vat_rate(hub)
-    return { vat_rate: rate, amount_excl_vat_cents: amount_cents } if rate == "exempt"
+    return { vat_rate: rate, amount_excl_vat_cents: cents } if rate == "exempt"
 
-    { vat_rate: rate, vat_included: true, amount_euros: amount_cents / 100.0 }
+    { vat_rate: rate, vat_included: true, amount_euros: cents / 100.0 }
   end
 
   def payable? = status == "pending" && amount_cents.to_i.positive? && participant&.status != "cancelled"

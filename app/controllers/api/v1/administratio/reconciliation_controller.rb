@@ -73,6 +73,19 @@ module Api
           }
         end
 
+        # GET /administratio/reconciliation/registrations?transaction_id= : the
+        # Academy activities with something left to collect and who owes what, to
+        # share ONE incoming transfer among several registrations
+        # (`Transaction::OpenRegistrations`). Nothing for an outgoing movement.
+        def registrations
+          tx = current_hub.transactions.find(params.require(:transaction_id))
+          render json: {
+            transaction_id: tx.id, amount_cents: tx.amount_cents,
+            sessions: tx.credit? ? ::Transaction::OpenRegistrations.new(current_hub, tx).sessions : [],
+            action: { method: "POST", path: "/administratio/transactions/#{tx.id}/reconcile_registrations" }
+          }
+        end
+
         private
 
         def annee

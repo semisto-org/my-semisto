@@ -391,6 +391,20 @@ class OpenapiGenerator
               "parameters" => [ param("payment_id", "integer", "Pending payment to cash in (or send participant_id)"),
                                 param("participant_id", "integer", "Registration whose balance due covers the movement (or send payment_id)") ]
             }
+          },
+          "/administratio/transactions/{id}/reconcile_registrations" => {
+            "post" => {
+              "summary" => "Share ONE incoming movement among several registrations of ONE Academy activity: each gets a paid payment of its share " \
+                           "(its payment plan follows), one revenue of the movement's amount is created and reconciled. The shares must add up to the " \
+                           "movement and none may exceed what the registration still owes: 422 invalid otherwise, nothing is written",
+              "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+                "type" => "object", "required" => %w[registrations],
+                "properties" => { "registrations" => { "type" => "array", "items" => {
+                  "type" => "object", "required" => %w[participant_id amount_cents],
+                  "properties" => { "participant_id" => { "type" => "integer" }, "amount_cents" => { "type" => "integer" } }
+                } } }
+              } } } }
+            }
           }
         }
       end
@@ -418,6 +432,14 @@ class OpenapiGenerator
                 param("month", "string", "YYYY-MM, one of `months`"), param("q", "string", "Counterpart or communication"),
                 param("page", "integer")
               ]
+            }
+          },
+          "/administratio/reconciliation/registrations" => {
+            "get" => {
+              "summary" => "Academy activities with a balance to collect and their registrations (due_cents, companions whose seat the balance covers), " \
+                           "to share one incoming movement among several registrations. People named in the counterparty or memo come first (named). " \
+                           "Empty for an outgoing movement",
+              "parameters" => [ param("transaction_id", "integer", required: true) ]
             }
           },
           "/administratio/reconciliation/search" => {

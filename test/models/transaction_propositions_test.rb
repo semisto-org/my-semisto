@@ -251,4 +251,74 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     trop = credit("50", counterpart: "LINA DELCOURT")
     assert_raises(ActiveRecord::RecordInvalid) { trop.reconcile_with_registration!(lina) }
   end
+
+  # 2026-12-29: one transfer for a couple's duo and their daughter's seat.
+  def family_transfer(euros = "2130")
+    @isabelle = inscription("Delvaux", "Isabelle", tarif_cents: 170_000, deja_paye_cents: 15_000)
+    @philippe = inscription("Hanssens", "Philippe", tarif_cents: 98_000)
+    @philippe.update_columns(pack_seat: true, companion_of_participant_id: @isabelle.id)
+    @alice = inscription("Hanssens", "Alice", tarif_cents: 78_000, deja_paye_cents: 20_000)
+    @paul = inscription("Martin", "Paul", tarif_cents: 98_000)
+    credit(euros, date: Date.new(2026, 11, 18), counterpart: "M ET MME PHILIPPE HANSSENS DELVAUX", memo: "Delvaux hanssens - focus mars 27")
+  end
+
+  test "open registrations: the session, the people named first, the companion under who pays" do
+    tx = family_transfer
+    session = Transaction::OpenRegistrations.new(@hub, tx).sessions.find { _1[:id] == @act.id }
+    assert_equal 2, session[:named_count]
+    assert_equal [ @alice.id, @isabelle.id, @paul.id ], session[:registrations].pluck(:participant_id)
+    isabelle = session[:registrations].second
+    assert_equal [ 155_000, [ "Philippe Hanssens" ] ], [ isabelle[:due_cents], isabelle[:companions] ]
+    refute session[:registrations].last[:named]
+  end
+
+  test "one transfer settles several registrations: a payment each, one revenue, movement reconciled" do
+    tx = family_transfer
+    @act.update!(vat_rate: 21)
+    assert_difference -> { Payment.count } => 2, -> { Revenue.count } => 1 do
+      tx.reconcile_with_registrations!([ [ @isabelle, 155_000 ], [ @alice, 58_000 ] ])
+    end
+    [ @isabelle, @alice ].each { |p| assert_equal p.reload.expected_cents, p.paid_cents }
+    assert_equal %w[transfer], [ @isabelle, @alice ].map { _1.payments.order(:id).last.payment_method }.uniq
+
+    revenue = tx.reload.reconciled_document
+    assert_equal [ 213_000, "received", "inscription", true, @act ],
+                 [ revenue.total_incl_vat_cents, revenue.status, revenue.origine_interne, revenue.registration_income, revenue.project ]
+    assert_equal @isabelle.contact, revenue.contact
+    assert_includes revenue.name, "Isabelle Delvaux, Alice Hanssens"
+    assert_includes revenue.notes.to_plain_text, "Isabelle Delvaux : 1550,00 €"
+  end
+
+  test "a shared transfer covers the installments of a payment plan" do
+    tx = family_transfer
+    plan = PaymentPlan.define!(@alice, [ { label: "Acompte", amount_cents: 20_000 }, { label: "Deux", amount_cents: 30_000 }, { label: "Solde", amount_cents: 28_000 } ])
+    tx.reconcile_with_registrations!([ [ @isabelle, 155_000 ], [ @alice, 58_000 ] ])
+    assert PaymentPlan.find(plan.id).payment_installments.all?(&:paid?)
+    assert_equal 0, @alice.reload.pending_cents
+  end
+
+  test "shares that do not add up, exceed a balance or repeat a person write nothing" do
+    tx = family_transfer
+    {
+      shares_total: [ [ @isabelle, 155_000 ] ],
+      share_above_due: [ [ @isabelle, 150_000 ], [ @alice, 63_000 ] ],
+      share_not_positive: [ [ @isabelle, 155_000 ], [ @alice, 58_000 ], [ @paul, 0 ] ],
+      registrations_missing: [ [ @alice, 29_000 ], [ @alice, 29_000 ], [ @isabelle, 155_000 ] ]
+    }.each do |reason, shares|
+      assert_no_difference -> { Payment.count + Revenue.count } do
+        error = assert_raises(ActiveRecord::RecordInvalid) { tx.reload.reconcile_with_registrations!(shares) }
+        assert error.record.errors.of_kind?(:base, reason), "#{reason}: #{error.message}"
+      end
+    end
+    refute tx.reload.reconciled?
+  end
+
+  test "the same movement is never cashed twice" do
+    tx = family_transfer
+    twin = Transaction.find(tx.id)
+    tx.reconcile_with_registrations!([ [ @isabelle, 155_000 ], [ @alice, 58_000 ] ])
+    assert_no_difference -> { Payment.count } do
+      assert_raises(ActiveRecord::RecordInvalid) { twin.reconcile_with_registrations!([ [ @paul, 98_000 ] ]) }
+    end
+  end
 end
