@@ -12,6 +12,14 @@ import { champ, etiquette, secondaire } from "./FormulaireDepense";
 
 const LABEL = "Répartir sur des inscriptions Academy";
 
+// A folded panel of « Ou bien »: its title, and a chevron that says it opens.
+export const summary = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold text-encre [&::-webkit-details-marker]:hidden";
+export const Chevron = () => (
+  <span aria-hidden="true" className="flex-none text-texte-discret transition-transform group-open:rotate-180 motion-reduce:transition-none">
+    ▾
+  </span>
+);
+
 // What is typed for each checked registration (participant id → text).
 type Shares = Record<number, string>;
 
@@ -86,8 +94,11 @@ export function RegistrationShare({
   ];
 
   return (
-    <details className="rounded-xl border border-encre/10" onToggle={(e) => setOpen(e.currentTarget.open)} data-testid="registration-share">
-      <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-encre ${focus}`}>{LABEL}</summary>
+    <details className="group rounded-xl border border-encre/10" onToggle={(e) => setOpen(e.currentTarget.open)} data-testid="registration-share">
+      <summary className={`${summary} ${focus}`}>
+        {LABEL}
+        <Chevron />
+      </summary>
       <div className="flex flex-col gap-3 px-4 pb-4">
         <p className="m-0 text-xs text-encre-douce">Pour un virement qui paie une ou plusieurs places. Seules les activités avec un solde à recevoir sont proposées.</p>
         {query.isError ? (
@@ -162,12 +173,10 @@ function Row({ registration: r, text, errorId, onToggle, onType }: { registratio
         <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className={`size-4 flex-none accent-prune ${focus}`} />
         <span className="flex min-w-0 flex-col">
           <span className="break-words text-sm font-bold text-encre">{r.name}</span>
-          <span className="text-xs text-encre-douce">
-            {r.companions.length > 0 && `Avec ${r.companions.join(", ")} · `}
-            <span className="tabular-nums">
-              doit {euros(r.due_cents)}
-              {r.paid_cents > 0 && ` (${euros(r.paid_cents)} déjà reçus)`}
-            </span>
+          {r.companions.length > 0 && <span className="text-xs text-encre-douce">Paie aussi la place de {r.companions.join(", ")}</span>}
+          <span className="text-xs tabular-nums text-encre-douce">
+            Doit {euros(r.due_cents)}
+            {r.paid_cents > 0 && ` (${euros(r.paid_cents)} déjà reçus)`}
           </span>
         </span>
       </label>
@@ -189,12 +198,12 @@ function Row({ registration: r, text, errorId, onToggle, onType }: { registratio
         </span>
       )}
       {r.url && (
-        <Lien url={r.url} className={`inline-flex min-h-11 flex-none items-center text-xs font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
+        <Lien url={r.url} className={`ml-auto inline-flex min-h-11 flex-none items-center text-xs font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
           Fiche<span className="sr-only"> de {r.name}</span>
         </Lien>
       )}
       {problem && (
-        <span id={errorId} className="w-full text-right text-xs font-bold text-ton-erreur">
+        <span id={errorId} className="w-full pl-7 text-xs sm:pl-0 sm:text-right font-bold text-ton-erreur">
           {problem}
         </span>
       )}
