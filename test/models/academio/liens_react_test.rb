@@ -48,7 +48,7 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
   test "un projet, et une dépense à enregistrer" do
     assert_equal "/app/projects/11", L.projet(11)
     assert_equal "/app/projects/11/tasks", L.projet(11, "tasks")
-    assert_equal "/app/administration/expenses?piece=nouvelle", L.depense_neuve
+    assert_equal "/app/administration/expenses?record=new", L.depense_neuve
     assert_equal "/app/administration/expenses", L.depenses
   end
 

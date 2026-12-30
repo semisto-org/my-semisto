@@ -20,7 +20,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // v2 (A18) : les Assemblées générales du hub (v1 `administratio/general_assemblies`).
 // La prochaine AG mise en avant avec son compte à rebours, puis les autres de
 // la plus récente à la plus ancienne, chacune avec ses documents (convocation,
-// PV, comptes). Le tiroir (`?piece=` un id, ou `nouvelle`) crée ou modifie une
+// PV, comptes). Le tiroir (`?record=` un id, ou `nouvelle`) crée ou modifie une
 // AG : les documents s'AJOUTENT à ceux déjà là, et se retirent un par un. Une
 // AG qui a approuvé des comptes ne se supprime pas : le tiroir dit pourquoi.
 
@@ -46,11 +46,11 @@ export function Assemblees() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useAssemblees(params, lentille === true);
-  const piece = params.get("piece");
+  const piece = params.get("record");
   const [annonce, setAnnonce] = useState("");
   // Après une suppression, le focus va à l'AG voisine (sinon au titre).
   const retourApres = useRef<number | null | undefined>(undefined);
-  const fermer = () => naviguer(avec(params, { piece: null }), { replace: true });
+  const fermer = () => naviguer(avec(params, { record: null }), { replace: true });
 
   return (
     <CadreAdministratif
@@ -60,14 +60,14 @@ export function Assemblees() {
       requete={requete}
       sousTitre={() => "Convocations, PV et documents. C'est l'AG qui accepte les nouveaux membres effectifs."}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
+        <Link to={avec(params, { record: "new" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
           Nouvelle AG
         </Link>
       )}
     >
       {(l) => {
         const toutes = [...(l.prochaine ? [l.prochaine] : []), ...l.lignes];
-        const courante = piece === "nouvelle" ? null : toutes.find((a) => a.id === Number(piece)) ?? null;
+        const courante = piece === "new" ? null : toutes.find((a) => a.id === Number(piece)) ?? null;
         return (
           <div className="flex min-w-0 flex-col gap-6" aria-busy={requete.isPlaceholderData || undefined}>
             <p role="status" className="sr-only" data-testid="annonce">
@@ -84,7 +84,7 @@ export function Assemblees() {
                     <li key={a.id} data-cle={a.id} className={`${carte} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
                       <div className="flex min-w-0 flex-col gap-1">
                         <Link
-                          to={avec(params, { piece: String(a.id) })}
+                          to={avec(params, { record: String(a.id) })}
                           data-ouvre-tiroir=""
                           className={`inline-flex min-h-11 items-center self-start font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}
                         >
@@ -106,13 +106,13 @@ export function Assemblees() {
                 <div className={`${carte} p-6`} data-testid="liste-vide">
                   <h3 className="m-0 text-xl font-black text-encre">Aucune AG pour l'instant</h3>
                   <p className="mb-0 mt-2 text-encre-douce">C'est l'AG qui accepte les nouveaux membres effectifs : planifie la prochaine pour les accueillir.</p>
-                  <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} mt-4 bg-encre text-white hover:bg-encre-douce`}>
+                  <Link to={avec(params, { record: "new" })} className={`${bouton} mt-4 bg-encre text-white hover:bg-encre-douce`}>
                     Planifier la prochaine AG
                   </Link>
                 </div>
               )}
             </section>
-            {piece !== null && (piece === "nouvelle" || courante) && (
+            {piece !== null && (piece === "new" || courante) && (
               <TiroirAssemblee
                 key={piece}
                 ag={courante}
@@ -154,7 +154,7 @@ function Prochaine({ ag, params, plusieurs }: { ag: Assemblee & { jours: number 
       {ag.notes && <p className="m-0 max-w-2xl whitespace-pre-line text-sm text-encre-douce">{ag.notes}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Documents documents={ag.documents} />
-        <Link to={avec(params, { piece: String(ag.id) })} data-ouvre-tiroir="" className={secondaire}>
+        <Link to={avec(params, { record: String(ag.id) })} data-ouvre-tiroir="" className={secondaire}>
           Modifier l'AG<span className="sr-only"> du {jour(ag.held_on)}</span>
         </Link>
       </div>

@@ -143,15 +143,15 @@ export function NouveauMessage() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
-  const tableauDemande = params.get("tableau");
-  // « Continuer la rédaction » : mon brouillon rouvert ici (`?brouillon=`).
-  const brouillonDemande = params.get("brouillon");
+  const tableauDemande = params.get("board");
+  // « Continuer la rédaction » : mon brouillon rouvert ici (`?draft=`).
+  const brouillonDemande = params.get("draft");
   const requete = useComposeurMessage(projetId, tableauDemande, brouillonDemande);
   const h1 = useRef<HTMLHeadingElement>(null);
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = tableauDemande ? `/projects/${projetId}/messages?tableau=${encodeURIComponent(tableauDemande)}` : `/projects/${projetId}/messages`;
+  const retour = tableauDemande ? `/projects/${projetId}/messages?board=${encodeURIComponent(tableauDemande)}` : `/projects/${projetId}/messages`;
 
   const refus = requete.error instanceof ApiError ? requete.error : null;
   return (

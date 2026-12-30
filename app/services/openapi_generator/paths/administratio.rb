@@ -672,7 +672,7 @@ class OpenapiGenerator
             "get" => {
               "summary" => "The quarter's return as an Intervat XML file (VATConsignment schema), to upload in Intervat (« Charger un fichier »). 422 not_ready with `missing` (franchise, vat_number, address)",
               "parameters" => [ param("quarter", "string", "e.g. 2026-T3"), param("structure_id", "integer"),
-                                param("restitution", "string", "1 = ask the refund of a credit"),
+                                param("refund", "string", "1 = ask the refund of a credit"),
                                 param("payment", "string", "1 = ask for payment forms") ]
             }
           },

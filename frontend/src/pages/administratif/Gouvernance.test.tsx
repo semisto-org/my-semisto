@@ -25,8 +25,8 @@ const CADRE = {
         cle: "association",
         libelle: "Association",
         entrees: [
-          { cle: "general_assemblies", libelle: "Assemblées générales", url: "/app/administration/assemblies?exercice=2026", badge: null },
-          { cle: "governance", libelle: "Gouvernance", url: "/app/administration/governance?exercice=2026", badge: null },
+          { cle: "general_assemblies", libelle: "Assemblées générales", url: "/app/administration/assemblies?fiscal_year=2026", badge: null },
+          { cle: "governance", libelle: "Gouvernance", url: "/app/administration/governance?fiscal_year=2026", badge: null },
         ],
       },
     ],
@@ -60,9 +60,9 @@ const GOUV: Gouvernance = {
     en_fonction: [mandat(1, { alertes: [{ cle: "to_publish", libelle: "À publier" }, { cle: "expiring", libelle: "À renouveler" }], nomme_par: "nommé·e par l'AG du 20/04/2026" })],
     termines: [mandat(2, { full_name: "Ancien Exemple", role: { cle: "president", libelle: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
   },
-  comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/app/administration/fiscal-years?fiche=5" }],
+  comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/app/administration/fiscal-years?record=5" }],
   ubo: { statut: "never", texte: "Aucune confirmation du registre UBO n'est encore inscrite.", confirme_le: null, echeance: null },
-  registre: { effectifs: 2, pdf: "/administratio/governance/registry?structure_id=1", sans_domicile: [{ id: 7, nom: "Zoé Exemple", url: "/app/administration/members?piece=7" }] },
+  registre: { effectifs: 2, pdf: "/administratio/governance/registry?structure_id=1", sans_domicile: [{ id: 7, nom: "Zoé Exemple", url: "/app/administration/members?record=7" }] },
   options: {
     roles: [{ cle: "president", libelle: "Président·e" }, { cle: "tresorier", libelle: "Trésorier·ère" }, { cle: "administrateur", libelle: "Administrateur·rice" }],
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
@@ -150,13 +150,13 @@ describe("Administratif, Gouvernance", () => {
 
     const comptes = screen.getByTestId("comptes");
     const exercice = within(comptes).getByRole("link", { name: /^Exercice 2025/ });
-    expect(exercice).toHaveAttribute("href", "/administration/fiscal-years?fiche=5");
+    expect(exercice).toHaveAttribute("href", "/administration/fiscal-years?record=5");
     expect(exercice).toHaveTextContent("Exercice 2025 En retard : À approuver en AG avant le 30 juin 2026.");
     expect(screen.getByTestId("ubo-texte")).toHaveTextContent("Aucune confirmation du registre UBO");
     const registre = screen.getByTestId("registre");
     expect(within(registre).getByText("2 membres effectifs")).toBeInTheDocument();
     expect(within(registre).getByRole("link", { name: "Registre des membres (PDF)" })).toHaveAttribute("href", "/administratio/governance/registry?structure_id=1");
-    expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administration/members?piece=7");
+    expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administration/members?record=7");
   });
 
   it("sans structure : un état vide, sans geste", async () => {
@@ -226,7 +226,7 @@ describe("Administratif, Gouvernance", () => {
 
   it("clore un mandat : la fin effective se saisit ; la suppression dit qu'elle n'est que pour une erreur de saisie", async () => {
     const appels = stub();
-    renderPage("/administration/governance?piece=1");
+    renderPage("/administration/governance?record=1");
     const fiche = await screen.findByTestId("fiche-mandat");
     expect(within(fiche).getByRole("heading", { name: "Modifier le mandat de Maëlle Exemple 1" })).toBeInTheDocument();
     const supprimer = within(fiche).getByRole("button", { name: "Supprimer ce mandat" });
@@ -247,7 +247,7 @@ describe("Administratif, Gouvernance", () => {
 
   it("supprimer un mandat (erreur de saisie) : le focus va au mandat voisin, l'historique se déplie", async () => {
     const appels = stub();
-    renderPage("/administration/governance?piece=1");
+    renderPage("/administration/governance?record=1");
     const fiche = await screen.findByTestId("fiche-mandat");
     await waitFor(() => expect(within(fiche).getByRole("heading", { level: 2 })).toHaveFocus());
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer ce mandat" }));
@@ -261,7 +261,7 @@ describe("Administratif, Gouvernance", () => {
 
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {
     stub({ refus: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], champs: { ended_on: ["ne peut pas précéder le début"] } } });
-    renderPage("/administration/governance?piece=1");
+    renderPage("/administration/governance?record=1");
     const fiche = await screen.findByTestId("fiche-mandat");
     fireEvent.click(within(fiche).getByRole("button", { name: "Enregistrer le mandat" }));
     const alerte = await within(fiche).findByRole("alert");
@@ -291,7 +291,7 @@ describe("Administratif, Assemblées générales", () => {
 
   it("une AG qui a approuvé des comptes ne se supprime pas : le tiroir dit pourquoi", async () => {
     stub();
-    renderPage("/administration/assemblies?piece=2");
+    renderPage("/administration/assemblies?record=2");
     const fiche = await screen.findByTestId("fiche-assemblee");
     expect(within(fiche).getByTestId("suppression-refusee")).toHaveTextContent("a approuvé les comptes");
     expect(within(fiche).queryByRole("button", { name: "Supprimer l'AG" })).toBeNull();
@@ -312,11 +312,11 @@ describe("Administratif, Assemblées générales", () => {
     expect(screen.getByTestId("annonce")).toHaveTextContent("AG du 20/03/2027 créée.");
   });
 
-  it("deux structures : ouvrir ?piece=nouvelle, choisir la seconde dans le sélecteur, le POST porte son structure_id", async () => {
+  it("deux structures : ouvrir ?record=new, choisir la seconde dans le sélecteur, le POST porte son structure_id", async () => {
     const appels = stub({
       assemblees: { ...ASSEMBLEES, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], structure_defaut: 1 },
     });
-    renderPage("/administration/assemblies?piece=nouvelle");
+    renderPage("/administration/assemblies?record=new");
     const fiche = await screen.findByTestId("fiche-assemblee");
     const structure = within(fiche).getByLabelText("Structure");
     expect(structure).toHaveValue("1");
@@ -330,7 +330,7 @@ describe("Administratif, Assemblées générales", () => {
 
   it("supprimer l'AG puis annuler : le focus revient au bouton « Supprimer l'AG »", async () => {
     stub();
-    renderPage("/administration/assemblies?piece=1");
+    renderPage("/administration/assemblies?record=1");
     const fiche = await screen.findByTestId("fiche-assemblee");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer l'AG" }));
     const conf = within(fiche).getByRole("group", { name: "Supprimer l'AG" });
@@ -341,7 +341,7 @@ describe("Administratif, Assemblées générales", () => {
 
   it("retirer un document : après confirmation, un par un", async () => {
     const appels = stub();
-    renderPage("/administration/assemblies?piece=3");
+    renderPage("/administration/assemblies?record=3");
     const fiche = await screen.findByTestId("fiche-assemblee");
     // La règle de la page v1 d'édition (bug du 23/07/2026) : « Enregistrer » est dans le formulaire de l'AG, les « Retirer »
     // des documents n'y sont pas (un bouton de retrait dans le formulaire éjecterait ou déclencherait son envoi).

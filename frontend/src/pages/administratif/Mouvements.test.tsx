@@ -196,7 +196,7 @@ describe("Administratif, Mouvements", () => {
     fireEvent.click(within(formulaire).getByRole("button", { name: "Créer le mouvement" }));
     await waitFor(() => expect(envois).toHaveLength(1));
     expect(envois[0]).toMatchObject({ cash_account_id: "5", direction: "in", amount_euros: "1.234,50", counterpart: "Client Exemple" });
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
     expect(await screen.findByTestId("fiche-mouvement")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement « Client Exemple » créé.");
   });
@@ -212,7 +212,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
       },
     });
-    renderPage("/administration/transactions?piece=1");
+    renderPage("/administration/transactions?record=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     const bouton = within(fiche).getByRole("button", { name: "Écarter" });
     bouton.focus();
@@ -234,7 +234,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
       },
     });
-    renderPage("/administration/transactions?piece=1");
+    renderPage("/administration/transactions?record=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     expect(within(fiche).getByText(/seul le libellé se corrige encore/)).toBeInTheDocument();
     expect(within(fiche).getByRole("textbox", { name: "Montant, en euros" })).toBeDisabled();
@@ -268,7 +268,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administration/transactions?piece=1");
+    renderPage("/administration/transactions?record=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer le mouvement" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });

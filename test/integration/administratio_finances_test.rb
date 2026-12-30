@@ -27,7 +27,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   # `api_my_administratif_caisse_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
   test "la caisse mène à l'écran React, avec la structure du hub et l'exercice de la barre" do
     get administratio_caisse_path
-    assert_redirected_to "/app/administration/cash?exercice=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
+    assert_redirected_to "/app/administration/cash?fiscal_year=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
   end
 
   test "enregistrer un mouvement de sortie décrémente le solde de la caisse" do

@@ -49,7 +49,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal({ "cle" => "overview", "libelle" => "Accueil", "url" => "/app/administration" }, a.dig("barre", "accueil"))
     mouvements = a.dig("barre", "groupes", 0, "entrees", 0)
     assert_equal [ "transactions", "Mouvements" ], mouvements.values_at("cle", "libelle")
-    assert_equal "/app/administration/transactions?exercice=#{Date.current.year}", mouvements["url"]
+    assert_equal "/app/administration/transactions?fiscal_year=#{Date.current.year}", mouvements["url"]
     assert_equal [ "Réglages", "Catégories", "Journal des pièces" ], a.dig("barre", "reglages").map { |e| e["libelle"] }
     assert_equal [ @asbl.name, @yggdrasil.name ], a.dig("contexte", "structures").map { |s| s["nom"] }
     assert_nil a.dig("contexte", "structure")
@@ -80,7 +80,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal "Facture ancienne", premiere["libelle"]
     assert_equal 10, premiere["jours_de_retard"]
     # Les dépenses ont leur écran v2 : la pièce s'ouvre dans son tiroir.
-    assert_equal "/app/administration/expenses?exercice=#{Date.current.year}&piece=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
+    assert_equal "/app/administration/expenses?fiscal_year=#{Date.current.year}&record=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
     assert_match %r{\A/app/administration/expenses\?}, a.dig("barre", "groupes", 1, "entrees").find { |e| e["cle"] == "expenses" }["url"]
     assert_equal "Paiements à faire", payer["titre"]
     assert_match "status=ready_for_payment", payer["url"]
@@ -114,10 +114,10 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     a = lire
     cloture = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "exercices_a_cloturer" }
     assert_match %r{\A/app/administration/fiscal-years\?}, cloture["url"]
-    assert_match "fiche=#{ancien.id}", cloture["url"]
+    assert_match "record=#{ancien.id}", cloture["url"]
     piece = a.dig("en_suspens", "a_encaisser", "pieces").find { |p| p["id"] == encaisser.id }
     assert_match %r{\A/app/administration/revenues\?}, piece["url"]
-    assert_match "piece=#{encaisser.id}", piece["url"]
+    assert_match "record=#{encaisser.id}", piece["url"]
     urls = []
     collecter = ->(n) { n.is_a?(Hash) ? n.each { |k, v| k == "url" && v.is_a?(String) ? urls << v : collecter.(v) } : (n.is_a?(Array) && n.each { |x| collecter.(x) }) }
     collecter.(a)
@@ -178,7 +178,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     get URL, headers: { "Authorization" => "Bearer #{sans.raw_token}" }
     assert_response :forbidden
     avec = ApiToken.create!(user: @user, hub: @hub, name: "t", scopes: [ "administratio" ])
-    get URL, params: { exercice: 2020 }, headers: { "Authorization" => "Bearer #{avec.raw_token}" }
+    get URL, params: { fiscal_year: 2020 }, headers: { "Authorization" => "Bearer #{avec.raw_token}" }
     assert_response :success
     assert_equal 2020, JSON.parse(response.body).dig("administratif_accueil", "contexte", "exercice")
   end

@@ -25,7 +25,7 @@ class Administratio::DepenseFiche
       statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
       fournisseur: qui && {
         nom: qui,
-        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, nom: qui)
+        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, name: qui)
       },
       especes: e.cash?,
       libelle: e.name.presence,
@@ -62,7 +62,7 @@ class Administratio::DepenseFiche
       liens: {
         page: Administratio::LiensReact.depense(e.id),
         modifier: Administratio::LiensReact.depense_a_modifier(e.id),
-        dupliquer: Administratio::LiensReact.depense_neuve(dupliquer: e.id)
+        dupliquer: Administratio::LiensReact.depense_neuve(duplicate: e.id)
       }
     }
   end

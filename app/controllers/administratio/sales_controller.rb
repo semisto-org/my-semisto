@@ -19,7 +19,7 @@ class Administratio::SalesController < Administratio::BaseController
   def index
     # La liste est en React (`/app/administration/sales`) : l'exercice est retenu par la
     # session (concern `Exercice`), la vente ouverte est une vente du hub.
-    redirige_vers_react(piece: current_hub.shop_sales.find_by(id: params[:piece])&.id)
+    redirige_vers_react(record: current_hub.shop_sales.find_by(id: params[:piece])&.id)
   end
 
   # La date, le moyen de paiement ou la note, depuis sa cellule. Mêmes règles que
@@ -46,7 +46,7 @@ class Administratio::SalesController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
-  # La fiche d'une vente est le tiroir React (`/app/administration/sales?piece=`) ; le
+  # La fiche d'une vente est le tiroir React (`/app/administration/sales?record=`) ; le
   # panneau (Turbo Frame) reste servi.
   def show
     return redirige_vers_react(id: @sale.id) unless turbo_frame_request?

@@ -20,7 +20,7 @@ module Api
       private
 
       def mois_demande
-        Date.strptime(params[:debut].to_s, "%Y-%m")
+        Date.strptime(params[:start].to_s, "%Y-%m")
       rescue Date::Error
         nil
       end

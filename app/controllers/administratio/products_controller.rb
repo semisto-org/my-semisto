@@ -16,7 +16,7 @@ class Administratio::ProductsController < Administratio::BaseController
 
   def index
     # La liste est en React (`/app/administration/products`) ; le produit ouvert est un produit du hub.
-    redirige_vers_react(piece: current_hub.shop_products.find_by(id: params[:piece])&.id)
+    redirige_vers_react(record: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 
   # « Nouveau produit » est le tiroir de la liste React (`?piece=nouveau`). Un échec de `create` rend toujours le

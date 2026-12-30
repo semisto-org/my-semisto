@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 (C4) : l'onglet Accès de la fiche d'un contact (`/app/contacts/:id?onglet=acces`).
+    # v2 (C4) : l'onglet Accès de la fiche d'un contact (`/app/contacts/:id?tab=acces`).
     #
     #   GET    /my/contacts/:id/access                       l'état (`ContactAcces`)
     #   POST   /my/contacts/:id/access/hub                   l'activer dans le hub (`HubInvitation#inviter!`)

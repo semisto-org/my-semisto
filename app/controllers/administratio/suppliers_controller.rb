@@ -36,8 +36,8 @@ class Administratio::SuppliersController < Administratio::BaseController
     @roles = Array(params[:roles]).map(&:to_s) & AdministratioFournisseur::ROLES
     @tri = params[:tri].presence_in(AdministratioFournisseur::TRIS.keys)
     @sens = @tri && params[:sens] == "asc" ? "asc" : "desc"
-    redirige_vers_react(structure_id: @filter_structure&.id, exercice: (@annee || "tous"), tri: @tri, sens: (@sens if @tri),
-                        piece: current_hub.contacts.find_by(id: params[:piece])&.id)
+    redirige_vers_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || "tous"), sort: @tri, direction: (@sens if @tri),
+                        record: current_hub.contacts.find_by(id: params[:piece])&.id)
   end
 
   # La page d'un fournisseur est le tiroir de l'écran React (ventilation par période, pôle et
@@ -101,7 +101,7 @@ class Administratio::SuppliersController < Administratio::BaseController
   def redirige_vers_react_fournisseur(id: nil, nom: nil)
     set_structure_filter
     annee = annee_choisie
-    redirige_vers_react(id: id, structure_id: @filter_structure&.id, exercice: (annee || "tous"), nom: nom)
+    redirige_vers_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (annee || "tous"), name: nom)
   end
 
   def set_contact

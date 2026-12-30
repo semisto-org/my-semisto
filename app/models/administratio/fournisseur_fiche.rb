@@ -49,11 +49,11 @@ class Administratio::FournisseurFiche
       annees: f.annees,
       liens: {
         page: (c && Administratio::LiensReact.contact(c.id)),
-        depenses: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
-        recettes: Administratio::LiensReact.vers("revenues", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
+        depenses: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, fiscal_year: f.annee || "tous"),
+        recettes: Administratio::LiensReact.vers("revenues", q: f.nom, structure_id: f.structure&.id, fiscal_year: f.annee || "tous"),
         # Les indicateurs « Aujourd'hui » portent sur toutes les périodes : leurs listes aussi.
-        a_payer: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", status: "ready_for_payment"),
-        sans_justificatif: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", justificatif: "manquant")
+        a_payer: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, fiscal_year: "tous", status: "ready_for_payment"),
+        sans_justificatif: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, fiscal_year: "tous", receipt: "manquant")
       }
     }
   end
@@ -103,7 +103,7 @@ class Administratio::FournisseurFiche
       total: transactions.size,
       lignes: transactions.first(MOUVEMENTS).map do |tx|
         { id: tx.id, date: tx.date&.iso8601, contrepartie: tx.counterpart.presence, libelle: tx.memo.presence, compte: tx.cash_account&.name,
-          montant_cents: tx.amount_cents, url: Administratio::LiensReact.rapprochement(piece: tx.id, exercice: "tous", structure_id: @f.structure&.id) }
+          montant_cents: tx.amount_cents, url: Administratio::LiensReact.rapprochement(record: tx.id, fiscal_year: "tous", structure_id: @f.structure&.id) }
       end
     }
   end

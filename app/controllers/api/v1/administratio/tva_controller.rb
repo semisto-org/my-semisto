@@ -14,7 +14,7 @@ module Api
 
         # GET /administratio/vat/intervat[?quarter=&structure_id=&restitution=1&payment=1]
         def intervat
-          export = VatReturnIntervat.new(@vat, restitution: params[:restitution] == "1", payment_form: params[:payment] == "1")
+          export = VatReturnIntervat.new(@vat, restitution: params[:refund] == "1", payment_form: params[:payment] == "1")
           return render_error("not_ready", :unprocessable_content, missing: export.missing.map(&:to_s)) unless export.ready?
           send_data export.to_xml, filename: export.filename, type: "application/xml", disposition: "attachment"
         end

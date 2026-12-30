@@ -22,8 +22,8 @@ class Administratio::TvaController < Administratio::BaseController
   def show
     @onglet = ONGLETS.include?(params[:onglet]) ? params[:onglet] : "depenses"
     @a_corriger = params[:a_corriger] == "1"
-    redirige_vers_react(structure_id: @structure&.id, exercice: exercice_annee || Administratio::Exercice::TOUS,
-                        quarter: @quarter.key, onglet: (@onglet unless @onglet == "depenses"), a_corriger: (@a_corriger ? "1" : nil))
+    redirige_vers_react(structure_id: @structure&.id, fiscal_year: exercice_annee || Administratio::Exercice::TOUS,
+                        quarter: @quarter.key, tab: (@onglet unless @onglet == "depenses"), to_fix: (@a_corriger ? "1" : nil))
   end
 
   def intervat
@@ -48,7 +48,7 @@ class Administratio::TvaController < Administratio::BaseController
     respond_to do |format|
       # La page est celle de l'écran React (l'année et la structure que la garde a retenues) ;
       # le fichier XML reste servi ici.
-      format.html { redirige_vers_react(structure_id: @structure&.id, annee: @listing.year) }
+      format.html { redirige_vers_react(structure_id: @structure&.id, year: @listing.year) }
       format.xml do
         unless @listing.ready?
           return redirect_to listing_administratio_tva_path(year: @listing.year, structure_id: @structure&.id),

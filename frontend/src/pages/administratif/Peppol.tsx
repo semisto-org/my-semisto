@@ -23,7 +23,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // v2 (A11) : les factures d'achat reçues par Peppol (v1
 // `administratio/peppol_invoices`). Deux vues, « À traiter » et « Traitées »,
 // chacune dans le tableau d'Administratif (colonnes choisies par la personne,
-// total TTC en pied) ; une facture s'ouvre dans le tiroir (`?facture=`, un
+// total TTC en pied) ; une facture s'ouvre dans le tiroir (`?invoice=`, un
 // lien qui se partage) avec ce qu'elle dit, les dépenses proposées au
 // rattachement et les gestes de la v1 : rattacher, créer la dépense, écarter,
 // remettre à traiter. « Récupérer les factures Peppol » relève la boîte.
@@ -56,7 +56,7 @@ export function Peppol() {
   const client = useQueryClient();
   const lentille = useLentilleAdministratif();
   const requete = usePeppol(params, lentille === true);
-  const facture = Number(params.get("facture")) || null;
+  const facture = Number(params.get("invoice")) || null;
   const [annonce, setAnnonce] = useState("");
   // Après un geste qui sort la facture de la vue, le focus va à la rangée
   // voisine (lu par le tiroir à sa fermeture) ; undefined : l'ouvreur.
@@ -74,7 +74,7 @@ export function Peppol() {
 
   const poserColonnes = (c: Colonnes) =>
     client.setQueriesData<ListePeppol>({ queryKey: ["administratif", "peppol"] }, (d) => (d ? { ...d, colonnes: c } : d));
-  const fermerTiroir = () => naviguer(avec(params, { facture: null }), { replace: true });
+  const fermerTiroir = () => naviguer(avec(params, { invoice: null }), { replace: true });
   const relire = () => client.invalidateQueries({ queryKey: ["administratif"] });
 
   return (
@@ -122,8 +122,8 @@ export function Peppol() {
                   courante={facture}
                   piedLibelle={`Total (${l.total.toLocaleString("fr-BE")})`}
                   onColonnes={poserColonnes}
-                  onOuvrir={(f) => naviguer(avec(params, { facture: String(f.id) }))}
-                  ouvrir={(f) => <Ouvrir vers={avec(params, { facture: String(f.id) })} nom={f.nom} />}
+                  onOuvrir={(f) => naviguer(avec(params, { invoice: String(f.id) }))}
+                  ouvrir={(f) => <Ouvrir vers={avec(params, { invoice: String(f.id) })} nom={f.nom} />}
                 />
               ) : (
                 <Tableau<LigneATraiter>
@@ -135,8 +135,8 @@ export function Peppol() {
                   courante={facture}
                   piedLibelle={`Total à traiter (${l.total.toLocaleString("fr-BE")})`}
                   onColonnes={poserColonnes}
-                  onOuvrir={(f) => naviguer(avec(params, { facture: String(f.id) }))}
-                  ouvrir={(f) => <Ouvrir vers={avec(params, { facture: String(f.id) })} nom={f.fournisseur} />}
+                  onOuvrir={(f) => naviguer(avec(params, { invoice: String(f.id) }))}
+                  ouvrir={(f) => <Ouvrir vers={avec(params, { invoice: String(f.id) })} nom={f.fournisseur} />}
                 />
               )}
             </>
@@ -241,7 +241,7 @@ function Onglets({ liste }: { liste: ListePeppol }) {
           return (
             <li key={o.cle} className="flex-none">
               <Link
-                to={avec(params, { vue: o.cle === "a_traiter" ? null : o.cle, facture: null })}
+                to={avec(params, { view: o.cle === "a_traiter" ? null : o.cle, invoice: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -287,7 +287,7 @@ function definitionsATraiter(l: ListePeppol, params: URLSearchParams): Record<st
     fournisseur: {
       rendu: (f) => (
         <>
-          <Link to={avec(params, { facture: String(f.id) })} className={`inline-flex min-h-11 items-center ${lien}`}>
+          <Link to={avec(params, { invoice: String(f.id) })} className={`inline-flex min-h-11 items-center ${lien}`}>
             {f.fournisseur}
           </Link>
           {f.note_de_credit && <NoteDeCredit />}
@@ -317,7 +317,7 @@ function definitionsTraitees(
     nom: {
       rendu: (f) => (
         <>
-          <Link to={avec(params, { facture: String(f.id) })} className={`inline-flex min-h-11 items-center ${lien}`}>
+          <Link to={avec(params, { invoice: String(f.id) })} className={`inline-flex min-h-11 items-center ${lien}`}>
             {f.nom}
           </Link>
           {f.note_de_credit && <NoteDeCredit />}
@@ -490,7 +490,7 @@ function Fiche({
           // Comme la v1 : la fiche de la dépense, à compléter (pôle, catégorie).
           annoncer(r.message);
           void client.invalidateQueries({ queryKey: ["administratif"] });
-          allerDepense(`${r.depense.url}&mode=modifier`, r.message);
+          allerDepense(`${r.depense.url}&mode=edit`, r.message);
           return;
         }
         if (geste === "restore") {

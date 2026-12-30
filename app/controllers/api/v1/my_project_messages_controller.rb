@@ -15,7 +15,7 @@ module Api
 
       def index
         dans_le_hub_du_projet do |projet, hub|
-          vue = MessagesDuProjet.new(Current.user, projet, hub, tableau_id: params[:tableau], q: params[:q], tri: params[:tri])
+          vue = MessagesDuProjet.new(Current.user, projet, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
           render json: { project_messages: vue.as_json }
         rescue MessagesDuProjet::TableauInconnu
           render_not_found

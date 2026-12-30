@@ -130,9 +130,9 @@ class Administratio::EcheancierVue
     return @accueil.lien(route, **arg) if arg.is_a?(Hash)
     case route
     when :administratio_fiscal_year_path
-      @accueil.lien(:administratio_fiscal_years_path, structure_id: arg.structure_id, fiche: arg.id)
+      @accueil.lien(:administratio_fiscal_years_path, structure_id: arg.structure_id, record: arg.id)
     when :administratio_subsidy_path
-      @accueil.lien(:administratio_subsidies_path, structure_id: arg.structure_id, piece: arg.id)
+      @accueil.lien(:administratio_subsidies_path, structure_id: arg.structure_id, record: arg.id)
     else
       CHEMINS.public_send(route, arg)
     end

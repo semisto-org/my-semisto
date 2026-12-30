@@ -35,9 +35,9 @@ class AdministratifTvaResource
       liens: {
         # Tout est en React : les listes du trimestre, le listing annuel des clients et la
         # structure. Le fichier Intervat est un fichier, rendu par Rails (`/api/v1/administratio/vat/intervat`).
-        depenses: "/app/administration/expenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        recettes: "/app/administration/revenues?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        listing: Administratio::LiensReact.vers("vat/listing", structure_id: structure&.id, annee: quarter.year),
+        depenses: "/app/administration/expenses?#{{ quarter: quarter.key, fiscal_year: quarter.year, structure_id: structure&.id }.compact.to_query}",
+        recettes: "/app/administration/revenues?#{{ quarter: quarter.key, fiscal_year: quarter.year, structure_id: structure&.id }.compact.to_query}",
+        listing: Administratio::LiensReact.vers("vat/listing", structure_id: structure&.id, year: quarter.year),
         # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
         # un crédit (solde en faveur du hub) peut la demander, comme la case v1.
         intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
@@ -53,7 +53,7 @@ class AdministratifTvaResource
   private
 
   def intervat_url(restitution:)
-    "/api/v1/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id, restitution: ("1" if restitution) }.compact.to_query}"
+    "/api/v1/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id, refund: ("1" if restitution) }.compact.to_query}"
   end
 
   def quarter = @vat.quarter
@@ -126,7 +126,7 @@ class AdministratifTvaResource
     else # Transaction : à rapprocher
       { sorte: "mouvement", id: item.id, libelle: item.counterpart.presence || item.memo.presence || tr("administratio.tva.untitled"),
         date: item.date&.iso8601, compte: item.cash_account&.name, memo: (item.memo if item.memo.present? && item.memo != item.counterpart),
-        montant: item.amount_cents, url: Administratio::LiensReact.rapprochement(piece: item.id, exercice: quarter.year, structure_id: structure&.id) }
+        montant: item.amount_cents, url: Administratio::LiensReact.rapprochement(record: item.id, fiscal_year: quarter.year, structure_id: structure&.id) }
     end
   end
 

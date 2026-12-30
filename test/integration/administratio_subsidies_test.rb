@@ -24,7 +24,7 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     get administratio_subsidies_path
     assert_redirected_to "/app/administration/subsidies?structure_id=#{@structure.id}"
     get new_administratio_subsidy_path
-    assert_redirected_to "/app/administration/subsidies?piece=nouveau&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/subsidies?record=new&structure_id=#{@structure.id}"
 
     post administratio_subsidies_path, params: { subsidy: { title: "Haies 2026", funder_name: "SPW", status: "granted", granted: "5 000",
                                                             period_starts_on: Date.new(@year, 1, 1), period_ends_on: Date.new(@year, 12, 31),
@@ -41,12 +41,12 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     subsidy.reload
     assert_equal [ 3_000_00, 2_000_00, 1_200_00 ], [ subsidy.received_cents, subsidy.to_receive_cents, subsidy.justified_cents ]
     get administratio_subsidy_path(subsidy)
-    assert_redirected_to "/app/administration/subsidies?piece=#{subsidy.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/subsidies?record=#{subsidy.id}&structure_id=#{@structure.id}"
 
     fy = FiscalYear.ensure_for(@structure).find { |y| y.starts_on.year == @year }
     # L'annexe est un tiroir de l'écran React : sa page v1 y mène, l'API donne le texte pré-rempli des subsides.
     get annexe_administratio_fiscal_year_path(fy)
-    assert_redirected_to "/app/administration/fiscal-years?fiche=#{fy.id}&mode=annexe&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?mode=annex&record=#{fy.id}&structure_id=#{@structure.id}"
     get "/api/v1/my/administration/fiscal-years/#{fy.id}"
     assert_response :success
     droits = response.parsed_body.dig("exercice", "annexe", "textes").find { |t| t["cle"] == "droits_engagements" }

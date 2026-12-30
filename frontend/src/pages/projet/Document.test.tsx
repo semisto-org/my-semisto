@@ -266,7 +266,7 @@ describe("La page d'un document", () => {
 describe("Nouveau document", () => {
   it("publie dans le dossier choisi, prévient des personnes précises, puis ouvre le document et l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/new?dossier=101");
+    const router = renderPage("/projects/7/documents/new?folder=101");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("heading", { level: 1, name: "Nouveau document" })).toHaveFocus();
     expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
@@ -310,7 +310,7 @@ describe("Nouveau document", () => {
 
   it("brouillon : un corps est exigé, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/new?dossier=101");
+    const router = renderPage("/projects/7/documents/new?folder=101");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     await attendreFocus("textbox", { name: "Document" });
@@ -436,7 +436,7 @@ describe("La note vocale du document", () => {
   it("nouveau document : la note s'enregistre, se réécoute et part avec « Publier » ; pas dans un brouillon", async () => {
     simulerMicro();
     const appels = stub();
-    const router = renderPage("/projects/7/documents/new?dossier=101");
+    const router = renderPage("/projects/7/documents/new?folder=101");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Consigne parlée" } });
     ecrire("<p>À écouter.</p>");

@@ -446,9 +446,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "des paramètres forgés (tableaux, objets, ids absurdes) ne cassent rien" do
-    get "/api/v1/my/search", params: { q: "pommiers", personne: [ "x" ], projets: { a: 1 }, hub_id: "1; DROP", portee: "current", projet: "zéro", sans_chats: "peut-être" }
+    get "/api/v1/my/search", params: { q: "pommiers", person: [ "x" ], projects: { a: 1 }, hub_id: "1; DROP", portee: "current", projet: "zéro", sans_chats: "peut-être" }
     assert_response :success
-    get "/api/v1/my/search", params: { q: "pommiers", projets: [ "1", "x", "-2", "99999999999999999999" ] }
+    get "/api/v1/my/search", params: { q: "pommiers", projects: [ "1", "x", "-2", "99999999999999999999" ] }
     assert_response :success
   end
 

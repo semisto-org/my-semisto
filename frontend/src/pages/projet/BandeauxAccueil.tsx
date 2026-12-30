@@ -116,7 +116,7 @@ export function DepuisUnModele({ modeles, nomDuHub }: { modeles: AccueilDesProje
           return (
             <li key={`${m.hub_id}-${m.id}`}>
               <Link
-                to={`/projects/new?hub=${m.hub_id}&modele=${m.id}`}
+                to={`/projects/new?hub=${m.hub_id}&template=${m.id}`}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/14 bg-white px-3 text-[15px] font-bold text-encre no-underline hover:bg-survol-liste ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">Utiliser « {m.name} »</span>

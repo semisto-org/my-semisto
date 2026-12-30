@@ -595,7 +595,7 @@ export function useRecherche(hubId: number | null, lieu: Lieu, id: number, q: st
     queryFn: ({ signal }) => {
       const p = new URLSearchParams();
       if (mots) p.set("q", mots);
-      if (de) p.set("de", String(de));
+      if (de) p.set("author", String(de));
       const qs = p.toString();
       return api(`${chemin(lieu, id)}/search${qs ? `?${qs}` : ""}`, { signal, hubId });
     },

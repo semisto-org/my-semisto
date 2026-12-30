@@ -39,7 +39,7 @@ class Administratio::MembersController < Administratio::BaseController
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
     piece = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
-    redirige_vers_react(structure_id: @filter_structure&.id, piece: piece,
+    redirige_vers_react(structure_id: @filter_structure&.id, record: piece,
                         membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
                         fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
   end

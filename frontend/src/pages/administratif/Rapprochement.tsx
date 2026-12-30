@@ -70,8 +70,8 @@ function ecart(piece: string | null, mouvement: string) {
 
 // La pièce d'une proposition : son tiroir React (dépense, recette), ou l'adresse que l'API donne (la TVA du trimestre).
 function LienPiece({ kind, id, url, children, className }: { kind: string; id: number; url: string | null; children: ReactNode; className: string }) {
-  if (kind === "expense") return <Link to={`/administration/expenses?piece=${id}`} className={className}>{children}</Link>;
-  if (kind === "revenue") return <Link to={`/administration/revenues?piece=${id}`} className={className}>{children}</Link>;
+  if (kind === "expense") return <Link to={`/administration/expenses?record=${id}`} className={className}>{children}</Link>;
+  if (kind === "revenue") return <Link to={`/administration/revenues?record=${id}`} className={className}>{children}</Link>;
   if (url) return <Lien url={url} className={className}>{children}</Lien>;
   return <span>{children}</span>;
 }
@@ -105,7 +105,7 @@ export function Rapprochement() {
     const suivant = voisine(l.movements, id);
     viserDetail.current = true;
     setAnnonce(texte);
-    naviguer(avec(params, { piece: suivant === null ? null : String(suivant) }), { replace: true });
+    naviguer(avec(params, { record: suivant === null ? null : String(suivant) }), { replace: true });
     return relire();
   };
 
@@ -170,7 +170,7 @@ function Progression({ liste, statut }: { liste: FileRapprochement; statut: stri
 }
 
 const reinitialisation = { demandee: false };
-const SANS_FILTRES = { q: null, compte: null, sens: null, mois: null, page: null, piece: null };
+const SANS_FILTRES = { q: null, account: null, direction: null, month: null, page: null, record: null };
 
 // Les filtres de la v1 (compte, sens, mois, recherche) s'appliquent au bouton
 // « Filtrer » : rien ne part en changeant une liste.
@@ -178,7 +178,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const location = useLocation();
-  const initial = () => ({ q: params.get("q") ?? "", compte: params.get("compte") ?? "", sens: params.get("sens") ?? "", mois: params.get("mois") ?? "" });
+  const initial = () => ({ q: params.get("q") ?? "", account: params.get("account") ?? "", direction: params.get("direction") ?? "", month: params.get("month") ?? "" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const recherche = useRef<HTMLInputElement>(null);
@@ -189,7 +189,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
   }, [liste.filtered]);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    naviguer(avec(params, { ...v, page: null, piece: null }));
+    naviguer(avec(params, { ...v, page: null, record: null }));
   };
   const c = `${champ} border-filet-champ`;
   return (
@@ -201,7 +201,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
       {liste.accounts.length > 1 && (
         <label className={etiquette}>
           Compte
-          <select value={v.compte} onChange={(e) => setV({ ...v, compte: e.target.value })} className={c}>
+          <select value={v.account} onChange={(e) => setV({ ...v, account: e.target.value })} className={c}>
             <option value="">Tous les comptes</option>
             {liste.accounts.map((a) => (
               <option key={a.id} value={String(a.id)}>
@@ -213,7 +213,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
       )}
       <label className={etiquette}>
         Sens
-        <select value={v.sens} onChange={(e) => setV({ ...v, sens: e.target.value })} className={c}>
+        <select value={v.direction} onChange={(e) => setV({ ...v, direction: e.target.value })} className={c}>
           <option value="">Entrées et sorties</option>
           <option value="in">Entrées</option>
           <option value="out">Sorties</option>
@@ -221,7 +221,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
       </label>
       <label className={etiquette}>
         Mois
-        <select value={v.mois} onChange={(e) => setV({ ...v, mois: e.target.value })} className={c}>
+        <select value={v.month} onChange={(e) => setV({ ...v, month: e.target.value })} className={c}>
           <option value="">Tous les mois</option>
           {liste.months.map((m) => (
             <option key={m} value={m}>
@@ -247,7 +247,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
 function Pages({ liste }: { liste: FileRapprochement }) {
   const [params] = useSearchParams();
   if (liste.pages <= 1) return null;
-  const page = (n: number) => avec(params, { page: n === 1 ? null : String(n), piece: null });
+  const page = (n: number) => avec(params, { page: n === 1 ? null : String(n), record: null });
   return (
     <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm text-encre-douce">
       {liste.page > 1 && (
@@ -310,7 +310,7 @@ function ATraiter({
 }) {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
-  const choisi = liste.movements.find((m) => String(m.id) === params.get("piece")) ?? liste.movements[0] ?? null;
+  const choisi = liste.movements.find((m) => String(m.id) === params.get("record")) ?? liste.movements[0] ?? null;
   // J / K : le mouvement suivant ou précédent. Le focus va au titre du détail et l'écran le dit.
   const courant = useRef({ liste, params, choisi });
   courant.current = { liste, params, choisi };
@@ -331,7 +331,7 @@ function ATraiter({
       const cible = l.movements[j]!;
       viserDetail.current = true;
       annoncer(`Mouvement ${j + 1} sur ${l.movements.length} : ${nomDe(cible)}, ${signe(cible)}.`);
-      naviguer(avec(p, { piece: String(cible.id) }), { replace: true });
+      naviguer(avec(p, { record: String(cible.id) }), { replace: true });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -371,7 +371,7 @@ function ATraiter({
             return (
               <li key={m.id}>
                 <Link
-                  to={avec(params, { piece: String(m.id) })}
+                  to={avec(params, { record: String(m.id) })}
                   replace
                   onClick={() => (viserDetail.current = true)}
                   aria-current={courant ? "true" : undefined}
@@ -452,8 +452,8 @@ function Detail({
   // à l'enregistrement la pièce s'y rapproche et l'écran revient ici.
   // `retour` : le Rapprochement tel qu'il est (compte, mois, recherche), relu au retour.
   const retour = new URLSearchParams(useLocation().search);
-  retour.delete("piece");
-  const creer = `/administration/${sortie ? "expenses" : "revenues"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id), retour: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
+  retour.delete("record");
+  const creer = `/administration/${sortie ? "expenses" : "revenues"}?${new URLSearchParams({ record: "new", from: String(m.id), return_to: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
   const naviguer = useNavigate();
   // Entrée : la meilleure proposition, seulement quand elle est nette. E : écarter. N : créer la pièce.
   const clavier = useRef<(e: KeyboardEvent) => void>(() => {});

@@ -99,10 +99,10 @@ module Api
       def formulaire
         structure = ::Structure.default_for(current_hub)
         brouillon = current_hub.sales_invoices.new(structure: structure)
-        if params[:recette].present?
-          brouillon.prefill_from(current_hub.revenues.find(params[:recette]))
-        elsif params[:dupliquer].present?
-          brouillon = current_hub.sales_invoices.where(kind: "invoice").find(params[:dupliquer]).duplicata(Current.user)
+        if params[:revenue].present?
+          brouillon.prefill_from(current_hub.revenues.find(params[:revenue]))
+        elsif params[:duplicate].present?
+          brouillon = current_hub.sales_invoices.where(kind: "invoice").find(params[:duplicate]).duplicata(Current.user)
         else
           brouillon.lines.build(quantity: 1, vat_rate: current_hub.default_vat_rate)
         end

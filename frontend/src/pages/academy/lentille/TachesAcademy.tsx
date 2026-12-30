@@ -25,7 +25,7 @@ import { bouton, carte, ChromeLentille, focus, Lien } from "./Chrome";
 
 export function TachesAcademy() {
   const [params, setParams] = useSearchParams();
-  const miennes = params.get("filtre") === "miennes";
+  const miennes = params.get("filter") === "miennes";
   const lu = Number(params.get("session_id"));
   const sessionId = Number.isInteger(lu) && lu > 0 ? lu : null;
   const [ouvert, setOuvert] = useState(false);
@@ -35,7 +35,7 @@ export function TachesAcademy() {
   const lien = (m: boolean, s: number | null) => {
     const p = new URLSearchParams();
     if (s) p.set("session_id", String(s));
-    if (m) p.set("filtre", "miennes");
+    if (m) p.set("filter", "miennes");
     const q = p.toString();
     return `/academy/tasks${q ? `?${q}` : ""}`;
   };

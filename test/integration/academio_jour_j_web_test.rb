@@ -32,7 +32,7 @@ class AcademioJourJWebTest < ActionDispatch::IntegrationTest
     get participant_list_day_of_path(@list)
     assert_redirected_to "/app/academy/sessions/#{@list.id}/day-of"
     get participant_list_day_of_path(@list, seance: @hier.id, autre: "x")
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/day-of?seance=#{@hier.id}"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/day-of?class=#{@hier.id}"
   end
 
   test "un pouce coche une arrivée, en Turbo Stream, et la matrice la voit" do

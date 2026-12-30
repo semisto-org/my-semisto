@@ -3,7 +3,7 @@ module Api
     # v2 : l'Échéancier d'Administratif (A20), pour l'écran React
     # `/app/administration/deadlines`, jumeau de `Administratio::DeadlinesController`.
     #
-    #   GET    /my/administration/deadlines?structure_id=&exercice=
+    #   GET    /my/administration/deadlines?structure_id=&fiscal_year=
     #   POST   /my/administration/deadlines        l'état d'une obligation, ou une échéance propre
     #   PATCH  /my/administration/deadlines/:id    une ligne posée (échéance propre : fait, remise à faire, titre…)
     #   DELETE /my/administration/deadlines/:id    retirer l'état posé, ou supprimer l'échéance propre
@@ -81,7 +81,7 @@ module Api
       # L'échéancier de l'exercice regardé : celui de la ligne, sauf une
       # exclusion « pour toujours », qui revient à l'exercice passé en `exercice`.
       def repondre(deadline, message, status: :ok)
-        annee = deadline.always? ? (annee_valide(params[:exercice]) || Date.current.year) : deadline.year
+        annee = deadline.always? ? (annee_valide(params[:fiscal_year]) || Date.current.year) : deadline.year
         render json: { echeancier: vue(deadline.structure, annee).as_json, message: message }, status: status
       end
 

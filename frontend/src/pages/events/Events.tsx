@@ -62,9 +62,9 @@ export function EventNew() {
   if (target) suivant.set("target_project_id", target);
   const nextFrom = params.get("next_from");
   if (nextFrom && /^\d+$/.test(nextFrom)) suivant.set("next_from", nextFrom);
-  const retour = params.get("retour");
-  if (retour) suivant.set("retour", retour);
-  suivant.set("nouveau", "1");
+  const retour = params.get("return_to");
+  if (retour) suivant.set("return_to", retour);
+  suivant.set("new", "1");
   return <Navigate to={`/agenda?${suivant}`} replace />;
 }
 

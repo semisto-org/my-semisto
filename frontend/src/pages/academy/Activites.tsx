@@ -43,7 +43,7 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 
 export function Activites() {
   const [params] = useSearchParams();
-  const debutLu = params.get("debut");
+  const debutLu = params.get("start");
   const debut = debutLu && /^\d{4}-\d{2}$/.test(debutLu) ? debutLu : null;
   const me = useMe();
   // Sans la lentille, ni requête ni écran (le serveur refuserait de toute façon).
@@ -185,13 +185,13 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
           {periode(premier, frise.fin)}
         </h2>
         <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
-          <Link to={`/academy?debut=${frise.precedent}`} className={`${bouton} px-3 text-sm text-prune`}>
+          <Link to={`/academy?start=${frise.precedent}`} className={`${bouton} px-3 text-sm text-prune`}>
             <span aria-hidden="true">‹</span>&nbsp;Précédent
           </Link>
           <Link to="/academy" className={`${bouton} px-3 text-sm text-prune`}>
             Aujourd'hui
           </Link>
-          <Link to={`/academy?debut=${frise.suivant}`} className={`${bouton} px-3 text-sm text-prune`}>
+          <Link to={`/academy?start=${frise.suivant}`} className={`${bouton} px-3 text-sm text-prune`}>
             Suivant&nbsp;<span aria-hidden="true">›</span>
           </Link>
         </div>

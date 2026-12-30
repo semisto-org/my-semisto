@@ -38,7 +38,7 @@ const precisionDe = (l: EventTimesheetLine) => (l.on_event_day ? `${l.hours_labe
 function Modifier({ l, m, testId, precision }: { l: EventTimesheetLine; m: MeetingPage; testId: string; precision?: string }) {
   if (!l.mine) return null;
   return (
-    <Link to={`/timesheets/${l.id}/edit?retour=${m.id}`} className={lien} data-testid={testId}>
+    <Link to={`/timesheets/${l.id}/edit?return_to=${m.id}`} className={lien} data-testid={testId}>
       Modifier{" "}
       <span className="sr-only">ces heures{precision ? ` (${precision})` : ""}</span>
     </Link>

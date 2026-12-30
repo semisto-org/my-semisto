@@ -50,7 +50,7 @@ export type ReponseEcriture = { echeancier: ContenuEcheancier; message: string }
 // ouverte dans le tiroir et le formulaire d'ajout n'y vont pas.
 export function requeteEcheancier(params: URLSearchParams): string {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
@@ -87,7 +87,7 @@ export function poserEtat(structureId: number, annee: number, e: Echeance, etat:
 export function ecarter(structureId: number, annee: number, cle: string) {
   return api<ReponseEcriture>("/my/administration/deadlines", {
     method: "POST",
-    body: { structure_id: structureId, key: cle, year: 0, period: "", status: "not_applicable", exercice: annee },
+    body: { structure_id: structureId, key: cle, year: 0, period: "", status: "not_applicable", fiscal_year: annee },
   });
 }
 
@@ -105,5 +105,5 @@ export function modifierLigne(id: number, champs: Partial<Etat> & { title?: stri
 // Retirer la ligne : l'obligation redevient ce que les données en disent (ou
 // l'exclusion est levée) ; une échéance propre est supprimée.
 export function retirerLigne(id: number, annee: number) {
-  return api<ReponseEcriture>(`/my/administration/deadlines/${id}?exercice=${annee}`, { method: "DELETE" });
+  return api<ReponseEcriture>(`/my/administration/deadlines/${id}?fiscal_year=${annee}`, { method: "DELETE" });
 }

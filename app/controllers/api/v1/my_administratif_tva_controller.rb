@@ -4,8 +4,8 @@ module Api
     # `/app/administration/vat`, jumelle de `Administratio::TvaController#show` et
     # de `Administratio::TvaPiecesController#champ`.
     #
-    #   GET   /my/administration/vat?structure_id=&exercice=&trimestre=&onglet=&a_corriger=1
-    #   GET   /my/administration/vat/listing?structure_id=&annee=   (le listing annuel des clients)
+    #   GET   /my/administration/vat?structure_id=&fiscal_year=&quarter=&tab=&to_fix=1
+    #   GET   /my/administration/vat/listing?structure_id=&year=   (le listing annuel des clients)
     #   PATCH /my/administration/vat/records/:sorte/:id   { champ, valeur }  (sorte : expense | revenue)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio`, croisé avec le grant
@@ -38,7 +38,7 @@ module Api
       # dépose avant le 31 mars) et la structure. Le fichier XML est celui de
       # `/administratio/vat/listing/xml`. Lecture seule, comme la v1.
       def listing
-        annee = params[:annee].to_i
+        annee = params[:year].to_i
         annee = ::ClientListing.default_year unless annee.between?(2000, 2100)
         cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: @structure, annee: annee).cadre
         vue = ::Administratio::ListingVue.new(hub: current_hub, structure: @structure, annee: annee)
@@ -75,7 +75,7 @@ module Api
       def piece_en_ligne = @piece
 
       def resource
-        AdministratifTvaResource.new(vat: vat_return, filtres: @filtres, onglet: onglet, a_corriger: params[:a_corriger].to_s == "1",
+        AdministratifTvaResource.new(vat: vat_return, filtres: @filtres, onglet: onglet, a_corriger: params[:to_fix].to_s == "1",
                                      admin: Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true,
                                      colonnes: colonnes)
       end
@@ -88,14 +88,14 @@ module Api
       end
 
       def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
-      def onglet = AdministratifTvaResource::ONGLETS.include?(params[:onglet]) ? params[:onglet] : "depenses"
+      def onglet = AdministratifTvaResource::ONGLETS.include?(params[:tab]) ? params[:tab] : "depenses"
 
       # Les filtres, comme `Administratio::TvaController#set_vat_return` et
       # `Administratio::Exercice`, l'exercice lu dans l'URL plutôt qu'en session.
       def set_filtres
         structures = current_hub.structures.ordered.to_a
         @structure = structures.find { |s| s.id.to_s == params[:structure_id].to_s } || Structure.default_for(current_hub)
-        demande = VatReturn::Quarter.from_key(params[:trimestre])
+        demande = VatReturn::Quarter.from_key(params[:quarter])
         annee = exercice_demande
         annee = demande.year if demande && annee && annee != demande.year
         periode = annee && periode_de(annee)
@@ -108,7 +108,7 @@ module Api
 
       # Sans choix : l'exercice en cours (l'année civile), comme la barre v1.
       def exercice_demande
-        valeur = params[:exercice].to_s
+        valeur = params[:fiscal_year].to_s
         return nil if valeur == TOUS
         a = valeur.to_i
         a.between?(2000, 2100) ? a : Date.current.year

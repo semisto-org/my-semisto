@@ -59,7 +59,7 @@ export type FicheNoteKm = {
   can: { edit: boolean; decide: boolean; pay: boolean; delete: boolean; edit_fields: string[] };
 };
 
-export const FILTRES_FRAIS_KM = ["structure_id", "exercice", "status"] as const;
+export const FILTRES_FRAIS_KM = ["structure_id", "fiscal_year", "status"] as const;
 
 export function requeteFraisKm(params: URLSearchParams): string {
   const p = new URLSearchParams();

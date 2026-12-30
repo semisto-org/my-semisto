@@ -191,7 +191,7 @@ const entetes = () =>
 const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET");
 const corps = (a: Appel) => JSON.parse(a.body!);
 
-async function ouvrirFiche(entree = "/administration/subsidies?piece=7") {
+async function ouvrirFiche(entree = "/administration/subsidies?record=7") {
   const router = renderPage(entree);
   const tiroir = await trouverDialogue("Haies 2026");
   await within(tiroir).findByTestId("fiche-subside");
@@ -219,7 +219,7 @@ describe("Administratif, Subsides", () => {
     expect(screen.getByTestId("en-cours").textContent).toMatch(/accordé 5\s?000,00\s?€ · reçu 3\s?000,00\s?€ · à recevoir 2\s?000,00\s?€/);
     expect(entetes()).toEqual(["Ouvrir", "Subside", "Bailleur", "Projet", "Statut", "Accordé", "Reçu", "À recevoir", "Justifié", "Rapport"]);
     const [haies] = screen.getAllByTestId("rangee");
-    expect(within(haies!).getByRole("link", { name: "Haies 2026" })).toHaveAttribute("href", "/administration/subsidies?piece=7");
+    expect(within(haies!).getByRole("link", { name: "Haies 2026" })).toHaveAttribute("href", "/administration/subsidies?record=7");
     expect(within(haies!).getByText("Justification pour le 31/03/2027")).toBeInTheDocument();
     expect(screen.getByTestId("pied")).toHaveTextContent("Total · 2 subsides");
     expect(screen.getByTestId("pied").textContent).toMatch(/6\s?000,00\s?€/);
@@ -251,11 +251,11 @@ describe("Administratif, Subsides", () => {
     expect(within(tranches).getAllByTestId("piece-reliee")).toHaveLength(2);
     expect(within(tranches).getByText("annoncée")).toBeInTheDocument();
     expect(within(tranches).getByText(/rubrique légale autre que « subsides »/)).toBeInTheDocument();
-    expect(within(tranches).getByRole("link", { name: "Tranche SPW" })).toHaveAttribute("href", "/administration/revenues?piece=21");
+    expect(within(tranches).getByRole("link", { name: "Tranche SPW" })).toHaveAttribute("href", "/administration/revenues?record=21");
     expect(within(tranches).queryByRole("button", { name: "Relier des recettes" })).toBeNull();
     expect(within(within(tiroir).getByTestId("pieces-expenses")).getByRole("link", { name: "Plants subsidiés" })).toHaveAttribute(
       "href",
-      "/administration/expenses?piece=31",
+      "/administration/expenses?record=31",
     );
   });
 
@@ -321,7 +321,7 @@ describe("Administratif, Subsides", () => {
         { status: 201, corps: { subside: FICHE, message: "Subside enregistré." } },
       ],
     });
-    const router = renderPage("/administration/subsidies?piece=nouveau");
+    const router = renderPage("/administration/subsidies?record=new");
     const tiroir = await trouverDialogue("Nouveau subside");
     await waitFor(() => expect(within(tiroir).getByRole("heading", { name: "Nouveau subside" })).toHaveFocus());
     fireEvent.click(within(tiroir).getByRole("button", { name: "Enregistrer" }));
@@ -342,7 +342,7 @@ describe("Administratif, Subsides", () => {
 
     fireEvent.change(montant, { target: { value: "5 000" } });
     fireEvent.click(within(tiroir).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=7"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=7"));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Subside enregistré.");
     expect(await screen.findByTestId("fiche-subside")).toBeInTheDocument();
   });
@@ -351,13 +351,13 @@ describe("Administratif, Subsides", () => {
     const appels = stub({ ecriture: [{ status: 200, corps: { subside: FICHE, message: "Subside mis à jour." } }] });
     const { router, tiroir } = await ouvrirFiche();
     fireEvent.click(within(tiroir).getByRole("button", { name: "Modifier" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=7&mode=modifier"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=7&mode=edit"));
     const form = await screen.findByTestId("formulaire-subside");
     expect(within(form).getByLabelText(/Intitulé/)).toHaveValue("Haies 2026");
     expect(within(form).getByLabelText(/Montant accordé/)).toHaveValue("5000");
     expect(within(form).getByLabelText(/Nom du pouvoir subsidiant/)).toHaveValue("SPW");
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=7"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=7"));
     expect(ecritures(appels)[0]).toMatchObject({ method: "PATCH", url: expect.stringContaining("/my/administration/subsidies/7") });
     expect(screen.getByTestId("annonce")).toHaveTextContent("Subside mis à jour.");
   });

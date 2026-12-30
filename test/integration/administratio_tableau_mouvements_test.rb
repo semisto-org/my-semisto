@@ -75,7 +75,7 @@ class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
 
     # Sans le cadre : l'écran React ouvre la fiche dans son tiroir.
     get administratio_transaction_path(tx)
-    assert_redirected_to "/app/administration/transactions?piece=#{tx.id}"
+    assert_redirected_to "/app/administration/transactions?record=#{tx.id}"
   end
 
   test "isolation hub : le mouvement d'un autre hub ne s'ouvre ni ne s'édite" do

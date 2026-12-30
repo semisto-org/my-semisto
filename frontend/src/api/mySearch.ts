@@ -88,12 +88,12 @@ export function useRecherche(c: Criteres) {
   return useQuery<Recherche>({
     queryKey: ["my-search", c.q, c.outil, c.tri, c.periode, c.personne, c.sansChats, c.archives, c.projets, c.hub],
     queryFn: ({ signal }) => {
-      const p = new URLSearchParams({ q: c.q, tri: c.tri, periode: c.periode });
-      if (c.outil) p.set("outil", c.outil);
-      if (c.personne) p.set("personne", c.personne);
-      if (c.sansChats) p.set("sans_chats", "1");
-      if (c.archives) p.set("archives", "1");
-      if (c.projets.length > 0) p.set("projets", c.projets.join(","));
+      const p = new URLSearchParams({ q: c.q, sort: c.tri, period: c.periode });
+      if (c.outil) p.set("tool", c.outil);
+      if (c.personne) p.set("person", c.personne);
+      if (c.sansChats) p.set("without_chats", "1");
+      if (c.archives) p.set("archived", "1");
+      if (c.projets.length > 0) p.set("projects", c.projets.join(","));
       if (c.hub) p.set("hub_id", c.hub);
       return api<{ my_search: Recherche }>(`/my/search?${p}`, { signal }).then((r) => r.my_search);
     },

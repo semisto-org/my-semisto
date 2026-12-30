@@ -21,7 +21,7 @@ class ApiMyAdministratifRapprochementTest < ActionDispatch::IntegrationTest
   end
 
   test "la coquille : l'exercice demandé, et la barre mène au Rapprochement v2" do
-    get URL, params: { exercice: "2026" }
+    get URL, params: { fiscal_year: "2026" }
     assert_response :success
     corps = response.parsed_body["administratif_rapprochement"]
     assert_equal 2026, corps.dig("contexte", "exercice")

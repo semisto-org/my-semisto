@@ -36,9 +36,9 @@ import "../styles/espace-membre.css";
 // L'Agenda v2 : tous les hubs réunis, deux vues (semaine et mois), les congés
 // scolaires et les anniversaires. La barre de filtres (portée, hubs, pôles,
 // projets) n'est pas affichée. Un lien peut encore arriver filtré (`?scope=`,
-// `?poles=`, `?hub=`, `?projets=`, `?favoris=`, `?personne=`, `?q=`) : le bandeau
+// `?poles=`, `?hub=`, `?projects=`, `?favorites=`, `?person=`, `?q=`) : le bandeau
 // « Vue filtrée » le dit, et « Tout afficher » l'enlève. L'adresse porte la vue
-// (`?vue=mois`) et le jour (`?date=`). « Cette semaine » / « Ce mois-ci » et « Semaine » ôtent le
+// (`?view=mois`) et le jour (`?date=`). « Cette semaine » / « Ce mois-ci » et « Semaine » ôtent le
 // paramètre : c'est le défaut. Sans `?show=`, l'API sert « Événements et tâches »
 // (ou la préférence retenue) ; un choix de la bascule écrit `?show=` et se retient.
 
@@ -124,7 +124,7 @@ export function Agenda() {
   }, [donnees, requestedHub]);
   // `/events/new` et les anciens liens arrivent ici avec `nouveau=1`.
   useEffect(() => {
-    if (params.get("nouveau") !== "1") return;
+    if (params.get("new") !== "1") return;
     const dateP = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : null;
     const hubP = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
     const target = params.get("target_project_id");
@@ -133,10 +133,10 @@ export function Agenda() {
       hubId: hubP,
       targetProjectId: target,
       nextFrom,
-      retour: params.get("retour"),
+      retour: params.get("return_to"),
     });
     const suivant = new URLSearchParams(params);
-    suivant.delete("nouveau");
+    suivant.delete("new");
     suivant.delete("target_project_id");
     suivant.delete("next_from");
     setParams(suivant, { replace: true });
@@ -177,7 +177,7 @@ export function Agenda() {
   const masques = donnees ? Math.max(donnees.total - visibles.length, 0) : 0;
   const toutAfficher = () => {
     setHubsEteints(new Set());
-    changer({ scope: null, personne: null, q: null, projets: null, favoris: null, poles: null });
+    changer({ scope: null, person: null, q: null, projects: null, favorites: null, poles: null });
     annoncer("Tous les événements sont affichés.");
     // Le bandeau disparaît avec son bouton : le focus passe au titre, jamais sur BODY.
     h1.current?.focus();
@@ -210,7 +210,7 @@ export function Agenda() {
   }, [anneeMontree]);
   // The clicked month is gone with the year: the title takes the focus (and the scroll), never BODY.
   const ouvrirMois = (date: string) => {
-    changer({ vue: "mois", date });
+    changer({ view: "mois", date });
     h1.current?.focus();
     // A title that already holds the focus does not scroll by itself.
     h1.current?.scrollIntoView?.({ block: "center" });
@@ -261,7 +261,7 @@ export function Agenda() {
               valeur={vue}
               surChoix={(v) => {
                 surLeMois.current = true;
-                changer({ vue: v === "semaine" ? null : v });
+                changer({ view: v === "semaine" ? null : v });
               }}
             />
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">

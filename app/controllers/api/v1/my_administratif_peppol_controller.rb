@@ -25,7 +25,7 @@ module Api
         render_error("invalid", :unprocessable_content, messages: [ e.message ])
       end
 
-      # GET /my/administration/peppol?vue=a_traiter|traitees
+      # GET /my/administration/peppol?view=a_traiter|traitees
       def show
         cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande).cadre
         render json: { administratif_peppol: cadre.merge(vue.as_json) }
@@ -78,14 +78,14 @@ module Api
 
       private
 
-      def vue = (@vue ||= ::Administratio::PeppolVue.new(hub: current_hub, user: Current.user, vue: params[:vue]))
+      def vue = (@vue ||= ::Administratio::PeppolVue.new(hub: current_hub, user: Current.user, vue: params[:view]))
 
       def set_facture
         @facture = current_hub.billit_invoices.cost.find(params[:id])
       end
 
       def depense(expense)
-        { id: expense.id, nom: expense.name, url: "/app/administration/expenses?#{{ exercice: expense.invoice_date&.year, piece: expense.id }.compact.to_query}" }
+        { id: expense.id, nom: expense.name, url: "/app/administration/expenses?#{{ fiscal_year: expense.invoice_date&.year, record: expense.id }.compact.to_query}" }
       end
     end
   end

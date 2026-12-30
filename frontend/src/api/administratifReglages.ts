@@ -13,7 +13,7 @@ type Cadre = Pick<AccueilAdministratif, "contexte" | "barre">;
 // écrans : on passe les choix pour que la barre les garde.
 function chemin(base: string, params: URLSearchParams, cles: readonly string[] = []) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice", ...cles]) {
+  for (const cle of ["structure_id", "fiscal_year", ...cles]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
@@ -236,7 +236,7 @@ export type VueJournal = Cadre & {
   evenements: EvenementPiece[];
 };
 
-export const FILTRES_JOURNAL = ["type", "geste", "du", "au", "offset"] as const;
+export const FILTRES_JOURNAL = ["type", "intent", "since", "until", "offset"] as const;
 
 export function useJournal(params: URLSearchParams, actif: boolean) {
   const url = chemin("/my/administration/journal", params, FILTRES_JOURNAL);

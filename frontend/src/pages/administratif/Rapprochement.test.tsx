@@ -144,15 +144,15 @@ describe("Administratif, Rapprochement", () => {
     expect(screen.getByText("1 autre pièce du même montant, peu probable")).toBeInTheDocument();
     // La création ouvre le tiroir de dépense, prérempli depuis le mouvement.
     const creer = within(detail).getByRole("link", { name: "Créer la dépense depuis ce mouvement" });
-    expect(creer.getAttribute("href")).toBe("/administration/expenses?piece=nouvelle&depuis=1&retour=%2Fadministration%2Freconciliation");
+    expect(creer.getAttribute("href")).toBe("/administration/expenses?record=new&from=1&return_to=%2Fadministration%2Freconciliation");
   });
 
   it("Créer la dépense garde les filtres du Rapprochement pour le retour (retour=)", async () => {
     stub();
-    renderPage("/administration/reconciliation?q=ferme&piece=2");
+    renderPage("/administration/reconciliation?q=ferme&record=2");
     const detail = await screen.findByTestId("detail");
     const creer = within(detail).getAllByRole("link", { name: /Créer la (dépense|recette) depuis ce mouvement/ })[0]!;
-    const retour = new URL(creer.getAttribute("href")!, "http://x").searchParams.get("retour");
+    const retour = new URL(creer.getAttribute("href")!, "http://x").searchParams.get("return_to");
     expect(retour).toBe("/administration/reconciliation?q=ferme");
   });
 
@@ -174,7 +174,7 @@ describe("Administratif, Rapprochement", () => {
     const router = renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.click(screen.getAllByTestId("file-mouvement")[1]!);
-    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=2"));
     const titre = await screen.findByRole("heading", { level: 2, name: /Léa Martin/ });
     await waitFor(() => expect(document.activeElement).toBe(titre));
     expect(within(screen.getByTestId("detail")).getByRole("button", { name: nom("Payer et rapprocher", "Note km de Léa Martin") })).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe("Administratif, Rapprochement", () => {
     const envoi = appels.find((a) => a.method === "POST")!;
     expect(envoi.url).toContain("/administratio/transactions/1/reconcile");
     expect(JSON.parse(envoi.body!)).toEqual({ document_type: "Expense", document_id: 31 });
-    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=2"));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement « Pépinière Exemple » rapproché de « Facture 31 ». Mouvement suivant affiché.");
     const titre = await screen.findByRole("heading", { level: 2, name: /Léa Martin/ });
     await waitFor(() => expect(document.activeElement).toBe(titre));
@@ -197,7 +197,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("payer une note km et encaisser une inscription passent par leurs gestes", async () => {
     const appels = stub();
-    renderPage("/administration/reconciliation?piece=2");
+    renderPage("/administration/reconciliation?record=2");
     let detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: nom("Payer et rapprocher", "Note km de Léa Martin") }));
     await waitFor(() => expect(appels.filter((a) => a.method === "POST")).toHaveLength(1));
@@ -222,7 +222,7 @@ describe("Administratif, Rapprochement", () => {
     const alerte = await within(detail).findByRole("alert");
     expect(alerte).toHaveTextContent("Cette pièce attend un mouvement dans l'autre sens : une dépense se rapproche d'une sortie, une recette d'une entrée.");
     await waitFor(() => expect(document.activeElement).toBe(alerte));
-    expect(router.state.location.search).not.toContain("piece=2");
+    expect(router.state.location.search).not.toContain("record=2");
   });
 
   it("Écarter : le mouvement quitte la file, le suivant s'affiche", async () => {
@@ -231,7 +231,7 @@ describe("Administratif, Rapprochement", () => {
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: "Écarter (frais bancaires, transfert interne)" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/ignore"))).toBe(true));
-    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=2"));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement « Pépinière Exemple » écarté.");
   });
 
@@ -289,7 +289,7 @@ describe("Administratif, Rapprochement", () => {
     const appels = stub({ apres: { reconciled: { ...RAPPROCHES, movements: [RAPPROCHES.movements[1]!] } as Liste } });
     renderPage("/administration/reconciliation?status=rapproches");
     const liste = await screen.findByTestId("rapproches");
-    expect(within(liste).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administration/expenses?piece=71");
+    expect(within(liste).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administration/expenses?record=71");
     fireEvent.click(within(liste).getByRole("button", { name: nom("Défaire le rapprochement", "Ferme Exemple") }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/transactions/11/reconcile"))).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: nom("Défaire le rapprochement", "Commune Exemple") })));
@@ -305,7 +305,7 @@ describe("Administratif, Rapprochement", () => {
     fireEvent.change(within(form).getByRole("combobox", { name: "Mois" }), { target: { value: "2026-10" } });
     expect(router.state.location.search).toBe("");
     fireEvent.click(within(form).getByRole("button", { name: "Filtrer" }));
-    await waitFor(() => expect(router.state.location.search).toContain("sens=out"));
+    await waitFor(() => expect(router.state.location.search).toContain("direction=out"));
     await waitFor(() => expect(appels.some((a) => a.url.includes("direction=out") && a.url.includes("month=2026-10"))).toBe(true));
     expect(within(form).getByRole("option", { name: "Octobre 2026" })).toBeInTheDocument();
   });
@@ -316,12 +316,12 @@ describe("Administratif, Rapprochement", () => {
     await screen.findByTestId("detail");
     expect(screen.getByTestId("raccourcis")).toHaveTextContent("J et K");
     fireEvent.keyDown(document.body, { key: "j" });
-    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=2"));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement 2 sur 3 : Léa Martin");
     await waitFor(() => expect(document.activeElement).toBe(within(screen.getByTestId("detail")).getByRole("heading", { level: 2 })));
     expect(screen.getAllByTestId("file-mouvement")[1]).toHaveAttribute("aria-current", "true");
     fireEvent.keyDown(document.body, { key: "K" });
-    await waitFor(() => expect(router.state.location.search).toContain("piece=1"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=1"));
     // Premier de la file : K ne bouge plus, et le dit.
     fireEvent.keyDown(document.body, { key: "k" });
     expect(screen.getByTestId("annonce")).toHaveTextContent("Premier mouvement de la liste.");
@@ -374,13 +374,13 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : Entrée sans proposition nette ne rapproche rien ; N ouvre la création", async () => {
     const appels = stub();
-    const router = renderPage("/administration/reconciliation?piece=2");
+    const router = renderPage("/administration/reconciliation?record=2");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.keyDown(document.body, { key: "n" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/administration/expenses"));
-    expect(router.state.location.search).toContain("depuis=2");
+    expect(router.state.location.search).toContain("from=2");
   });
 
   it("sans la lentille : l'accès réservé, sans requête au rapprochement", async () => {

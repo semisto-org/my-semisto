@@ -189,9 +189,9 @@ export type FiltresChoix = { personnes: { id: number; name: string }[]; projets:
 
 export function useAgenda(debut: string, fin: string, f: FiltresAgenda, annee = false) {
   // L'ordre des trois premiers paramètres ne bouge pas ; les filtres s'ajoutent à la suite.
-  const requete = new URLSearchParams({ debut, fin, scope: f.scope });
+  const requete = new URLSearchParams({ start: debut, end: fin, scope: f.scope });
   // The year view: the whole civil year, events only, without recurring occurrences (the API imposes `show`).
-  if (annee) requete.set("periode", "annee");
+  if (annee) requete.set("period", "annee");
   else if (f.show) requete.set("show", f.show);
   if (f.personne) requete.set("person_id", f.personne);
   if (f.q) requete.set("q", f.q);

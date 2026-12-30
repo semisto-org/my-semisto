@@ -160,7 +160,7 @@ describe("Reporting d'un projet", () => {
       `TETom Exemple · ${an("2 nov.")}6 h · facturable`,
     ]);
     // Plus de renvoi vers la v1 : « Mes heures » (Nouveau timesheet), réglé sur ce projet.
-    expect(screen.getByRole("link", { name: "Saisir du temps" }).getAttribute("href")).toBe("/my/timesheets?projet=7");
+    expect(screen.getByRole("link", { name: "Saisir du temps" }).getAttribute("href")).toBe("/my/timesheets?project=7");
   });
 
   it("sans pointage, et le suivi coupé : la phrase de la v1, pas de saisie", async () => {

@@ -126,9 +126,9 @@ describe("Agenda", () => {
 
   it("semaine : demande la semaine du jour visé, tous hubs, et range chaque événement à son jour", async () => {
     const urls = stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
-    expect(urls.some((u) => u.endsWith("/agenda?debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/agenda?start=2026-11-30&end=2026-12-06&scope=tout"))).toBe(true);
     expect(screen.getByRole("heading", { level: 1, name: "30 novembre au 6 décembre 2026" })).toBeInTheDocument();
     expect(within(mercredi).getByRole("link", { name: "Réunion des bénévoles" })).toHaveAttribute("href", "/open/recording/1");
     expect(within(mercredi).getByText("Tu y participes")).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("Agenda", () => {
 
   it("« Nouvel événement » ouvre le composer dans un panneau", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     fireEvent.click(await screen.findByRole("button", { name: "Nouvel événement" }));
     expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
     expect(await screen.findByLabelText("Titre")).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("Agenda", () => {
 
   it("une séance de vitrine mène à la page de l'activité, pas à la session", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const jeudi = await screen.findByRole("region", { name: "jeudi 3 décembre" });
     const lien = within(jeudi).getByRole("link", { name: /Taille d'hiver/ });
     expect(lien).toHaveAttribute("href", "https://exemple.org/taille");
@@ -155,7 +155,7 @@ describe("Agenda", () => {
 
   it("un événement de plusieurs jours tombe sur chacun ; annulé reste visible et nommé", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     await screen.findByRole("region", { name: "vendredi 4 décembre" });
     for (const jour of ["vendredi 4 décembre", "samedi 5 décembre", "dimanche 6 décembre"]) {
       expect(within(screen.getByRole("region", { name: jour })).getByText("Stage de trois jours")).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe("Agenda", () => {
 
   it("les congés scolaires restent sur les jours du calendrier (plus de bandeau lavande), et le hub d'un événement quand on en a plusieurs", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     expect(screen.queryByText(/Congé d'hiver, du 4 au 6 décembre 2026/)).not.toBeInTheDocument();
     const vendredi = await screen.findByRole("region", { name: "vendredi 4 décembre" });
     expect(vendredi).toHaveTextContent("Congé scolaire : Congé d'hiver");
@@ -177,7 +177,7 @@ describe("Agenda", () => {
 
   it("« Agenda » on a hub page (?hub=) opens the agenda on that hub alone", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02&hub=1");
+    renderPage("/agenda?view=semaine&date=2026-12-02&hub=1");
     expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("Hubs : Semisto Wallonie");
     expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Filtres de l'agenda" })).not.toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("Agenda", () => {
 
   it("mon agenda : la portée part dans la requête", async () => {
     const urls = stub({ ...SEMAINE, scope: "moi", evenements: [] , anniversaires: []});
-    renderPage("/agenda?vue=semaine&date=2026-12-02&scope=moi");
+    renderPage("/agenda?view=semaine&date=2026-12-02&scope=moi");
     expect(await screen.findByText("Rien à ton agenda cette semaine.")).toBeInTheDocument();
     expect(urls.some((u) => u.endsWith("scope=moi"))).toBe(true);
     expect(screen.queryByRole("button", { name: "Ce qui me concerne" })).not.toBeInTheDocument();
@@ -193,9 +193,9 @@ describe("Agenda", () => {
 
   it("mois : la grille couvre les semaines du mois, et un jour choisi se détaille dessous", async () => {
     const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2026" })).toBeInTheDocument();
-    expect(urls.some((u) => u.endsWith("/agenda?debut=2026-11-30&fin=2027-01-03&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/agenda?start=2026-11-30&end=2027-01-03&scope=tout"))).toBe(true);
     fireEvent.click(await screen.findByRole("button", { name: /^jeudi 3 décembre, 1 événement/ }));
     const detail = screen.getByRole("region", { name: "jeudi 3 décembre" });
     expect(within(detail).getByRole("link", { name: /Taille d'hiver/ })).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe("Agenda", () => {
 
   it("mois : les flèches nomment le mois voisin (année quand elle change) et « Ce mois-ci » ramène au mois courant", async () => {
     stub(SEMAINE);
-    const router = renderPage("/agenda?vue=mois&date=2030-12-15");
+    const router = renderPage("/agenda?view=mois&date=2030-12-15");
     expect(await screen.findByRole("button", { name: "Mois précédent, novembre 2030" })).toHaveTextContent("Novembre");
     const suivant = screen.getByRole("button", { name: "Mois suivant, janvier 2031" });
     expect(suivant).toHaveTextContent("Janvier 2031");
@@ -217,7 +217,7 @@ describe("Agenda", () => {
 
   it("dit quand l'agenda ne charge pas", async () => {
     stub(null);
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     expect(await screen.findByText("Impossible de charger l'agenda.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
@@ -226,7 +226,7 @@ describe("Agenda", () => {
 
   it("sans filtre dans l'adresse, pas de bandeau ni de barre de filtres", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByTestId("agenda-saison")).not.toBeInTheDocument();
     expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe("Agenda", () => {
 
   it("sans show dans l'adresse, la bascule ouvre sur « Événements et tâches »", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     expect(await screen.findByRole("button", { name: "Événements et tâches" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Événements" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Tâches" })).toHaveAttribute("aria-pressed", "false");
@@ -246,7 +246,7 @@ describe("Agenda", () => {
       ...SEMAINE,
       taches: [{ id: 90, title: "Commander les greffons", due_on: "2026-12-03", project: "Pépinière", project_id: 6, hub_id: 1, pole: "transversal" }],
     });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&show=events_tasks");
+    renderPage("/agenda?view=semaine&date=2026-12-02&show=events_tasks");
     const jeudi = await screen.findByRole("region", { name: "jeudi 3 décembre" });
     expect(urls.some((u) => u.includes("show=events_tasks"))).toBe(true);
     expect(within(jeudi).getByRole("link", { name: /Commander les greffons/ })).toHaveAttribute("href", "/open/recording/90");
@@ -255,7 +255,7 @@ describe("Agenda", () => {
 
   it("un clic sur la bascule écrit show dans l'adresse", async () => {
     stub();
-    const router = renderPage("/agenda?vue=semaine&date=2026-12-02");
+    const router = renderPage("/agenda?view=semaine&date=2026-12-02");
     await screen.findByRole("button", { name: "Événements et tâches" });
     fireEvent.click(screen.getByRole("button", { name: "Événements" }));
     await waitFor(() => expect(router.state.location.search).toContain("show=events"));
@@ -265,13 +265,13 @@ describe("Agenda", () => {
 
   it("les tâches seules : rien d'autre que des tâches, et le vide le dit", async () => {
     stub({ ...SEMAINE, show: "tasks", evenements: [], anniversaires: [], taches: [], total: 0 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&show=tasks");
+    renderPage("/agenda?view=semaine&date=2026-12-02&show=tasks");
     expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });
 
   it("« À venir » : trois groupes depuis aujourd'hui, et l'abonnement iCal suit les pôles allumés", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02&poles=academy");
+    renderPage("/agenda?view=semaine&date=2026-12-02&poles=academy");
     const aVenir = await screen.findByTestId("agenda-a-venir");
     expect(within(within(aVenir).getByTestId("a-venir-cette_semaine")).getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/open/recording/1");
     expect(within(within(aVenir).getByTestId("a-venir-semaine_prochaine")).getByText("Rien de prévu.")).toBeInTheDocument();
@@ -285,20 +285,20 @@ describe("Agenda", () => {
 
   it("« Ajouter » : chaque jour ouvre le composer prérempli à ce jour (semaine et mois)", async () => {
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
     fireEvent.click(within(mercredi).getByRole("button", { name: /Ajouter/ }));
     expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
     cleanup();
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter un événement le jeudi 3 décembre" }));
     expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
   });
 
   it("l'événement en cours ressort, nommé (jamais par la seule couleur)", async () => {
     stub({ ...SEMAINE, evenements: [ev(1, "Réunion des bénévoles", { en_cours: true }), ev(2, "Plus tard", { starts_at: "2026-12-02T15:00:00Z" })] });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
     expect(within(mercredi).getAllByText("En cours")).toHaveLength(1);
     expect(within(mercredi).getByText("Réunion des bénévoles").closest("li")).toHaveAttribute("data-ongoing", "true");
@@ -306,14 +306,14 @@ describe("Agenda", () => {
 
   it("un congé scolaire dit son libellé sur chaque jour, et la tuile du mois le porte", async () => {
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     fireEvent.click(await screen.findByRole("button", { name: /^vendredi 4 décembre, 2 événements, congé scolaire/ }));
     expect(screen.getByRole("region", { name: "vendredi 4 décembre" })).toHaveTextContent("Congé scolaire : Congé d'hiver");
   });
 
   it("chaque événement dit qui l'organise et combien de personnes y vont", async () => {
     stub({ ...SEMAINE, evenements: [ev(1, "Réunion des bénévoles", { organizers: ["Julie Collin", "Louis Berger"], participants: 4 }), ev(2, "Visite", { organizers: [], participants: 1, starts_at: "2026-12-03T08:00:00Z" })] });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
     expect(within(mercredi).getByText("organisé par Julie Collin, Louis Berger")).toBeInTheDocument();
     expect(within(mercredi).getByText("4 participants")).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe("Agenda", () => {
 
   it("« Tout afficher » fait disparaître le bandeau : le focus passe au titre, pas à BODY", async () => {
     stub({ ...SEMAINE, q: "taille" });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&q=taille");
+    renderPage("/agenda?view=semaine&date=2026-12-02&q=taille");
     const bouton = await within(await screen.findByTestId("agenda-filtre")).findByRole("button", { name: "Tout afficher" });
     bouton.focus();
     fireEvent.click(bouton);
@@ -334,7 +334,7 @@ describe("Agenda", () => {
 
   it("le « + » d'un jour du mois n'existe pas au téléphone (il capterait le toucher du jour)", async () => {
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     const plus = await screen.findByRole("button", { name: "Ajouter un événement le jeudi 3 décembre" });
     expect(plus).toHaveClass("hidden", "sm:inline-flex");
     expect(plus).not.toHaveClass("inline-flex");
@@ -348,7 +348,7 @@ describe("Agenda", () => {
         { hub_id: 2, hub: "Semisto Catalunya", url: "/calendar/feed?hub_id=2&token=jeton", poles: { transversal: "none" } },
       ],
     });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    renderPage("/agenda?view=semaine&date=2026-12-02");
     const aVenir = await screen.findByTestId("agenda-abonnement");
     expect(within(aVenir).getAllByRole("link", { name: /S'abonner/ })).toHaveLength(2);
     // Un pôle demandé par l'adresse : le hub qui n'a pas ce pôle n'a pas de flux filtré.
@@ -360,7 +360,7 @@ describe("Agenda", () => {
         { hub_id: 2, hub: "Semisto Catalunya", url: "/calendar/feed?hub_id=2&token=jeton", poles: { transversal: "none" } },
       ],
     });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&poles=academy");
+    renderPage("/agenda?view=semaine&date=2026-12-02&poles=academy");
     const seul = await screen.findByTestId("agenda-abonnement");
     expect(within(seul).getAllByRole("link", { name: /S'abonner/ })).toHaveLength(1);
     expect(within(seul).getByRole("link", { name: /S'abonner/ }).getAttribute("href")).toContain("hub_id=1");
@@ -371,31 +371,31 @@ describe("Agenda", () => {
     const router = renderPage("/agenda?date=2026-12-15");
     expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
-    expect(urls.some((u) => u.includes("debut=2026-12-14&fin=2026-12-20"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-12-14&end=2026-12-20"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Mois" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2026" })).toBeInTheDocument();
-    expect(router.state.location.search).toContain("vue=mois");
+    expect(router.state.location.search).toContain("view=mois");
     expect(screen.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "false");
-    expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2027-01-03"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-11-30&end=2027-01-03"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Semaine" }));
     expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
-    expect(router.state.location.search).not.toContain("vue=");
+    expect(router.state.location.search).not.toContain("view=");
   });
 
   it("le sélecteur de mois mène à un autre mois", async () => {
     const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     const champ = await screen.findByLabelText("Mois");
     expect(champ).toHaveValue("12");
     fireEvent.change(champ, { target: { value: "3" } });
     expect(await screen.findByRole("heading", { level: 1, name: "Mars 2026" })).toBeInTheDocument();
-    expect(urls.some((u) => u.includes("debut=2026-02-23"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-02-23"))).toBe(true);
   });
 
   it("le sélecteur d'année mène au même mois d'une autre année", async () => {
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     const champ = await screen.findByLabelText("Année");
     expect(champ).toHaveValue("2026");
     fireEvent.change(champ, { target: { value: "2027" } });
@@ -404,7 +404,7 @@ describe("Agenda", () => {
 
   it("le sélecteur de mois garde le focus après la navigation", async () => {
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     const champ = await screen.findByLabelText("Mois");
     champ.focus();
     fireEvent.change(champ, { target: { value: "3" } });
@@ -423,7 +423,7 @@ describe("Agenda", () => {
       total: 1,
       a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
     });
-    renderPage("/agenda?vue=mois&date=2026-12-15");
+    renderPage("/agenda?view=mois&date=2026-12-15");
     const grille = await screen.findByTestId("agenda-grille");
     const lien = within(grille).getByRole("link", { name: new RegExp(titre) });
     const ecrit = within(lien).getByText(titre);
@@ -436,12 +436,12 @@ describe("Agenda", () => {
 
   it("mois : un clic sur l'événement ouvre le panneau, sans quitter l'agenda", async () => {
     stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    const router = renderPage("/agenda?vue=mois&date=2026-12-15");
+    const router = renderPage("/agenda?view=mois&date=2026-12-15");
     const grille = await screen.findByTestId("agenda-grille");
     fireEvent.click(within(grille).getByRole("link", { name: /Réunion des bénévoles/ }));
     expect(await screen.findByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/agenda");
-    expect(router.state.location.search).toContain("vue=mois");
+    expect(router.state.location.search).toContain("view=mois");
     // The day cell still selects the day.
     fireEvent.click(within(grille).getByRole("button", { name: /^jeudi 3 décembre, 1 événement/ }));
     expect(screen.getByRole("region", { name: "jeudi 3 décembre" })).toBeInTheDocument();
@@ -466,11 +466,11 @@ describe("Agenda", () => {
       conges: [{ hub_id: 1, du: "2027-02-15", au: "2027-02-26", label: "Congé de détente" }],
     };
     const urls = stub(ANNEE);
-    const router = renderPage("/agenda?vue=annee&date=2027-06-01");
+    const router = renderPage("/agenda?view=annee&date=2027-06-01");
     const grille = await screen.findByTestId("agenda-annee");
     await waitFor(() => expect(grille).toHaveAttribute("aria-busy", "false"));
     expect(screen.getByRole("heading", { level: 1, name: "2027" })).toBeInTheDocument();
-    expect(urls.some((u) => u.endsWith("/agenda?debut=2027-01-01&fin=2027-12-31&scope=tout&periode=annee"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/agenda?start=2027-01-01&end=2027-12-31&scope=tout&period=annee"))).toBe(true);
     expect(within(grille).getAllByRole("region")).toHaveLength(12);
     const mars = within(grille).getByRole("region", { name: "Mars 2027" });
     expect(within(mars).getAllByRole("link", { name: "Formation pro" })).toHaveLength(1);
@@ -483,7 +483,7 @@ describe("Agenda", () => {
     expect(screen.queryByRole("button", { name: "Événements et tâches" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Année suivante, 2028" })).toHaveTextContent("2028");
     fireEvent.click(within(mars).getByRole("button", { name: /^Mars/ }));
-    expect(router.state.location.search).toContain("vue=mois");
+    expect(router.state.location.search).toContain("view=mois");
     expect(router.state.location.search).toContain("date=2027-03-01");
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
@@ -496,7 +496,7 @@ describe("Agenda", () => {
   ])("année : une ligne à plusieurs dates ouvre la prochaine séance, %s", async (_cas, date, id) => {
     const seance = (n: number, jour: string) => ev(n, "Formation pro", { project_id: 8, starts_at: `${jour}T08:00:00Z`, ends_at: `${jour}T16:00:00Z` });
     stub({ ...SEMAINE, date, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [seance(31, "2027-03-13"), seance(32, "2027-03-20"), seance(33, "2027-03-27")], conges: [] });
-    renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?view=annee&date=2027-01-01");
     const mars = await screen.findByRole("region", { name: "Mars 2027" });
     expect(await within(mars).findByRole("link", { name: "Formation pro" })).toHaveAttribute("href", `/open/recording/${id}`);
     expect(within(mars).getByText("13, 20, 27")).toBeInTheDocument();
@@ -518,7 +518,7 @@ describe("Agenda", () => {
     const cadre = vi.spyOn(proto, "getBoundingClientRect").mockReturnValue({ top } as DOMRect);
     try {
       stub({ ...SEMAINE, date, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [], conges: [] });
-      renderPage("/agenda?vue=annee&date=2027-01-01");
+      renderPage("/agenda?view=annee&date=2027-01-01");
       await waitFor(() => expect(screen.getByTestId("agenda-annee")).toHaveAttribute("aria-busy", "false"));
       expect(vus).toEqual(attendu);
       // The focus follows the scroll, for Tab to go on from the current month.
@@ -542,12 +542,12 @@ describe("Agenda", () => {
     try {
       stub();
       vi.stubGlobal("fetch", (url: string) => {
-        const an = /debut=(\d{4})-01-01/.exec(url)?.[1] ?? "2027";
+        const an = /start=(\d{4})-01-01/.exec(url)?.[1] ?? "2027";
         const agenda = { ...SEMAINE, date: "2027-10-05", debut: `${an}-01-01`, fin: `${an}-12-31`, show: "events", annee: true, evenements: [], conges: [] };
         return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
       });
       const pret = (an: string) => waitFor(() => expect(within(screen.getByTestId("agenda-annee")).getByRole("region", { name: `Mai ${an}` })).toHaveTextContent("Rien de prévu."));
-      renderPage("/agenda?vue=annee&date=2028-01-01");
+      renderPage("/agenda?view=annee&date=2028-01-01");
       await screen.findByTestId("agenda-annee");
       await pret("2028");
       const reculer = screen.getByRole("button", { name: "Année précédente, 2027" });
@@ -572,7 +572,7 @@ describe("Agenda", () => {
   it("année : un mois chargé liste tous ses événements", async () => {
     const beaucoup = Array.from({ length: 13 }, (_, i) => ev(100 + i, `Chantier ${i + 1}`, { project_id: 100 + i, starts_at: `2027-05-${String(i + 2).padStart(2, "0")}T08:00:00Z`, ends_at: null }));
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: beaucoup, conges: [] });
-    renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?view=annee&date=2027-01-01");
     const mai = await screen.findByRole("region", { name: "Mai 2027" });
     await waitFor(() => expect(within(mai).getAllByRole("link")).toHaveLength(13));
   });
@@ -580,7 +580,7 @@ describe("Agenda", () => {
   it("année : deux événements de même titre mais de pôles différents gardent chacun leur ligne", async () => {
     const reunion = (id: number, pole: string, jour: string) => ev(id, "Réunion d'équipe", { project_id: 8, pole, starts_at: `${jour}T08:00:00Z`, ends_at: null });
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [reunion(51, "academy", "2027-03-02"), reunion(52, "design_lab", "2027-03-09")], conges: [] });
-    renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?view=annee&date=2027-01-01");
     expect(await screen.findAllByRole("link", { name: "Réunion d'équipe" })).toHaveLength(2);
   });
 
@@ -588,7 +588,7 @@ describe("Agenda", () => {
     const long = (id: number, titre: string, du: string, au: string) => ev(id, titre, { all_day: true, starts_at: `${du}T00:00:00Z`, ends_at: `${au}T00:00:00Z` });
     const evenements = [long(41, "Retraite", "2026-12-30", "2027-01-02"), long(42, "Résidence", "2027-02-27", "2027-03-03")];
     stub({ ...SEMAINE, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements, conges: [] });
-    renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?view=annee&date=2027-01-01");
     const residence = await screen.findAllByRole("link", { name: "Résidence" });
     expect(residence).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Février 2027" })).toContainElement(residence[0]!);
@@ -601,11 +601,11 @@ describe("Agenda", () => {
     const servir = globalThis.fetch;
     let repondre: (r: Response) => void = () => {};
     vi.stubGlobal("fetch", (url: string, o?: RequestInit) => {
-      if (url.includes("debut=2028")) return new Promise<Response>((ok) => (repondre = ok));
-      if (url.includes("debut=2029")) return Promise.resolve(new Response("{}", { status: 422 }));
+      if (url.includes("start=2028")) return new Promise<Response>((ok) => (repondre = ok));
+      if (url.includes("start=2029")) return Promise.resolve(new Response("{}", { status: 422 }));
       return servir(url, o);
     });
-    renderPage("/agenda?vue=annee&date=2027-01-01");
+    renderPage("/agenda?view=annee&date=2027-01-01");
     const grille = await screen.findByTestId("agenda-annee");
     await waitFor(() => expect(within(grille).getAllByText("Rien de prévu.")).toHaveLength(12));
     fireEvent.click(screen.getByRole("button", { name: "Année suivante, 2028" }));
@@ -620,12 +620,12 @@ describe("Agenda", () => {
 
   it("un filtre de projets arrivé par l'adresse se dit dans le bandeau, et projets=0 ne compte pas", async () => {
     stub({ ...SEMAINE, evenements: [], total: 5 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&projets=0");
+    renderPage("/agenda?view=semaine&date=2026-12-02&projects=0");
     expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("0 projet sur 3"));
     cleanup();
     stub();
-    renderPage("/agenda?vue=semaine&date=2026-12-02&projets=5,6");
+    renderPage("/agenda?view=semaine&date=2026-12-02&projects=5,6");
     expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("2 projets sur 3"));
   });

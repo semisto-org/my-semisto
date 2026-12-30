@@ -158,7 +158,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_equal ailleurs.id, session[:hub_id]
     # L'adresse v1 du composeur mène à celui de l'app React (#294), dans le hub posé par la porte.
     follow_redirect!
-    assert_redirected_to "/app/projects/#{projet.id}/documents/new?dossier=#{coffre.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/documents/new?folder=#{coffre.id}"
   end
 
   test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do

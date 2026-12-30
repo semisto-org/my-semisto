@@ -39,7 +39,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{@brico.id}"
     assert_response :forbidden
-    get "#{URL}/by-name", params: { nom: "Papeterie" }
+    get "#{URL}/by-name", params: { name: "Papeterie" }
     assert_response :forbidden
   end
 
@@ -93,7 +93,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     l = lire(exercice: 2025, structure_id: @asbl.id)
     assert_equal 10_000, l["lignes"].sole["depenses"], "mars 2026 est dans l'exercice 2025-2026, mars 2025 n'y est pas"
 
-    get "#{URL}/#{@brico.id}", params: { exercice: 2025, structure_id: @asbl.id }
+    get "#{URL}/#{@brico.id}", params: { fiscal_year: 2025, structure_id: @asbl.id }
     assert_equal [ 12_100, 1 ], JSON.parse(response.body)["fournisseur"]["chiffres"].values_at("depenses_ttc", "depenses_nb")
   end
 
@@ -134,8 +134,8 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
     assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
-    assert_match %r{\A/app/administration/expenses\?piece=\d+\z}, f["pieces"].last["url"]
-    assert_match %r{\A/app/administration/revenues\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
+    assert_match %r{\A/app/administration/expenses\?record=\d+\z}, f["pieces"].last["url"]
+    assert_match %r{\A/app/administration/revenues\?record=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
 
     autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
     get "#{URL}/#{autre.id}"
@@ -144,14 +144,14 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
 
   test "la fiche d'un nom tapé ; un nom qui désigne un contact rend sa fiche ; un nom vide est refusé" do
     depense(supplier: "Papeterie Exemple", euros: 10)
-    get "#{URL}/by-name", params: { nom: "  Papeterie Exemple " }
+    get "#{URL}/by-name", params: { name: "  Papeterie Exemple " }
     f = JSON.parse(response.body)["fournisseur"]
     assert_equal [ nil, "Papeterie Exemple", nil, 1 ], [ f["contact_id"], f["nom"], f["facturation"], f.dig("chiffres", "depenses_nb") ]
 
-    get "#{URL}/by-name", params: { nom: "brico exemple" }
+    get "#{URL}/by-name", params: { name: "brico exemple" }
     assert_equal @brico.id, JSON.parse(response.body).dig("fournisseur", "contact_id")
 
-    get "#{URL}/by-name", params: { nom: " " }
+    get "#{URL}/by-name", params: { name: " " }
     assert_response :unprocessable_content
   end
 
@@ -214,9 +214,9 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     a_payer = URI.parse(f.dig("liens", "a_payer"))
     assert_equal "/app/administration/expenses", a_payer.path
     q = Rack::Utils.parse_query(a_payer.query)
-    assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "exercice", "status")
+    assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "fiscal_year", "status")
     sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
-    assert_equal [ "Brico Exemple", "tous", "manquant" ], sans.values_at("q", "exercice", "justificatif")
+    assert_equal [ "Brico Exemple", "tous", "manquant" ], sans.values_at("q", "fiscal_year", "receipt")
   end
 
   test "les chiffres de la période portent aussi le HT des dépenses et des recettes (pour « dont TVA » et « HTVA »)" do
@@ -263,7 +263,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
     assert_equal 9, f.dig("pieces_total", "depenses")
     assert_match %r{\A/app/administration/expenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
-    assert_match(/exercice=tous/, f.dig("liens", "depenses"))
+    assert_match(/fiscal_year=tous/, f.dig("liens", "depenses"))
   end
 
   test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement, ceux qui soldent ses pièces sont rapprochés" do
@@ -277,7 +277,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     ligne = m.dig("a_rapprocher", "lignes").sole
     assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
                  ligne.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
-    assert_match %r{\A/app/administration/reconciliation\?.*piece=#{a.id}}, ligne["url"]
+    assert_match %r{\A/app/administration/reconciliation\?.*record=#{a.id}}, ligne["url"]
     assert_equal 0, m.dig("rapproches", "total")
 
     # Rapproché : le mouvement qui solde une pièce de la période passe dans l'autre colonne.

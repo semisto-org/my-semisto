@@ -97,7 +97,7 @@ export type ChoixAdministratif = { structure_id?: string | null; exercice?: stri
 
 export function requeteAccueil(choix: ChoixAdministratif): string {
   const params = new URLSearchParams();
-  for (const [cle, valeur] of Object.entries(choix)) if (valeur) params.set(cle, valeur);
+  for (const [name, value] of Object.entries({ structure_id: choix.structure_id, fiscal_year: choix.exercice, period: choix.periode })) if (value) params.set(name, value);
   const q = params.toString();
   return `/my/administration/home${q ? `?${q}` : ""}`;
 }
@@ -273,7 +273,7 @@ export type FicheDepense = {
 
 // Les paramètres de l'écran, ceux de la v1, tels qu'ils sont dans l'adresse
 // (sans `piece`, qui n'ouvre que le tiroir).
-export const FILTRES_DEPENSES = ["structure_id", "exercice", "status", "q", "quarter", "pole_id", "project_id", "montant_min", "montant_max", "justificatif"] as const;
+export const FILTRES_DEPENSES = ["structure_id", "fiscal_year", "status", "q", "quarter", "pole_id", "project_id", "amount_min", "amount_max", "receipt"] as const;
 
 export function requeteDepenses(params: URLSearchParams): string {
   const p = new URLSearchParams();
@@ -417,7 +417,7 @@ export type FournisseurMouvements = {
 
 // Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
 // `contact` ni `nom`, qui n'ouvrent que le tiroir.
-export const FILTRES_FOURNISSEURS = ["structure_id", "exercice", "q", "tri", "sens"] as const;
+export const FILTRES_FOURNISSEURS = ["structure_id", "fiscal_year", "q", "sort", "direction"] as const;
 
 export function requeteFournisseurs(params: URLSearchParams): string {
   const p = new URLSearchParams();
@@ -451,11 +451,11 @@ export function modifierFournisseur(id: number, champs: Partial<Record<ChampCont
 // Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
 export function useFournisseur(choix: { contact: number | null; nom: string | null }, params: URLSearchParams) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
-  if (choix.contact === null && choix.nom) p.set("nom", choix.nom);
+  if (choix.contact === null && choix.nom) p.set("name", choix.nom);
   const q = p.toString();
   const chemin = `/my/administration/suppliers/${choix.contact ?? "by-name"}${q ? `?${q}` : ""}`;
   return useQuery<FicheFournisseur>({
@@ -553,7 +553,7 @@ export function useFormulaireDepense({
 }: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
-  if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (dupliquer) p.set("duplicate", String(dupliquer));
   if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireDepense>({
@@ -741,7 +741,7 @@ export function useFormulaireRecette({
 }: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
-  if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (dupliquer) p.set("duplicate", String(dupliquer));
   if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireRecette>({
@@ -834,7 +834,7 @@ const ONGLETS_MOUVEMENTS: [string, string][] = [
 // `status` dans l'adresse (comme la v1), `tab` pour l'API du grand livre.
 export function useMouvements(params: URLSearchParams, actif: boolean) {
   const cadre = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
+  for (const cle of ["structure_id", "fiscal_year"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
   const status = ONGLETS_MOUVEMENTS.some(([c]) => c === params.get("status")) ? params.get("status") : null;
   const q = params.get("q")?.trim() || null;
   const compte = params.get("cash_account_id") || null;
@@ -960,7 +960,7 @@ export function creerContact(label: string): Promise<Option> {
 // (le filtre « Projet ventilé »).
 export function chercherProjets(q: string, signal?: AbortSignal, ventiles?: "depenses" | "recettes"): Promise<GroupeOptions[]> {
   const params = new URLSearchParams({ q });
-  if (ventiles) params.set("ventiles", ventiles);
+  if (ventiles) params.set("allocated", ventiles);
   return api<{ groupes: GroupeOptions[] }>(`/my/administration/projects?${params}`, { signal }).then((r) => r.groupes);
 }
 
@@ -1028,10 +1028,10 @@ export const VUES_RAPPROCHEMENT: Record<string, VueRapprochement> = { a_traiter:
 // onglets des autres écrans ; les filtres q, compte, sens, mois ; la page.
 export function useRapprochement(params: URLSearchParams, actif: boolean) {
   const cadre = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
+  for (const cle of ["structure_id", "fiscal_year"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
   const vue = VUES_RAPPROCHEMENT[params.get("status") ?? ""] ?? "to_process";
   const filtres = new URLSearchParams({ view: vue });
-  for (const [adresse, api] of [["q", "q"], ["compte", "account_id"], ["sens", "direction"], ["mois", "month"], ["page", "page"]] as const) {
+  for (const [adresse, api] of [["q", "q"], ["account", "account_id"], ["direction", "direction"], ["month", "month"], ["page", "page"]] as const) {
     const v = params.get(adresse)?.trim();
     if (v) filtres.set(api, v);
   }

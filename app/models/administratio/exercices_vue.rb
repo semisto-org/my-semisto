@@ -145,13 +145,13 @@ class Administratio::ExercicesVue
     case item
     when Expense
       { libelle: item.name.presence || I18n.t("administratio.tva.untitled"), detail: detail(item.piece_date, item.total_incl_vat_cents),
-        url: v2(DEPENSES_V2, fy, piece: item.id) }
+        url: v2(DEPENSES_V2, fy, record: item.id) }
     when Revenue
       { libelle: item.name.presence || I18n.t("administratio.tva.untitled"), detail: detail(item.piece_date, item.total_incl_vat_cents),
-        url: v2(RECETTES_V2, fy, piece: item.id) }
+        url: v2(RECETTES_V2, fy, record: item.id) }
     when Transaction
       { libelle: item.counterpart.presence || item.memo.presence || I18n.t("administratio.tva.untitled"), detail: detail(item.date, item.amount_cents),
-        url: v2(MOUVEMENTS_V2, fy, piece: item.id) }
+        url: v2(MOUVEMENTS_V2, fy, record: item.id) }
     when FiscalYear
       { libelle: t("year_title", label: item.label), detail: nil, exercice_id: item.id, url: nil }
     end
@@ -160,7 +160,7 @@ class Administratio::ExercicesVue
   def detail(date, cents) = [ (I18n.l(date) if date), H.eur_cents(cents) ].compact.join(" · ")
 
   def v2(base, fy, **args)
-    "#{base}?#{{ structure_id: fy.structure_id, exercice: fy.starts_on.year }.merge(args).to_query}"
+    "#{base}?#{{ structure_id: fy.structure_id, fiscal_year: fy.starts_on.year }.merge(args).to_query}"
   end
 
   def pieces_ouvertes(fy, bloc, cle, sorte)
@@ -174,7 +174,7 @@ class Administratio::ExercicesVue
         annee = i["date"].present? ? Date.parse(i["date"]).year : fy.starts_on.year
         { id: i["id"], reference: i["reference"], libelle: i["name"].presence || I18n.t("administratio.tva.untitled"), tiers: i["party"].presence,
           total_cents: i["total_cents"].to_i,
-          url: "#{sorte == 'expense' ? DEPENSES_V2 : RECETTES_V2}?#{{ structure_id: fy.structure_id, exercice: annee, piece: i['id'] }.to_query}" }
+          url: "#{sorte == 'expense' ? DEPENSES_V2 : RECETTES_V2}?#{{ structure_id: fy.structure_id, fiscal_year: annee, record: i['id'] }.to_query}" }
       end,
       plus: bloc["count"].to_i > elements.size ? t("more", count: bloc["count"].to_i - elements.size) : nil
     }

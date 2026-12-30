@@ -32,7 +32,7 @@ const LISTE: ListeMembres = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: {
     accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administration/members?exercice=2026", badge: null }] }],
+    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administration/members?fiscal_year=2026", badge: null }] }],
     reglages: [],
   },
   colonnes: {
@@ -64,7 +64,7 @@ const LISTE: ListeMembres = {
   demandes: [],
   prochaine_ag: null,
   envois: null,
-  liens: { nouveau: "/app/administration/members?piece=nouveau", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
+  liens: { nouveau: "/app/administration/members?record=new", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
 };
 
 const fiche = (extra: Partial<FicheMembre> = {}): FicheMembre => ({
@@ -134,7 +134,7 @@ describe("Administratif, Membres", () => {
 
   it("Ajouter un membre : le tiroir se remplit, part à l'API, puis ouvre la fiche du nouveau membre", async () => {
     const appels = stub();
-    const router = renderPage("/administration/members?piece=nouveau");
+    const router = renderPage("/administration/members?record=new");
     const formulaire = await screen.findByTestId("nouveau-membre");
     expect(screen.getByRole("heading", { level: 2, name: "Ajouter un membre" })).toBeInTheDocument();
     fireEvent.change(within(formulaire).getByLabelText("Nom"), { target: { value: "Camille Exemple" } });
@@ -143,19 +143,19 @@ describe("Administratif, Membres", () => {
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/members"))).toBe(true));
     const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/members"))!;
     expect(JSON.parse(post.body!)).toMatchObject({ name: "Camille Exemple", email: "camille@exemple.org" });
-    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    await waitFor(() => expect(router.state.location.search).toContain("record=2"));
   });
 
   it("Ajouter un membre : un refus du serveur se lit dans une alerte, le tiroir reste ouvert", async () => {
     stub({ refus: { code: "invalid", messages: ["Adresse e-mail invalide"] } });
-    const router = renderPage("/administration/members?piece=nouveau");
+    const router = renderPage("/administration/members?record=new");
     const formulaire = await screen.findByTestId("nouveau-membre");
     fireEvent.change(within(formulaire).getByLabelText("Nom"), { target: { value: "Camille Exemple" } });
     fireEvent.change(within(formulaire).getByLabelText("Adresse e-mail"), { target: { value: "camille@exemple.org" } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter le membre" }));
     expect(await within(formulaire).findByRole("alert")).toBeInTheDocument();
     expect(within(formulaire).getByLabelText("Nom")).toHaveAttribute("aria-invalid", "true");
-    expect(router.state.location.search).toContain("piece=nouveau");
+    expect(router.state.location.search).toContain("record=new");
   });
 
   it("le tableau : colonnes choisies, cotisation et suivi, à régler en pied, filtres de la v1", async () => {
@@ -165,12 +165,12 @@ describe("Administratif, Membres", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Membres" })).toBeInTheDocument();
     expect(entetes()).toEqual(expect.arrayContaining(["Membre", "Type", "Membre depuis", "Cotisation", "À régler", "Compte", "Domicile"]));
     const [premiere, seconde] = screen.getAllByTestId("rangee");
-    expect(within(premiere!).getByRole("link", { name: "Anna Exemple 1" })).toHaveAttribute("href", "/administration/members?piece=1");
+    expect(within(premiere!).getByRole("link", { name: "Anna Exemple 1" })).toHaveAttribute("href", "/administration/members?record=1");
     expect(within(premiere!).getByText("+ 2 autres adresses")).toBeInTheDocument();
     expect(within(premiere!).getByText("Demande envoyée le 02/10/2026")).toBeInTheDocument();
     expect(within(seconde!).getByText("Payée le 01/02/2026")).toBeInTheDocument();
     expect(screen.getByTestId("pied").textContent).toMatch(/20,00\s?€/);
-    expect(screen.getByRole("link", { name: "Nouveau membre" })).toHaveAttribute("href", "/administration/members?piece=nouveau");
+    expect(screen.getByRole("link", { name: "Nouveau membre" })).toHaveAttribute("href", "/administration/members?record=new");
     expect(screen.getByRole("link", { name: "Barème des cotisations" })).toHaveAttribute("href", "/administration/members/fee-scale");
     // Pas admin du hub : ni promotion, ni envois groupés, ni demandes à décider.
     expect(screen.queryByRole("link", { name: "Promouvoir des contacts" })).not.toBeInTheDocument();
@@ -210,7 +210,7 @@ describe("Administratif, Membres", () => {
 
   it("la fiche : faits, journal daté des types (lu tel quel), cotisations", async () => {
     stub();
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(screen.getByRole("dialog", { name: "Anna Exemple 1" })).toBeInTheDocument();
     const journal = within(f).getByTestId("journal-types");
@@ -225,7 +225,7 @@ describe("Administratif, Membres", () => {
 
   it("changer le type : une date effective, par le geste daté de la v1", async () => {
     const appels = stub();
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(f).getByRole("button", { name: "Changer le type" }));
     const form = within(f).getByRole("form", { name: "Changer le type" });
@@ -242,7 +242,7 @@ describe("Administratif, Membres", () => {
 
   it("marquer la cotisation payée à une date ; le rappel se confirme avant de partir", async () => {
     const appels = stub();
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
     const paiement = within(f).getByRole("form", { name: "Marquer la cotisation payée" });
@@ -266,7 +266,7 @@ describe("Administratif, Membres", () => {
 
   it("le registre : une date de sortie exige une décision, avant tout envoi", async () => {
     const appels = stub();
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(f).getByRole("button", { name: "Domicile et sortie" }));
     const form = within(f).getByRole("form", { name: "Domicile et sortie" });
@@ -291,42 +291,42 @@ describe("Administratif, Membres", () => {
   });
 
   // Les anciennes pages v1 de geste (`edit_type`, `edit_fee`, `edit_registry`, `edit_emails`) redirigent vers le tiroir du
-  // membre avec `?geste=` : le formulaire du geste s'ouvre, puis le geste quitte l'adresse (recharger ne le rouvre pas).
-  it("?geste=type ouvre « Changer le type » dans le tiroir du membre, puis quitte l'adresse", async () => {
+  // membre avec `?intent=` : le formulaire du geste s'ouvre, puis le geste quitte l'adresse (recharger ne le rouvre pas).
+  it("?intent=type ouvre « Changer le type » dans le tiroir du membre, puis quitte l'adresse", async () => {
     const appels = stub();
-    const router = renderPage("/administration/members?geste=type&piece=1");
+    const router = renderPage("/administration/members?intent=type&record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).getByRole("form", { name: "Changer le type" })).toBeInTheDocument();
     expect(within(f).getByRole("button", { name: "Changer le type", expanded: true })).toBeInTheDocument();
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
     expect(ecritures(appels)).toHaveLength(0);
   });
 
-  it("?geste=payer ouvre « Marquer payée » quand une cotisation est à régler, et laisse la fiche telle quelle sinon", async () => {
+  it("?intent=payer ouvre « Marquer payée » quand une cotisation est à régler, et laisse la fiche telle quelle sinon", async () => {
     stub();
-    renderPage("/administration/members?geste=payer&piece=1");
+    renderPage("/administration/members?intent=payer&record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).getByRole("form", { name: "Marquer la cotisation payée" })).toBeInTheDocument();
     cleanup();
     stub({ membre: fiche({ a_regler: null }) });
-    const router = renderPage("/administration/members?geste=payer&piece=1");
+    const router = renderPage("/administration/members?intent=payer&record=1");
     const g = await screen.findByTestId("fiche-membre");
     expect(within(g).queryByRole("form", { name: "Marquer la cotisation payée" })).toBeNull();
     expect(within(g).queryByRole("button", { name: "Marquer payée" })).toBeNull();
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
   });
 
-  it("?geste=registre ouvre « Domicile et sortie » avec le domicile du membre", async () => {
+  it("?intent=registre ouvre « Domicile et sortie » avec le domicile du membre", async () => {
     stub();
-    renderPage("/administration/members?geste=registre&piece=1");
+    renderPage("/administration/members?intent=registre&record=1");
     const f = await screen.findByTestId("fiche-membre");
     const form = within(f).getByRole("form", { name: "Domicile et sortie" });
     expect(within(form).getByLabelText(/Domicile/)).toHaveValue("Rue Exemple 1, 5000 Namur");
   });
 
-  it("?geste=adresses amène sur la section « Adresses e-mail » : son titre prend le focus", async () => {
+  it("?intent=adresses amène sur la section « Adresses e-mail » : son titre prend le focus", async () => {
     stub();
-    renderPage("/administration/members?geste=adresses&piece=1");
+    renderPage("/administration/members?intent=adresses&record=1");
     const f = await screen.findByTestId("fiche-membre");
     const titre = within(within(f).getByTestId("adresses")).getByRole("heading", { name: "Adresses e-mail" });
     await waitFor(() => expect(titre).toHaveFocus());
@@ -335,14 +335,14 @@ describe("Administratif, Membres", () => {
 
   it("un geste inconnu de l'adresse n'ouvre rien", async () => {
     stub();
-    renderPage("/administration/members?geste=supprimer&piece=1");
+    renderPage("/administration/members?intent=supprimer&record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).queryByRole("form", { name: GESTES })).toBeNull();
   });
 
   it("un geste refusé par le serveur : l'alerte prend le focus", async () => {
     stub({ refus: { code: "invalid", messages: ["Date effective invalide."] } });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(f).getByRole("button", { name: "Changer le type" }));
     fireEvent.click(within(within(f).getByRole("form", { name: "Changer le type" })).getByRole("button", { name: "Changer le type" }));
@@ -353,7 +353,7 @@ describe("Administratif, Membres", () => {
 
   it("les adresses : ajouter, rendre principale et retirer après confirmation", async () => {
     const appels = stub();
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("adresses");
     expect(within(section).getByText("Principale")).toBeInTheDocument();
@@ -382,7 +382,7 @@ describe("Administratif, Membres", () => {
 
   it("une adresse refusée : le message du serveur, à côté du champ", async () => {
     stub({ refus: { code: "invalid", messages: ["E-mail n'est pas valide"], champs: { email: ["E-mail n'est pas valide"] } } });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("adresses");
     const champ = within(section).getByLabelText("Ajouter une adresse");
@@ -395,7 +395,7 @@ describe("Administratif, Membres", () => {
 
   it("un renvoi refusé s'annonce sans marquer le champ d'ajout", async () => {
     stub({ refus: { code: "invalid", messages: ["Trop de liens envoyés, réessaie plus tard."] } });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("adresses");
     fireEvent.click(within(section).getByRole("button", { name: /^Renvoyer le lien/ }));
@@ -430,7 +430,7 @@ describe("Administratif, Membres", () => {
         },
       }),
     });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("adresses");
     expect(within(section).getByTestId("adresses-refus")).toHaveTextContent(/depuis « Mon compte »/);
@@ -490,14 +490,14 @@ describe("Administratif, Membres", () => {
 
   it("le rappel : jamais proposé sans cotisation à régler ; une fois parti, la confirmation le dit", async () => {
     stub({ membre: fiche({ a_regler: null, cotisation: { cle: "current", libelle: "En ordre" } }) });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).queryByRole("button", { name: "Envoyer un rappel" })).toBeNull();
     expect(within(f).queryByRole("button", { name: "Marquer payée" })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
     stub({ membre: fiche({ a_regler: { ...fiche().a_regler!, rappel_le: "2026-08-02" } }) });
-    renderPage("/administration/members?piece=1");
+    renderPage("/administration/members?record=1");
     const g = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(g).getByRole("button", { name: "Envoyer un rappel" }));
     expect(within(g).getByRole("form", { name: "Envoyer un rappel" }).textContent).toMatch(/Un rappel a déjà été envoyé le 02\/08\/2026/);

@@ -8,7 +8,7 @@ import { Breadcrumb } from "../ui/Navigation";
 // « Modifier un timesheet », d'après l'écran v1 `timesheets#edit` (#770) : tout
 // ce que la ligne porte (date, heures, kilomètres, nature, hors forfait, note,
 // phase), le projet qui ne bouge pas d'ici, la corbeille et le retour à l'écran
-// d'où l'on vient (`?retour=` : la réunion ou l'événement, sinon « Mes heures »).
+// d'où l'on vient (`?return_to=` : la réunion ou l'événement, sinon « Mes heures »).
 // Le message v1 sur les heures de design (elles se pointent dans Terranova) suit
 // le formulaire.
 
@@ -32,7 +32,7 @@ export function ModifierTimesheet() {
   const h1 = useRef<HTMLHeadingElement>(null);
   const [params] = useSearchParams();
   // Le retour est un identifiant de réunion, jamais une adresse : pas de redirection ouverte.
-  const retour = /^\d+$/.test(params.get("retour") ?? "") ? `/events/${params.get("retour")}` : "/my/timesheets";
+  const retour = /^\d+$/.test(params.get("return_to") ?? "") ? `/events/${params.get("return_to")}` : "/my/timesheets";
   const l = requete.data;
   useEffect(() => {
     if (l) h1.current?.focus();

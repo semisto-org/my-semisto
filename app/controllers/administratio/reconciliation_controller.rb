@@ -18,7 +18,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
   # La page est l'écran React `/app/administration/reconciliation` (mêmes filtres, mêmes onglets, J/K/Entrée/E/N) :
   # compte, mouvement et mois sont ceux du hub. Le volet d'un mouvement (Turbo Frame) reste servi.
   def show
-    return if !turbo_frame_request? && redirige_vers_react(**rapprochement_borne(params), exercice: exercice_annee || Administratio::Exercice::TOUS)
+    return if !turbo_frame_request? && redirige_vers_react(**rapprochement_borne(params), fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
 
     @accounts = current_hub.cash_accounts.ordered
     @vue = params[:vue].presence_in(VUES) || "a_traiter"

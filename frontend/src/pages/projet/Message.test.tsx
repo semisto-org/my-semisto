@@ -219,7 +219,7 @@ describe("Page d'un message", () => {
   it("second tableau : le retour mène à son onglet", async () => {
     stub({ ...structuredClone(DONNEES), tableau: { id: 73, title: "Annonces", premier: false } });
     renderPage("/projects/7/messages/101");
-    expect(await screen.findByRole("link", { name: /Annonces/ })).toHaveAttribute("href", "/projects/7/messages?tableau=73");
+    expect(await screen.findByRole("link", { name: /Annonces/ })).toHaveAttribute("href", "/projects/7/messages?board=73");
   });
 
   it("404 : introuvable, sans réessayer", async () => {

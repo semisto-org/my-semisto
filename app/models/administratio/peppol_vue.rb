@@ -172,6 +172,6 @@ class Administratio::PeppolVue
 
   def depense_url(e)
     annee = (e.invoice_date || e.created_at&.to_date)&.year
-    "/app/administration/expenses?#{{ exercice: annee, piece: e.id }.compact.to_query}"
+    "/app/administration/expenses?#{{ fiscal_year: annee, record: e.id }.compact.to_query}"
   end
 end

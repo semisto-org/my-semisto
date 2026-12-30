@@ -169,13 +169,13 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     p = produit
     vente([ p, 1 ], date: Date.new(Date.current.year, 1, 15))
     vente([ p, 2 ], date: Date.new(Date.current.year - 1, 6, 1))
-    get VENTES, params: { exercice: Date.current.year }
+    get VENTES, params: { fiscal_year: Date.current.year }
     corps = response.parsed_body["administratif_ventes"]
     assert_equal 1, corps["lignes"].size
     assert_equal 2500, corps["totaux"]["total"]
     assert_equal "sales", corps["colonnes"]["table"]
     assert_equal "1× Pommier Reinette", corps["lignes"].first["articles"]
-    get VENTES, params: { exercice: "tous" }
+    get VENTES, params: { fiscal_year: "tous" }
     assert_equal 2, response.parsed_body["administratif_ventes"]["lignes"].size
   end
 
@@ -212,7 +212,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     p = produit
     s = vente([ p, 1 ], date: Date.new(2024, 5, 2))
     cloturer(2024)
-    get VENTES, params: { exercice: 2024 }
+    get VENTES, params: { fiscal_year: 2024 }
     ligne = response.parsed_body["administratif_ventes"]["lignes"].first
     assert_match "clôturé", ligne["figee"]
     corps = ecrire(:patch, "#{VENTES}/#{s.id}/field", field: "note", value: "Après coup")

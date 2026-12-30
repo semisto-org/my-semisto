@@ -24,7 +24,7 @@ module Academio
       @mine = params[:filtre] == "miennes"
       # Les tâches d'Academy sont en React (`/app/academy/tasks`) : la session est celle que `projects` a retrouvée
       # parmi les projets ouverts à la personne (jamais celle de la requête), le filtre seulement « miennes ».
-      redirige_vers_react(session_id: @project&.id, filtre: (@mine ? "miennes" : nil))
+      redirige_vers_react(session_id: @project&.id, filter: (@mine ? "miennes" : nil))
     end
 
     def create

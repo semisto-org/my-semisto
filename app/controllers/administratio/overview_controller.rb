@@ -9,9 +9,8 @@ class Administratio::OverviewController < Administratio::BaseController
   REVENUE_DATE = "COALESCE(date, DATE(created_at))".freeze
 
   def show
-    suite = params.permit(:structure_id, :exercice).to_h.compact_blank
-    # La v1 disait `period`, l'écran React `periode` (`Accueil.tsx`).
-    suite["periode"] = params[:period].to_s if params[:period].present?
+    kept = params.permit(:structure_id, :exercice, :fiscal_year, :period).to_h.compact_blank
+    suite = LegacyPathRedirect.current_params(kept)
     redirect_to [ "/app/administration", suite.to_query.presence ].compact.join("?")
   end
 end

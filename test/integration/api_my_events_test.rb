@@ -563,7 +563,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert regle.series_instances.any?
     assert(regle.series_instances.all? { |i| i.pole_id == pole.id })
 
-    get "/api/v1/agenda", params: { debut: "2026-11-02", fin: "2026-11-08" }
+    get "/api/v1/agenda", params: { start: "2026-11-02", end: "2026-11-08" }
     assert_response :success
     agenda = response.parsed_body["agenda"]
     evenement = agenda["evenements"].find { |e| e["title"] == "Les midis" }

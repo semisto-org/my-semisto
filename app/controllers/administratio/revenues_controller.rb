@@ -11,7 +11,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   # mêmes filtres, mêmes noms de paramètres (voir `ExpensesController#index`).
   def index
     redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
-                        piece: current_hub.revenues.find_by(id: params[:piece])&.id)
+                        record: current_hub.revenues.find_by(id: params[:piece])&.id)
   end
 
   # Fiche de la pièce + les mouvements bancaires qui la soldent (#404) — miroir de
@@ -25,7 +25,7 @@ class Administratio::RevenuesController < Administratio::BaseController
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
-    redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
+    redirige_vers_react(duplicate: @source&.id, from: mouvement_de_depart&.id, return_to: retour_react_du_rapprochement)
   end
 
   def create

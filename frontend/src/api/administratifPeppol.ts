@@ -101,11 +101,11 @@ export type FichePeppol = {
 
 export function requetePeppol(params: URLSearchParams): string {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
-  if (params.get("vue") === "traitees") p.set("vue", "traitees");
+  if (params.get("view") === "traitees") p.set("view", "traitees");
   const q = p.toString();
   return `/my/administration/peppol${q ? `?${q}` : ""}`;
 }

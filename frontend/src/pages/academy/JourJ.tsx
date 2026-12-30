@@ -21,7 +21,7 @@ const bouton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-f
 export function JourJ() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const page = useJourJ(id, params.get("seance"));
+  const page = useJourJ(id, params.get("class"));
   const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
 
   return (
@@ -92,7 +92,7 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
             return (
               <Link
                 key={x.id}
-                to={`?seance=${x.id}`}
+                to={`?class=${x.id}`}
                 replace
                 aria-current={actuelle ? "page" : undefined}
                 className={`inline-flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-semibold no-underline ${focusClair} ${

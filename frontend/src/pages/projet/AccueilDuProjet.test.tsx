@@ -121,7 +121,7 @@ describe("Accueil d'un projet", () => {
     const outils = await screen.findByRole("region", { name: "Outils" });
     const lien = (nom: string) => within(outils).getByRole("link", { name: new RegExp(`^${nom}`) });
     expect(lien("Messages")).toHaveAttribute("href", "/projects/7/messages");
-    expect(lien("Annonces")).toHaveAttribute("href", "/projects/7/messages?tableau=60");
+    expect(lien("Annonces")).toHaveAttribute("href", "/projects/7/messages?board=60");
     expect(lien("Tâches")).toHaveAttribute("href", "/projects/7/tasks");
     expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projects/7/documents");
     expect(lien("Suivi")).toHaveAttribute("href", "/projects/7/card-tables/40");
@@ -170,7 +170,7 @@ describe("Accueil d'un projet", () => {
     // 29 px to look at, 45 px to hit.
     expect(nouveau).toHaveClass("after:-inset-y-2");
     // Un second tableau compose dans le sien.
-    expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=60");
+    expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projects/7/messages/new?board=60");
   });
 
   it("la carte Tâches : listes avec progression, « Pour toi » avec l'échéance, « + Nouvelle tâche »", async () => {
@@ -237,7 +237,7 @@ describe("Accueil d'un projet", () => {
     expect(tuile("Communication")).toHaveClass("bg-tuile-pousse");
     expect(tuile("Carte en ligne")).toHaveClass("bg-tuile-lavande");
     expect(tuile("Carte en ligne")).toHaveAttribute("href", "/projects/7/documents/link/305");
-    expect(within(docs).getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/projects/7/documents/new?dossier=30");
+    expect(within(docs).getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/projects/7/documents/new?folder=30");
     expect(docs).toHaveClass("md:col-span-2");
   });
 
@@ -307,7 +307,7 @@ describe("Accueil d'un projet", () => {
     // La barre du projet et la section « Personnes du projet » le disent chacune.
     expect(screen.getAllByText("Tout le hub")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:odile@exemple.org?subject=Acc%C3%A8s");
-    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projects?vue=tous");
+    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projects?view=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
     // Nothing that writes: star, Chat on, Invite, add tool, template and leave are gone;
     // only « Copier le lien » remains in ···, as in v1.
