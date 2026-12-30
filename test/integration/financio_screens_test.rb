@@ -32,7 +32,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   end
 
   def finances(key, **params)
-    get "/api/v1/my/finances/#{key}", params: params, as: :json
+    get "/api/v1/my/finances/#{key == "pieces" ? "records" : key}", params: params, as: :json
     assert_response :success, "#{key} #{params.inspect} : #{response.status}"
     JSON.parse(response.body).fetch(ROOTS.fetch(key, "finances_#{key}"))
   end

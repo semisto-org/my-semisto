@@ -511,6 +511,8 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       "DELETE /api/v1/impersonation",
       "GET /api/v1/network/impersonations",
       "PATCH /api/v1/impersonation/banner",
+      # Fiche contact, « Voir son espace » (`access/impersonation`, écran seulement).
+      "POST /api/v1/my/contacts/:id/access/impersonation",
       "POST /api/v1/network/impersonations",
       # Espace Membre d'un membre non actif : jeton du portail, écran seulement (`ApiImpersonationsTest`).
       "POST /api/v1/network/impersonations/member_portal"
