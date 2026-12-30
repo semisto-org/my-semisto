@@ -549,6 +549,23 @@ class OpenapiGenerator
             "delete" => { "summary" => "Remove a planned cost. The real expenses that pointed at it stay in Administratif and become unplanned. 204.",
                           "parameters" => [ project, line_id ] }
           },
+          "/projects/{project_id}/program_items" => {
+            "post" => { "summary" => "Add a moment to the programme of an Academy session. day and title are required. 201 program_item; 422 invalid {messages, fields}; 403 read_only_project.",
+                        "parameters" => [ project ] + program_item_fields }
+          },
+          "/projects/{project_id}/program_items/{id}" => {
+            "patch" => { "summary" => "Correct a moment of the programme: only the fields sent change. 422 invalid {messages, fields}.",
+                         "parameters" => [ project, id_param ] + program_item_fields },
+            "delete" => { "summary" => "Remove a moment from the programme. 204.", "parameters" => [ project, id_param ] }
+          },
+          "/projects/{project_id}/program" => {
+            "patch" => { "summary" => "Show the programme to the participants in My Semisto, or hide it. Returns program {shared}.",
+                         "parameters" => [ project, param("shared", type: "boolean", required: true) ] }
+          },
+          "/projects/{project_id}/program/move_day" => {
+            "post" => { "summary" => "Move every moment of one day to another, when the dates of the session changed. Returns moved (how many).",
+                        "parameters" => [ project, param("from", required: true, description: "YYYY-MM-DD"), param("to", required: true, description: "YYYY-MM-DD") ] }
+          },
           "/projects/{project_id}/training/apply_template" => {
             "post" => { "summary" => "Pre-fill the training from its type's template (facilitators, default tariffs and packs) — Project#apply_template!, additive and idempotent. `applied` says whether anything changed.",
                         "parameters" => [ project ] }
@@ -565,7 +582,13 @@ class OpenapiGenerator
           param("due_on", description: "YYYY-MM-DD; the forecast treasury counts the cost at that date.") ]
       end
 
-      private_class_method :line_id, :budget_line_fields, :param, :id_param, :referentials, :training_tool, :participants, :training_settings
+      def self.program_item_fields
+        [ param("day", description: "YYYY-MM-DD."), param("starts", description: "HH:MM; empty for the whole day."), param("ends", description: "HH:MM, after starts."),
+          param("title"), param("details", description: "HTML."),
+          param("facilitator_ids[]", type: "array", items: { "type" => "integer" }, description: "Contact ids of the hub.") ]
+      end
+
+      private_class_method :line_id, :budget_line_fields, :program_item_fields, :param, :id_param, :referentials, :training_tool, :participants, :training_settings
     end
   end
 end

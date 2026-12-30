@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
+import type { SharedProgram } from "./academyProgram";
 import { envoyerFichier } from "./envoiDirect";
 
 // GET /api/v1/my/activities (app/models/member_activities_screen.rb) : « Mes
@@ -111,6 +112,8 @@ export type FicheActivite = {
   registration: { state: string; label: string; amounts: string | null } | null;
   featured: SessionVedette | null;
   sessions: SessionFrise[];
+  // The day-by-day programme, once the team shares it.
+  program?: SharedProgram | null;
   general_documents: DocumentActivite[];
   documents_empty: boolean;
   carpooling: Covoiturage | null;

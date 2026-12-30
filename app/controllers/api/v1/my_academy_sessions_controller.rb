@@ -78,6 +78,16 @@ module Api
                                                        user: Current.user, hub: current_hub, writable: list.bucket.writable_by?(Current.user))
       end
 
+      # The « Déroulement » tab (2026-12-30): the programme, day by day. Same guard;
+      # written through /projects/:id/program_items.
+      def program
+        list = session_list!
+        seances = visible_recordings.active.where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
+                                    .preload(:recordable).sort_by { |r| r.recordable.starts_at || Time.zone.at(0) }
+        render json: AcademySessionProgramResource.call(::Academio::PageSession.new(list), ::Academio::SessionProgram.new(list.bucket, seances: seances),
+                                                        writable: list.bucket.writable_by?(Current.user))
+      end
+
       # Weekly Academy 2026-12-16 — le parcours d'inscription de la session :
       # visiteurs de sa page semisto.org et de son formulaire (Plausible),
       # inscriptions (My Semisto), sources. Même garde que l'onglet « Inscrit·es ».

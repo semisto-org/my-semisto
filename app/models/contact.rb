@@ -628,6 +628,8 @@ class Contact < ApplicationRecord
       [ Project.where(hub_id: hub_id).where("projects.access_contact_ids @> ?::jsonb OR projects.access_contact_ids @> ?::jsonb", n, t), "access_contact_ids" ],
       [ Project.where(hub_id: hub_id).where("projects.facilitator_ids @> ?::jsonb OR projects.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ seances.where("schedule_entries.facilitator_ids @> ?::jsonb OR schedule_entries.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
+      [ SessionProgramItem.where(project_id: Project.where(hub_id: hub_id).select(:id))
+                          .where("session_program_items.facilitator_ids @> ?::jsonb OR session_program_items.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ TrainingType.where(hub_id: hub_id).where("training_types.trainer_ids @> ?::jsonb OR training_types.trainer_ids @> ?::jsonb", n, t), "trainer_ids" ]
     ].each do |cites, colonne|
       cites.klass.where(id: cites.select(:id)).find_each do |ligne|

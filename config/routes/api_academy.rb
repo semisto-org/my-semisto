@@ -134,4 +134,8 @@ resources :projects, only: [] do
   end
   # 2026-12-24 : the planned costs of a session, from its « Budget » tab.
   resources :budget_lines, only: %i[create update destroy], controller: "projects/budget_lines"
+  # 2026-12-30 : the programme of a session, from its « Déroulement » tab.
+  resources :program_items, only: %i[create update destroy], controller: "projects/program_items"
+  patch "program", to: "projects/program_items#share"
+  post "program/move_day", to: "projects/program_items#move_day"
 end

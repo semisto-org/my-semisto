@@ -151,6 +151,7 @@ class Project < ApplicationRecord
   has_many :experience_broadcasts, dependent: :destroy
   has_many :training_messages, dependent: :destroy # 2026-10-24 — emails aux participant·es
   has_many :workflow_runs, dependent: :delete_all # 2026-10-28 — échéances du workflow de la session
+  has_many :session_program_items, dependent: :destroy # « Déroulement » tab of an Academy session
   has_many :experience_relays, dependent: :destroy
   # Le pot de CE projet (Semisto Experience, étape 7) : les clôtures qui lui
   # versent une part, et les répartitions qui le désignent.

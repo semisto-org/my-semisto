@@ -560,4 +560,10 @@ describe("La fiche d'une activité", () => {
     renderPage();
     await eprouverReessayer({ alerte: "Impossible de charger cette activité.", chargement: "Chargement de l'activité…", relacher });
   });
+
+  it("le déroulement, jour par jour, une fois partagé par l'équipe", async () => {
+    stub({ ...FICHE, program: { days: [{ date: "2027-03-15", items: [{ id: 1, starts: "08:30", ends: null, title: "Accueil", details_html: "<p>Café</p>", facilitators: ["Ada Exemple"] }] }] } });
+    renderPage();
+    expect(await screen.findByTestId("activity-program")).toHaveTextContent("Lundi 15 mars8h30Accueil avec Ada ExempleCafé");
+  });
 });

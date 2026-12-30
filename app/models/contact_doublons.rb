@@ -146,6 +146,7 @@ class ContactDoublons
   # Les rôles Academy cités par id dans des listes jsonb : accès et animation
   # d'un projet, animation d'une séance, formateurs d'un type de formation.
   LISTES_IDS = { "projects" => %w[access_contact_ids facilitator_ids], "schedule_entries" => %w[facilitator_ids],
+                 "session_program_items" => %w[facilitator_ids],
                  "training_types" => %w[trainer_ids] }.freeze
 
   def self.roles_academy(ids)

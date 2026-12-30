@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
+import type { SharedProgram } from "./academyProgram";
 import type { DocumentActivite, OutilsFormateur } from "./memberActivities";
 
 // L'Espace formateur (GET /api/v1/my/trainer et /my/trainer/:id,
@@ -37,6 +38,7 @@ export type ActiviteFormateur = {
   dates: string | null;
   sessions: { id: number; line: string; title: string | null; cancelled: boolean; album_url: string | null; album_input: string | null }[];
   places: string[];
+  program?: SharedProgram | null;
   seats: { confirmed: string; hint: string; capacity: string | null; awaiting: string | null };
   general_documents: DocumentActivite[];
   session_documents: { session_id: number; label: string; documents: DocumentActivite[] }[];
