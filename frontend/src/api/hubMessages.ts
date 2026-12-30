@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { CategorieMessage, MessageDuTableau } from "./projectMessages";
-import type { CategorieProposee, MessageDuProjet } from "./projectMessage";
+import type { MessageCategory, TableMessage } from "./projectMessages";
+import type { ProposedCategory, ProjectMessage } from "./projectMessage";
 
 // La section « Discussions » du collectif, hors projet (app/models/messages_du_collectif.rb,
 // message_du_collectif.rb, MyHubMessagesController). Tout membre actif la lit et y
@@ -9,72 +9,72 @@ import type { CategorieProposee, MessageDuProjet } from "./projectMessage";
 // toute l'audience : ni choix « prévenir », ni brouillon, ni note vocale.
 // GET /api/v1/my/hub_messages, /new, /:id ; POST, PATCH ; POST/DELETE /:id/pin ; POST /import.
 
-export type GroupeDuHub = { id: number; name: string; mien: boolean };
-export type GroupeDuMessage = { id: number; name: string };
+export type HubGroup = { id: number; name: string; mien: boolean };
+export type MessageGroup = { id: number; name: string };
 
-export type MessageDuCollectifEnLigne = MessageDuTableau & { groupes: GroupeDuMessage[] };
+export type OnlineCollectiveMessage = TableMessage & { groupes: MessageGroup[] };
 
-export type MessagesDuCollectif = {
+export type CollectiveMessages = {
   projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean; collectif: true };
   tableau: { id: number; title: string };
   admin: boolean;
   archives: boolean;
   categories: { id: number; label: string }[];
-  groupes: GroupeDuHub[];
-  messages: MessageDuCollectifEnLigne[];
+  groupes: HubGroup[];
+  messages: OnlineCollectiveMessage[];
 };
 
-export type MessageDuCollectif = Omit<MessageDuProjet, "message" | "edit"> & {
+export type CollectiveMessage = Omit<ProjectMessage, "message" | "edit"> & {
   admin: boolean;
-  message: MessageDuProjet["message"] & { groupes: GroupeDuMessage[] };
-  edit: (NonNullable<MessageDuProjet["edit"]> & { groupes: GroupeDuHub[] }) | null;
+  message: ProjectMessage["message"] & { groupes: MessageGroup[] };
+  edit: (NonNullable<ProjectMessage["edit"]> & { groupes: HubGroup[] }) | null;
 };
 
-export type ComposeurDuCollectif = {
-  projet: MessagesDuCollectif["projet"];
+export type CollectiveComposer = {
+  projet: CollectiveMessages["projet"];
   board: { id: number; title: string };
-  categories: CategorieProposee[];
-  groupes: GroupeDuHub[];
+  categories: ProposedCategory[];
+  groupes: HubGroup[];
   membres_actifs: number;
 };
 
 export const hubMessagesKey = ["hub-messages"] as const;
 export const hubMessageKey = (id: number) => ["hub-message", id] as const;
 
-export function useMessagesDuCollectif({ q = "", archives = false }: { q?: string; archives?: boolean } = {}) {
-  const requete = new URLSearchParams();
-  if (q.trim()) requete.set("q", q.trim());
-  if (archives) requete.set("archived", "1");
-  const suite = requete.toString() ? `?${requete.toString()}` : "";
-  return useQuery<MessagesDuCollectif>({
+export function useCollectiveMessages({ q = "", archives = false }: { q?: string; archives?: boolean } = {}) {
+  const query = new URLSearchParams();
+  if (q.trim()) query.set("q", q.trim());
+  if (archives) query.set("archived", "1");
+  const continuation = query.toString() ? `?${query.toString()}` : "";
+  return useQuery<CollectiveMessages>({
     queryKey: [...hubMessagesKey, q.trim(), archives],
-    queryFn: ({ signal }) => api<{ hub_messages: MessagesDuCollectif }>(`/my/hub_messages${suite}`, { signal }).then((r) => r.hub_messages),
+    queryFn: ({ signal }) => api<{ hub_messages: CollectiveMessages }>(`/my/hub_messages${continuation}`, { signal }).then((r) => r.hub_messages),
     placeholderData: keepPreviousData,
   });
 }
 
-export function useMessageDuCollectif(id: number) {
-  return useQuery<MessageDuCollectif>({
+export function useCollectiveMessage(id: number) {
+  return useQuery<CollectiveMessage>({
     queryKey: hubMessageKey(id),
-    queryFn: ({ signal }) => api<{ hub_message: MessageDuCollectif }>(`/my/hub_messages/${id}`, { signal }).then((r) => r.hub_message),
+    queryFn: ({ signal }) => api<{ hub_message: CollectiveMessage }>(`/my/hub_messages/${id}`, { signal }).then((r) => r.hub_message),
     enabled: Number.isInteger(id) && id > 0,
   });
 }
 
-export function useComposeurDuCollectif() {
-  return useQuery<ComposeurDuCollectif>({
+export function useCollectiveComposer() {
+  return useQuery<CollectiveComposer>({
     queryKey: ["hub-message-composer"],
-    queryFn: ({ signal }) => api<{ hub_message_composer: ComposeurDuCollectif }>("/my/hub_messages/new", { signal }).then((r) => r.hub_message_composer),
+    queryFn: ({ signal }) => api<{ hub_message_composer: CollectiveComposer }>("/my/hub_messages/new", { signal }).then((r) => r.hub_message_composer),
     refetchOnWindowFocus: false,
   });
 }
 
-export type EnvoiDuCollectif = { title: string; body: string; categoryId: number | null; groupIds: number[] };
+export type CollectiveSending = { title: string; body: string; categoryId: number | null; groupIds: number[] };
 
-export function usePublierDansLeCollectif() {
+export function usePublishInCollective() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (m: EnvoiDuCollectif) =>
+    mutationFn: (m: CollectiveSending) =>
       api<{ message: { id: number } }>("/my/hub_messages", {
         method: "POST",
         body: { title: m.title, body: m.body, category_id: m.categoryId, group_ids: m.groupIds },
@@ -83,11 +83,11 @@ export function usePublierDansLeCollectif() {
   });
 }
 
-export function useModifierMessageDuCollectif(id: number) {
+export function useEditCollectiveMessage(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (m: Partial<EnvoiDuCollectif> & { title: string }) =>
-      api<{ hub_message: MessageDuCollectif }>(`/my/hub_messages/${id}`, {
+    mutationFn: (m: Partial<CollectiveSending> & { title: string }) =>
+      api<{ hub_message: CollectiveMessage }>(`/my/hub_messages/${id}`, {
         method: "PATCH",
         body: {
           title: m.title,
@@ -103,10 +103,10 @@ export function useModifierMessageDuCollectif(id: number) {
   });
 }
 
-export function useEpinglerDansLeCollectif(id: number) {
+export function usePinInCollective(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (epingler: boolean) => api(`/my/hub_messages/${id}/pin`, { method: epingler ? "POST" : "DELETE" }),
+    mutationFn: (pin: boolean) => api(`/my/hub_messages/${id}/pin`, { method: pin ? "POST" : "DELETE" }),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: hubMessagesKey });
       return client.invalidateQueries({ queryKey: hubMessageKey(id) });
@@ -116,7 +116,7 @@ export function useEpinglerDansLeCollectif(id: number) {
 
 // Ranger un ou plusieurs messages d'un projet dans la section (commentaires,
 // lecteurs et abonnés compris). L'onglet du projet et la section se rechargent.
-export function useRangerDansLesMessages(projetId: number) {
+export function useFileInMessages(projectId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (a: { recordingIds: number[]; hubId: number }) =>
@@ -126,13 +126,13 @@ export function useRangerDansLesMessages(projetId: number) {
         hubId: a.hubId,
       }).then((r) => r.items),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["project-messages", projetId] });
+      void client.invalidateQueries({ queryKey: ["project-messages", projectId] });
       void client.invalidateQueries({ queryKey: hubMessagesKey });
     },
   });
 }
 
 // « Visible par : Bureau, Pépinière ». Rien quand le message est ouvert à tous.
-export const visibleParEnClair = (groupes: GroupeDuMessage[]) => (groupes.length === 0 ? null : `Visible par : ${groupes.map((g) => g.name).join(", ")}`);
+export const visibleByInLight = (groups: MessageGroup[]) => (groups.length === 0 ? null : `Visible par : ${groups.map((g) => g.name).join(", ")}`);
 
-export type { CategorieMessage };
+export type { MessageCategory };

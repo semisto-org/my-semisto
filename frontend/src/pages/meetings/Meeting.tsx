@@ -17,14 +17,14 @@ import {
   type MeetingPage,
 } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
-import { lieuAVisiter, lienItineraireTexte } from "../../lib/itineraire";
-import { lienItineraire } from "../agenda/lienItineraire";
+import { venueToVisit, textDirectionsLink } from "../../lib/directions";
+import { directionsLink } from "../agenda/directionsLink";
 import { Avatar } from "../../ui/Avatar";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { dateEtHeure } from "../projet/FilDuRecording";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { dateAndHour } from "../project/RecordingThread";
 import {
   Breadcrumb,
-  CopierLeLien,
+  CopyLink,
   LoadState,
   UsefulLinks,
   useFeedback,
@@ -34,8 +34,8 @@ import {
 import {
   EventExtras,
   EventLogistics,
-  LigneGoogle,
-  PageDeLEvenement,
+  GoogleRow,
+  EventPage,
   legacyEventPageAllowed,
 } from "./EventExtras";
 import { MeetingAgenda } from "./MeetingAgenda";
@@ -43,7 +43,7 @@ import { RunningSince } from "./MeetingClock";
 import { MeetingHeld } from "./MeetingHeld";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingTriage } from "./MeetingTriage";
-import { ResumeEnTete } from "./RecapSummary";
+import { HeaderSummary } from "./RecapSummary";
 import { EventMinutes, MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingOrganisation } from "./MeetingOrganisation";
@@ -52,15 +52,15 @@ import { MeetingEnded } from "./MeetingEnded";
 import { MeetingPointNotesColumn } from "./MeetingPointNotesColumn";
 import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
-import { MeetingHeures } from "./MeetingHeures";
+import { MeetingHours } from "./MeetingHours";
 import { MeetingTimesheet } from "./MeetingTimesheet";
 import { MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
 import {
-  VueReunion,
-  retenirVueReunion,
-  vueReunionVoulue,
-} from "./vue/VueReunion";
+  MeetingView,
+  retainMeetingView,
+  wantedMeetingView,
+} from "./view/MeetingView";
 
 function showPageFact(m: MeetingPage): boolean {
   return Boolean(m.event.page) && legacyEventPageAllowed(m);
@@ -86,7 +86,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   ended: { label: "Terminée", className: "bg-tuile-ble text-ton-attention" },
 };
 
-const lien = `underline ${focus}`;
+const link = `underline ${focus}`;
 
 // Wide point-notes for the scribe, kept for this tab and this meeting only.
 export const POINT_NOTES_WIDE_KEY = "semisto.notes-du-point-larges";
@@ -120,7 +120,7 @@ function writePointNotesWide(id: number, wide: boolean) {
 // from 1280 px, the infos in a column on the right.
 export function Meeting() {
   const { id } = useParams();
-  const parEvenement = useMatch("/events/:id") !== null;
+  const byEvent = useMatch("/events/:id") !== null;
   const meeting = useMeeting(id);
   const m = meeting.data;
   useMeetingLive(m?.id);
@@ -129,30 +129,30 @@ export function Meeting() {
     m?.id,
     Boolean(m?.meeting_mode && !m.cancelled && m.status !== "ended"),
   );
-  const reunion = m ? m.meeting_mode : !parEvenement;
+  const currentMeeting = m ? m.meeting_mode : !byEvent;
   const typeStep =
-    m?.type && reunion
+    m?.type && currentMeeting
       ? [{ label: m.type.name, to: m.type.url.replace(/^\/app/, "") }]
       : [];
   const steps = [{ label: "Agenda", to: "/agenda" }, ...typeStep];
-  const courant = m
+  const current = m
     ? typeStep.length > 0 && m.starts_at
-      ? jourEtMois(m.starts_at)
+      ? dayAndMonth(m.starts_at)
       : m.title
-    : reunion
+    : currentMeeting
       ? "Réunion"
       : "Événement";
-  const enCours = Boolean(
+  const inProgress = Boolean(
     m?.meeting_mode && m.status === "running" && !m.cancelled,
   );
   return (
     <div
-      className={`flex flex-col pb-16 ${enCours ? "max-w-6xl" : "max-w-page"}`}
+      className={`flex flex-col pb-16 ${inProgress ? "max-w-6xl" : "max-w-page"}`}
     >
-      <Breadcrumb steps={steps} current={courant} />
+      <Breadcrumb steps={steps} current={current} />
       <LoadState
         query={meeting}
-        what={reunion ? "Cette réunion" : "Cet événement"}
+        what={currentMeeting ? "Cette réunion" : "Cet événement"}
       >
         {m && <Page m={m} />}
       </LoadState>
@@ -162,7 +162,7 @@ export function Meeting() {
 
 const BRUXELLES = "Europe/Brussels";
 
-function jourEtMois(iso: string): string {
+function dayAndMonth(iso: string): string {
   return new Intl.DateTimeFormat("fr-BE", {
     day: "numeric",
     month: "long",
@@ -170,7 +170,7 @@ function jourEtMois(iso: string): string {
   }).format(new Date(iso));
 }
 
-function jourCivil(d: Date): number {
+function civilDay(d: Date): number {
   const [y = 0, mo = 1, j = 1] = new Intl.DateTimeFormat("en-CA", {
     timeZone: BRUXELLES,
     year: "numeric",
@@ -184,26 +184,26 @@ function jourCivil(d: Date): number {
 }
 
 // « Aujourd'hui », « Demain », « Dans 5 jours » (jusqu'à trois semaines) ; rien au-delà.
-export function bientot(iso: string, now = new Date()): string | null {
-  const ecart = jourCivil(new Date(iso)) - jourCivil(now);
-  if (ecart < 0 || ecart > 21) return null;
-  if (ecart === 0) return "Aujourd'hui";
-  if (ecart === 1) return "Demain";
-  return `Dans ${ecart} jours`;
+export function soon(iso: string, now = new Date()): string | null {
+  const gap = civilDay(new Date(iso)) - civilDay(now);
+  if (gap < 0 || gap > 21) return null;
+  if (gap === 0) return "Aujourd'hui";
+  if (gap === 1) return "Demain";
+  return `Dans ${gap} jours`;
 }
 
 // The date of the event, like a page torn from a calendar: the month on a band,
 // the day below. Every state shows it; the running meeting too.
-function DateChip({ iso, annule }: { iso: string; annule: boolean }) {
+function DateChip({ iso, annule: cancelled }: { iso: string; annule: boolean }) {
   const d = new Date(iso);
-  const mois = new Intl.DateTimeFormat("fr-BE", {
+  const month = new Intl.DateTimeFormat("fr-BE", {
     month: "short",
     timeZone: BRUXELLES,
   })
     .format(d)
     .replace(/\./g, "")
     .toUpperCase();
-  const jour = new Intl.DateTimeFormat("fr-BE", {
+  const day = new Intl.DateTimeFormat("fr-BE", {
     day: "numeric",
     timeZone: BRUXELLES,
   }).format(d);
@@ -214,22 +214,22 @@ function DateChip({ iso, annule }: { iso: string; annule: boolean }) {
       data-testid="meeting-date-chip"
     >
       <span
-        className={`py-0.5 text-[10px] font-black tracking-[0.08em] text-white md:text-[11px] ${annule ? "bg-texte-discret" : "bg-prune"}`}
+        className={`py-0.5 text-[10px] font-black tracking-[0.08em] text-white md:text-[11px] ${cancelled ? "bg-texte-discret" : "bg-prune"}`}
       >
-        {mois}
+        {month}
       </span>
       <span className="flex flex-1 items-center justify-center text-xl font-black leading-none text-encre md:text-[28px]">
-        {jour}
+        {day}
       </span>
     </time>
   );
 }
 
-function QuiEstLa({ m }: { m: MeetingPage }) {
-  const noms = [
+function WhoIs({ m }: { m: MeetingPage }) {
+  const names = [
     ...new Set([...m.organizers, ...m.participants, ...m.attendees]),
   ];
-  if (noms.length === 0) return null;
+  if (names.length === 0) return null;
   return (
     <section
       aria-labelledby="meeting-who"
@@ -243,8 +243,8 @@ function QuiEstLa({ m }: { m: MeetingPage }) {
         Qui est là
       </h2>
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-3 p-0">
-        {noms.map((name) => {
-          const organise = m.organizers.includes(name);
+        {names.map((name) => {
+          const organized = m.organizers.includes(name);
           return (
             <li key={name} className="flex items-center gap-2">
               <Avatar name={name} size={36} />
@@ -252,7 +252,7 @@ function QuiEstLa({ m }: { m: MeetingPage }) {
                 <span className="text-sm font-medium text-encre">
                   {name.split(/\s+/)[0] ?? name}
                 </span>
-                {organise && (
+                {organized && (
                   <span className="rounded-full bg-tuile-ble px-1.5 py-px text-[10px] font-medium text-ton-attention">
                     organise
                   </span>
@@ -268,7 +268,7 @@ function QuiEstLa({ m }: { m: MeetingPage }) {
 
 type Moment = "running" | "cancelled" | "ended" | "upcoming" | "event";
 
-function momentDe(m: MeetingPage): Moment {
+function momentOf(m: MeetingPage): Moment {
   if (m.cancelled) return "cancelled";
   if (!m.meeting_mode) return "event";
   if (m.status === "running") return "running";
@@ -278,8 +278,8 @@ function momentDe(m: MeetingPage): Moment {
 
 function Page({ m }: { m: MeetingPage }) {
   const { feedback, regions } = useFeedback();
-  const moment = momentDe(m);
-  const enCours = moment === "running";
+  const moment = momentOf(m);
+  const inProgress = moment === "running";
   const [notePin, setNotePin] = useState<number | null>(null);
   const [notesFor, setNotesFor] = useState(m.id);
   const [notesWide, setNotesWide] = useState(() => readPointNotesWide(m.id));
@@ -296,8 +296,8 @@ function Page({ m }: { m: MeetingPage }) {
   };
 
   // An ended meeting says its times in the « Réunion terminée » callout, at the top.
-  const finDansLaLigne = m.ended_times && moment !== "ended";
-  const byline = (m.creator || m.recurrence_label || finDansLaLigne) && (
+  const endInRow = m.ended_times && moment !== "ended";
+  const byline = (m.creator || m.recurrence_label || endInRow) && (
     <p
       className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-sm text-texte-discret"
       data-testid="meeting-byline"
@@ -311,7 +311,7 @@ function Page({ m }: { m: MeetingPage }) {
               <>
                 {" "}
                 ·{" "}
-                <time dateTime={m.created_at}>{dateEtHeure(m.created_at)}</time>
+                <time dateTime={m.created_at}>{dateAndHour(m.created_at)}</time>
               </>
             )}
           </span>
@@ -322,23 +322,23 @@ function Page({ m }: { m: MeetingPage }) {
           <span className="sr-only">Récurrence :</span> {m.recurrence_label}
         </span>
       )}
-      {finDansLaLigne && <span>{m.ended_times}</span>}
+      {endInRow && <span>{m.ended_times}</span>}
     </p>
   );
 
   // Pendant la réunion, la vue réunion plein écran (Michael, 2026-12-17) ; on
   // peut la quitter pour la page complète, et y revenir.
-  const [vue, setVue] = useState(() => vueReunionVoulue(m.id));
-  if (enCours && vue) {
+  const [view, setView] = useState(() => wantedMeetingView(m.id));
+  if (inProgress && view) {
     return (
       <>
         {regions}
-        <VueReunion
+        <MeetingView
           m={m}
           feedback={feedback}
-          onQuitter={() => {
-            retenirVueReunion(m.id, false);
-            setVue(false);
+          onLeave={() => {
+            retainMeetingView(m.id, false);
+            setView(false);
           }}
         />
       </>
@@ -346,7 +346,7 @@ function Page({ m }: { m: MeetingPage }) {
   }
 
   const infos = <Infos m={m} feedback={feedback} />;
-  const suite = <Suite m={m} />;
+  const continuation = <Continuation m={m} />;
 
   return (
     <div className="mt-5 flex flex-col">
@@ -362,7 +362,7 @@ function Page({ m }: { m: MeetingPage }) {
         </p>
       )}
 
-      <Entete m={m} moment={moment} feedback={feedback} />
+      <Header m={m} moment={moment} feedback={feedback} />
 
       {m.cancelled && (
         <div
@@ -388,13 +388,13 @@ function Page({ m }: { m: MeetingPage }) {
         </div>
       )}
 
-      {enCours ? (
+      {inProgress ? (
         <>
           <button
             type="button"
             onClick={() => {
-              retenirVueReunion(m.id, true);
-              setVue(true);
+              retainMeetingView(m.id, true);
+              setView(true);
             }}
             className={`mt-5 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full bg-encre px-5 text-[15px] font-bold text-white hover:bg-encre-douce ${focus}`}
             data-testid="meeting-focus-back"
@@ -427,7 +427,7 @@ function Page({ m }: { m: MeetingPage }) {
                 />
                 <MeetingProposals m={m} feedback={feedback} />
               </div>
-              <QuiEstLa m={m} />
+              <WhoIs m={m} />
             </div>
             <aside
               className={
@@ -466,20 +466,20 @@ function Page({ m }: { m: MeetingPage }) {
             <div className="flex min-w-0 flex-col gap-6">
               <MeetingTriage m={m} feedback={feedback} />
               <MeetingLastTime m={m} />
-              <Carte testId="meeting-notes-card">
+              <Card testId="meeting-notes-card">
                 <MeetingNotes m={m} feedback={feedback} />
-              </Carte>
-              <Bloc>
+              </Card>
+              <Block>
                 <MeetingTimesheet m={m} feedback={feedback} />
-                <MeetingHeures m={m} />
-              </Bloc>
+                <MeetingHours m={m} />
+              </Block>
               <MeetingTranscript m={m} feedback={feedback} />
               <EventMinutes m={m} feedback={feedback} />
               <MeetingComments m={m} feedback={feedback} />
             </div>
             <aside aria-label="Infos" className="flex min-w-0 flex-col gap-4">
               {infos}
-              {suite}
+              {continuation}
               {byline}
             </aside>
           </div>
@@ -493,15 +493,15 @@ function Page({ m }: { m: MeetingPage }) {
             className={`flex min-w-0 flex-col gap-6 ${moment === "ended" || moment === "upcoming" ? "" : "order-2 xl:order-none"}`}
             data-testid="meeting-main"
           >
-            <ResumeEnTete m={m} feedback={feedback} />
-            <Principal m={m} moment={moment} feedback={feedback} />
+            <HeaderSummary m={m} feedback={feedback} />
+            <Main m={m} moment={moment} feedback={feedback} />
           </div>
           <aside
             aria-label="Infos"
             className={`flex min-w-0 flex-col gap-4 ${moment === "ended" || moment === "upcoming" ? "" : "order-1 xl:order-none"}`}
           >
             {infos}
-            {suite}
+            {continuation}
             {byline}
           </aside>
         </div>
@@ -513,7 +513,7 @@ function Page({ m }: { m: MeetingPage }) {
 // One header for every moment: the date chip, the title and its status, a
 // single line of facts, then (on the right) the neighbouring editions and the
 // actions (start, end, ···).
-function Entete({
+function Header({
   m,
   moment,
   feedback,
@@ -523,19 +523,19 @@ function Entete({
   feedback: Feedback;
 }) {
   const status = m.status && moment !== "cancelled" ? STATUS[m.status] : null;
-  const prochain =
+  const next =
     m.starts_at && (moment === "upcoming" || moment === "event")
-      ? bientot(m.starts_at)
+      ? soon(m.starts_at)
       : null;
-  const lieu = m.location ?? (m.video_url ? "En visio" : null);
+  const venue = m.location ?? (m.video_url ? "En visio" : null);
   const n = m.participants.length;
-  const gens =
+  const people =
     moment === "ended" && m.attendees.length > 0
       ? `${m.attendees.length} présent·es${n > 0 ? ` sur ${n}` : ""}`
       : n > 0 && moment !== "cancelled"
         ? `${n} ${n > 1 ? "invité·es" : "invité·e"}`
         : null;
-  const faits = [m.when_label, lieu, gens].filter((x): x is string =>
+  const done = [m.when_label, venue, people].filter((x): x is string =>
     Boolean(x),
   );
   return (
@@ -564,28 +564,28 @@ function Entete({
             )}
             {status &&
               moment !== "running" &&
-              !(moment === "upcoming" && prochain) && (
+              !(moment === "upcoming" && next) && (
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}
                 >
                   {status.label}
                 </span>
               )}
-            {prochain && (
+            {next && (
               <span
                 className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-bold text-prune"
                 data-testid="meeting-soon"
               >
-                {prochain}
+                {next}
               </span>
             )}
           </div>
-          {faits.length > 0 && (
+          {done.length > 0 && (
             <p
               className="m-0 flex flex-col gap-y-0.5 text-[15px] text-encre-douce sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5 md:text-base"
               data-testid="meeting-header-facts"
             >
-              {faits.map((f, i) => (
+              {done.map((f, i) => (
                 <span
                   key={i}
                   className="inline-flex min-w-0 items-center gap-2.5 [overflow-wrap:anywhere]"
@@ -616,7 +616,7 @@ function Entete({
       </div>
       {(m.previous || m.next) && (
         <div className="order-3 col-span-2 row-start-2 flex sm:order-none sm:pl-[62px] md:pl-[82px] lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:pl-0">
-          <Editions m={m} />
+          <Editings m={m} />
         </div>
       )}
       <div className="order-2 col-start-2 row-start-1 flex flex-wrap items-center gap-2 sm:order-none sm:justify-end lg:col-start-3">
@@ -626,13 +626,13 @@ function Entete({
   );
 }
 
-const court = (label: string) => label.replace(/\s+\d{4}$/, "");
+const short = (label: string) => label.replace(/\s+\d{4}$/, "");
 
 // « ← 10 nov. | 12 janv. → » : the previous and next editions of the same
 // type, each side only when it exists.
-function Editions({ m }: { m: MeetingPage }) {
+function Editings({ m }: { m: MeetingPage }) {
   if (!m.previous && !m.next) return null;
-  const pas = `inline-flex min-h-10 items-center gap-1.5 px-3.5 text-sm font-bold text-encre no-underline hover:bg-fond-vide ${focus}`;
+  const not = `inline-flex min-h-10 items-center gap-1.5 px-3.5 text-sm font-bold text-encre no-underline hover:bg-fond-vide ${focus}`;
   return (
     <nav
       aria-label={m.type ? `Éditions de ${m.type.name}` : "Éditions voisines"}
@@ -643,19 +643,19 @@ function Editions({ m }: { m: MeetingPage }) {
         <Link
           to={m.previous.url.replace(/^\/app/, "")}
           aria-label={`Édition précédente : ${m.previous.title}${m.previous.date_label ? `, ${m.previous.date_label}` : ""}`}
-          className={pas}
+          className={not}
         >
           <span aria-hidden="true">←</span>
-          {m.previous.date_label ? court(m.previous.date_label) : "Précédente"}
+          {m.previous.date_label ? short(m.previous.date_label) : "Précédente"}
         </Link>
       )}
       {m.next && (
         <Link
           to={m.next.url.replace(/^\/app/, "")}
           aria-label={`Édition suivante : ${m.next.title}${m.next.date_label ? `, ${m.next.date_label}` : ""}`}
-          className={pas}
+          className={not}
         >
-          {m.next.date_label ? court(m.next.date_label) : "Suivante"}
+          {m.next.date_label ? short(m.next.date_label) : "Suivante"}
           <span aria-hidden="true">→</span>
         </Link>
       )}
@@ -666,19 +666,19 @@ function Editions({ m }: { m: MeetingPage }) {
 // The infos card on the right: who, where, the useful links, Google Agenda,
 // the event's page.
 function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const heuresSurPersonnes = Boolean(
+  const hoursOnPeople = Boolean(
     m.timesheets?.linked_in_participants && m.timesheets.people.length > 0,
   );
-  const presents =
+  const present =
     m.meeting_mode &&
     m.status === "ended" &&
     m.attendees.length > 0 &&
-    !heuresSurPersonnes;
-  const absents = presents
+    !hoursOnPeople;
+  const absent = present
     ? m.participants.filter((p) => !m.attendees.includes(p))
     : [];
-  const invites = m.participants.filter((p) => !m.organizers.includes(p));
-  const lieuVisible = Boolean(
+  const guests = m.participants.filter((p) => !m.organizers.includes(p));
+  const visibleVenue = Boolean(
     m.location || m.video_url || m.meeting_link_offer?.available || m.can_write,
   );
   return (
@@ -687,7 +687,7 @@ function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       data-testid="meeting-infos"
     >
       <dl className="m-0 flex flex-col text-[15px]" data-testid="meeting-facts">
-        {presents ? (
+        {present ? (
           <Info
             label={`Présent·es`}
             extra={
@@ -696,10 +696,10 @@ function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
                 : undefined
             }
           >
-            <Personnes names={m.attendees} organizers={m.organizers} />
-            {absents.length > 0 && (
+            <People names={m.attendees} organizers={m.organizers} />
+            {absent.length > 0 && (
               <p className="m-0 mt-1 text-sm text-texte-discret">
-                Absent·es : {absents.join(", ")}
+                Absent·es : {absent.join(", ")}
               </p>
             )}
           </Info>
@@ -707,16 +707,16 @@ function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           <>
             {m.organizers.length > 0 && (
               <Info label="Organisé par">
-                <Personnes names={m.organizers} />
+                <People names={m.organizers} />
               </Info>
             )}
-            {!heuresSurPersonnes && (
+            {!hoursOnPeople && (
               <Info
                 label={m.organizers.length > 0 ? "Invité·es" : "Participants"}
-                extra={invites.length > 0 ? String(invites.length) : undefined}
+                extra={guests.length > 0 ? String(guests.length) : undefined}
               >
-                {invites.length > 0 ? (
-                  <Personnes names={invites} />
+                {guests.length > 0 ? (
+                  <People names={guests} />
                 ) : m.participants.length > 0 ? (
                   <span className="text-texte-discret">
                     Les organisateurs seulement.
@@ -728,16 +728,16 @@ function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
                 )}
               </Info>
             )}
-            {!heuresSurPersonnes && m.attendees.length > 0 && (
+            {!hoursOnPeople && m.attendees.length > 0 && (
               <Info label="Présent·es">
-                <Personnes names={m.attendees} />
+                <People names={m.attendees} />
               </Info>
             )}
           </>
         )}
-        {lieuVisible && (
+        {visibleVenue && (
           <Info label={m.location || !m.video_url ? "Lieu" : "Visio"}>
-            <Lieu m={m} feedback={feedback} />
+            <Venue m={m} feedback={feedback} />
             {!m.video_url &&
               !m.location &&
               m.meeting_link_offer &&
@@ -755,14 +755,14 @@ function Infos({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
         {(m.event.google_sync || showPageFact(m)) && (
           <div className="flex flex-col gap-1 border-t border-encre/7 py-3 text-sm last:pb-0">
             {m.event.google_sync && (
-              <Ligne label="Google Agenda">
-                <LigneGoogle m={m} />
-              </Ligne>
+              <Row label="Google Agenda">
+                <GoogleRow m={m} />
+              </Row>
             )}
             {showPageFact(m) && (
-              <Ligne label="Page">
-                <PageDeLEvenement m={m} feedback={feedback} sansEtiquette />
-              </Ligne>
+              <Row label="Page">
+                <EventPage m={m} feedback={feedback} withoutLabel />
+              </Row>
             )}
           </div>
         )}
@@ -798,7 +798,7 @@ function Info({
   );
 }
 
-function Ligne({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
       <dt className="text-encre-douce">{label}</dt>
@@ -811,7 +811,7 @@ function Ligne({ label, children }: { label: string; children: ReactNode }) {
 
 // Under the infos card: what comes next for a meeting (the next edition, or
 // plan it) and « Cette réunion a eu lieu » for an unstarted past meeting.
-function Suite({ m }: { m: MeetingPage }) {
+function Continuation({ m }: { m: MeetingPage }) {
   const n = m.next_edition;
   if (!n) return null;
   return (
@@ -824,7 +824,7 @@ function Suite({ m }: { m: MeetingPage }) {
           Prochaine édition déjà planifiée :{" "}
           <Link
             to={n.known.url.replace(/^\/app/, "")}
-            className={`inline-flex min-h-11 items-center font-bold text-prune ${lien}`}
+            className={`inline-flex min-h-11 items-center font-bold text-prune ${link}`}
             data-testid="meeting-next-edition-existing"
           >
             {n.known.date_label}
@@ -840,7 +840,7 @@ function Suite({ m }: { m: MeetingPage }) {
           </p>
           <Link
             to={`/events/new?hub=${n.hub_id}&target_project_id=${n.project_id}&next_from=${m.id}`}
-            className={`${bouton} border-2 border-prune bg-white text-prune`}
+            className={`${buttonClass} border-2 border-prune bg-white text-prune`}
             data-testid="meeting-next-edition"
           >
             Planifier la prochaine
@@ -851,7 +851,7 @@ function Suite({ m }: { m: MeetingPage }) {
   );
 }
 
-function Carte({ testId, children }: { testId?: string; children: ReactNode }) {
+function Card({ testId, children }: { testId?: string; children: ReactNode }) {
   return (
     <div
       className="rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce [&:not(:has(*))]:hidden"
@@ -863,7 +863,7 @@ function Carte({ testId, children }: { testId?: string; children: ReactNode }) {
 }
 
 // A block of the main column, hidden when its children render nothing.
-function Bloc({ children }: { children: ReactNode }) {
+function Block({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-8 [&:not(:has(*))]:hidden">
       {children}
@@ -879,7 +879,7 @@ function Description({ m }: { m: MeetingPage }) {
       className="flex flex-col gap-3 rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce"
       data-testid="meeting-description"
     >
-      <h2 id="meeting-description" className={titreCarte}>
+      <h2 id="meeting-description" className={cardTitleClass}>
         Description
       </h2>
       <RichText html={m.notes_html} />
@@ -887,10 +887,10 @@ function Description({ m }: { m: MeetingPage }) {
   );
 }
 
-const titreCarte = "m-0 text-[19px] font-black leading-tight text-encre";
+const cardTitleClass = "m-0 text-[19px] font-black leading-tight text-encre";
 
 // The main column, by moment.
-function Principal({
+function Main({
   m,
   moment,
   feedback,
@@ -899,68 +899,68 @@ function Principal({
   moment: Moment;
   feedback: Feedback;
 }) {
-  const [ajoutTache, setAjoutTache] = useState(false);
-  const [ajoutNotes, setAjoutNotes] = useState(false);
-  const aDesTaches = m.actions.length > 0;
-  const aDesNotes = m.meeting_notes.length > 0 || Boolean(m.my_note);
-  const montrerTaches = aDesTaches || ajoutTache;
-  const montrerNotes = aDesNotes || ajoutNotes;
-  const puces =
-    m.can_write && moment !== "cancelled" && (!montrerTaches || !montrerNotes);
-  const chips = puces && (
+  const [taskAddition, setTaskAddition] = useState(false);
+  const [noteAddition, setNoteAddition] = useState(false);
+  const taskHas = m.actions.length > 0;
+  const noteHas = m.meeting_notes.length > 0 || Boolean(m.my_note);
+  const showTasks = taskHas || taskAddition;
+  const showNotes = noteHas || noteAddition;
+  const bullets =
+    m.can_write && moment !== "cancelled" && (!showTasks || !showNotes);
+  const chips = bullets && (
     <div
       className="flex flex-wrap items-center gap-2"
       data-testid="meeting-add-chips"
     >
       <span className="mr-1 text-sm font-bold text-texte-discret">Ajouter</span>
-      {!montrerTaches && (
+      {!showTasks && (
         <button
           type="button"
-          onClick={() => setAjoutTache(true)}
-          className={puce}
+          onClick={() => setTaskAddition(true)}
+          className={bulletClass}
         >
           + Une tâche
         </button>
       )}
-      {!montrerNotes && (
+      {!showNotes && (
         <button
           type="button"
-          onClick={() => setAjoutNotes(true)}
-          className={puce}
+          onClick={() => setNoteAddition(true)}
+          className={bulletClass}
         >
           + Des notes
         </button>
       )}
     </div>
   );
-  const taches = montrerTaches && (
-    <Carte testId="meeting-tasks-card">
+  const tasks = showTasks && (
+    <Card testId="meeting-tasks-card">
       <MeetingTasks
         m={m}
         feedback={feedback}
-        startAdding={ajoutTache && !aDesTaches}
+        startAdding={taskAddition && !taskHas}
       />
-    </Carte>
+    </Card>
   );
-  const notes = montrerNotes && (
-    <Carte testId="meeting-notes-card">
+  const notes = showNotes && (
+    <Card testId="meeting-notes-card">
       <MeetingNotes m={m} feedback={feedback} />
-    </Carte>
+    </Card>
   );
-  const heures = (
-    <Bloc>
+  const hours = (
+    <Block>
       <MeetingTimesheet m={m} feedback={feedback} />
-      <MeetingHeures m={m} />
-    </Bloc>
+      <MeetingHours m={m} />
+    </Block>
   );
-  const commentaires = <MeetingComments m={m} feedback={feedback} />;
+  const comments = <MeetingComments m={m} feedback={feedback} />;
 
   if (moment === "cancelled")
     return (
       <>
         <Description m={m} />
         <EventMinutes m={m} feedback={feedback} />
-        {commentaires}
+        {comments}
       </>
     );
 
@@ -969,20 +969,20 @@ function Principal({
       <>
         <MeetingEnded m={m} feedback={feedback} />
         <MeetingHeld m={m} feedback={feedback} />
-        <Carte testId="meeting-minutes-card">
+        <Card testId="meeting-minutes-card">
           <MeetingMinutes m={m} feedback={feedback} />
-        </Carte>
-        <Carte testId="meeting-tasks-card">
+        </Card>
+        <Card testId="meeting-tasks-card">
           <MeetingTasks m={m} feedback={feedback} />
-        </Carte>
+        </Card>
         <MeetingContacts m={m} feedback={feedback} />
-        <Plis m={m} feedback={feedback} heures={heures} />
+        <Folds m={m} feedback={feedback} heures={hours} />
         <MeetingLastTime m={m} />
         {m.event.registrations?.form && (
           <EventExtras m={m} feedback={feedback} />
         )}
         <Description m={m} />
-        {commentaires}
+        {comments}
       </>
     );
 
@@ -1004,12 +1004,12 @@ function Principal({
         {m.event.registrations?.form && (
           <EventExtras m={m} feedback={feedback} />
         )}
-        {taches}
+        {tasks}
         {notes}
-        {heures}
+        {hours}
         <MeetingTranscript m={m} feedback={feedback} />
         {chips}
-        {commentaires}
+        {comments}
       </>
     );
 
@@ -1020,37 +1020,37 @@ function Principal({
       <EventLogistics m={m} />
       <EventExtras m={m} feedback={feedback} />
       <EventMinutes m={m} feedback={feedback} />
-      {taches}
+      {tasks}
       {notes}
-      {heures}
+      {hours}
       <MeetingTranscript m={m} feedback={feedback} />
       {chips}
-      {commentaires}
+      {comments}
     </>
   );
 }
 
-const puce = `inline-flex min-h-11 items-center rounded-full border border-dashed border-encre/25 bg-white px-3.5 text-sm font-bold text-encre-douce hover:border-prune hover:text-prune md:min-h-9 ${focus}`;
+const bulletClass = `inline-flex min-h-11 items-center rounded-full border border-dashed border-encre/25 bg-white px-3.5 text-sm font-bold text-encre-douce hover:border-prune hover:text-prune md:min-h-9 ${focus}`;
 
 // An ended meeting: what is behind it, folded, each with its count.
-function Plis({
+function Folds({
   m,
   feedback,
-  heures,
+  heures: hours,
 }: {
   m: MeetingPage;
   feedback: Feedback;
   heures: ReactNode;
 }) {
   const points = m.agenda.filter((p) => p.kind !== "pause");
-  const traites = points.filter((p) => p.state === "covered").length;
-  const enAttente = m.proposals?.items.filter((p) => !p.refused).length ?? 0;
-  const odj = [
+  const processed = points.filter((p) => p.state === "covered").length;
+  const pending = m.proposals?.items.filter((p) => !p.refused).length ?? 0;
+  const agenda = [
     points.length > 0
-      ? `${traites} ${traites > 1 ? "points traités" : "point traité"} sur ${points.length}`
+      ? `${processed} ${processed > 1 ? "points traités" : "point traité"} sur ${points.length}`
       : "Aucun point",
-    enAttente > 0
-      ? `${enAttente} ${enAttente > 1 ? "propositions" : "proposition"} en attente`
+    pending > 0
+      ? `${pending} ${pending > 1 ? "propositions" : "proposition"} en attente`
       : null,
   ]
     .filter(Boolean)
@@ -1063,13 +1063,13 @@ function Plis({
       className="flex flex-col rounded-carte bg-white px-carte-x py-1.5 shadow-carte-douce"
       data-testid="meeting-folds"
     >
-      <Pli titre="Ordre du jour" resume={odj} testId="meeting-fold-agenda">
+      <Fold titre="Ordre du jour" resume={agenda} testId="meeting-fold-agenda">
         <div className="flex flex-col gap-8" data-testid="meeting-agenda-card">
           <MeetingAgenda m={m} feedback={feedback} />
           <MeetingProposals m={m} feedback={feedback} />
         </div>
-      </Pli>
-      <Pli
+      </Fold>
+      <Fold
         titre="Notes de séance"
         resume={
           n > 0
@@ -1083,9 +1083,9 @@ function Plis({
         <div data-testid="meeting-notes-card">
           <MeetingNotes m={m} feedback={feedback} />
         </div>
-      </Pli>
+      </Fold>
       {(m.group_timesheet || h) && (
-        <Pli
+        <Fold
           titre="Heures"
           resume={
             h
@@ -1101,11 +1101,11 @@ function Plis({
           }
           testId="meeting-fold-hours"
         >
-          {heures}
-        </Pli>
+          {hours}
+        </Fold>
       )}
       {t && (
-        <Pli
+        <Fold
           titre="Transcript"
           resume={
             t.present
@@ -1123,15 +1123,15 @@ function Plis({
           testId="meeting-fold-transcript"
         >
           <MeetingTranscript m={m} feedback={feedback} />
-        </Pli>
+        </Fold>
       )}
     </div>
   );
 }
 
-function Pli({
-  titre,
-  resume,
+function Fold({
+  titre: title,
+  resume: summary,
   ok = false,
   testId,
   children,
@@ -1157,12 +1157,12 @@ function Pli({
           ▸
         </span>
         <span className="min-w-0 flex-1 text-base font-black text-encre">
-          {titre}
+          {title}
         </span>
         <span
           className={`basis-full pl-6 text-sm sm:basis-auto sm:pl-0 sm:text-right ${ok ? "font-bold text-ton-succes" : "text-encre-douce"}`}
         >
-          {resume}
+          {summary}
         </span>
       </summary>
       <div className="pb-6 pt-2" data-fold-body>
@@ -1180,15 +1180,15 @@ function Pli({
 // Whoever writes in the project edits the place here (also on the event
 // composer): empty shows « à définir ». The video URL stays in the stored
 // location when we save, so « Rejoindre » and Google Agenda stay intact.
-function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const creer = useCreateMeetingLink(m.id);
-  const enregistrer = useUpdateMeetingLocation(m.id);
+function Venue({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const create = useCreateMeetingLink(m.id);
+  const submitSave = useUpdateMeetingLocation(m.id);
   const refocus = useRefocus();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(m.location ?? "");
   const input = useRef<HTMLInputElement>(null);
-  const champId = useId();
-  const peutEditer = m.can_write;
+  const fieldId = useId();
+  const canEdit = m.can_write;
 
   useEffect(() => {
     if (editing) input.current?.focus();
@@ -1197,18 +1197,18 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     if (!editing) setDraft(m.location ?? "");
   }, [m.location, editing]);
 
-  const ouvrir = () => {
+  const open = () => {
     setDraft(m.location ?? "");
     setEditing(true);
   };
-  const fermer = () => {
+  const close = () => {
     setEditing(false);
     setDraft(m.location ?? "");
     refocus("meeting-location-edit");
   };
-  const sauver = (e: FormEvent) => {
+  const save = (e: FormEvent) => {
     e.preventDefault();
-    if (enregistrer.isPending) return;
+    if (submitSave.isPending) return;
     feedback.clear();
     const place = draft.trim();
     // The API strips the video URL from `location` for display; put it back so
@@ -1216,7 +1216,7 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     const location = m.video_url
       ? [place || null, m.video_url].filter(Boolean).join(" · ")
       : place;
-    enregistrer.mutate(location, {
+    submitSave.mutate(location, {
       onSuccess: () => {
         feedback.announce(place ? "Lieu enregistré." : "Lieu retiré.");
         setEditing(false);
@@ -1225,10 +1225,10 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       onError: feedback.fail,
     });
   };
-  const obtenir = () => {
-    if (creer.isPending) return;
+  const obtain = () => {
+    if (create.isPending) return;
     feedback.clear();
-    creer.mutate(undefined, {
+    create.mutate(undefined, {
       onSuccess: () => {
         feedback.announce("Lien Google Meet créé et posé dans le lieu.");
         refocus("meeting-join");
@@ -1236,39 +1236,39 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       onError: feedback.fail,
     });
   };
-  const offre = !m.video_url ? m.meeting_link_offer : null;
-  const modifierLieu = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+  const offer = !m.video_url ? m.meeting_link_offer : null;
+  const editVenue = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
   // Le lieu de formation du projet (coordonnées saisies) l'emporte ; sinon le texte du lieu, s'il ressemble à un lieu.
-  const texte = lieuAVisiter(m.location);
-  const itineraire = m.training_location
+  const text = venueToVisit(m.location);
+  const directions = m.training_location
     ? {
-        href: lienItineraire(m.training_location),
-        vers: m.training_location.name,
+        href: directionsLink(m.training_location),
+        to: m.training_location.name,
       }
-    : texte
-      ? { href: lienItineraireTexte(texte), vers: texte }
+    : text
+      ? { href: textDirectionsLink(text), to: text }
       : null;
   return (
     <span className="flex min-w-0 flex-col items-start gap-2">
       {editing ? (
         <form
-          onSubmit={sauver}
+          onSubmit={save}
           className="flex w-full min-w-0 flex-col gap-2"
           data-testid="meeting-location-form"
           noValidate
         >
-          <label htmlFor={champId} className="text-sm font-bold text-encre">
+          <label htmlFor={fieldId} className="text-sm font-bold text-encre">
             Lieu
           </label>
           <input
             ref={input}
-            id={champId}
+            id={fieldId}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
-                fermer();
+                close();
               }
             }}
             placeholder="Adresse, salle, lien de visio…"
@@ -1278,22 +1278,22 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              aria-disabled={enregistrer.isPending || undefined}
-              className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              aria-disabled={submitSave.isPending || undefined}
+              className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
-              {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
+              {submitSave.isPending ? "Enregistrement…" : "Enregistrer"}
             </button>
             <button
               type="button"
-              onClick={fermer}
-              className={`${bouton} border border-encre/14 bg-white text-encre-douce`}
+              onClick={close}
+              className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}
             >
               Annuler
             </button>
           </div>
         </form>
       ) : (
-        (m.location || peutEditer) && (
+        (m.location || canEdit) && (
           <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             {(m.location || !m.video_url) && (
               <span
@@ -1305,27 +1305,27 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
                 {m.location ?? "à définir"}
               </span>
             )}
-            {itineraire && (
+            {directions && (
               <a
-                href={itineraire.href}
+                href={directions.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className={modifierLieu}
+                className={editVenue}
                 data-testid="meeting-location-directions"
               >
                 Itinéraire{" "}
                 <span className="sr-only">
-                  vers {itineraire.vers} sur Google Maps (nouvel onglet)
+                  vers {directions.to} sur Google Maps (nouvel onglet)
                 </span>
               </a>
             )}
-            {peutEditer && (
+            {canEdit && (
               <button
                 type="button"
                 data-focus="meeting-location-edit"
                 aria-label="Modifier le lieu"
-                onClick={ouvrir}
-                className={modifierLieu}
+                onClick={open}
+                className={editVenue}
                 data-testid="meeting-location-edit"
               >
                 {m.location || !m.video_url ? "Modifier" : "Ajouter un lieu"}
@@ -1341,7 +1341,7 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             target="_blank"
             rel="noopener noreferrer"
             data-focus="meeting-join"
-            className={`${bouton} bg-vert-action text-white hover:bg-vert-action-fort`}
+            className={`${buttonClass} bg-vert-action text-white hover:bg-vert-action-fort`}
           >
             Rejoindre
             <span className="sr-only">
@@ -1349,25 +1349,25 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
               la visio (s'ouvre dans un nouvel onglet)
             </span>
           </a>
-          <CopierLeLien
+          <CopyLink
             url={m.video_url}
             quoi="de la visio"
             feedback={feedback}
             testId="meeting-copy-join"
           />
-          {m.meet_presence && <EnLigne id={m.id} />}
+          {m.meet_presence && <Online id={m.id} />}
         </span>
       )}
-      {offre?.available && (
+      {offer?.available && (
         <button
           type="button"
           data-focus="meeting-link"
-          aria-disabled={creer.isPending || undefined}
-          onClick={obtenir}
-          className={`${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          aria-disabled={create.isPending || undefined}
+          onClick={obtain}
+          className={`${buttonClass} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`}
           data-testid="meeting-link-create"
         >
-          {creer.isPending
+          {create.isPending
             ? "Création du lien…"
             : "Obtenir un lien Google Meet"}
         </button>
@@ -1378,7 +1378,7 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
 
 // « N en ligne » (v1 `_meet_presence_badge`) : relu toutes les 30 secondes
 // pendant le créneau ; rien à 0 ni quand Google ne répond pas.
-function EnLigne({ id }: { id: number }) {
+function Online({ id }: { id: number }) {
   const { data: n } = useMeetPresence(id, true);
   if (!n || n <= 0) return null;
   return (
@@ -1393,7 +1393,7 @@ function EnLigne({ id }: { id: number }) {
   );
 }
 
-function Personnes({
+function People({
   names,
   organizers = [],
 }: {

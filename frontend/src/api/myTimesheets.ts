@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Ratio } from "../ui/RatioHeures";
+import type { Ratio } from "../ui/HoursRatio";
 import { myBarQueryKey } from "./myBar";
 
 // « Mes heures » (app/models/my_timesheets_report.rb, la requête v1
@@ -10,7 +10,7 @@ import { myBarQueryKey } from "./myBar";
 // (corbeille, `Timesheet#trashable_by?`).
 
 export type Preset = "month" | "quarter" | "year" | "all";
-export type Nature = "billable" | "beyond_package" | "volunteer";
+export type Kind = "billable" | "beyond_package" | "volunteer";
 
 export type TimesheetEntry = {
   id: number;
@@ -18,7 +18,7 @@ export type TimesheetEntry = {
   project: { id: number; name: string } | null;
   description: string | null;
   hours: number;
-  nature: Nature;
+  nature: Kind;
   kilometers: number;
   kilometers_locked: boolean;
   trashable: boolean;
@@ -63,7 +63,7 @@ export type TimesheetForm = {
   note_max: number;
   designer_url: string;
   groups: { label: string; projects: { id: number; name: string }[] }[];
-  today_entries: { id: number; project: string | null; hours: number; nature: Nature }[];
+  today_entries: { id: number; project: string | null; hours: number; nature: Kind }[];
 };
 
 export function useTimesheetForm(enabled: boolean) {
@@ -85,11 +85,11 @@ export type TimesheetFields = {
   beyond_package?: boolean;
 };
 
-export const natureEnChamps = (n: Nature) => ({ billable: n !== "volunteer", beyond_package: n === "beyond_package" });
+export const kindInFields = (n: Kind) => ({ billable: n !== "volunteer", beyond_package: n === "beyond_package" });
 
 // Après une écriture, le résumé, le ratio, les mois et les lignes du jour se
 // relisent : une date déplace une ligne, des heures changent les sous-totaux.
-function useRelire() {
+function useReread() {
   const client = useQueryClient();
   return () =>
     Promise.all([
@@ -103,34 +103,34 @@ function useRelire() {
 
 // La fiche d'un événement ou d'une réunion porte aussi des lignes d'heures :
 // une modification ou une corbeille s'y relit.
-function useRelireAvecFiches() {
+function useRereadWithRecords() {
   const client = useQueryClient();
-  const relire = useRelire();
-  return () => Promise.all([relire(), client.invalidateQueries({ queryKey: ["meetings", "page"] })]);
+  const reread = useReread();
+  return () => Promise.all([reread(), client.invalidateQueries({ queryKey: ["meetings", "page"] })]);
 }
 
 export function useCreateTimesheet() {
-  const relire = useRelire();
+  const reread = useReread();
   return useMutation({
-    mutationFn: (champs: TimesheetFields & { project_id: number }) => api("/timesheets", { method: "POST", body: champs }),
-    onSuccess: relire,
+    mutationFn: (fields: TimesheetFields & { project_id: number }) => api("/timesheets", { method: "POST", body: fields }),
+    onSuccess: reread,
   });
 }
 
 export function useUpdateTimesheet() {
-  const relire = useRelireAvecFiches();
+  const reread = useRereadWithRecords();
   return useMutation({
-    mutationFn: ({ id, champs }: { id: number; champs: TimesheetFields }) => api(`/timesheets/${id}`, { method: "PATCH", body: champs }),
-    onSuccess: relire,
+    mutationFn: ({ id, champs: fields }: { id: number; champs: TimesheetFields }) => api(`/timesheets/${id}`, { method: "PATCH", body: fields }),
+    onSuccess: reread,
   });
 }
 
 export function useTrashTimesheet() {
-  const relire = useRelireAvecFiches();
+  const reread = useRereadWithRecords();
   return useMutation({
     mutationFn: (id: number) => api(`/recordings/${id}`, { method: "DELETE" }),
     // Une ligne déjà partie (404) se relit aussi : la liste la perd.
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
@@ -141,7 +141,7 @@ export type TimesheetLine = {
   project: { id: number; name: string } | null;
   worked_on: string;
   hours: number;
-  nature: Nature;
+  nature: Kind;
   kilometers: number;
   kilometers_locked: boolean;
   description: string | null;

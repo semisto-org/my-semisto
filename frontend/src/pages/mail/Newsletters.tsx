@@ -5,11 +5,11 @@ import {
   useAddMailComment, useFileNewsletter, useLeaveNewsletter, useMailNewsletterPreview, useMailNewsletters, useMailPresence, useMailReadMark, useUnfileNewsletter,
   type MailBin, type MailComment, type MailConversation, type MailMessage, type MailNewsletter, type MailOverview, type MailView,
 } from "../../api/mail";
-import { useHauteurClavier } from "../../lib/clavier";
+import { useKeyboardHeight } from "../../lib/keyboard";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon, type IconName } from "../../ui/Icon";
-import { Skeleton, useToast } from "../../ui/Retours";
+import { Skeleton, useToast } from "../../ui/Feedback";
 import { BookmarkButton } from "./BookmarkButton";
 import { Comment, CommentField, refusal } from "./Comments";
 import { keepNote, readNote } from "./draft";
@@ -100,11 +100,11 @@ export function FileQuestion({ conversation, onClose, onFiled }: { conversation:
           <Point icon="newsletter" title={others ? `${n.issues} numéros déjà reçus sont rangés` : "Ce numéro est rangé"}>
             {others ? `${listed(n.mailboxes.map((m) => `${m.issues} dans ${m.name}`))}, dont celui-ci.` : `C'est le premier reçu dans ${conversation.mailbox.name}.`}
           </Point>
-          <Point icon="flecheDroite" title="Les prochains y arrivent directement">Quelle que soit la boîte qui les reçoit.</Point>
+          <Point icon="arrowRight" title="Les prochains y arrivent directement">Quelle que soit la boîte qui les reçoit.</Point>
           {n.by === "list" ? (
-            <Point icon="espaceMembre" title="Leurs messages personnels restent dans la boîte">Si quelqu'un t'écrit, tu le vois comme d'habitude.</Point>
+            <Point icon="memberSpace" title="Leurs messages personnels restent dans la boîte">Si quelqu'un t'écrit, tu le vois comme d'habitude.</Point>
           ) : (
-            <Point icon="espaceMembre" title="Tous les emails de cette adresse y vont">{n.sender}. Ce qui vient d'une autre adresse reste dans la boîte.</Point>
+            <Point icon="memberSpace" title="Tous les emails de cette adresse y vont">{n.sender}. Ce qui vient d'une autre adresse reste dans la boîte.</Point>
           )}
         </ul>
       )}
@@ -181,7 +181,7 @@ export function NewsletterFilters({ view, onSender }: { view: NewslettersView; o
       <Link to={pathOf({ kind: "newsletters" })} aria-current={!view.commented && !view.newsletterId ? "true" : undefined} className={pill(!view.commented && !view.newsletterId)}>Toutes</Link>
       <Link to={pathOf({ ...view, commented: !view.commented })} aria-current={view.commented ? "true" : undefined} className={pill(!!view.commented)}>Commentées</Link>
       <div className="min-w-0 *:max-w-full">
-        <Popover label={chosen ? `Expéditeur : ${chosen.name}` : "Expéditeur"} align="right" width="w-72" className={`${pill(!!view.newsletterId)} max-w-full`} trigger={<><span className="min-w-0 truncate">{chosen?.name ?? "Expéditeur"}</span><Icon name="chevronBas" size={13} /></>}>
+        <Popover label={chosen ? `Expéditeur : ${chosen.name}` : "Expéditeur"} align="right" width="w-72" className={`${pill(!!view.newsletterId)} max-w-full`} trigger={<><span className="min-w-0 truncate">{chosen?.name ?? "Expéditeur"}</span><Icon name="chevronDown" size={13} /></>}>
           {(close) => (
             <SearchList
               label="Expéditeurs"
@@ -219,7 +219,7 @@ export function IssueRow({ issue: c, to, open }: { issue: MailConversation; to: 
         <span className="mt-0.5 line-clamp-2 text-courant font-black leading-[1.35] [overflow-wrap:anywhere]">{subjectOf(c.subject)}</span>
         {c.comments_count > 0 && (
           <span className="mt-1 flex items-center gap-1.5 text-libelle font-bold text-encre-douce">
-            <Icon name="fil" size={14} />
+            <Icon name="thread" size={14} />
             {plural(c.comments_count, "commentaire", "commentaires")}
           </span>
         )}
@@ -303,7 +303,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
           <button type="button" className={popoverItem} onClick={() => { close(); mark({ id, read: false }); onLeave(); }}><Icon name="mail" size={16} />Marquer comme non lue</button>
           {onForward && latest && <button type="button" className={popoverItem} onClick={() => { close(); onForward(latest.id); }}><Icon name="forward" size={16} />Faire suivre</button>}
           <button type="button" className={popoverItem} onClick={() => { close(); setAsking("unfile"); }}><Icon name="undo" size={16} />Ce n'est pas une newsletter</button>
-          {canLeave && <button type="button" className={popoverItem} onClick={() => { close(); setAsking("leave"); }}><Icon name="fermer" size={16} />Désabonner Semisto</button>}
+          {canLeave && <button type="button" className={popoverItem} onClick={() => { close(); setAsking("leave"); }}><Icon name="close" size={16} />Désabonner Semisto</button>}
           {onForward && <BinItems onBin={(as) => { close(); onBin(as); }} />}
         </>
       )}
@@ -326,7 +326,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
     <>
       <div className="flex flex-none items-center gap-2 pb-2.5 @min-[44rem]/mail:hidden">
         <Link to={back.to} className="inline-flex h-11 min-w-0 flex-1 items-center gap-1 rounded-ligne text-corps font-bold text-prune no-underline focus-visible:outline-2 focus-visible:outline-prune">
-          <Icon name="chevronGauche" size={20} />
+          <Icon name="chevronLeft" size={20} />
           <span className="truncate">{back.label}</span>
         </Link>
         {more(true)}
@@ -396,7 +396,7 @@ function Received({ newsletter: n, onLeave }: { newsletter: MailNewsletter; onLe
 function IdeaField({ conversationId, overview, className }: { conversationId: number; overview: MailOverview; className: string }) {
   const [text, setText] = useState(() => readNote(overview.me, conversationId));
   const add = useAddMailComment(conversationId);
-  const keyboard = useHauteurClavier();
+  const keyboard = useKeyboardHeight();
   useEffect(() => keepNote(overview.me, conversationId, text), [overview.me, conversationId, text]);
   const send = () => {
     if (add.isPending || !text.trim()) return;
@@ -408,7 +408,7 @@ function IdeaField({ conversationId, overview, className }: { conversationId: nu
       <div className="flex min-h-11 items-end gap-2 rounded-2xl border border-filet-champ bg-white py-1 pl-3 pr-1 focus-within:border-prune focus-within:outline-1 focus-within:outline-prune">
         <div className="min-w-0 flex-1 self-center py-1"><CommentField label="Ajouter une idée" placeholder="Ajouter une idée" value={text} onChange={(t) => { add.reset(); setText(t); }} overview={overview} onSubmit={send} plain /></div>
         <button type="button" aria-label="Ajouter" data-hint="Ajouter" aria-disabled={add.isPending || !text.trim() || undefined} onClick={send} className={`inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-encre text-bourgeon hover:bg-encre-douce aria-disabled:cursor-default @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${FOCUS}`}>
-          <Icon name="flecheDroite" size={15} />
+          <Icon name="arrowRight" size={15} />
         </button>
       </div>
     </div>

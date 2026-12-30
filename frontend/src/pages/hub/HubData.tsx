@@ -15,7 +15,7 @@ import {
   type HubExports,
   type HubTrash,
 } from "../../api/hubData";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, focus, subtleLink as subtleLinkClass, useHubAdmin } from "./SettingsLayout";
 
 // Réglages du hub › Données (C9), d'après les écrans v1 `/hub_settings/exports`,
 // `/hub_settings/trash` et `/hub_settings/email_deliveries` : exporter tout le
@@ -26,10 +26,10 @@ const dateTime = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const dateOnly = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
-const primaryButton = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
-const secondaryButton = `${bouton} border border-encre/20 text-encre aria-disabled:opacity-60`;
+const primaryButton = `${buttonClass} bg-encre text-white aria-disabled:opacity-60`;
+const secondaryButton = `${buttonClass} border border-encre/20 text-encre aria-disabled:opacity-60`;
 const sectionTitle = "m-0 text-lg font-bold text-encre focus:outline-none";
-const list = `${carte} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`;
+const list = `${cardClass} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`;
 
 // Le même message deux fois de suite se relit (espace insécable alterné).
 function useAnnouncement() {
@@ -74,7 +74,7 @@ const EXPORT_TINT: Record<ExportStatus, string> = {
 const ALREADY_RUNNING = "Un export est déjà en cours : attends qu'il se termine.";
 
 export function Exports() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useHubExports(admin === true);
   const start = useStartExport();
   const [message, announce] = useAnnouncement();
@@ -98,10 +98,10 @@ export function Exports() {
   };
 
   return (
-    <CadreReglages<HubExports> titre="Exports" ecran="exports" admin={admin} requete={query}>
+    <SettingsFrame<HubExports> titre="Exports" screen="exports" admin={admin} query={query}>
       {(data) => (
         <>
-          <section className={`${carte} flex flex-col gap-3 p-5 sm:p-6`} aria-labelledby="export-new-title">
+          <section className={`${cardClass} flex flex-col gap-3 p-5 sm:p-6`} aria-labelledby="export-new-title">
             <h2 id="export-new-title" className={sectionTitle}>
               Exporter les données du hub
             </h2>
@@ -151,7 +151,7 @@ export function Exports() {
           </section>
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -226,7 +226,7 @@ function ExportRow({ hubExport: e, announce }: { hubExport: HubExport; announce:
 // ── Corbeille ─────────────────────────────────────────────────────────────────
 
 export function Trash() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useHubTrash(admin === true);
   const restore = useRestoreFromTrash();
   const [message, announce] = useAnnouncement();
@@ -262,7 +262,7 @@ export function Trash() {
   };
 
   return (
-    <CadreReglages titre="Corbeille" ecran="trash" admin={admin} requete={query}>
+    <SettingsFrame titre="Corbeille" screen="trash" admin={admin} query={query}>
       {(data) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -309,7 +309,7 @@ export function Trash() {
               Éléments <span className="font-normal text-texte-discret">({data.items.length})</span>
             </h2>
             {data.items.length === 0 ? (
-              <div className={`${carte} p-5`}>
+              <div className={`${cardClass} p-5`}>
                 <p className="m-0 text-encre-douce">{data.projects.length > 0 ? "Aucun élément à la corbeille." : "La corbeille est vide."}</p>
                 <p className="m-0 mt-1 text-sm text-texte-discret">Ce qu'on met à la corbeille depuis un projet apparaît ici.</p>
               </div>
@@ -352,7 +352,7 @@ export function Trash() {
           </section>
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -365,7 +365,7 @@ const EMAIL_TINT: Record<EmailRow["status"], string> = {
 };
 
 export function Emails() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const [params, setParams] = useSearchParams();
   const query = useHubEmails(params, admin === true);
   const listTitle = useRef<HTMLHeadingElement>(null);
@@ -390,34 +390,34 @@ export function Emails() {
     apply({ q: params.get("q") ?? "", kind: params.get("kind") ?? "", status: params.get("status") ?? "", page: n > 1 ? String(n) : "" });
 
   return (
-    <CadreReglages<HubEmails> titre="E-mails envoyés" ecran="emails" admin={admin} requete={query}>
+    <SettingsFrame<HubEmails> titre="E-mails envoyés" screen="emails" admin={admin} query={query}>
       {(data) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
             Les e-mails que My Semisto a envoyés aux personnes du hub : à qui, quoi, quand, et si le serveur d'envoi les a acceptés. Le contenu n'est jamais
             gardé. Le journal couvre les {data.retention_days} derniers jours.
           </p>
-          <form onSubmit={submit} role="search" aria-label="Filtrer les e-mails" className={`${carte} flex flex-wrap items-end gap-3 p-4`}>
+          <form onSubmit={submit} role="search" aria-label="Filtrer les e-mails" className={`${cardClass} flex flex-wrap items-end gap-3 p-4`}>
             <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-              <label htmlFor="emails-q" className={etiquette}>
+              <label htmlFor="emails-q" className={labelClass}>
                 Adresse e-mail
               </label>
-              <input id="emails-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} className={champ} autoComplete="off" />
+              <input id="emails-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} className={fieldClass} autoComplete="off" />
             </div>
             <div className="flex min-w-0 basis-40 flex-col gap-1">
-              <label htmlFor="emails-kind" className={etiquette}>
+              <label htmlFor="emails-kind" className={labelClass}>
                 Type
               </label>
-              <select id="emails-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={champ}>
+              <select id="emails-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={fieldClass}>
                 <option value="">Tous les types</option>
                 <option value="sign_in">Connexion</option>
               </select>
             </div>
             <div className="flex min-w-0 basis-40 flex-col gap-1">
-              <label htmlFor="emails-status" className={etiquette}>
+              <label htmlFor="emails-status" className={labelClass}>
                 Statut
               </label>
-              <select id="emails-status" value={status} onChange={(e) => setStatus(e.target.value)} className={champ}>
+              <select id="emails-status" value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
                 <option value="">Tous les statuts</option>
                 {data.statuses.map((s) => (
                   <option key={s.key} value={s.key}>
@@ -439,7 +439,7 @@ export function Emails() {
                     setStatus("");
                     apply({});
                   }}
-                  className={lienDiscret}
+                  className={subtleLinkClass}
                 >
                   Effacer les filtres
                 </button>
@@ -504,6 +504,6 @@ export function Emails() {
           </section>
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }

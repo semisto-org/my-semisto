@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { consommateur } from "../lib/cable";
+import { consumer } from "../lib/cable";
 import type { CommentMenuData } from "../components/CommentCard";
 import type { SubscriptionData } from "../components/SubscriptionBlock";
 import { api } from "./client";
@@ -16,7 +16,7 @@ export type RecapSummary = { text: string; paragraphs: string[]; by_hand: boolea
 
 export type MeetingTypeSummary = { id: number; name: string; description: string | null; links: MeetingLink[] };
 
-export type MeetingEdition = {
+export type MeetingEditing = {
   recording_id: number;
   title: string;
   starts_at: string | null;
@@ -32,7 +32,7 @@ export type MeetingEdition = {
 export type MeetingTypeDetail = MeetingTypeSummary & {
   total_actions: number;
   settled_actions: number;
-  editions: MeetingEdition[];
+  editions: MeetingEditing[];
   // `superseded`: another decision has replaced it since.
   decisions: { recording_id: number; edition_title: string; starts_at: string | null; decision: string; id?: number | null; superseded?: boolean }[];
 };
@@ -437,50 +437,50 @@ export function useMeeting(id: string | undefined, hubId?: number) {
 // ouverte. Après une coupure, on relit aussi : un signal a pu se perdre
 // pendant ce temps. Et tant que la websocket est tombée (réseau de la salle,
 // proxy), la page relit d'elle-même toutes les 15 s plutôt que de se figer.
-export const RELEVE_SANS_DIRECT_MS = 15_000;
+export const STATEMENT_WITHOUT_DIRECT_MS = 15_000;
 export function useMeetingLive(id: number | undefined) {
   const client = useQueryClient();
   useEffect(() => {
     if (!id) return;
-    const relire = () => void client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] });
-    let releve: ReturnType<typeof setInterval> | undefined;
-    const releverSansDirect = () => {
-      if (releve === undefined) releve = setInterval(relire, RELEVE_SANS_DIRECT_MS);
+    const reread = () => void client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] });
+    let statement: ReturnType<typeof setInterval> | undefined;
+    const recordWithoutDirect = () => {
+      if (statement === undefined) statement = setInterval(reread, STATEMENT_WITHOUT_DIRECT_MS);
     };
-    const arreterReleve = () => {
-      clearInterval(releve);
-      releve = undefined;
+    const stopStatement = () => {
+      clearInterval(statement);
+      statement = undefined;
     };
-    const c = consommateur();
+    const c = consumer();
     if (!c) {
-      releverSansDirect();
-      return arreterReleve;
+      recordWithoutDirect();
+      return stopStatement;
     }
-    let coupe = false;
-    const abonnement = c.abonner(
+    let cut = false;
+    const subscription = c.subscribe(
       { channel: "MeetingChannel", recording_id: id },
       {
         // Une slide qui avance porte sa position : on la pose sans tout relire.
-        recu: (donnees) => {
-          const d = donnees as { type?: string; agenda_item_id?: number; index?: number; moved_by?: string | null; moved_by_id?: number | null } | null;
+        recu: (data) => {
+          const d = data as { type?: string; agenda_item_id?: number; index?: number; moved_by?: string | null; moved_by_id?: number | null } | null;
           if (d?.type === "slide" && typeof d.agenda_item_id === "number" && typeof d.index === "number") {
-            poserSlide(client, id, d.agenda_item_id, d.index, d.moved_by ?? null, d.moved_by_id ?? null);
-          } else relire();
+            setSlide(client, id, d.agenda_item_id, d.index, d.moved_by ?? null, d.moved_by_id ?? null);
+          } else reread();
         },
         connecte: () => {
-          arreterReleve();
-          if (coupe) relire();
-          coupe = false;
+          stopStatement();
+          if (cut) reread();
+          cut = false;
         },
         deconnecte: () => {
-          coupe = true;
-          releverSansDirect();
+          cut = true;
+          recordWithoutDirect();
         },
       },
     );
     return () => {
-      arreterReleve();
-      abonnement.fermer();
+      stopStatement();
+      subscription.fermer();
     };
   }, [client, id]);
 }
@@ -490,28 +490,28 @@ export function useMeetingLive(id: number | undefined) {
 // ce battement qui fait d'une personne un « présent réel » quand la réunion
 // tourne : ses visages s'allument chez tous, le compte rendu la nomme, les
 // heures la proposent. Le serveur compte aussi l'abonnement comme un battement.
-export const BATTEMENT_MS = 15_000;
-export function useMeetingPresenceBeat(id: number | undefined, actif: boolean) {
+export const BEAT_MS = 15_000;
+export function useMeetingPresenceBeat(id: number | undefined, active: boolean) {
   useEffect(() => {
-    const c = consommateur();
-    if (!c || !id || !actif) return;
-    let battement: ReturnType<typeof setInterval> | undefined;
-    const abonnement = c.abonner(
+    const c = consumer();
+    if (!c || !id || !active) return;
+    let beat: ReturnType<typeof setInterval> | undefined;
+    const subscription = c.subscribe(
       { channel: "MeetingPresenceChannel", recording_id: id },
       {
         recu: () => {},
         connecte: () => {
-          clearInterval(battement);
-          battement = setInterval(() => abonnement.dire?.("beat"), BATTEMENT_MS);
+          clearInterval(beat);
+          beat = setInterval(() => subscription.say?.("beat"), BEAT_MS);
         },
-        deconnecte: () => clearInterval(battement),
+        deconnecte: () => clearInterval(beat),
       },
     );
     return () => {
-      clearInterval(battement);
-      abonnement.fermer();
+      clearInterval(beat);
+      subscription.fermer();
     };
-  }, [id, actif]);
+  }, [id, active]);
 }
 
 // « N en ligne » (v1 `meet_presences#count`) : null quand on ne sait pas.
@@ -598,7 +598,7 @@ export function useMoveTargets(id: number, enabled: boolean) {
     retry: false,
   });
 }
-function useRangement<V>(meetingId: number, call: (v: V) => Promise<unknown>) {
+function useFiling<V>(meetingId: number, call: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: call,
@@ -610,9 +610,9 @@ function useRangement<V>(meetingId: number, call: (v: V) => Promise<unknown>) {
       ]),
   });
 }
-export const useMoveMeeting = (id: number) => useRangement(id, (projectId: number) => api(`/my/meetings/${id}/move`, { method: "PATCH", body: { target_project_id: projectId } }));
+export const useMoveMeeting = (id: number) => useFiling(id, (projectId: number) => api(`/my/meetings/${id}/move`, { method: "PATCH", body: { target_project_id: projectId } }));
 // Archiver et désarchiver (la restauration est exacte : les enfants reviennent avec lui).
-export const useArchiveMeeting = (id: number) => useRangement(id, (archive: boolean) => api(`/recordings/${id}/${archive ? "archive" : "restore"}`, { method: "POST" }));
+export const useArchiveMeeting = (id: number) => useFiling(id, (archive: boolean) => api(`/recordings/${id}/${archive ? "archive" : "restore"}`, { method: "POST" }));
 // Supprimer la réunion (à la corbeille), selon la portée sur une série.
 export const useDeleteMeeting = (id: number) => {
   const client = useQueryClient();
@@ -625,7 +625,7 @@ export const useDeleteMeeting = (id: number) => {
 export const useRecordHeld = (id: number) =>
   useGesture(id, (b: { meeting_started_at: string; meeting_ended_at: string }) => api(`/recordings/${id}/meeting_held`, { method: "POST", body: b }));
 export const useResetMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_reset`, { method: "POST" }));
-export const useResumeMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_resume`, { method: "POST" }));
+export const useMeetingSummary = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_resume`, { method: "POST" }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));
@@ -660,7 +660,7 @@ export const useRemoveAction = (id: number) => useGesture(id, (actionId: number)
 // ── Les slides d'un point (Michael, 2026-12-17) ─────────────────────────────
 // La slide courante se pose tout de suite dans la page (et chez les autres par
 // le direct), le serveur la retient pour la réunion entière.
-export function poserSlide(client: QueryClient, meetingId: number, itemId: number, index: number, movedBy: string | null, movedById: number | null) {
+export function setSlide(client: QueryClient, meetingId: number, itemId: number, index: number, movedBy: string | null, movedById: number | null) {
   client.setQueriesData<MeetingPage>({ queryKey: ["meetings", "page", String(meetingId)] }, (m) =>
     m
       ? {
@@ -680,7 +680,7 @@ export function useMoveSlide(id: number, me: { name: string; id: number } | null
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ itemId, index }: { itemId: number; index: number }) => api(`${slides(id, itemId)}/position`, { method: "PATCH", body: { index } }),
-    onMutate: ({ itemId, index }) => poserSlide(client, id, itemId, index, me?.name ?? null, me?.id ?? null),
+    onMutate: ({ itemId, index }) => setSlide(client, id, itemId, index, me?.name ?? null, me?.id ?? null),
     onError: () => client.invalidateQueries({ queryKey: ["meetings", "page", String(id)] }),
   });
 }
@@ -726,8 +726,8 @@ export const useShareMinutes = (id: number) => useGesture(id, () => api(`/record
 // Sorting the tasks still open from the earlier editions: kept (and handed to
 // someone else on the way), all kept at once, done or dropped, and undone.
 export const useCarry = (id: number) =>
-  useGesture(id, ({ actionId, assigneeId }: { actionId: number; assigneeId?: number }) =>
-    api(`/recordings/${id}/last_time/carry/${actionId}`, { method: "POST", body: assigneeId ? { assignee_id: assigneeId } : undefined }),
+  useGesture(id, ({ actionId, assigneeId: assignedId }: { actionId: number; assigneeId?: number }) =>
+    api(`/recordings/${id}/last_time/carry/${actionId}`, { method: "POST", body: assignedId ? { assignee_id: assignedId } : undefined }),
   );
 export const useSortTask = (id: number) =>
   useGesture(id, ({ actionId, gesture, undo }: { actionId: number; gesture: "settle" | "abandon"; undo?: boolean }) =>
@@ -816,13 +816,13 @@ export function useAddVoiceContact(id: string) {
 // transcript already made (the file's text or the pasted text, read by the
 // server), and starting the server transcription again.
 export const useDepositAudio = (id: number) =>
-  useGesture(id, (fichier: File) => {
-    const corps = new FormData();
-    corps.append("audio", fichier);
-    return api(`/recordings/${id}/transcript/audio`, { method: "POST", body: corps });
+  useGesture(id, (file: File) => {
+    const body = new FormData();
+    body.append("audio", file);
+    return api(`/recordings/${id}/transcript/audio`, { method: "POST", body: body });
   });
 export const useDepositTranscript = (id: number) =>
-  useGesture(id, (texte: string) => api(`/recordings/${id}/transcript`, { method: "POST", body: { transcript: texte } }));
+  useGesture(id, (text: string) => api(`/recordings/${id}/transcript`, { method: "POST", body: { transcript: text } }));
 export const useRetryTranscript = (id: number) => useGesture(id, () => api(`/recordings/${id}/transcript/retry`, { method: "POST" }));
 
 // The thread under a recording (comments), on the doors every recording has.

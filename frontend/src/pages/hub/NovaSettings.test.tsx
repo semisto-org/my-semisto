@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, skill, stub } from "../../test/hubSettings";
-import { attendreFocus } from "../../test/attentes";
-import { envoyerFichier } from "../../api/envoiDirect";
+import { waitFocus } from "../../test/waitFor";
+import { sendFile } from "../../api/directUpload";
 
 // L'envoi direct : les octets ne partent pas en test. « attente… » ne finit jamais (un fichier encore en route).
-vi.mock("../../api/envoiDirect", async (original) => ({
-  ...(await original<typeof import("../../api/envoiDirect")>()),
-  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
+vi.mock("../../api/directUpload", async (original) => ({
+  ...(await original<typeof import("../../api/directUpload")>()),
+  sendFile: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
 }));
 
 const announcement = () => screen.getByTestId("settings-announcement");
@@ -40,7 +40,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Valider « Tarif des stages »" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Tarif des stages » validé"));
     await waitFor(() => expect(screen.queryByTestId("nova-proposals")).toBeNull());
-    await attendreFocus("heading", { name: /^Savoirs de ce hub/ });
+    await waitFocus("heading", { name: /^Savoirs de ce hub/ });
     expect(document.activeElement).not.toBe(document.body);
     expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/nova_skills/1/approve", method: "PATCH", body: undefined }]);
   });
@@ -52,7 +52,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Valider « Accès au verger »" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Accès au verger » validé"));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Valider « Accès au verger »" })).toBeNull());
-    await attendreFocus("heading", { name: /^Proposés par Nova/ });
+    await waitFocus("heading", { name: /^Proposés par Nova/ });
   });
 
   it("refuser une proposition se confirme dans la page ; Échap annule et rend le focus", async () => {
@@ -63,7 +63,7 @@ describe("Réglages du hub : Nova", () => {
     const question = await screen.findByText("Refuser « Tarif des stages » ? Il sera supprimé.");
     await waitFor(() => expect(question).toHaveFocus());
     fireEvent.keyDown(question, { key: "Escape" });
-    await attendreFocus("button", { name: "Refuser « Tarif des stages »" });
+    await waitFocus("button", { name: "Refuser « Tarif des stages »" });
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Refuser « Tarif des stages »" }));
@@ -108,7 +108,7 @@ describe("Réglages du hub : Nova", () => {
     await screen.findByRole("heading", { name: "Nouveau savoir" });
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Plan du site" } });
     fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
-    await waitFor(() => expect(envoyerFichier).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
+    await waitFor(() => expect(sendFile).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
 
     fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
     fireEvent.click(screen.getByTestId("nova-save"));
@@ -196,7 +196,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByTestId("repo-delete-yes"));
     await waitFor(() => expect(announcement()).toHaveTextContent("Dépôt retiré."));
     await waitFor(() => expect(screen.queryByTestId("nova-repos")).toBeNull());
-    await attendreFocus("heading", { name: "Dépôts de savoirs" });
+    await waitFocus("heading", { name: "Dépôts de savoirs" });
   });
 
   it("modifier puis retirer un savoir : Annuler et Échap rendent le focus à « Retirer » ; retiré, le focus va à « Ajouter un savoir »", async () => {
@@ -227,6 +227,6 @@ describe("Réglages du hub : Nova", () => {
     await screen.findByRole("heading", { name: "Modifier « Horaires de la pépinière »" });
     fireEvent.click(screen.getByTestId("nova-save"));
     await waitFor(() => expect(announcement()).toHaveTextContent("« Horaires de la pépinière » enregistré."));
-    await attendreFocus("button", { name: "Modifier « Horaires de la pépinière »" });
+    await waitFocus("button", { name: "Modifier « Horaires de la pépinière »" });
   });
 });

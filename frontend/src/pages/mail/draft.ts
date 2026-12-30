@@ -80,11 +80,11 @@ const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;".]+$/;
 export function readAddresses(text: string): { found: MailAddress[]; rest: string } {
   const found: MailAddress[] = [];
   const rest: string[] = [];
-  for (const piece of text.split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean)) {
-    const named = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(piece);
-    const email = (named?.[2] ?? piece).trim().toLowerCase();
+  for (const record of text.split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean)) {
+    const named = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(record);
+    const email = (named?.[2] ?? record).trim().toLowerCase();
     if (EMAIL.test(email)) found.push({ name: named?.[1]?.trim() || null, email });
-    else rest.push(piece);
+    else rest.push(record);
   }
   return { found, rest: rest.join(", ") };
 }

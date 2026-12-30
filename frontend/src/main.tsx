@@ -2,9 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./styles/app.css";
-import { enregistrerServiceWorker } from "./lib/serviceWorker";
+import { saveServiceWorker } from "./lib/serviceWorker";
 
-enregistrerServiceWorker();
+saveServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

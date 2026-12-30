@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Onglet } from "./academy";
+import type { Tab } from "./academy";
 import { api } from "./client";
 
 // L'onglet Reporting de l'Academy, en lecture : Finances
@@ -9,9 +9,9 @@ import { api } from "./client";
 // des mêmes routes. Les montants sont en centimes d'euro, les taux en fractions
 // (0.5 = 50 %) ou null quand ils n'existent pas.
 
-export type TypeActivite = { id: number; nom: string; couleur: string | null };
+export type ActivityType = { id: number; nom: string; couleur: string | null };
 
-export type LigneReste = {
+export type RemainderRow = {
   id: number;
   nom: string;
   url: string;
@@ -22,15 +22,15 @@ export type LigneReste = {
   en_retard_personnes: number;
 };
 
-export type BilanType = {
-  type: TypeActivite | null;
+export type SummaryType = {
+  type: ActivityType | null;
   activites: number;
   recettes_cents: number;
   depenses_cents: number;
   solde_cents: number;
 };
 
-export type BilanActivite = {
+export type ActivitySummary = {
   id: number;
   nom: string;
   url: string;
@@ -56,14 +56,14 @@ export type Season = {
   default: boolean;
   finished: Envelope;
   upcoming: Envelope;
-  by_type: (Envelope & { type: TypeActivite | null })[];
+  by_type: (Envelope & { type: ActivityType | null })[];
 };
 
 // `statut`, `attendu`, `remises`, `reste` et `en_attente` sont TVA comprise (ce que
 // les personnes doivent et paient) ; recettes, dépenses et soldes sont hors TVA.
 export type FinancesAcademy = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+  onglets: Tab[];
+  sous_onglets: Tab[];
   statut: { encaisse_cents: number; attendu_cents: number; en_retard_cents: number; en_retard_personnes: number };
   totaux: {
     recettes_cents: number;
@@ -75,16 +75,16 @@ export type FinancesAcademy = {
     reste_a_encaisser_cents: number;
   };
   pot_commun: { verse_cents: number; bilans_clotures: number; estime_cents: number; bilans_ouverts: number };
-  reste_a_encaisser: LigneReste[];
+  reste_a_encaisser: RemainderRow[];
   argent_a_circule: boolean;
   vide: boolean;
-  par_type: BilanType[];
-  par_activite: BilanActivite[];
+  par_type: SummaryType[];
+  par_activite: ActivitySummary[];
   seasons: Season[];
   liens: { administratif_depenses: string };
 };
 
-export type LigneRemplissage = {
+export type FillRow = {
   id: number;
   nom: string;
   url: string;
@@ -101,28 +101,28 @@ export type LigneRemplissage = {
   presence: number | null;
 };
 
-export type GroupeRemplissage = {
-  type: TypeActivite | null;
+export type FillGroup = {
+  type: ActivityType | null;
   activites: number;
   inscrits: number;
   places: number;
   remplissage: number | null;
-  lignes: LigneRemplissage[];
+  lignes: FillRow[];
 };
 
-export type RemplissageAcademy = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+export type AcademyFill = {
+  onglets: Tab[];
+  sous_onglets: Tab[];
   totaux: { activites: number; inscrits: number; remplissage: number | null; presence: number | null };
-  groupes: GroupeRemplissage[];
+  groupes: FillGroup[];
   liens: { finances: string };
 };
 
 // Reporting › Canaux (GET /my/academy/reporting/channels): shares are fractions
 // of the people who answered, null while nobody has.
-export type ReferralChannelsReport = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+export type ReferralChannelsPostponement = {
+  onglets: Tab[];
+  sous_onglets: Tab[];
   question: string;
   asked: number;
   answered: number;
@@ -135,7 +135,7 @@ export function useReferralChannels(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "channels"],
     queryFn: ({ signal }) =>
-      api<{ academy_channels: ReferralChannelsReport }>("/my/academy/reporting/channels", { signal }).then((r) => r.academy_channels),
+      api<{ academy_channels: ReferralChannelsPostponement }>("/my/academy/reporting/channels", { signal }).then((r) => r.academy_channels),
     enabled,
   });
 }
@@ -143,7 +143,7 @@ export function useReferralChannels(enabled = true) {
 // Visitors and registrations by source, from Plausible
 // (GET /my/academy/reporting/traffic_sources).
 export type TrafficCount = { name: string; visitors: number; registrations: number };
-export type TrafficSourcesReport = {
+export type TrafficSourcesPostponement = {
   configured: boolean;
   since: string;
   online_registrations: number;
@@ -156,7 +156,7 @@ export function useTrafficSources() {
   return useQuery({
     queryKey: ["academy", "reporting", "traffic-sources"],
     queryFn: ({ signal }) =>
-      api<{ academy_traffic_sources: TrafficSourcesReport }>("/my/academy/reporting/traffic_sources", { signal }).then((r) => r.academy_traffic_sources),
+      api<{ academy_traffic_sources: TrafficSourcesPostponement }>("/my/academy/reporting/traffic_sources", { signal }).then((r) => r.academy_traffic_sources),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -170,11 +170,11 @@ export function useFinancesAcademy(enabled = true) {
   });
 }
 
-export function useRemplissageAcademy(enabled = true) {
+export function useAcademyFill(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "remplissage"],
     queryFn: ({ signal }) =>
-      api<{ academy_remplissage: RemplissageAcademy }>("/my/academy/reporting/occupancy", { signal }).then((r) => r.academy_remplissage),
+      api<{ academy_remplissage: AcademyFill }>("/my/academy/reporting/occupancy", { signal }).then((r) => r.academy_remplissage),
     enabled,
   });
 }

@@ -1,23 +1,23 @@
 import { useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { useSearchParams } from "react-router";
 import {
-  useAnnulerLien,
-  useChangerStatut,
-  useEncaisser,
-  useRelancerAcompte,
-  type Inscription,
+  useCancelLink,
+  useChangeStatus,
+  useCollect,
+  useRemindDeposit,
+  type RegistrationDetails,
   type PaymentMethodKey,
 } from "../../api/academySession";
-import { lireMontantPositif } from "../../lib/montantSaisi";
-import { initials } from "../../ui/Avatar";
-import { Chip, type TonPastille } from "../../ui/Chip";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { readPositifAmount } from "../../lib/enteredAmount";
+import { initial } from "../../ui/Avatar";
+import { Chip, type YourBadge } from "../../ui/Chip";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Icon, type IconName } from "../../ui/Icon";
-import { MenuContextuel } from "../projet/MenuContextuel";
-import { Lien, euros } from "./EnteteSession";
+import { ContextualMenu } from "../project/ContextualMenu";
+import { AppLink, euros } from "./SessionHeader";
 import { PaymentPlan } from "./PaymentPlan";
-import { GestesContexte, bouton, focus, jourCourt, messageErreur, type Gestes } from "./registrationGestures";
-import { relances } from "./retardEcheancier";
+import { ContextActions, button as buttonClass, focus, shortDay, errorMessage, type Actions } from "./registrationGestures";
+import { followUps } from "./scheduleDelay";
 
 // One line of the registrations list: who, where the money stands, the status,
 // and ONE gesture, the one that is missing (« Confirmer » or « Encaisser »).
@@ -46,7 +46,7 @@ const CHOSEN: Partial<Record<PaymentMethodKey, string>> = {
   transfer: "Virement choisi",
 };
 
-const STATUS: Record<Inscription["statut"], { label: string; tone: TonPastille; className?: string }> = {
+const STATUS: Record<RegistrationDetails["statut"], { label: string; tone: YourBadge; className?: string }> = {
   confirmed: { label: "Confirmé", tone: "success" },
   registered: { label: "À confirmer", tone: "neutral", className: "!bg-tuile-lavande" },
   waitlist: { label: "En attente d'une place", tone: "warning" },
@@ -73,7 +73,7 @@ const TILE = {
 const days = (n: number) => (n === 1 ? "1 jour" : `${n} jours`);
 
 // Null: nothing to pay for now (waiting list).
-export function readMoney(l: Inscription): Money | null {
+export function readMoney(l: RegistrationDetails): Money | null {
   const p = l.paiement;
   const method = p.method;
   const icon: IconName = method ? ICONS[method.key] : "payOther";
@@ -82,7 +82,7 @@ export function readMoney(l: Inscription): Money | null {
   if (p.etat === "free") return { icon: "check", tone: "none", main: "Gratuit" };
   if (p.etat === "activity_cancelled") return { icon, tone: "none", main: p.libelle ?? "Activité annulée" };
 
-  const received = method?.received_on ? `${method.label} · ${jourCourt(method.received_on)}` : method?.label;
+  const received = method?.received_on ? `${method.label} · ${shortDay(method.received_on)}` : method?.label;
   if (p.etat === "refund_due") return { icon, tone: "late", main: euros(p.paye_cents), detail: received, alert: p.libelle ?? "À rembourser" };
   if (p.etat === "settled")
     return {
@@ -117,18 +117,18 @@ export function readMoney(l: Inscription): Money | null {
   return { icon, tone: late || stale ? "late" : "due", main: euros(p.paye_cents), rest: ` sur ${euros(p.du_cents)}`, detail, alert };
 }
 
-function InfoLine({ l }: { l: Inscription }) {
-  const pieces = [
+function InfoLine({ l }: { l: RegistrationDetails }) {
+  const records = [
     l.tarif,
     l.promo && `Code ${l.promo.code} : −${euros(l.promo.remise_cents)}`,
     l.covoiturage && `Covoiturage : ${l.covoiturage.libelle.toLowerCase()}${l.covoiturage.depart ? ` (${l.covoiturage.depart})` : ""}`,
     l.photo_refused && "Ne pas photographier",
     l.paiement.place_liberee && "Place libérée après 24 h sans acompte",
   ].filter(Boolean);
-  if (!pieces.length && !l.reponse) return null;
+  if (!records.length && !l.reponse) return null;
   return (
     <div className="col-start-2 col-end-4 row-start-3 min-w-0 text-secondaire text-texte-discret">
-      {pieces.length > 0 && <span className="block [overflow-wrap:anywhere]">{pieces.join(" · ")}</span>}
+      {records.length > 0 && <span className="block [overflow-wrap:anywhere]">{records.join(" · ")}</span>}
       {l.reponse && (
         // The whole answer reads once opened, with the question that was asked.
         <details className="group/rep" data-testid="reponse">
@@ -153,45 +153,45 @@ const stroke = { "aria-hidden": true, viewBox: "0 0 24 24", width: 15, height: 1
 
 type Panel = "collect" | "plan" | "cancel" | null;
 
-export function RegistrationRow({ l }: { l: Inscription }) {
-  const gestes = useContext(GestesContexte);
+export function RegistrationRow({ l }: { l: RegistrationDetails }) {
+  const actions = useContext(ContextActions);
   const [params] = useSearchParams();
   const targeted = params.get("collect") === String(l.id);
-  const [panel, setPanel] = useState<Panel>(targeted && gestes ? "collect" : null);
+  const [panel, setPanel] = useState<Panel>(targeted && actions ? "collect" : null);
   const [menu, setMenu] = useState(false);
   const row = useRef<HTMLLIElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const collectButton = useRef<HTMLButtonElement>(null);
   const prefix = useId();
-  const changeStatus = useChangerStatut(gestes?.listeId ?? 0);
-  const remind = useRelancerAcompte(gestes?.listeId ?? 0);
+  const changeStatus = useChangeStatus(actions?.listeId ?? 0);
+  const remind = useRemindDeposit(actions?.listeId ?? 0);
   const money = readMoney(l);
   const status = STATUS[l.statut];
 
   const owes = (l.paiement.etat === "unpaid" || l.paiement.etat === "partial") && (l.statut === "registered" || l.statut === "confirmed");
-  const canCollect = !!gestes && owes;
-  const canConfirm = !!gestes && l.statut === "registered" && (l.paiement.etat === "settled" || l.paiement.etat === "covered" || l.paiement.etat === "free");
+  const canCollect = !!actions && owes;
+  const canConfirm = !!actions && l.statut === "registered" && (l.paiement.etat === "settled" || l.paiement.etat === "covered" || l.paiement.etat === "free");
 
   // Reached through `?collect=`: the line shows up with « Encaisser » open.
   useEffect(() => {
-    if (!targeted || !gestes) return;
+    if (!targeted || !actions) return;
     const folded = row.current?.closest("details");
     if (folded) folded.open = true;
     row.current?.scrollIntoView?.({ block: "center" });
-    row.current?.querySelector<HTMLElement>("[data-montant]")?.focus();
+    row.current?.querySelector<HTMLElement>("[data-amount]")?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setStatus = (statut: Inscription["statut"], from: Element | null = document.activeElement) => {
-    if (!gestes || changeStatus.isPending) return;
-    const before = gestes.page;
+  const setStatus = (status: RegistrationDetails["statut"], from: Element | null = document.activeElement) => {
+    if (!actions || changeStatus.isPending) return;
+    const before = actions.page;
     // `mutateAsync`: the page is read again first, and the line may have left the
     // open filter by then; callbacks given to `mutate` would be lost with it.
-    changeStatus.mutateAsync({ id: l.id, status: statut }).then(
+    changeStatus.mutateAsync({ id: l.id, status: status }).then(
       () => {
         setPanel(null);
-        gestes.annoncer(`${l.nom} : ${STATUS[statut].label}.`);
-        gestes.viser({ inscription: l.id }, before, from);
+        actions.announce(`${l.nom} : ${STATUS[status].label}.`);
+        actions.aim({ inscription: l.id }, before, from);
       },
       () => {}, // Said by `RowError`.
     );
@@ -211,22 +211,22 @@ export function RegistrationRow({ l }: { l: Inscription }) {
     <li
       ref={row}
       data-testid="inscrit"
-      data-ligne={l.id}
+      data-line-item={l.id}
       className="relative border-t border-encre/7 py-3.5 first:border-t-0 md:py-[13px] md:first:border-t md:hover:bg-fond-vide"
     >
       <div className={`grid items-start md:grid-cols-[35fr_28fr_15fr_22fr] md:items-center md:gap-x-0 ${money ? "grid-cols-[40px_minmax(0,1fr)_auto] gap-x-3" : "grid-cols-[0px_minmax(0,1fr)_auto] gap-x-0"}`}>
         <div className="contents min-w-0 md:flex md:items-center md:gap-3 md:px-3">
           <span aria-hidden="true" className="hidden h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-terre text-secondaire font-black text-encre-douce md:inline-flex">
-            {initials(l.nom)}
+            {initial(l.nom)}
           </span>
           <div className="contents min-w-0 md:block">
-            <Lien
+            <AppLink
               url={l.fiche}
-              data-nom
+              data-name
               className={`col-start-2 row-start-1 min-w-0 text-base font-bold leading-[1.4] text-encre no-underline [overflow-wrap:anywhere] hover:text-encre hover:underline md:text-corps ${focus}`}
             >
               {l.nom}
-            </Lien>
+            </AppLink>
             <InfoLine l={l} />
           </div>
         </div>
@@ -317,32 +317,32 @@ export function RegistrationRow({ l }: { l: Inscription }) {
               >
                 <Icon name="points" />
               </button>
-              <MenuContextuel
+              <ContextualMenu
                 id={`${prefix}-menu`}
                 ouvert={menu}
                 libelle={`Gestes pour ${l.nom}`}
-                declencheurRef={more}
-                onFermer={(giveBack) => {
+                triggerRef={more}
+                onClose={(giveBack) => {
                   setMenu(false);
                   if (giveBack) more.current?.focus();
                 }}
               >
-                <Lien url={l.fiche} role="menuitem" tabIndex={-1} className={menuItem}>
+                <AppLink url={l.fiche} role="menuitem" tabIndex={-1} className={menuItem}>
                   Voir la fiche
-                </Lien>
+                </AppLink>
                 {l.email && (
                   <a href={`mailto:${l.email}`} role="menuitem" tabIndex={-1} className={`${menuItem} md:hidden`} onClick={() => setMenu(false)}>
                     Écrire un e-mail
                   </a>
                 )}
-                {gestes && (
+                {actions && (
                   <>
                     <Item onClick={() => (setMenu(false), setPanel("collect"))}>Encaisser un paiement</Item>
                     <Item onClick={() => (setMenu(false), setPanel("plan"))}>Échéancier</Item>
                     {l.paiement.attente_jours !== null && (
                       <Item
                         onClick={fromMenu(() => {
-                          if (!remind.isPending) remind.mutate({ inscriptionId: l.id }, { onSuccess: (r) => gestes.annoncer(`Relance envoyée à ${r.sent_to}.`) });
+                          if (!remind.isPending) remind.mutate({ inscriptionId: l.id }, { onSuccess: (r) => actions.announce(`Relance envoyée à ${r.sent_to}.`) });
                         })}
                       >
                         Relancer l'acompte
@@ -362,33 +362,33 @@ export function RegistrationRow({ l }: { l: Inscription }) {
                     )}
                   </>
                 )}
-              </MenuContextuel>
+              </ContextualMenu>
             </span>
           </div>
-          {gestes && panel === "collect" && <CollectPopover id={`${prefix}-collect`} l={l} gestes={gestes} triggers={[collectButton, more]} close={back} dismiss={() => setPanel(null)} openPlan={() => setPanel("plan")} />}
+          {actions && panel === "collect" && <CollectPopover id={`${prefix}-collect`} l={l} gestes={actions} triggers={[collectButton, more]} close={back} dismiss={() => setPanel(null)} openPlan={() => setPanel("plan")} />}
         </div>
       </div>
 
-      {changeStatus.isError && <RowError key={changeStatus.submittedAt} error={changeStatus.error} outil={!!gestes?.page.outil} />}
-      {remind.isError && <RowError key={remind.submittedAt} error={remind.error} outil={!!gestes?.page.outil} />}
+      {changeStatus.isError && <RowError key={changeStatus.submittedAt} error={changeStatus.error} outil={!!actions?.page.outil} />}
+      {remind.isError && <RowError key={remind.submittedAt} error={remind.error} outil={!!actions?.page.outil} />}
       {panel === "cancel" && (
         <div className="mt-3 flex md:justify-end md:px-3">
-          <ConfirmationEnLigne
+          <ConfirmationOnline
             texte={`Annuler l'inscription de ${l.nom} ?${l.paiement.paye_cents > 0 ? ` ${euros(l.paiement.paye_cents)} seront à rembourser.` : ""}`}
             libelle="Oui, annuler"
-            libelleRetour="Garder"
-            nommeeParLaQuestion
+            backLabel="Garder"
+            namedByQuestion
             danger
             envoi={changeStatus.isPending}
-            onConfirmer={() => setStatus("cancelled")}
-            onAnnuler={() => {
+            onConfirm={() => setStatus("cancelled")}
+            onCancel={() => {
               setPanel(null);
               more.current?.focus();
             }}
           />
         </div>
       )}
-      {gestes && panel === "plan" && <PlanPanel l={l} gestes={gestes} close={back} />}
+      {actions && panel === "plan" && <PlanPanel l={l} gestes={actions} close={back} />}
     </li>
   );
 }
@@ -401,33 +401,33 @@ function Item({ danger = false, onClick, children }: { danger?: boolean; onClick
   );
 }
 
-function RowError({ error, outil }: { error: unknown; outil: boolean }) {
+function RowError({ error, outil: tool }: { error: unknown; outil: boolean }) {
   return (
     <p role="alert" className="m-0 mt-2 text-secondaire font-bold text-alerte md:px-3 md:text-right">
-      {messageErreur(error, outil)}
+      {errorMessage(error, tool)}
     </p>
   );
 }
 
 // The payment plan of the line, right under it: reading it, posing it, ticking
 // an installment (`PaymentPlan`), and where the automatic reminders stand.
-function PlanPanel({ l, gestes, close }: { l: Inscription; gestes: Gestes; close: () => void }) {
+function PlanPanel({ l, gestes: actions, close }: { l: RegistrationDetails; gestes: Actions; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.querySelector<HTMLElement>("[data-titre-echeancier]")?.focus(), []);
+  useEffect(() => box.current?.querySelector<HTMLElement>("[data-schedule-title]")?.focus(), []);
   return (
     <div ref={box} data-testid="plan-panel" className="mt-3 flex flex-col gap-3 rounded-2xl border border-encre/10 bg-fond-vide p-4 md:mx-3">
       <PaymentPlan
         registration={l}
-        listId={gestes.listeId}
-        reminderDays={gestes.formulaire.plan_reminder_days}
-        ccEmail={gestes.formulaire.plan_cc_email}
-        announce={gestes.annoncer}
-        focusAfterReread={(quoi, from) => gestes.viser({ inscription: l.id, quoi }, gestes.page, from)}
-        outil={!!gestes.page.outil}
+        listId={actions.listeId}
+        reminderDays={actions.formulaire.plan_reminder_days}
+        ccEmail={actions.formulaire.plan_cc_email}
+        announce={actions.announce}
+        focusAfterReread={(what, from) => actions.aim({ inscription: l.id, quoi: what }, actions.page, from)}
+        outil={!!actions.page.outil}
       />
       {l.echeancier?.retard && (
         <p className="m-0 text-secondaire text-texte-discret first-letter:uppercase" data-testid="retard-echeancier">
-          {relances(l.echeancier.retard)}
+          {followUps(l.echeancier.retard)}
         </p>
       )}
       <button type="button" onClick={close} className={`${smallButton} self-start`}>
@@ -443,21 +443,21 @@ function PlanPanel({ l, gestes, close }: { l: Inscription; gestes: Gestes; close
 function CollectPopover({
   id,
   l,
-  gestes,
+  gestes: actions,
   triggers,
   close,
   dismiss,
   openPlan,
 }: {
   id: string;
-  l: Inscription;
-  gestes: Gestes;
+  l: RegistrationDetails;
+  gestes: Actions;
   triggers: RefObject<HTMLElement | null>[];
   close: () => void;
   dismiss: () => void;
   openPlan: () => void;
 }) {
-  const collect = useEncaisser(gestes.listeId);
+  const collect = useCollect(actions.listeId);
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const errorId = useId();
@@ -486,16 +486,16 @@ function CollectPopover({
     e.preventDefault();
     if (collect.isPending) return;
     // Read like everywhere: « 1.234 » never becomes 1,23 €, « 1.234,50 » reads.
-    const cents = lireMontantPositif(amount);
+    const cents = readPositifAmount(amount);
     setInvalid(cents === null);
     if (cents === null) return field.current?.focus();
-    const before = gestes.page;
+    const before = actions.page;
     const from = document.activeElement;
     collect.mutateAsync({ participantId: l.participant_id, montantCents: cents, genre: paid > 0 ? "balance" : cents < due ? "deposit" : "full", methode: method }).then(
       () => {
         // An online link still open would be paid twice: the box stays, and offers to cancel it.
-        gestes.annoncer(`${euros(cents)} encaissés pour ${l.nom}.${openLink ? " Un lien de paiement est encore ouvert." : ""}`);
-        gestes.viser({ inscription: l.id, quoi: openLink ? "encaisser" : undefined }, before, from);
+        actions.announce(`${euros(cents)} encaissés pour ${l.nom}.${openLink ? " Un lien de paiement est encore ouvert." : ""}`);
+        actions.aim({ inscription: l.id, quoi: openLink ? "encaisser" : undefined }, before, from);
         if (!openLink) dismiss();
       },
       () => {}, // Said in the box.
@@ -522,7 +522,7 @@ function CollectPopover({
           Montant reçu (€)
           <input
             ref={field}
-            data-montant
+            data-amount
             inputMode="decimal"
             autoComplete="off"
             value={amount}
@@ -542,7 +542,7 @@ function CollectPopover({
             Reçu par
           </span>
           <div className="grid grid-cols-2 gap-1.5">
-            {gestes.formulaire.payment_methods.map((m) => (
+            {actions.formulaire.payment_methods.map((m) => (
               <label
                 key={m.key}
                 className="flex h-11 cursor-pointer items-center gap-2 rounded-champ border border-piste-switch bg-white px-2.5 text-secondaire font-bold text-encre has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-prune md:h-[38px]"
@@ -556,14 +556,14 @@ function CollectPopover({
         </div>
         {collect.isError && (
           <p key={collect.submittedAt} role="alert" className="m-0 text-secondaire font-bold text-alerte">
-            {messageErreur(collect.error, !!gestes.page.outil)}
+            {errorMessage(collect.error, !!actions.page.outil)}
           </p>
         )}
-        <button type="submit" data-enregistrer aria-disabled={collect.isPending || undefined} className={`${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}>
+        <button type="submit" data-save aria-disabled={collect.isPending || undefined} className={`${buttonClass} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}>
           {collect.isPending ? "Enregistrement…" : "Enregistrer le paiement"}
         </button>
       </form>
-      {openLink && <LienOuvert l={l} lien={openLink} gestes={gestes} />}
+      {openLink && <OpenLink l={l} lien={openLink} gestes={actions} />}
       {l.echeancier && (
         <button type="button" onClick={openPlan} className={`min-h-11 self-center text-secondaire text-prune underline hover:text-encre md:min-h-6 ${focus}`}>
           Voir son échéancier
@@ -577,64 +577,64 @@ function CollectPopover({
 // l'argent arrive autrement, la personne pourrait aussi régler le lien. Il ne
 // s'annule jamais tout seul (un virement peut être en route) : le geste est
 // explicite, confirmé sur place.
-function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; montant_cents: number }; gestes: Gestes }) {
-  const annuler = useAnnulerLien(gestes.listeId);
-  const [confirmer, setConfirmer] = useState(false);
-  const bouton_ = useRef<HTMLButtonElement>(null);
-  const [nRetours, setNRetours] = useState(0);
+function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; lien: { id: number; montant_cents: number }; gestes: Actions }) {
+  const cancel = useCancelLink(actions.listeId);
+  const [confirm, setConfirm] = useState(false);
+  const button_ = useRef<HTMLButtonElement>(null);
+  const [nFeedback, setNFeedback] = useState(0);
   // Le focus revient au bouton quand la confirmation se replie sans annuler.
   useEffect(() => {
-    if (nRetours > 0) bouton_.current?.focus();
-  }, [nRetours]);
+    if (nFeedback > 0) button_.current?.focus();
+  }, [nFeedback]);
 
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-ton-attention/20 bg-tuile-ble p-3" data-testid="lien-ouvert">
       <p className="m-0 text-sm font-bold text-encre">Un lien de paiement est encore ouvert</p>
       <p className="m-0 text-xs text-encre-douce">
-        {euros(lien.montant_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
+        {euros(link.montant_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
       </p>
-      {confirmer ? (
-        <ConfirmationEnLigne
-          texte={`Annuler le lien de paiement de ${euros(lien.montant_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
+      {confirm ? (
+        <ConfirmationOnline
+          texte={`Annuler le lien de paiement de ${euros(link.montant_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
           libelle="Annuler le lien"
-          envoi={annuler.isPending}
+          envoi={cancel.isPending}
           danger
-          libelleRetour="Garder le lien"
-          nommeeParLaQuestion
-          onConfirmer={() => {
-            if (annuler.isPending) return;
-            const avant = gestes.page;
-            const depuis = document.activeElement;
-            annuler.mutate(lien.id, {
+          backLabel="Garder le lien"
+          namedByQuestion
+          onConfirm={() => {
+            if (cancel.isPending) return;
+            const before = actions.page;
+            const from = document.activeElement;
+            cancel.mutate(link.id, {
               onSuccess: () => {
-                setConfirmer(false);
-                gestes.annoncer(`Lien de paiement annulé pour ${l.nom}.`);
-                gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant, depuis);
+                setConfirm(false);
+                actions.announce(`Lien de paiement annulé pour ${l.nom}.`);
+                actions.aim({ inscription: l.id, quoi: "encaisser" }, before, from);
               },
             });
           }}
-          onAnnuler={() => {
-            setConfirmer(false);
-            setNRetours((n) => n + 1);
+          onCancel={() => {
+            setConfirm(false);
+            setNFeedback((n) => n + 1);
           }}
         />
       ) : (
         <button
-          ref={bouton_}
+          ref={button_}
           type="button"
           onClick={() => {
-            annuler.reset();
-            setConfirmer(true);
+            cancel.reset();
+            setConfirm(true);
           }}
-          className={`${bouton} self-start border-2 border-alerte bg-white text-sm text-alerte`}
+          className={`${buttonClass} self-start border-2 border-alerte bg-white text-sm text-alerte`}
         >
           Annuler le lien
         </button>
       )}
-      {annuler.isError && (
+      {cancel.isError && (
         // Une clé par envoi : un second refus identique se remonte et s'annonce.
-        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-alerte">
-          {messageErreur(annuler.error, !!gestes.page.outil)}
+        <p key={cancel.submittedAt} role="alert" className="m-0 text-sm font-semibold text-alerte">
+          {errorMessage(cancel.error, !!actions.page.outil)}
         </p>
       )}
     </div>

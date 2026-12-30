@@ -1,6 +1,6 @@
-import { useReferralChannels, type ReferralChannelsReport } from "../../../api/academyReporting";
+import { useReferralChannels, type ReferralChannelsPostponement } from "../../../api/academyReporting";
 import { TrafficSources } from "./TrafficSources";
-import { ChromeReporting, Tuile, carte, pluriel, taux } from "./Commun";
+import { ChromeReporting, Tile, card as cardClass, plural, rate } from "./Shared";
 
 // Reporting › Canaux : how registrants heard about the activity, over all the
 // sessions of the hub. Shares are out of the people who answered; several
@@ -9,7 +9,7 @@ import { ChromeReporting, Tuile, carte, pluriel, taux } from "./Commun";
 
 export function Channels() {
   return (
-    <ChromeReporting sousOnglet="channels" requete={useReferralChannels} charger="Chargement des canaux…">
+    <ChromeReporting subtab="channels" query={useReferralChannels} load="Chargement des canaux…">
       {(report) => (
         <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
           <Report report={report} />
@@ -20,10 +20,10 @@ export function Channels() {
   );
 }
 
-function Report({ report }: { report: ReferralChannelsReport }) {
+function Report({ report }: { report: ReferralChannelsPostponement }) {
   if (report.asked === 0) {
     return (
-      <div className={`${carte} flex flex-col gap-2 p-6`} data-testid="channels-empty">
+      <div className={`${cardClass} flex flex-col gap-2 p-6`} data-testid="channels-empty">
         <h2 className="m-0 text-xl font-black text-encre">Pas encore de réponse</h2>
         <p className="m-0 max-w-2xl text-encre-douce">
           La question « {report.question} » est posée sur le formulaire d'inscription de toutes les activités. Les canaux apparaîtront ici dès la prochaine inscription en ligne.
@@ -38,11 +38,11 @@ function Report({ report }: { report: ReferralChannelsReport }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <dl className="m-0 grid grid-cols-2 gap-3" data-testid="channels-totals">
-        <Tuile libelle="Ont répondu" valeur={String(report.answered)} teinte="text-prune" aide={`sur ${report.asked} ${pluriel(report.asked, "inscription", "inscriptions")} en ligne`} />
-        <Tuile libelle="Sans réponse" valeur={String(report.unanswered)} teinte="text-encre" aide="La question est facultative." />
+        <Tile libelle="Ont répondu" valeur={String(report.answered)} tint="text-prune" aide={`sur ${report.asked} ${plural(report.asked, "inscription", "inscriptions")} en ligne`} />
+        <Tile libelle="Sans réponse" valeur={String(report.unanswered)} tint="text-encre" aide="La question est facultative." />
       </dl>
 
-      <section aria-labelledby="channels-title" className={`${carte} p-5 md:p-6`}>
+      <section aria-labelledby="channels-title" className={`${cardClass} p-5 md:p-6`}>
         <h2 id="channels-title" className="m-0 text-xl font-black text-encre">
           {report.question}
         </h2>
@@ -53,8 +53,8 @@ function Report({ report }: { report: ReferralChannelsReport }) {
               <div className="flex items-baseline justify-between gap-4">
                 <span className="font-bold text-encre">{channel.label}</span>
                 <span className="whitespace-nowrap tabular-nums text-texte-discret">
-                  {channel.count} {pluriel(channel.count, "personne", "personnes")}
-                  {channel.share !== null && <span className="ml-3 inline-block min-w-12 text-right font-bold text-encre">{taux(channel.share)}</span>}
+                  {channel.count} {plural(channel.count, "personne", "personnes")}
+                  {channel.share !== null && <span className="ml-3 inline-block min-w-12 text-right font-bold text-encre">{rate(channel.share)}</span>}
                 </span>
               </div>
               <div aria-hidden="true" className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-encre/7">
@@ -66,7 +66,7 @@ function Report({ report }: { report: ReferralChannelsReport }) {
       </section>
 
       {report.others.length > 0 && (
-        <section aria-labelledby="channels-others-title" className={`${carte} p-5 md:p-6`} data-testid="channels-others">
+        <section aria-labelledby="channels-others-title" className={`${cardClass} p-5 md:p-6`} data-testid="channels-others">
           <h2 id="channels-others-title" className="m-0 text-xl font-black text-encre">
             Ce que « Autre » veut dire
           </h2>

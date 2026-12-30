@@ -1,32 +1,32 @@
 // What changed between two texts, word by word.
 
-export type Piece = { text: string; kind: "same" | "added" | "removed" };
+export type RecordItem = { text: string; kind: "same" | "added" | "removed" };
 
 /** Beyond this, comparing would freeze the screen: the middle shows as replaced. */
 const CELLS_MAX = 4_000_000;
 
-export function compare(before: string, after: string): Piece[] {
+export function compare(before: string, after: string): RecordItem[] {
   const a = before.split(/(\s+)/).filter(Boolean);
   const b = after.split(/(\s+)/).filter(Boolean);
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let end = 0;
   while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  const pieces: Piece[] = [];
-  const add = (kind: Piece["kind"], text: string) => {
-    const last = pieces.at(-1);
+  const records: RecordItem[] = [];
+  const add = (kind: RecordItem["kind"], text: string) => {
+    const last = records.at(-1);
     if (!text) return;
     if (last?.kind === kind) last.text += text;
-    else pieces.push({ kind, text });
+    else records.push({ kind, text });
   };
   add("same", a.slice(0, start).join(""));
   middle(a.slice(start, a.length - end), b.slice(start, b.length - end), add);
   add("same", a.slice(a.length - end).join(""));
-  return pieces;
+  return records;
 }
 
 // The longest common run of words, by the usual table.
-function middle(a: string[], b: string[], add: (kind: Piece["kind"], text: string) => void) {
+function middle(a: string[], b: string[], add: (kind: RecordItem["kind"], text: string) => void) {
   if (a.length * b.length > CELLS_MAX) {
     add("removed", a.join(""));
     add("added", b.join(""));

@@ -5,16 +5,16 @@ import {
   useAddContactEmail, useCreateMailContact, useMailContactDraft, useMailCorrespondent,
   type MailContactDraft, type MailContactFields, type MailConversation, type MailCorrespondent, type MailStatus,
 } from "../../api/mail";
-import { plageCourte } from "../../lib/dates";
+import { shortRange } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
-import { Echec, echecInitial } from "../../ui/Echec";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { euros } from "../../ui/RatioHeures";
-import { Skeleton, useToast } from "../../ui/Retours";
-import { Tiroir } from "../../ui/Tiroir";
-import { Lien } from "../academy/annuaire/Cadre";
+import { TextField } from "../../ui/Fields";
+import { Failure, initialFailure } from "../../ui/Failure";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { euros } from "../../ui/HoursRatio";
+import { Skeleton, useToast } from "../../ui/Feedback";
+import { SideDrawer } from "../../ui/Drawer";
+import { AppLink } from "../academy/directory/Layout";
 import { MailboxPill } from "./ConversationList";
 import { DrawerFoot, DrawerHead } from "./Drawer";
 import { shortDate, subjectOf } from "./format";
@@ -36,16 +36,16 @@ export function CorrespondentDrawer({ sender, conversationId, onCreate, onClose 
   const titleId = useId();
   const name = contact?.name ?? sender.name;
   return (
-    <Tiroir titreId={titleId} onFermer={onClose}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <div className="flex min-h-full flex-col">
         <DrawerHead titleId={titleId} title={name} avatar={name} onClose={onClose}>
           {name !== sender.email && <p className="m-0 mt-0.5 text-courant text-texte-discret [overflow-wrap:anywhere]">{sender.email}</p>}
         </DrawerHead>
         <div className="flex flex-col gap-7 px-4 py-5 md:px-7 md:py-6">
-          {echecInitial(request) ? <Echec quoi="ce que nous savons de cette personne" requete={request} /> : !person ? <Skeleton lignes={6} label="Chargement" /> : <Known person={person} email={sender.email} onCreate={onCreate} onLeave={onClose} />}
+          {initialFailure(request) ? <Failure quoi="ce que nous savons de cette personne" query={request} /> : !person ? <Skeleton lignes={6} label="Chargement" /> : <Known person={person} email={sender.email} onCreate={onCreate} onLeave={onClose} />}
         </div>
       </div>
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
@@ -88,13 +88,13 @@ function Known({ person, email, onCreate, onLeave }: { person: MailCorrespondent
         <Block title="Ses inscriptions">
           {registrations.map((r) => (
             <li key={r.id}>
-              <Lien url={r.url} className={ROW}>
+              <AppLink url={r.url} className={ROW}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-courant font-bold [overflow-wrap:anywhere]">{r.name}</span>
-                  <span className="block text-secondaire text-texte-discret">{[plageCourte(r.from, r.to), r.status].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-secondaire text-texte-discret">{[shortRange(r.from, r.to), r.status].filter(Boolean).join(" · ")}</span>
                 </span>
                 {!!r.due_cents && r.due_cents > 0 && <span className="flex-none text-secondaire font-bold text-ton-attention">Reste {euros(r.due_cents)}</span>}
-              </Lien>
+              </AppLink>
             </li>
           ))}
         </Block>
@@ -155,11 +155,11 @@ export function NewContactDrawer({ sender, onClose }: { sender: Sender; onClose:
   const [leaving, setLeaving] = useState(false);
   const close = () => (changed ? setLeaving(true) : onClose());
   return (
-    <Tiroir titreId={titleId} onFermer={close}>
+    <SideDrawer titleId={titleId} onClose={close}>
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title="Nouveau contact" onClose={close} />
-        {echecInitial(request) ? (
-          <div className="px-4 py-5 md:px-7"><Echec quoi="la signature de cet email" requete={request} /></div>
+        {initialFailure(request) ? (
+          <div className="px-4 py-5 md:px-7"><Failure quoi="la signature de cet email" query={request} /></div>
         ) : !request.data ? (
           <div className="px-4 py-5 md:px-7"><Skeleton lignes={6} label="Lecture de la signature" /></div>
         ) : (
@@ -167,11 +167,11 @@ export function NewContactDrawer({ sender, onClose }: { sender: Sender; onClose:
         )}
       </div>
       {leaving && (
-        <ModaleConfirmation titre="Fermer sans enregistrer ?" libelle="Fermer sans enregistrer" onConfirmer={onClose} onAnnuler={() => setLeaving(false)}>
+        <ConfirmationModal titre="Fermer sans enregistrer ?" libelle="Fermer sans enregistrer" onConfirm={onClose} onCancel={() => setLeaving(false)}>
           Ce que tu as corrigé sera perdu.
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
-    </Tiroir>
+    </SideDrawer>
   );
 }
 

@@ -4,8 +4,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ListingPage } from "../../api/myMarketplaceListing";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // Fictitious people.
 const ME = {
@@ -45,8 +45,8 @@ function stub({ page = PAGE, gesture = null as Reply | null, notFound = false, o
       calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined });
       const reply = (r: Reply) => Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.endsWith("/my/marketplace/listings/5/exchanges") && method === "POST")
         return reply(order ?? { status: 201, body: { marketplace_order: { id: 77, message: "Ta demande est envoyée à Camille Fictive." } } });
       if (url.endsWith("/my/marketplace/exchanges/77")) return reply({ status: 404, body: { error: { code: "not_found" } } });
@@ -217,8 +217,8 @@ describe("Marketplace listing page", () => {
         calls.push(`${method} ${url}`);
         const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }));
         if (url.endsWith("/me")) return reply(200, ME);
-        const sommaire = repondreSommaireVide(url);
-        if (sommaire) return sommaire;
+        const tableOfContents = answerEmptyTableOfContents(url);
+        if (tableOfContents) return tableOfContents;
         if (url.endsWith("/my/marketplace/review/5/withdraw") && method === "PATCH") {
           page = { ...page, status: "withdrawn", validated: false, moderator: false, withdrawal_reason: "Sans lien." };
           return reply(200, { marketplace_review: { listings: [] }, notice: "Annonce retirée. Camille Fictive reçoit le motif par email." });
@@ -285,7 +285,7 @@ describe("Marketplace listing page", () => {
     expect(screen.getByTestId("marketplace-archived-notice")).toBeInTheDocument();
 
     fireEvent.click(republish);
-    await attendreFocus("button", { name: "Retirer de la marketplace" });
+    await waitFocus("button", { name: "Retirer de la marketplace" });
     await waitFor(() => expect(screen.getByTestId("marketplace-status-message")).toHaveTextContent("Ton annonce est de nouveau en ligne."));
     expect(calls.filter((c) => c.method === "PATCH").map((c) => c.url.split("/").pop())).toEqual(["archive", "republish"]);
   });
@@ -305,13 +305,13 @@ describe("Marketplace listing page", () => {
   it("arriving from the grid, without a message: the title takes the focus, never <body>", async () => {
     stub();
     renderPage();
-    await attendreFocus("heading", { level: 1, name: "Figuier greffé" });
+    await waitFocus("heading", { level: 1, name: "Figuier greffé" });
   });
 
   it("arriving from the form with its message: the title takes the focus", async () => {
     stub({ page: { ...PAGE, mine: true, can_request: false, request: null } });
     renderPage({ pathname: "/marketplace/5", state: { message: "Ton annonce est à jour." } });
-    await attendreFocus("heading", { level: 1, name: "Figuier greffé" });
+    await waitFocus("heading", { level: 1, name: "Figuier greffé" });
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ton annonce est à jour."));
   });
 

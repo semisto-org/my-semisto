@@ -20,7 +20,7 @@ export type FromNova = { id: number; sources: MailNovaDraft["sources"] };
 export function NovaMark({ size = 22 }: { size?: number }) {
   return (
     <span aria-hidden="true" style={{ width: size, height: size }} className="inline-flex flex-none items-center justify-center rounded-full bg-tuile-pousse text-encre">
-      <Icon name="espaceExperience" size={Math.round(size * 0.68)} />
+      <Icon name="experienceSpace" size={Math.round(size * 0.68)} />
     </span>
   );
 }

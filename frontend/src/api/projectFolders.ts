@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Projet } from "./myProjects";
+import type { Project } from "./myProjects";
 
 // Les dossiers de projets, d'après `folders#show` et la rangée « Dossiers » de la
 // v1 (app/models/dossiers_des_projets.rb).
@@ -15,9 +15,9 @@ import type { Projet } from "./myProjects";
 //     réservé aux admins.
 // Les dossiers s'affichent alphabétiquement côté client (locale fr) ; pas de réordonnancement manuel.
 
-export type DossierLigne = { id: number; hub_id: number; name: string; icon: string | null; color: string; projets_total: number };
+export type RowFolder = { id: number; hub_id: number; name: string; icon: string | null; color: string; projets_total: number };
 
-export type ActiviteDuDossier = {
+export type FolderActivity = {
   id: number;
   acteur: string | null;
   texte: string;
@@ -26,35 +26,35 @@ export type ActiviteDuDossier = {
   lien: { app: string } | { v1: string } | null;
 };
 
-export type PageDuDossier = {
-  dossier: DossierLigne;
+export type FolderPage = {
+  dossier: RowFolder;
   hub: { id: number; name: string };
-  projets: Projet[];
-  activite: ActiviteDuDossier[];
+  projets: Project[];
+  activite: FolderActivity[];
   archives_total: number;
 };
 
 const base = ["project-folders"] as const;
 
-export function useMesDossiers() {
-  return useQuery<DossierLigne[]>({
+export function useMyFolders() {
+  return useQuery<RowFolder[]>({
     queryKey: [...base, "rangee"],
-    queryFn: ({ signal }) => api<{ my_folders: { dossiers: DossierLigne[] } }>("/my/folders", { signal }).then((r) => r.my_folders.dossiers),
+    queryFn: ({ signal }) => api<{ my_folders: { dossiers: RowFolder[] } }>("/my/folders", { signal }).then((r) => r.my_folders.dossiers),
     retry: false,
   });
 }
 
-export function useDossier(id: number, hubId: number | null) {
-  return useQuery<PageDuDossier>({
+export function useFolder(id: number, hubId: number | null) {
+  return useQuery<FolderPage>({
     queryKey: [...base, "page", id, hubId],
-    queryFn: ({ signal }) => api<{ my_folder: PageDuDossier }>(`/my/folders/${id}`, { signal, hubId }).then((r) => r.my_folder),
+    queryFn: ({ signal }) => api<{ my_folder: FolderPage }>(`/my/folders/${id}`, { signal, hubId }).then((r) => r.my_folder),
     enabled: Number.isInteger(id) && id > 0,
     retry: false,
   });
 }
 
 // Tout ce qui touche un dossier relit la rangée, les pages de dossier et la liste des projets.
-function useRelire() {
+function useReread() {
   const client = useQueryClient();
   return () =>
     Promise.all([
@@ -64,44 +64,44 @@ function useRelire() {
     ]);
 }
 
-export type ChampsDossier = { name: string; color?: string; icon?: string };
+export type FolderFields = { name: string; color?: string; icon?: string };
 
-export function useCreerDossier() {
-  const relire = useRelire();
+export function useCreateFolder() {
+  const reread = useReread();
   return useMutation({
-    mutationFn: ({ hubId, ...champs }: ChampsDossier & { hubId: number }) =>
-      api<{ folder: { id: number; name: string } }>("/folders", { method: "POST", body: champs, hubId }).then((r) => r.folder),
-    onSuccess: relire,
+    mutationFn: ({ hubId, ...fields }: FolderFields & { hubId: number }) =>
+      api<{ folder: { id: number; name: string } }>("/folders", { method: "POST", body: fields, hubId }).then((r) => r.folder),
+    onSuccess: reread,
   });
 }
 
-export function useModifierDossier(id: number, hubId: number) {
-  const relire = useRelire();
+export function useEditFolder(id: number, hubId: number) {
+  const reread = useReread();
   return useMutation({
-    mutationFn: (champs: ChampsDossier) => api(`/folders/${id}`, { method: "PATCH", body: champs, hubId }),
-    onSuccess: relire,
+    mutationFn: (fields: FolderFields) => api(`/folders/${id}`, { method: "PATCH", body: fields, hubId }),
+    onSuccess: reread,
   });
 }
 
-export function useSupprimerDossier(id: number, hubId: number) {
+export function useDeleteFolder(id: number, hubId: number) {
   const client = useQueryClient();
-  const relire = useRelire();
+  const reread = useReread();
   return useMutation({
     mutationFn: () => api(`/folders/${id}`, { method: "DELETE", hubId }),
     onSuccess: () => {
       // La page du dossier supprimé n'existe plus : la relire répondrait 404.
       client.removeQueries({ queryKey: [...base, "page", id] });
-      return relire();
+      return reread();
     },
   });
 }
 
-// Ranger un projet dans un dossier du même hub, ou l'en sortir (`dossierId` null).
-export function useRanger() {
-  const relire = useRelire();
+// Ranger un projet dans un dossier du même hub, ou l'en sortir (`folderId` null).
+export function useFile() {
+  const reread = useReread();
   return useMutation({
     mutationFn: (r: { projetId: number; hubId: number; dossierId: number | null }) =>
       api(`/projects/${r.projetId}/filing`, { method: "PATCH", body: { folder_id: r.dossierId ?? "" }, hubId: r.hubId }),
-    onSuccess: relire,
+    onSuccess: reread,
   });
 }

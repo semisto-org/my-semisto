@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnteteSessionApi } from "./academyPresences";
+import type { ApiSessionHeader } from "./academyAttendances";
 import { api } from "./client";
 
 // The « Déroulement » tab of an Academy session (GET /my/academy/sessions/:id/program):
@@ -30,7 +30,7 @@ export type ProgramDay = {
 export type SessionProgram = {
   id: number;
   project_id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   writable: boolean;
   shared: boolean;
   overview_url: string;

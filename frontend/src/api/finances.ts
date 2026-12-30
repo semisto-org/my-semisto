@@ -5,18 +5,18 @@ import { api } from "./client";
 // Les types suivent l'entrée OpenAPI de GET /my/finances/overview. Les montants
 // arrivent formatés (comme la v1) : l'écran n'en recalcule aucun.
 
-export type CalculLine = { op: string | null; label: string; value: string | null; url: string | null; hint: string | null };
+export type LineCalculation = { op: string | null; label: string; value: string | null; url: string | null; hint: string | null };
 
 // « D'où vient ce chiffre ? » : le détail d'un montant calculé.
-export type Calcul = {
+export type Calculation = {
   title: string;
   open_label: string;
-  lines: CalculLine[];
+  lines: LineCalculation[];
   more: number;
   more_text: string | null;
   hover_count: number;
   hover_more_text: string | null;
-  result: CalculLine | null;
+  result: LineCalculation | null;
   note: string | null;
   links: { label: string; url: string }[];
   click_hint: string;
@@ -31,7 +31,7 @@ export type FinancesFrame = {
   ask_url: string | null;
 };
 
-type Kpi = { label: string; value: string; sub: string | null; calcul: Calcul | null };
+type Kpi = { label: string; value: string; sub: string | null; calcul: Calculation | null };
 
 export type Verdict = "ok" | "watch" | "tight" | "unknown";
 
@@ -76,12 +76,12 @@ export function useFinancesOverview(structureId: string | null, year: string | n
 
 // ── Trésorerie (F2) ─────────────────────────────────────────────────────────
 
-export type ProjectionCell = { value: string; tone: "strong" | "zero" | "plus" | "minus"; calcul: Calcul | null };
+export type ProjectionCell = { value: string; tone: "strong" | "zero" | "plus" | "minus"; calcul: Calculation | null };
 
 export type OutstandingList = {
   title: string;
   total: string;
-  calcul: Calcul;
+  calcul: Calculation;
   empty: string;
   items: { id: number; name: string; who: string | null; due: string; late: string | null; amount: string }[];
   more: string | null;
@@ -115,7 +115,7 @@ export type FinancesTreasury = {
     title: string;
     total_label: string;
     total: string;
-    calcul: Calcul;
+    calcul: Calculation;
     items: { id: number; name: string; structure: string | null; balance: string; negative: boolean; bar: number; last_movement: string }[];
   };
   projection?: {
@@ -141,13 +141,13 @@ export type FinancesTreasury = {
   };
 };
 
-const avecStructure = (structureId: string | null) => (structureId ? `?${new URLSearchParams({ structure_id: structureId })}` : "");
+const withStructure = (structureId: string | null) => (structureId ? `?${new URLSearchParams({ structure_id: structureId })}` : "");
 
 export function useFinancesTreasury(structureId: string | null, enabled: boolean) {
   return useQuery<FinancesTreasury>({
     queryKey: ["finances", "treasury", structureId],
     queryFn: ({ signal }) =>
-      api<{ finances_treasury: FinancesTreasury }>(`/my/finances/treasury${avecStructure(structureId)}`, { signal }).then((r) => r.finances_treasury),
+      api<{ finances_treasury: FinancesTreasury }>(`/my/finances/treasury${withStructure(structureId)}`, { signal }).then((r) => r.finances_treasury),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -191,7 +191,7 @@ export function usePlannedExpenseForm(structureId: string | null, enabled: boole
     queryKey: ["finances", "planned-expense-form", structureId],
     queryFn: ({ signal }) =>
       api<{ finances_planned_expense_form: Omit<PlannedExpenseForm, "title" | "subtitle"> }>(
-        `/my/finances/planned_expense_form${avecStructure(structureId)}`,
+        `/my/finances/planned_expense_form${withStructure(structureId)}`,
         { signal },
       ).then(({ finances_planned_expense_form: f }) => ({ ...f, title: f.labels.title, subtitle: f.labels.subtitle })),
     enabled,
@@ -199,7 +199,7 @@ export function usePlannedExpenseForm(structureId: string | null, enabled: boole
 }
 
 // Le montant part tel que la personne l'a écrit, relu au format serveur
-// (`versSaisie`) : le serveur le lit avec le même `MontantSaisi`, TVA comprise.
+// (`toInput`) : le serveur le lit avec le même `MontantSaisi`, TVA comprise.
 export type PlannedExpenseInput = {
   name: string;
   amount_excl_vat_euros: string;
@@ -235,7 +235,7 @@ export type FinancesLedger = {
   title: string;
   subtitle: string;
   periods: Periods;
-  totals?: { key: "revenues" | "expenses" | "result"; label: string; value: string; negative: boolean; sub: string; calcul: Calcul | null }[];
+  totals?: { key: "revenues" | "expenses" | "result"; label: string; value: string; negative: boolean; sub: string; calcul: Calculation | null }[];
   hundred?: { key: "revenues" | "expenses"; title: string; empty: string; parts: { label: string; share: number; unclassified: boolean }[] }[];
   lines?: {
     key: "revenues" | "expenses";
@@ -251,7 +251,7 @@ export type FinancesLedger = {
       delta: string | null;
       delta_tone: "good" | "bad" | "neutral" | null;
       value: string;
-      calcul: Calcul | null;
+      calcul: Calculation | null;
       bar: number;
       previous_bar: number;
     }[];
@@ -262,19 +262,19 @@ export type FinancesLedger = {
     empty: string;
     columns: Record<"person" | "paid" | "billable" | "semos", string>;
     not_member: string;
-    rows: { name: string; member: boolean; paid: string; paid_calcul: Calcul | null; billable: string; semos: string }[];
+    rows: { name: string; member: boolean; paid: string; paid_calcul: Calculation | null; billable: string; semos: string }[];
   };
 };
 
-type Filtre = { label: string; all: string; current: string; options: { value: string; label: string }[] };
+type Filter = { label: string; all: string; current: string; options: { value: string; label: string }[] };
 
-export type FinancesPieces = {
+export type FinancesRecords = {
   frame: FinancesFrame;
   title: string;
   subtitle: string;
   periods: Periods;
   kinds: { key: "expenses" | "revenues"; label: string; current: boolean }[];
-  filters: { category: Filtre; pole: Filtre; clear: string };
+  filters: { category: Filter; pole: Filter; clear: string };
   summary: string;
   columns: Record<"date" | "label" | "who" | "pole" | "category" | "amount" | "document", string>;
   empty: string;
@@ -294,8 +294,8 @@ export type FinancesPieces = {
 
 // Les paramètres de l'adresse de l'écran, passés tels quels à l'API.
 const LEDGER_PARAMS = ["structure_id", "period"];
-const PIECES_PARAMS = ["structure_id", "period", "kind", "category", "pole", "common", "page"];
-const choisis = (search: URLSearchParams, keys: string[]) => {
+const PARAMS_RECORDS = ["structure_id", "period", "kind", "category", "pole", "common", "page"];
+const chosen = (search: URLSearchParams, keys: string[]) => {
   const out = new URLSearchParams();
   for (const k of keys) {
     const v = search.get(k);
@@ -305,7 +305,7 @@ const choisis = (search: URLSearchParams, keys: string[]) => {
 };
 
 export function useFinancesLedger(search: URLSearchParams, enabled: boolean) {
-  const q = choisis(search, LEDGER_PARAMS);
+  const q = chosen(search, LEDGER_PARAMS);
   return useQuery<FinancesLedger>({
     queryKey: ["finances", "ledger", q],
     queryFn: ({ signal }) => api<{ finances_ledger: FinancesLedger }>(`/my/finances/ledger${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_ledger),
@@ -314,11 +314,11 @@ export function useFinancesLedger(search: URLSearchParams, enabled: boolean) {
   });
 }
 
-export function useFinancesPieces(search: URLSearchParams, enabled: boolean) {
-  const q = choisis(search, PIECES_PARAMS);
-  return useQuery<FinancesPieces>({
+export function useFinancesRecords(search: URLSearchParams, enabled: boolean) {
+  const q = chosen(search, PARAMS_RECORDS);
+  return useQuery<FinancesRecords>({
     queryKey: ["finances", "pieces", q],
-    queryFn: ({ signal }) => api<{ finances_pieces: FinancesPieces }>(`/my/finances/records${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
+    queryFn: ({ signal }) => api<{ finances_pieces: FinancesRecords }>(`/my/finances/records${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -352,7 +352,7 @@ export type FinancesPoles = {
       bottom: number;
       height: number;
       value_bottom: number;
-      calcul: Calcul | null;
+      calcul: Calculation | null;
     }[];
   };
   cards?: {
@@ -360,7 +360,7 @@ export type FinancesPoles = {
     label: string;
     unlinked: boolean;
     unlinked_text: string | null;
-    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calcul: Calcul | null }[];
+    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calcul: Calculation | null }[];
     hours: {
       text: string;
       split: string;
@@ -368,14 +368,14 @@ export type FinancesPoles = {
       semos_bar: number;
       per_hour_label: string;
       per_hour: string;
-      per_hour_calcul: Calcul | null;
+      per_hour_calcul: Calculation | null;
     } | null;
   }[];
   common?: { title: string; hint: string; total: string; items: { label: string; value: string; share: string; url: string }[] };
 };
 
 export function useFinancesPoles(search: URLSearchParams, enabled: boolean) {
-  const q = choisis(search, LEDGER_PARAMS);
+  const q = chosen(search, LEDGER_PARAMS);
   return useQuery<FinancesPoles>({
     queryKey: ["finances", "poles", q],
     queryFn: ({ signal }) => api<{ finances_poles: FinancesPoles }>(`/my/finances/poles${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_poles),
@@ -421,7 +421,7 @@ export type FinancesSemos = {
 export function useFinancesSemos(structureId: string | null, enabled: boolean) {
   return useQuery<FinancesSemos>({
     queryKey: ["finances", "semos", structureId],
-    queryFn: ({ signal }) => api<{ finances_semos: FinancesSemos }>(`/my/finances/semos${avecStructure(structureId)}`, { signal }).then((r) => r.finances_semos),
+    queryFn: ({ signal }) => api<{ finances_semos: FinancesSemos }>(`/my/finances/semos${withStructure(structureId)}`, { signal }).then((r) => r.finances_semos),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -439,7 +439,7 @@ export function useReviewSemosFlag() {
 
 // ── « Décider ensemble » (F6) ───────────────────────────────────────────────
 
-export type FinancesDecide = {
+export type FinancesDecided = {
   frame: FinancesFrame;
   title: string;
   subtitle: string;
@@ -478,10 +478,10 @@ export type FinancesDecide = {
   actions: { title: string; body: string; planned: string; planned_url: string; ask: string; ask_url: string | null };
 };
 
-export function useFinancesDecide(structureId: string | null, enabled: boolean) {
-  return useQuery<FinancesDecide>({
+export function useFinancesDecided(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesDecided>({
     queryKey: ["finances", "decide", structureId],
-    queryFn: ({ signal }) => api<{ finances_decide: FinancesDecide }>(`/my/finances/decide${avecStructure(structureId)}`, { signal }).then((r) => r.finances_decide),
+    queryFn: ({ signal }) => api<{ finances_decide: FinancesDecided }>(`/my/finances/decide${withStructure(structureId)}`, { signal }).then((r) => r.finances_decide),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -489,7 +489,7 @@ export function useFinancesDecide(structureId: string | null, enabled: boolean) 
 
 // ── « Coûts et budget » (F6) ────────────────────────────────────────────────
 
-type Chiffre = { value: string; calcul: Calcul | null };
+type Figure = { value: string; calcul: Calculation | null };
 
 export type FinancesUnitCosts = {
   frame: FinancesFrame;
@@ -500,7 +500,7 @@ export type FinancesUnitCosts = {
     title: string;
     hint: string;
     columns: Record<"training" | "participants" | "revenue_pp" | "cost_pp" | "margin_pp", string>;
-    rows: { id: number; name: string; url: string; totals: string; participants: string; revenue_pp: Chiffre; cost_pp: Chiffre; margin_pp: Chiffre & { negative: boolean } }[];
+    rows: { id: number; name: string; url: string; totals: string; participants: string; revenue_pp: Figure; cost_pp: Figure; margin_pp: Figure & { negative: boolean } }[];
   };
   designs: {
     title: string;
@@ -508,7 +508,7 @@ export type FinancesUnitCosts = {
     none: string;
     missing: string | null;
     columns: Record<"project" | "area" | "expenses" | "hours" | "per_m2", string>;
-    rows: { id: number; name: string; url: string; area: string; expenses: string; hours: string; per_m2: Chiffre }[];
+    rows: { id: number; name: string; url: string; area: string; expenses: string; hours: string; per_m2: Figure }[];
   };
   budget: {
     title: string;
@@ -530,7 +530,7 @@ export function useFinancesUnitCosts(structureId: string | null, enabled: boolea
   return useQuery<FinancesUnitCosts>({
     queryKey: ["finances", "unit_costs", structureId],
     queryFn: ({ signal }) =>
-      api<{ finances_unit_costs: FinancesUnitCosts }>(`/my/finances/unit_costs${avecStructure(structureId)}`, { signal }).then((r) => r.finances_unit_costs),
+      api<{ finances_unit_costs: FinancesUnitCosts }>(`/my/finances/unit_costs${withStructure(structureId)}`, { signal }).then((r) => r.finances_unit_costs),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -544,7 +544,7 @@ export type FinancesMileage = {
   subtitle: string;
   periods: Periods;
   empty: string | null;
-  kpis?: { key: "km" | "cost" | "co2" | "shared"; label: string; value: string; sub: string; tone: "plus" | "minus" | null; calcul: Calcul | null }[];
+  kpis?: { key: "km" | "cost" | "co2" | "shared"; label: string; value: string; sub: string; tone: "plus" | "minus" | null; calcul: Calculation | null }[];
   months?: {
     title: string;
     hint: string;
@@ -568,7 +568,7 @@ export type FinancesMileage = {
 };
 
 export function useFinancesMileage(search: URLSearchParams, enabled: boolean) {
-  const q = choisis(search, LEDGER_PARAMS);
+  const q = chosen(search, LEDGER_PARAMS);
   return useQuery<FinancesMileage>({
     queryKey: ["finances", "mileage", q],
     queryFn: ({ signal }) => api<{ finances_mileage: FinancesMileage }>(`/my/finances/mileage${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_mileage),
@@ -601,7 +601,7 @@ export type FinancesMethod = {
 export function useFinancesMethod(structureId: string | null, enabled: boolean) {
   return useQuery<FinancesMethod>({
     queryKey: ["finances", "method", structureId],
-    queryFn: ({ signal }) => api<{ finances_method: FinancesMethod }>(`/my/finances/method${avecStructure(structureId)}`, { signal }).then((r) => r.finances_method),
+    queryFn: ({ signal }) => api<{ finances_method: FinancesMethod }>(`/my/finances/method${withStructure(structureId)}`, { signal }).then((r) => r.finances_method),
     enabled,
     placeholderData: keepPreviousData,
   });

@@ -14,8 +14,8 @@ import {
 import { useAlertText } from "../../lib/announce";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { EtatVide, refusal, useRefocus, type Feedback } from "./Common";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { EmptyState, refusal, useRefocus, type Feedback } from "./Common";
 
 // The agenda proposals, after the v1 `agenda_proposals/_section`: a participant
 // proposes a point (a title and two lines of plain text, as the model keeps
@@ -30,10 +30,10 @@ import { EtatVide, refusal, useRefocus, type Feedback } from "./Common";
 // (the proposal stays listed, marked « Refusé », the author is notified), then
 // edit or delete that note; the other participants SUPPORT a point (thumbs up).
 
-const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 aria-[invalid=true]:border-alerte ${focus}`;
-const geste = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-prune hover:bg-survol-liste aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
+const primaryClass = `${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutralClass = `${buttonClass} border border-encre/14 bg-white text-encre-douce`;
+const fieldClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 aria-[invalid=true]:border-alerte ${focus}`;
+const actionClass = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-prune hover:bg-survol-liste aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
 
 function proposalRefusal(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
@@ -67,7 +67,7 @@ type Confirmation = { id: number; kind: "postpone" | "remove" } | null;
 // The note form under a proposal: refusing it, or editing the note of a refusal.
 type NoteForm = { id: number; kind: "refuse" | "edit" } | null;
 
-function CerclePointille() {
+function DottedLineCircle() {
   return (
     <svg className="mt-0.5 h-[17px] w-[17px] shrink-0 text-encre/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2.6" aria-hidden="true">
       <circle cx="12" cy="12" r="9" />
@@ -75,7 +75,7 @@ function CerclePointille() {
   );
 }
 
-function IconeCheck() {
+function CheckIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12.5l4.2 4.2L19 7" />
@@ -83,7 +83,7 @@ function IconeCheck() {
   );
 }
 
-function IconeReporter() {
+function PostponeIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3.5" y="5" width="17" height="15" rx="2" />
@@ -92,7 +92,7 @@ function IconeReporter() {
   );
 }
 
-function IconePoubelle() {
+function BinIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
@@ -100,7 +100,7 @@ function IconePoubelle() {
   );
 }
 
-function IconeRefuser() {
+function RefuseIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="8.5" />
@@ -109,7 +109,7 @@ function IconeRefuser() {
   );
 }
 
-function IconePouce() {
+function ThumbIcon() {
   return (
     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M7 11v9H4v-9h3zM7 11l4-7.5c1.4 0 2.3 1.1 2 2.5L12.3 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7" />
@@ -117,24 +117,24 @@ function IconePouce() {
   );
 }
 
-const soutienBouton = `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
+const buttonSupportClass = `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
 
-function noms(liste: string[]): string {
-  if (liste.length <= 1) return liste.join("");
-  return `${liste.slice(0, -1).join(", ")} et ${liste.at(-1)}`;
+function names(list: string[]): string {
+  if (list.length <= 1) return list.join("");
+  return `${list.slice(0, -1).join(", ")} et ${list.at(-1)}`;
 }
 
 // The thumbs up: a toggle for who may support, the count and names for all.
-function Soutien({ it, occupe, onToggle }: { it: Proposals["items"][number]; occupe: boolean; onToggle: () => void }) {
+function Support({ it, busy, onToggle }: { it: Proposals["items"][number]; busy: boolean; onToggle: () => void }) {
   const n = it.supporters.length;
-  const qui = n > 0 ? `Soutenu par ${noms(it.supporters)}` : "Personne ne soutient encore ce point";
+  const who = n > 0 ? `Soutenu par ${names(it.supporters)}` : "Personne ne soutient encore ce point";
   if (!it.can_support) {
     if (n === 0) return null;
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-encre-douce" title={qui} data-testid="proposal-supports">
-        <IconePouce />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-encre-douce" title={who} data-testid="proposal-supports">
+        <ThumbIcon />
         <span>{n}</span>
-        <span className="sr-only">{qui}</span>
+        <span className="sr-only">{who}</span>
       </span>
     );
   }
@@ -142,21 +142,21 @@ function Soutien({ it, occupe, onToggle }: { it: Proposals["items"][number]; occ
     <button
       type="button"
       aria-pressed={it.supported}
-      aria-disabled={occupe || undefined}
+      aria-disabled={busy || undefined}
       onClick={onToggle}
-      title={qui}
+      title={who}
       data-focus={`support-${it.id}`}
       data-testid="proposal-support"
-      aria-label={`${it.supported ? "Retirer mon soutien" : "Soutenir ce point"} : ${it.title}. ${qui}.`}
-      className={`${soutienBouton} ${it.supported ? "border-prune bg-prune text-white" : "border-encre/14 bg-white text-encre-douce hover:bg-survol-liste"}`}
+      aria-label={`${it.supported ? "Retirer mon soutien" : "Soutenir ce point"} : ${it.title}. ${who}.`}
+      className={`${buttonSupportClass} ${it.supported ? "border-prune bg-prune text-white" : "border-encre/14 bg-white text-encre-douce hover:bg-survol-liste"}`}
     >
-      <IconePouce />
+      <ThumbIcon />
       <span aria-hidden="true">{n > 0 ? n : "Soutenir"}</span>
     </button>
   );
 }
 
-function IconeRetirer() {
+function RemoveIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6L6 18" />
@@ -171,51 +171,51 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
   const postpone = usePostponeProposal(m.id);
   const remove = useRemoveProposal(m.id);
   const refuse = useRefuseProposal(m.id);
-  const noteGeste = useRefusalNote(m.id);
+  const actionNote = useRefusalNote(m.id);
   const support = useSupportProposal(m.id);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [noteForm, setNoteForm] = useState<NoteForm>(null);
   const [form, setForm] = useState(false);
   if (!p || (p.items.length === 0 && !p.can_propose)) return null;
-  const occupe = accept.isPending || postpone.isPending || remove.isPending || refuse.isPending || noteGeste.isPending;
+  const busy = accept.isPending || postpone.isPending || remove.isPending || refuse.isPending || actionNote.isPending;
 
-  const apres = (texte: string) => {
+  const after = (text: string) => {
     setConfirmation(null);
-    feedback.announce(texte);
+    feedback.announce(text);
     refocus("proposals-title");
   };
 
-  const ajouter = (id: number, titre: string) => {
-    if (occupe) return;
-    accept.mutate(id, { onSuccess: () => apres(`« ${titre} » rejoint l'ordre du jour.`), onError: (e) => feedback.refuse(proposalRefusal(e)) });
+  const add = (id: number, title: string) => {
+    if (busy) return;
+    accept.mutate(id, { onSuccess: () => after(`« ${title} » rejoint l'ordre du jour.`), onError: (e) => feedback.refuse(proposalRefusal(e)) });
   };
-  const reporter = (id: number) => {
-    if (occupe) return;
+  const postponeIt = (id: number) => {
+    if (busy) return;
     postpone.mutate(id, {
-      onSuccess: (r) => apres(`Reporté à « ${r.postponed_to.title ?? "la prochaine réunion"} ».`),
+      onSuccess: (r) => after(`Reporté à « ${r.postponed_to.title ?? "la prochaine réunion"} ».`),
       onError: (e) => feedback.refuse(proposalRefusal(e)),
     });
   };
-  const retirer = (id: number, mienne: boolean) => {
-    if (occupe) return;
+  const takeOut = (id: number, mine: boolean) => {
+    if (busy) return;
     remove.mutate(id, {
       // The same words as the question it answers: an organizer « supprime »,
       // even their own proposal; only an author who is not one « retire ».
-      onSuccess: () => apres(mienne && !p.can_decide ? "Ta proposition est retirée." : "La proposition est supprimée."),
+      onSuccess: () => after(mine && !p.can_decide ? "Ta proposition est retirée." : "La proposition est supprimée."),
       onError: (e) => feedback.refuse(proposalRefusal(e)),
     });
   };
-  const soutenir = (id: number, on: boolean) => {
+  const supportIt = (id: number, on: boolean) => {
     if (support.isPending) return;
     support.mutate(
       { pid: id, on },
       { onSuccess: () => feedback.announce(on ? "Ton soutien est ajouté." : "Ton soutien est retiré."), onError: (e) => feedback.refuse(proposalRefusal(e)) },
     );
   };
-  const enregistrerNote = (id: number, kind: "refuse" | "edit", note: string, onError: (e: unknown) => void) => {
-    if (occupe) return;
-    const geste = kind === "refuse" ? refuse : noteGeste;
-    geste.mutate(
+  const saveNote = (id: number, kind: "refuse" | "edit", note: string, onError: (e: unknown) => void) => {
+    if (busy) return;
+    const action = kind === "refuse" ? refuse : actionNote;
+    action.mutate(
       { pid: id, note },
       {
         onSuccess: () => {
@@ -227,16 +227,16 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
       },
     );
   };
-  const supprimerNote = (id: number) => {
-    if (occupe) return;
-    noteGeste.mutate(
+  const deleteNote = (id: number) => {
+    if (busy) return;
+    actionNote.mutate(
       { pid: id, note: "" },
-      { onSuccess: () => apres("La note de refus est supprimée."), onError: (e) => feedback.refuse(proposalRefusal(e)) },
+      { onSuccess: () => after("La note de refus est supprimée."), onError: (e) => feedback.refuse(proposalRefusal(e)) },
     );
   };
-  const annuler = (id: number, gesteFocus: string) => {
+  const cancel = (id: number, focusAction: string) => {
     setConfirmation(null);
-    refocus(`${gesteFocus}-${id}`);
+    refocus(`${focusAction}-${id}`);
   };
 
   return (
@@ -246,23 +246,23 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
       </h3>
 
       {p.items.length === 0 ? (
-        <EtatVide>Aucune proposition pour l'instant.</EtatVide>
+        <EmptyState>Aucune proposition pour l'instant.</EmptyState>
       ) : (
         <ol className="m-0 mt-2 flex list-none flex-col p-0" data-testid="meeting-proposals-list">
           {p.items.map((it) => {
-            const retrait = it.mine && !p.can_decide;
-            const confirme = confirmation?.id === it.id ? confirmation.kind : null;
-            const auteur = it.author ?? "quelqu'un";
+            const removal = it.mine && !p.can_decide;
+            const confirmed = confirmation?.id === it.id ? confirmation.kind : null;
+            const author = it.author ?? "quelqu'un";
             return (
               <li key={it.id} className="border-b border-dashed border-encre/12 last:border-b-0" data-testid="proposal">
                 <div className="flex items-start gap-3.5 px-1 pb-1 pt-2.5">
-                  <CerclePointille />
+                  <DottedLineCircle />
                   <div className="min-w-0 flex-1">
                     <p className="m-0 break-words text-sm font-bold leading-snug text-encre">{it.title}</p>
                     {it.description && <p className="m-0 mt-1 whitespace-pre-line break-words text-xs text-encre-douce">{it.description}</p>}
                     <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-texte-discret">
-                      <Avatar name={auteur} size={18} />
-                      <span>Proposé par {auteur}</span>
+                      <Avatar name={author} size={18} />
+                      <span>Proposé par {author}</span>
                       {it.postponed_from && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -285,7 +285,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                     )}
                   </div>
                   <div className="shrink-0 pt-0.5">
-                    <Soutien it={it} occupe={support.isPending} onToggle={() => soutenir(it.id, !it.supported)} />
+                    <Support it={it} busy={support.isPending} onToggle={() => supportIt(it.id, !it.supported)} />
                   </div>
                 </div>
 
@@ -296,8 +296,8 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                       kind={noteForm.kind}
                       initial={noteForm.kind === "edit" ? (it.refusal_note ?? "") : ""}
                       max={p.refusal_note_max}
-                      occupe={occupe}
-                      onSave={(note, onError) => enregistrerNote(it.id, noteForm.kind, note, onError)}
+                      busy={busy}
+                      onSave={(note, onError) => saveNote(it.id, noteForm.kind, note, onError)}
                       onClose={() => {
                         const k = noteForm.kind;
                         setNoteForm(null);
@@ -305,25 +305,25 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                       }}
                     />
                   </div>
-                ) : confirme ? (
+                ) : confirmed ? (
                   <div className="pb-2.5 pl-10 pr-1">
                     <Confirm
                       id={it.id}
-                      kind={confirme}
+                      kind={confirmed}
                       p={p}
-                      mienne={it.mine}
+                      mine={it.mine}
                       titre={it.title}
-                      occupe={occupe}
-                      onYes={() => (confirme === "postpone" ? reporter(it.id) : retirer(it.id, it.mine))}
-                      onNo={() => annuler(it.id, confirme)}
+                      busy={busy}
+                      onYes={() => (confirmed === "postpone" ? postponeIt(it.id) : takeOut(it.id, it.mine))}
+                      onNo={() => cancel(it.id, confirmed)}
                     />
                   </div>
                 ) : (
-                  (p.can_decide || retrait) && (
+                  (p.can_decide || removal) && (
                     <div className="flex flex-wrap items-center gap-x-1 gap-y-1 pb-2.5 pl-10 pr-1" data-testid="proposal-gestes">
                       {p.can_accept && (
-                        <button type="button" aria-disabled={occupe || undefined} onClick={() => ajouter(it.id, it.title)} className={geste} aria-label={`Ajouter à l'ordre du jour : ${it.title}`}>
-                          <IconeCheck />
+                        <button type="button" aria-disabled={busy || undefined} onClick={() => add(it.id, it.title)} className={actionClass} aria-label={`Ajouter à l'ordre du jour : ${it.title}`}>
+                          <CheckIcon />
                           <span aria-hidden="true">Ajouter à l'ordre du jour</span>
                         </button>
                       )}
@@ -336,10 +336,10 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                             setConfirmation({ id: it.id, kind: "postpone" });
                             refocus(`confirm-${it.id}`);
                           }}
-                          className={geste}
+                          className={actionClass}
                           aria-label={`Reporter : ${it.title}`}
                         >
-                          <IconeReporter />
+                          <PostponeIcon />
                           <span aria-hidden="true">Reporter</span>
                         </button>
                       )}
@@ -352,10 +352,10 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                             setNoteForm({ id: it.id, kind: "refuse" });
                             refocus(`refusal-note-${it.id}`);
                           }}
-                          className={geste}
+                          className={actionClass}
                           aria-label={`Refuser : ${it.title}`}
                         >
-                          <IconeRefuser />
+                          <RefuseIcon />
                           <span aria-hidden="true">Refuser</span>
                         </button>
                       )}
@@ -368,7 +368,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                             setNoteForm({ id: it.id, kind: "edit" });
                             refocus(`refusal-note-${it.id}`);
                           }}
-                          className={geste}
+                          className={actionClass}
                           aria-label={`${it.refusal_note ? "Modifier la note de refus" : "Ajouter une note de refus"} : ${it.title}`}
                         >
                           <span aria-hidden="true">{it.refusal_note ? "Modifier la note" : "Ajouter une note"}</span>
@@ -377,9 +377,9 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                       {p.can_decide && it.refused && it.refusal_note && (
                         <button
                           type="button"
-                          aria-disabled={occupe || undefined}
-                          onClick={() => supprimerNote(it.id)}
-                          className={geste}
+                          aria-disabled={busy || undefined}
+                          onClick={() => deleteNote(it.id)}
+                          className={actionClass}
                           aria-label={`Supprimer la note de refus : ${it.title}`}
                         >
                           <span aria-hidden="true">Supprimer la note</span>
@@ -393,11 +393,11 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                           setConfirmation({ id: it.id, kind: "remove" });
                           refocus(`confirm-${it.id}`);
                         }}
-                        className={geste}
-                        aria-label={`${retrait ? "Retirer" : "Supprimer"} : ${it.title}`}
+                        className={actionClass}
+                        aria-label={`${removal ? "Retirer" : "Supprimer"} : ${it.title}`}
                       >
-                        {retrait ? <IconeRetirer /> : <IconePoubelle />}
-                        <span aria-hidden="true">{retrait ? "Retirer" : "Supprimer"}</span>
+                        {removal ? <RemoveIcon /> : <BinIcon />}
+                        <span aria-hidden="true">{removal ? "Retirer" : "Supprimer"}</span>
                       </button>
                     </div>
                   )
@@ -445,12 +445,12 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
 
 // The confirmation of a postponement (it names where the point lands, or why
 // it cannot) or of a removal. Escape is « Annuler ».
-function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals; mienne: boolean; titre: string; occupe: boolean; onYes: () => void; onNo: () => void }) {
-  const { id, kind, p, mienne, occupe, onYes, onNo } = props;
+function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals; mine: boolean; titre: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+  const { id, kind, p, mine, busy, onYes, onNo } = props;
   const q = `proposal-q-${id}`;
   const d = `proposal-d-${id}`;
   const impossible = kind === "postpone" && !p.postpone_to;
-  const question = kind === "postpone" ? "Reporter à la prochaine réunion ?" : mienne && !p.can_decide ? "Retirer ta proposition ?" : "Supprimer cette proposition ?";
+  const question = kind === "postpone" ? "Reporter à la prochaine réunion ?" : mine && !p.can_decide ? "Retirer ta proposition ?" : "Supprimer cette proposition ?";
   const detail = kind === "postpone" ? (p.postpone_to ?? p.postpone_unavailable) : "Elle disparaît des propositions. Rien n'est ajouté à l'ordre du jour.";
   return (
     <div
@@ -473,11 +473,11 @@ function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals;
       </p>
       <div className="flex flex-wrap gap-2">
         {!impossible && (
-          <button type="button" data-focus={`confirm-${id}`} aria-disabled={occupe || undefined} onClick={onYes} className={primaire}>
-            {kind === "postpone" ? "Reporter" : mienne && !p.can_decide ? "Retirer" : "Supprimer"}
+          <button type="button" data-focus={`confirm-${id}`} aria-disabled={busy || undefined} onClick={onYes} className={primaryClass}>
+            {kind === "postpone" ? "Reporter" : mine && !p.can_decide ? "Retirer" : "Supprimer"}
           </button>
         )}
-        <button type="button" data-focus={impossible ? `confirm-${id}` : undefined} onClick={onNo} className={neutre}>
+        <button type="button" data-focus={impossible ? `confirm-${id}` : undefined} onClick={onNo} className={neutralClass}>
           {impossible ? "Fermer" : "Annuler"}
         </button>
       </div>
@@ -492,14 +492,14 @@ function RefusalForm(props: {
   kind: "refuse" | "edit";
   initial: string;
   max: number;
-  occupe: boolean;
+  busy: boolean;
   onSave: (note: string, onError: (e: unknown) => void) => void;
   onClose: () => void;
 }) {
-  const { id, kind, initial, max, occupe, onSave, onClose } = props;
+  const { id, kind, initial, max, busy, onSave, onClose } = props;
   const [note, setNote] = useState(initial);
-  const [erreur, setErreur, cle] = useAlertText();
-  const champId = `refusal-note-${id}`;
+  const [error, setError, key] = useAlertText();
+  const fieldId = `refusal-note-${id}`;
   return (
     <form
       noValidate
@@ -507,7 +507,7 @@ function RefusalForm(props: {
       data-testid="refusal-form"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave(note.trim(), (x) => setErreur(proposalRefusal(x)));
+        onSave(note.trim(), (x) => setError(proposalRefusal(x)));
       }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -516,36 +516,36 @@ function RefusalForm(props: {
         }
       }}
     >
-      <label htmlFor={champId} className="text-sm font-bold text-encre">
+      <label htmlFor={fieldId} className="text-sm font-bold text-encre">
         {kind === "refuse" ? "Pourquoi ce point n'est-il pas retenu ?" : "La note de refus"}{" "}
         {kind === "refuse" && <span className="font-normal text-texte-discret">(facultatif)</span>}
       </label>
       <textarea
-        id={champId}
-        data-focus={champId}
+        id={fieldId}
+        data-focus={fieldId}
         rows={3}
         value={note}
         maxLength={max}
         onChange={(e) => {
           setNote(e.target.value);
-          if (erreur) setErreur(null);
+          if (error) setError(null);
         }}
-        aria-describedby={`${champId}-aide${erreur ? ` ${champId}-erreur` : ""}`}
-        className={`${champ} py-2`}
+        aria-describedby={`${fieldId}-aide${error ? ` ${fieldId}-erreur` : ""}`}
+        className={`${fieldClass} py-2`}
       />
-      <p id={`${champId}-aide`} className="m-0 text-xs text-texte-discret">
+      <p id={`${fieldId}-aide`} className="m-0 text-xs text-texte-discret">
         {kind === "refuse" ? "La personne qui l'a proposé est prévenue et lit cette note sur la page de la réunion." : "Laisse vide pour supprimer la note. Le point reste refusé."}
       </p>
-      {erreur && (
-        <p id={`${champId}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {erreur}
+      {error && (
+        <p id={`${fieldId}-erreur`} key={key} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {error}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={occupe || undefined} className={primaire}>
+        <button type="submit" aria-disabled={busy || undefined} className={primaryClass}>
           {kind === "refuse" ? "Refuser le point" : "Enregistrer"}
         </button>
-        <button type="button" onClick={onClose} className={neutre}>
+        <button type="button" onClick={onClose} className={neutralClass}>
           Annuler
         </button>
       </div>
@@ -556,44 +556,44 @@ function RefusalForm(props: {
 function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals; feedback: Feedback; onClose: () => void }) {
   const propose = usePropose(m.id);
   const refocus = useRefocus();
-  const [titre, setTitre] = useState("");
+  const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [erreur, setErreur, cle] = useAlertText();
+  const [error, setError, key] = useAlertText();
   // Only the title itself marks the field invalid; a refusal from the server
   // or a lost connection is said in the same place without blaming the field.
-  const [invalide, setInvalide] = useState(false);
-  const envoyer = (e: FormEvent) => {
+  const [invalid, setInvalid] = useState(false);
+  const send = (e: FormEvent) => {
     e.preventDefault();
     if (propose.isPending) return;
-    if (!titre.trim()) {
-      setErreur("Donne un titre au point que tu proposes.");
-      setInvalide(true);
+    if (!title.trim()) {
+      setError("Donne un titre au point que tu proposes.");
+      setInvalid(true);
       refocus("proposal-title");
       return;
     }
     propose.mutate(
-      { title: titre.trim(), description: description.trim() },
+      { title: title.trim(), description: description.trim() },
       {
         onSuccess: () => {
-          setTitre("");
+          setTitle("");
           setDescription("");
-          setErreur(null);
-          setInvalide(false);
-          feedback.announce(`Ta proposition « ${titre.trim()} » est déposée.`);
+          setError(null);
+          setInvalid(false);
+          feedback.announce(`Ta proposition « ${title.trim()} » est déposée.`);
           refocus("proposal-title");
         },
         onError: (x) => {
-          const champInvalide = x instanceof ApiError && x.code === "invalid";
-          setErreur(proposalRefusal(x));
-          setInvalide(champInvalide);
-          refocus(champInvalide ? "proposal-title" : "proposal-error");
+          const invalidField = x instanceof ApiError && x.code === "invalid";
+          setError(proposalRefusal(x));
+          setInvalid(invalidField);
+          refocus(invalidField ? "proposal-title" : "proposal-error");
         },
       },
     );
   };
   return (
     <form
-      onSubmit={envoyer}
+      onSubmit={send}
       noValidate
       className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
       data-testid="proposal-form"
@@ -610,31 +610,31 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
       <input
         id="proposal-title"
         data-focus="proposal-title"
-        value={titre}
+        value={title}
         maxLength={p.title_max}
         onChange={(e) => {
-          setTitre(e.target.value);
-          if (erreur) setErreur(null);
-          setInvalide(false);
+          setTitle(e.target.value);
+          if (error) setError(null);
+          setInvalid(false);
         }}
-        aria-invalid={invalide || undefined}
-        aria-describedby={erreur ? "proposal-error" : undefined}
-        className={champ}
+        aria-invalid={invalid || undefined}
+        aria-describedby={error ? "proposal-error" : undefined}
+        className={fieldClass}
       />
-      {erreur && (
-        <p id="proposal-error" key={cle} role="alert" data-focus="proposal-error" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
-          {erreur}
+      {error && (
+        <p id="proposal-error" key={key} role="alert" data-focus="proposal-error" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
+          {error}
         </p>
       )}
       <label htmlFor="proposal-description" className="text-sm font-bold text-encre">
         De quoi s'agit-il ? <span className="font-normal text-texte-discret">(optionnel, deux lignes)</span>
       </label>
-      <textarea id="proposal-description" rows={2} value={description} maxLength={p.description_max} onChange={(e) => setDescription(e.target.value)} className={`${champ} py-2`} />
+      <textarea id="proposal-description" rows={2} value={description} maxLength={p.description_max} onChange={(e) => setDescription(e.target.value)} className={`${fieldClass} py-2`} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={propose.isPending || undefined} className={primaire}>
+        <button type="submit" aria-disabled={propose.isPending || undefined} className={primaryClass}>
           {propose.isPending ? "Envoi…" : "Proposer"}
         </button>
-        <button type="button" onClick={onClose} className={neutre}>
+        <button type="button" onClick={onClose} className={neutralClass}>
           Annuler
         </button>
       </div>

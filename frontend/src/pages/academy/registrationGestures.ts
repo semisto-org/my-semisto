@@ -6,37 +6,37 @@ import type { PageSession } from "../../api/academySession";
 // registrations list (`RegistrationRow`): the gestures and the server refusals.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-export const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
-export const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
+export const button = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
+export const badge = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
-export const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+export const shortDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
 // Où remettre le focus après un geste : le bouton « Inscrire quelqu'un », ou une
 // ligne (son nom, son bouton d'enregistrement, sa prochaine échéance).
-export type Cible = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" | "plan" | "nouvelle" };
+export type Target = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" | "plan" | "nouvelle" };
 
 // Les gestes, pour les lignes : absents (null) pour qui ne fait que lire.
 // `viser(cible, avant)` pose le focus une fois la page relue (`avant` = la page
 // d'avant le geste) ; sans `avant`, tout de suite.
-export type Gestes = {
+export type Actions = {
   listeId: number;
   page: PageSession;
   formulaire: NonNullable<PageSession["formulaire"]>;
-  annoncer: (message: string) => void;
-  viser: (cible: Cible, avant?: PageSession, depuis?: Element | null) => void;
+  announce: (message: string) => void;
+  aim: (target: Target, before?: PageSession, from?: Element | null) => void;
 };
-export const GestesContexte = createContext<Gestes | null>(null);
+export const ContextActions = createContext<Actions | null>(null);
 
 // Le message d'un refus de l'API, en français. Les codes nommés d'abord.
 // `outil` : dans l'outil Participants d'un projet on parle de la liste, pas de la session.
-export function messageErreur(e: unknown, outil = false): string {
+export function errorMessage(e: unknown, tool = false): string {
   if (e instanceof ApiError) {
     if (e.code === "impersonation_refused") {
       const m = (e.details.error as { message?: string } | undefined)?.message;
       return m || "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
     }
-    if (e.code === "participant_already_registered") return `Cette personne est déjà inscrite à ${outil ? "la liste" : "la session"}.`;
-    if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
+    if (e.code === "participant_already_registered") return `Cette personne est déjà inscrite à ${tool ? "la liste" : "la session"}.`;
+    if (e.code === "read_only_project") return `Tu ne fais que lire ${tool ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "nothing_to_remind") return "Rien à relancer : l'acompte est reçu, ou il n'y a pas d'adresse e-mail.";
     if (e.code === "deposit_reminder_already_today") return "Une relance est déjà partie aujourd'hui pour cette inscription.";

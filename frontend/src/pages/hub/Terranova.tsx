@@ -1,13 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useConnectTerranova, useDisconnectTerranova, useHubTerranova, type HubTerranova } from "../../api/hubTerranova";
 import { ApiError } from "../../api/client";
-import { ilYa } from "../../lib/dates";
+import { itYa } from "../../lib/dates";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
-import { TextField } from "../../ui/Champs";
+import { TextField } from "../../ui/Fields";
 import { Chip } from "../../ui/Chip";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { CadreReglages, useAdminDuHub } from "./CadreReglages";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { SettingsFrame, useHubAdmin } from "./SettingsLayout";
 import { Announcement, useAnnouncement } from "./SimpleSettings";
 
 // « Terranova » of the hub settings: link the hub to its team in Semisto
@@ -24,12 +24,12 @@ const REFUSALS: Record<string, string> = {
 };
 
 export function Terranova() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useHubTerranova(admin === true);
   return (
-    <CadreReglages titre="Terranova" ecran="terranova" admin={admin} requete={query}>
+    <SettingsFrame titre="Terranova" screen="terranova" admin={admin} query={query}>
       {(d) => <Screen link={d.link} />}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -80,7 +80,7 @@ function LinkedTeam({ link, announce }: { link: Link; announce: Announce }) {
           <h2 className="m-0 break-words text-h3-carte font-black leading-[1.2] text-encre">{link.team}</h2>
           <p className="m-0 mt-0.5 text-courant text-texte-discret">
             {link.connected_by ? `Reliée par ${link.connected_by}, ` : "Reliée "}
-            {ilYa(link.connected_at)}
+            {itYa(link.connected_at)}
           </p>
         </div>
         <Chip tone={state.tone}>{state.label}</Chip>
@@ -104,16 +104,16 @@ function LinkedTeam({ link, announce }: { link: Link; announce: Announce }) {
         </div>
       )}
       {asking && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Couper le lien avec « ${link.team} » ?`}
           libelle={disconnect.isPending ? "Un instant…" : "Couper le lien"}
           danger
           envoi={disconnect.isPending}
-          onAnnuler={() => {
+          onCancel={() => {
             setAsking(false);
             window.setTimeout(() => cut.current?.focus(), 0);
           }}
-          onConfirmer={() =>
+          onConfirm={() =>
             disconnect.mutate(undefined, {
               onSuccess: () => announce("Le lien avec Terranova est coupé."),
               onError: () => {
@@ -124,7 +124,7 @@ function LinkedTeam({ link, announce }: { link: Link; announce: Announce }) {
           }
         >
           <p className="m-0">Les projets de design quittent la Messagerie de tout le hub. Leurs discussions restent dans Terranova.</p>
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
     </Card>
   );

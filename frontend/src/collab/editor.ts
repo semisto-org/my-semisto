@@ -17,9 +17,9 @@ export const schema = new Schema({
 
 const FRAGMENT = "prosemirror";
 const PALETTE = [ "#3B82F6", "#D97706", "#059669", "#DC2626", "#7C3AED", "#DB2777", "#0891B2", "#65A30D" ];
-export const couleurDe = (id: number) => PALETTE[Math.abs(Number(id) || 0) % PALETTE.length]!;
+export const colorOf = (id: number) => PALETTE[Math.abs(Number(id) || 0) % PALETTE.length]!;
 
-const estDansListe = (state: EditorState) => {
+const isInList = (state: EditorState) => {
   const { $from } = state.selection;
   for (let d = $from.depth; d > 0; d--) {
     if ($from.node(d).type === schema.nodes.list_item) return true;
@@ -27,33 +27,33 @@ const estDansListe = (state: EditorState) => {
   return false;
 };
 
-const basculerTitre = (state: EditorState, dispatch?: (tr: import("prosemirror-state").Transaction) => void) => {
+const toggleTitle = (state: EditorState, dispatch?: (tr: import("prosemirror-state").Transaction) => void) => {
   const { $from } = state.selection;
-  const deja = $from.parent.type === schema.nodes.heading;
-  return setBlockType(deja ? schema.nodes.paragraph! : schema.nodes.heading!, deja ? {} : { level: 2 })(state, dispatch);
+  const already = $from.parent.type === schema.nodes.heading;
+  return setBlockType(already ? schema.nodes.paragraph! : schema.nodes.heading!, already ? {} : { level: 2 })(state, dispatch);
 };
 
-const basculerListe = (type: import("prosemirror-model").NodeType) => (state: EditorState, dispatch?: (tr: import("prosemirror-state").Transaction) => void) => {
-  if (estDansListe(state)) return liftListItem(schema.nodes.list_item!)(state, dispatch);
+const toggleList = (type: import("prosemirror-model").NodeType) => (state: EditorState, dispatch?: (tr: import("prosemirror-state").Transaction) => void) => {
+  if (isInList(state)) return liftListItem(schema.nodes.list_item!)(state, dispatch);
   return wrapInList(type)(state, dispatch);
 };
 
-export const commandes = {
+export const commands = {
   gras: toggleMark(schema.marks.strong!),
   italique: toggleMark(schema.marks.em!),
-  titre: basculerTitre,
-  liste: basculerListe(schema.nodes.bullet_list!),
-  numerotee: basculerListe(schema.nodes.ordered_list!),
+  titre: toggleTitle,
+  liste: toggleList(schema.nodes.bullet_list!),
+  numerotee: toggleList(schema.nodes.ordered_list!),
 };
 
-export type Commande = keyof typeof commandes;
+export type Command = keyof typeof commands;
 
-export const actif = (state: EditorState, nom: Commande) => {
+export const active = (state: EditorState, name: Command) => {
   const { from, $from, to, empty } = state.selection;
-  switch (nom) {
+  switch (name) {
     case "gras":
     case "italique": {
-      const mark = nom === "gras" ? schema.marks.strong! : schema.marks.em!;
+      const mark = name === "gras" ? schema.marks.strong! : schema.marks.em!;
       if (empty) return Boolean(mark.isInSet(state.storedMarks || $from.marks()));
       return state.doc.rangeHasMark(from, to, mark);
     }
@@ -61,7 +61,7 @@ export const actif = (state: EditorState, nom: Commande) => {
       return $from.parent.type === schema.nodes.heading;
     case "liste":
     case "numerotee": {
-      const type = nom === "liste" ? schema.nodes.bullet_list! : schema.nodes.ordered_list!;
+      const type = name === "liste" ? schema.nodes.bullet_list! : schema.nodes.ordered_list!;
       for (let d = $from.depth; d > 0; d--) if ($from.node(d).type === type) return true;
       return false;
     }
@@ -70,7 +70,7 @@ export const actif = (state: EditorState, nom: Commande) => {
   }
 };
 
-const regles = inputRules({
+const rules = inputRules({
   rules: [
     wrappingInputRule(/^\s*([-*])\s$/, schema.nodes.bullet_list!),
     wrappingInputRule(
@@ -84,12 +84,12 @@ const regles = inputRules({
   ],
 });
 
-const touches = keymap({
+const keys = keymap({
   "Mod-z": undo,
   "Shift-Mod-z": redo,
   "Mod-y": redo,
-  "Mod-b": commandes.gras,
-  "Mod-i": commandes.italique,
+  "Mod-b": commands.gras,
+  "Mod-i": commands.italique,
   Enter: splitListItem(schema.nodes.list_item!),
   Tab: sinkListItem(schema.nodes.list_item!),
   "Shift-Tab": liftListItem(schema.nodes.list_item!),
@@ -99,27 +99,27 @@ const touches = keymap({
   }),
 });
 
-export const versHtml = (doc: import("prosemirror-model").Node) => {
-  const conteneur = window.document.createElement("div");
-  conteneur.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(doc.content));
-  return conteneur.innerHTML;
+export const toHtml = (doc: import("prosemirror-model").Node) => {
+  const container = window.document.createElement("div");
+  container.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(doc.content));
+  return container.innerHTML;
 };
 
-export const depuisHtml = (html: string) => {
-  const conteneur = window.document.createElement("div");
-  conteneur.innerHTML = html;
-  return DOMParser.fromSchema(schema).parse(conteneur);
+export const fromHtml = (html: string) => {
+  const container = window.document.createElement("div");
+  container.innerHTML = html;
+  return DOMParser.fromSchema(schema).parse(container);
 };
 
-export type EditeurCollabHandle = {
+export type CollabEditorHandle = {
   html: () => string;
   vide: () => boolean;
-  executer: (nom: Commande) => void;
+  run: (name: Command) => void;
   provider: CableProvider;
-  detruire: () => void;
+  destroy: () => void;
 };
 
-export function monter({
+export function moveUp({
   element,
   subjectType,
   subjectId,
@@ -133,21 +133,21 @@ export function monter({
   subjectId: number;
   user: { id: number; name: string };
   onLocalChange?: () => void;
-  onStatus?: (etat: CollabStatus) => void;
+  onStatus?: (state: CollabStatus) => void;
   onSelection?: (state: EditorState) => void;
-}): EditeurCollabHandle {
+}): CollabEditorHandle {
   const ydoc = new Y.Doc();
   const fragment = ydoc.getXmlFragment(FRAGMENT);
   const provider = new CableProvider(ydoc, { subjectType, subjectId });
-  provider.awareness.setLocalStateField("user", { name: user.name, color: couleurDe(user.id) });
-  provider.onStatus = (etat) => {
-    onStatus?.(etat);
-    if (view && etat === "readonly") view.setProps({ editable: () => false });
+  provider.awareness.setLocalStateField("user", { name: user.name, color: colorOf(user.id) });
+  provider.onStatus = (state) => {
+    onStatus?.(state);
+    if (view && state === "readonly") view.setProps({ editable: () => false });
   };
 
   provider.onSeed = (html) => {
     if (fragment.length > 0) return;
-    ydoc.transact(() => prosemirrorToYXmlFragment(depuisHtml(html), fragment), "seed");
+    ydoc.transact(() => prosemirrorToYXmlFragment(fromHtml(html), fragment), "seed");
   };
 
   const state = EditorState.create({
@@ -156,8 +156,8 @@ export function monter({
       ySyncPlugin(fragment),
       yCursorPlugin(provider.awareness),
       yUndoPlugin(),
-      regles,
-      touches,
+      rules,
+      keys,
       keymap(baseKeymap),
     ],
   });
@@ -169,30 +169,30 @@ export function monter({
     // `this` = the view (ProseMirror binds it). Never close over `view`:
     // ySyncPlugin dispatches during construction, before `view` exists.
     dispatchTransaction(this: EditorView, tr) {
-      const nouveau = this.state.apply(tr);
-      this.updateState(nouveau);
-      onSelection?.(nouveau);
+      const fresh = this.state.apply(tr);
+      this.updateState(fresh);
+      onSelection?.(fresh);
     },
   });
 
-  const surMiseAJour = (_update: Uint8Array, origin: unknown) => {
+  const onUpdate = (_update: Uint8Array, origin: unknown) => {
     if (origin === provider || origin === "seed") return;
     onLocalChange?.();
   };
-  ydoc.on("update", surMiseAJour);
+  ydoc.on("update", onUpdate);
 
   return {
     provider,
-    html: () => versHtml(view.state.doc),
+    html: () => toHtml(view.state.doc),
     vide: () => view.state.doc.textContent.trim().length === 0,
-    executer(nom) {
-      const commande = commandes[nom];
-      if (!commande) return;
-      commande(view.state, view.dispatch.bind(view));
+    run(name) {
+      const command = commands[name];
+      if (!command) return;
+      command(view.state, view.dispatch.bind(view));
       view.focus();
     },
-    detruire() {
-      ydoc.off("update", surMiseAJour);
+    destroy() {
+      ydoc.off("update", onUpdate);
       provider.destroy();
       view.destroy();
       ydoc.destroy();

@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Avatar, AvatarStack, couleurDe } from "./Avatar";
+import { Avatar, AvatarStack, colorOf } from "./Avatar";
 import { Button, IconButton, PageHeaderActions } from "./Button";
 import { HighlightCard, StatTile } from "./Card";
-import { SegmentedControl, Switch, TextField } from "./Champs";
+import { SegmentedControl, Switch, TextField } from "./Fields";
 import { CountBadge, Dot } from "./Chip";
 import { Breadcrumb, DataTable, StackedSectionTabs } from "./Navigation";
-import { EmptyState, Skeleton, ToastProvider, useToast } from "./Retours";
+import { EmptyState, Skeleton, ToastProvider, useToast } from "./Feedback";
 
 afterEach(() => vi.useRealTimers());
 
@@ -47,7 +47,7 @@ describe("Pastilles", () => {
   it("le point est cerclé d'encre sur fond clair, de blanc sur fond sombre", () => {
     const { container, rerender } = render(<Dot label="Une échéance approche" />);
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain("var(--color-encre)");
-    rerender(<Dot label="Une échéance approche" surFonce />);
+    rerender(<Dot label="Une échéance approche" onDark />);
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain("var(--color-surface)");
     expect(screen.getByText("Une échéance approche")).toHaveClass("sr-only");
   });
@@ -55,8 +55,8 @@ describe("Pastilles", () => {
 
 describe("Avatar", () => {
   it("donne toujours la même couleur au même nom", () => {
-    expect(couleurDe("Camille Delvaux")).toBe(couleurDe("Camille Delvaux"));
-    render(<Avatar name="Camille Delvaux" annoncer />);
+    expect(colorOf("Camille Delvaux")).toBe(colorOf("Camille Delvaux"));
+    render(<Avatar name="Camille Delvaux" announce />);
     expect(screen.getByRole("img", { name: "Camille Delvaux" }).getAttribute("style")).toContain("var(--color-avatar-");
   });
 
@@ -81,7 +81,7 @@ describe("Cartes", () => {
   });
 
   it("la carte sombre est en encre", () => {
-    const { container } = render(<HighlightCard surtitre="Portefeuille" valeur="12 Semos" />);
+    const { container } = render(<HighlightCard eyebrow="Portefeuille" valeur="12 Semos" />);
     expect(container.firstElementChild?.className).toContain("bg-encre");
   });
 });
@@ -89,9 +89,9 @@ describe("Cartes", () => {
 describe("Champs", () => {
   it("relie le libellé et le message d'erreur au champ", () => {
     render(<TextField label="Date" erreur="Cette date n'existe pas." />);
-    const champ = screen.getByLabelText("Date");
-    expect(champ).toHaveAttribute("aria-invalid", "true");
-    expect(champ).toHaveAccessibleDescription("Cette date n'existe pas.");
+    const field = screen.getByLabelText("Date");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription("Cette date n'existe pas.");
   });
 
   it("l'interrupteur dit son état et le bascule", () => {
@@ -106,9 +106,9 @@ describe("Champs", () => {
   it("le contrôle segmenté marque le choix actif", () => {
     const onChange = vi.fn();
     render(<SegmentedControl label="Vue" valeur="semaine" onChange={onChange} choix={[{ valeur: "jour", libelle: "Jour" }, { valeur: "semaine", libelle: "Semaine" }]} />);
-    const groupe = screen.getByRole("group", { name: "Vue" });
+    const group = screen.getByRole("group", { name: "Vue" });
     // Default is content-sized so a flex-col parent does not stretch it full width.
-    expect(groupe).toHaveClass("w-fit", "self-start");
+    expect(group).toHaveClass("w-fit", "self-start");
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Jour" }));
     expect(onChange).toHaveBeenCalledWith("jour");
@@ -124,14 +124,14 @@ describe("Champs", () => {
     const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80);
     try {
       render(<SegmentedControl label="Vues" valeur="c" onChange={() => {}} choix={[{ valeur: "a", libelle: "Un" }, { valeur: "b", libelle: "Deux" }, { valeur: "c", libelle: "Trois" }]} />);
-      const groupe = screen.getByRole("group", { name: "Vues" });
-      expect(groupe.scrollLeft).toBe(212);
-      expect(groupe).toHaveAttribute("data-overflow");
-      expect(groupe.style.maskImage).toContain("transparent");
+      const group = screen.getByRole("group", { name: "Vues" });
+      expect(group.scrollLeft).toBe(212);
+      expect(group).toHaveAttribute("data-overflow");
+      expect(group.style.maskImage).toContain("transparent");
       // A segment reached by keyboard comes out from under the fade too.
-      groupe.scrollLeft = 0;
+      group.scrollLeft = 0;
       fireEvent.focus(screen.getByRole("button", { name: "Trois" }));
-      expect(groupe.scrollLeft).toBe(212);
+      expect(group.scrollLeft).toBe(212);
     } finally {
       sizes.mockRestore();
       client.mockRestore();
@@ -148,8 +148,8 @@ describe("Navigation", () => {
         <Breadcrumb items={[{ libelle: "Carnets Semisto", to: "/carnets" }, { libelle: "Greffer ses fruitiers" }]} />
       </MemoryRouter>,
     );
-    const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(fil).toHaveClass("text-sm", "text-texte-discret");
+    const thread = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(thread).toHaveClass("text-sm", "text-texte-discret");
     expect(screen.getByRole("link", { name: "Carnets Semisto" })).toBeInTheDocument();
     expect(screen.getByText("Greffer ses fruitiers")).toHaveAttribute("aria-current", "page");
   });
@@ -192,31 +192,31 @@ describe("Navigation", () => {
       </MemoryRouter>,
     );
     const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
-    const reglages = within(sections).getByRole("link", { name: "Réglages" });
-    const sous = screen.getByRole("navigation", { name: "Réglages" });
-    const lieux = within(sous).getByRole("link", { name: "Lieux" });
-    const codes = within(sous).getByRole("link", { name: "Codes promo" });
+    const settings = within(sections).getByRole("link", { name: "Réglages" });
+    const under = screen.getByRole("navigation", { name: "Réglages" });
+    const venues = within(under).getByRole("link", { name: "Lieux" });
+    const codes = within(under).getByRole("link", { name: "Codes promo" });
 
     expect(sections.className).toContain("border-b");
-    expect(reglages).toHaveClass("border-encre", "border-b-[2.5px]", "font-bold", "text-encre", "no-underline");
-    expect(reglages).not.toHaveClass("bg-encre");
-    expect(reglages).not.toHaveClass("rounded-full");
-    expect(reglages).not.toHaveClass("underline");
+    expect(settings).toHaveClass("border-encre", "border-b-[2.5px]", "font-bold", "text-encre", "no-underline");
+    expect(settings).not.toHaveClass("bg-encre");
+    expect(settings).not.toHaveClass("rounded-full");
+    expect(settings).not.toHaveClass("underline");
 
-    expect(sous.className).not.toContain("border-b");
-    const lieuxMarque = lieux.querySelector("span");
-    const codesMarque = codes.querySelector("span");
-    expect(lieux).toHaveClass("no-underline", "min-h-11", "text-secondaire");
-    expect(lieux).not.toHaveClass("bg-encre");
-    expect(lieux).not.toHaveClass("rounded-full");
-    expect(lieux).not.toHaveClass("border-b-[2.5px]");
-    expect(lieuxMarque).toHaveClass("bg-tuile-lavande", "rounded-icone", "font-bold", "text-encre");
-    expect(lieuxMarque).not.toHaveClass("bg-encre");
-    expect(lieuxMarque).not.toHaveClass("rounded-full");
+    expect(under.className).not.toContain("border-b");
+    const markVenues = venues.querySelector("span");
+    const codesMark = codes.querySelector("span");
+    expect(venues).toHaveClass("no-underline", "min-h-11", "text-secondaire");
+    expect(venues).not.toHaveClass("bg-encre");
+    expect(venues).not.toHaveClass("rounded-full");
+    expect(venues).not.toHaveClass("border-b-[2.5px]");
+    expect(markVenues).toHaveClass("bg-tuile-lavande", "rounded-icone", "font-bold", "text-encre");
+    expect(markVenues).not.toHaveClass("bg-encre");
+    expect(markVenues).not.toHaveClass("rounded-full");
     expect(codes).toHaveClass("no-underline");
-    expect(codesMarque).toHaveClass("font-normal", "text-texte-discret");
-    expect(codesMarque).not.toHaveClass("bg-tuile-lavande");
-    expect(codesMarque).not.toHaveClass("bg-encre");
+    expect(codesMark).toHaveClass("font-normal", "text-texte-discret");
+    expect(codesMark).not.toHaveClass("bg-tuile-lavande");
+    expect(codesMark).not.toHaveClass("bg-encre");
   });
 
   it("le tableau a une légende et des en-têtes de colonne", () => {
@@ -226,12 +226,12 @@ describe("Navigation", () => {
   });
 });
 
-function Declencheur({ annuler }: { annuler?: () => void }) {
+function Trigger({ cancel }: { cancel?: () => void }) {
   const toast = useToast();
-  return <button onClick={() => toast("Événement déplacé", annuler)}>Déplacer</button>;
+  return <button onClick={() => toast("Événement déplacé", cancel)}>Déplacer</button>;
 }
 
-function Declencheur2() {
+function Trigger2() {
   const toast = useToast();
   return <button onClick={() => toast("Enregistré")}>Enregistrer</button>;
 }
@@ -259,7 +259,7 @@ describe("Retours", () => {
     vi.useFakeTimers();
     render(
       <ToastProvider>
-        <Declencheur />
+        <Trigger />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByText("Déplacer"));
@@ -271,10 +271,10 @@ describe("Retours", () => {
 
   it("un toast avec « Annuler » part après 8 s, et attend sous la souris", () => {
     vi.useFakeTimers();
-    const annuler = vi.fn();
+    const cancel = vi.fn();
     render(
       <ToastProvider>
-        <Declencheur annuler={annuler} />
+        <Trigger cancel={cancel} />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByText("Déplacer"));
@@ -288,7 +288,7 @@ describe("Retours", () => {
     expect(screen.queryByText("Événement déplacé")).toBeNull();
     fireEvent.click(screen.getByText("Déplacer"));
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    expect(annuler).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalled();
     expect(screen.queryByText("Événement déplacé")).toBeNull();
     vi.useRealTimers();
   });
@@ -304,7 +304,7 @@ describe("Retours", () => {
     vi.useFakeTimers();
     render(
       <ToastProvider>
-        <Declencheur />
+        <Trigger />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByText("Déplacer"));
@@ -317,8 +317,8 @@ describe("Retours", () => {
   it("un toast avec « Annuler » n'est jamais évincé par les suivants", () => {
     render(
       <ToastProvider>
-        <Declencheur annuler={() => {}} />
-        <Declencheur2 />
+        <Trigger cancel={() => {}} />
+        <Trigger2 />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByText("Déplacer"));
@@ -352,10 +352,10 @@ describe("Boutons d'en-tête et infobulle", () => {
         ✎
       </IconButton>,
     );
-    const bouton = screen.getByRole("button", { name: "Messages, 4 non lus" });
-    const bulle = screen.getByText("Messages").parentElement!;
-    expect(bulle.className).toContain("group-hover:block");
-    fireEvent.keyDown(bouton, { key: "Escape" });
-    expect(bulle.className).not.toContain("group-hover:block");
+    const button = screen.getByRole("button", { name: "Messages, 4 non lus" });
+    const bubble = screen.getByText("Messages").parentElement!;
+    expect(bubble.className).toContain("group-hover:block");
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(bubble.className).not.toContain("group-hover:block");
   });
 });

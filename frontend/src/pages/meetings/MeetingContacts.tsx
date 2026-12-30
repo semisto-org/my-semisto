@@ -6,8 +6,8 @@ import {
 } from "../../api/meetingContacts";
 import type { MeetingPage } from "../../api/meetings";
 import { Icon } from "../../ui/Icon";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { titreSection, type Feedback } from "./Common";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { sectionTitle as sectionTitleClass, type Feedback } from "./Common";
 
 // « Cités dans cette réunion » (Michael, 2026-12-24, CRM lot 4): the people and
 // organisations of Contacts named in the minutes or the points. One click puts
@@ -34,7 +34,7 @@ export function MeetingContacts({
       data-testid="meeting-contacts"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="meeting-contacts" className={titreSection}>
+        <h2 id="meeting-contacts" className={sectionTitleClass}>
           Cités dans cette réunion
         </h2>
         <p className="m-0 text-sm text-encre-douce">
@@ -54,7 +54,7 @@ export function MeetingContacts({
                 className="mt-0.5 inline-flex size-8 flex-none items-center justify-center rounded-full bg-tuile-ble text-encre"
               >
                 <Icon
-                  name={c.kind === "organisation" ? "accueil" : "contacts"}
+                  name={c.kind === "organisation" ? "home" : "contacts"}
                   size={16}
                 />
               </span>
@@ -81,7 +81,7 @@ export function MeetingContacts({
               <button
                 type="button"
                 aria-disabled={attach.isPending || undefined}
-                className={`${bouton} ml-11 flex-none self-start border border-encre/14 bg-white text-encre hover:border-prune hover:text-prune sm:ml-0 sm:self-center`}
+                className={`${buttonClass} ml-11 flex-none self-start border border-encre/14 bg-white text-encre hover:border-prune hover:text-prune sm:ml-0 sm:self-center`}
                 onClick={() => {
                   if (attach.isPending) return;
                   feedback.clear();

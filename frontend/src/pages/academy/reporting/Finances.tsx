@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { useFinancesAcademy, type BilanActivite, type FinancesAcademy, type LigneReste, type Season } from "../../../api/academyReporting";
-import { ChromeReporting, Lien, Pastille, Tuile, carte, euros, focus, pluriel, teinteMontant, teinteSolde } from "./Commun";
+import { useFinancesAcademy, type ActivitySummary, type FinancesAcademy, type RemainderRow, type Season } from "../../../api/academyReporting";
+import { ChromeReporting, AppLink, Badge, Tile, card as cardClass, euros, focus, plural, amountTint, balanceTint } from "./Shared";
 
 // Reporting › Finances. First, what the Academy could pay a coordinator, season by
 // season (Academio::CoordinationEnvelope): finished activities only, after their
@@ -10,16 +10,16 @@ import { ChromeReporting, Lien, Pastille, Tuile, carte, euros, focus, pluriel, t
 
 export function Finances() {
   return (
-    <ChromeReporting sousOnglet="finances" requete={useFinancesAcademy} charger="Chargement des finances…">
-      {(f) => <Contenu f={f} />}
+    <ChromeReporting subtab="finances" query={useFinancesAcademy} load="Chargement des finances…">
+      {(f) => <Content f={f} />}
     </ChromeReporting>
   );
 }
 
-const titreSection = "m-0 text-xl font-black text-encre";
+const sectionTitleClass = "m-0 text-xl font-black text-encre";
 
-function Contenu({ f }: { f: FinancesAcademy }) {
-  const { statut, totaux, pot_commun: pot } = f;
+function Content({ f }: { f: FinancesAcademy }) {
+  const { statut: status, totaux: totals, pot_commun: pot } = f;
   const [params, setParams] = useSearchParams();
   const season = f.seasons.find((s) => seasonKey(s) === params.get("season")) ?? f.seasons.find((s) => s.default);
   const select = (s: Season) =>
@@ -31,7 +31,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
       },
       { replace: true, preventScrollReset: true },
     );
-  const enRetard = statut.en_retard_cents > 0;
+  const overdue = status.en_retard_cents > 0;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {season && <Coordination seasons={f.seasons} season={season} onSelect={select} />}
@@ -39,20 +39,20 @@ function Contenu({ f }: { f: FinancesAcademy }) {
       {season && season.by_type.length > 1 && <ByType groups={season.by_type} />}
 
       <section aria-labelledby="argent-etat" className="flex flex-col gap-3">
-        <h2 id="argent-etat" className={titreSection}>
+        <h2 id="argent-etat" className={sectionTitleClass}>
           Paiements des participant·es, toutes saisons
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" aide="Payé par les participant·es, TVA comprise." />
-          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible, TVA comprise." />
-          <Tuile
+          <Tile libelle="Encaissé" valeur={euros(status.encaisse_cents)} tint="text-encre" aide="Payé par les participant·es, TVA comprise." />
+          <Tile libelle="Attendu" valeur={euros(status.attendu_cents)} tint={amountTint(status.attendu_cents, "text-encre")} aide="Pas encore exigible, TVA comprise." />
+          <Tile
             libelle="En retard"
-            valeur={euros(statut.en_retard_cents)}
-            teinte={teinteMontant(statut.en_retard_cents, "text-ton-erreur")}
-            alerte={enRetard}
+            valeur={euros(status.en_retard_cents)}
+            tint={amountTint(status.en_retard_cents, "text-ton-erreur")}
+            alerte={overdue}
             aide={
-              statut.en_retard_personnes > 0
-                ? `${statut.en_retard_personnes} ${pluriel(statut.en_retard_personnes, "personne à relancer", "personnes à relancer")}`
+              status.en_retard_personnes > 0
+                ? `${status.en_retard_personnes} ${plural(status.en_retard_personnes, "personne à relancer", "personnes à relancer")}`
                 : "Rien en retard."
             }
           />
@@ -60,36 +60,36 @@ function Contenu({ f }: { f: FinancesAcademy }) {
       </section>
 
       {pot.bilans_clotures + pot.bilans_ouverts > 0 && (
-        <p className={`${carte} m-0 px-5 py-3 text-[15px] text-encre-douce`} data-testid="pot-commun">
+        <p className={`${cardClass} m-0 px-5 py-3 text-[15px] text-encre-douce`} data-testid="pot-commun">
           <strong className="text-encre">Pot commun :</strong>{" "}
           {pot.bilans_clotures > 0
-            ? `${euros(pot.verse_cents)} versés (${pot.bilans_clotures} ${pluriel(pot.bilans_clotures, "bilan clôturé", "bilans clôturés")})`
+            ? `${euros(pot.verse_cents)} versés (${pot.bilans_clotures} ${plural(pot.bilans_clotures, "bilan clôturé", "bilans clôturés")})`
             : "rien de versé encore"}
           {pot.bilans_ouverts > 0 &&
-            ` · ${euros(pot.estime_cents)} estimés sur ${pot.bilans_ouverts} ${pluriel(pot.bilans_ouverts, "bilan à clôturer", "bilans à clôturer")}`}
+            ` · ${euros(pot.estime_cents)} estimés sur ${pot.bilans_ouverts} ${plural(pot.bilans_ouverts, "bilan à clôturer", "bilans à clôturer")}`}
         </p>
       )}
 
-      {totaux.remises_cents > 0 && (
+      {totals.remises_cents > 0 && (
         <p className="m-0 text-[15px] text-texte-discret" data-testid="remises">
-          Les codes promo ont retiré {euros(totaux.remises_cents)} aux inscriptions (déjà déduits de l'attendu).
+          Les codes promo ont retiré {euros(totals.remises_cents)} aux inscriptions (déjà déduits de l'attendu).
         </p>
       )}
 
-      {totaux.reste_a_encaisser_cents > 0 && <ResteAEncaisser f={f} />}
+      {totals.reste_a_encaisser_cents > 0 && <RemainderToCollect f={f} />}
 
       {f.vide && (
-        <div className={`${carte} flex flex-col items-start gap-3 p-6`} data-testid="vide">
-          <h2 className={titreSection}>Pas encore de données financières</h2>
+        <div className={`${cardClass} flex flex-col items-start gap-3 p-6`} data-testid="vide">
+          <h2 className={sectionTitleClass}>Pas encore de données financières</h2>
           <p className="m-0 text-encre-douce">
             Les recettes viennent des inscriptions payées ; rattache des dépenses/recettes à une activité dans Administratif pour compléter le bilan.
           </p>
-          <Lien
+          <AppLink
             url={f.liens.administratif_depenses}
             className={`inline-flex min-h-11 items-center rounded-full border border-encre/20 px-4 font-bold text-encre no-underline ${focus}`}
           >
             Rattacher une dépense dans Administratif
-          </Lien>
+          </AppLink>
         </div>
       )}
 
@@ -97,7 +97,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
   );
 }
 
-function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
+function RemainderToCollect({ f }: { f: FinancesAcademy }) {
   return (
     <section aria-labelledby="argent-reste" className="flex flex-col gap-3 rounded-[22px] border border-ton-attention/20 bg-tuile-ble p-5" data-testid="reste">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -111,17 +111,17 @@ function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
       </p>
       <ul className="m-0 flex list-none flex-col overflow-hidden rounded-2xl bg-white p-0">
         {f.reste_a_encaisser.map((r) => (
-          <LigneResteAEncaisser key={r.id} r={r} />
+          <RemainderRowToCollect key={r.id} r={r} />
         ))}
       </ul>
     </section>
   );
 }
 
-function LigneResteAEncaisser({ r }: { r: LigneReste }) {
+function RemainderRowToCollect({ r }: { r: RemainderRow }) {
   return (
     <li className="border-b border-encre/10 last:border-0">
-      <Lien url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-encre sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-survol-liste ${focus}`} data-testid="reste-ligne">
+      <AppLink url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-encre sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-survol-liste ${focus}`} data-testid="reste-ligne">
         <span className="min-w-0 flex-1">
           <span className="block font-bold [overflow-wrap:anywhere]">{r.nom}</span>
           <span className="block text-sm text-texte-discret">
@@ -129,12 +129,12 @@ function LigneResteAEncaisser({ r }: { r: LigneReste }) {
           </span>
           {r.en_retard_cents > 0 && (
             <span className="block text-sm font-bold tabular-nums text-ton-erreur">
-              dont {euros(r.en_retard_cents)} en retard ({r.en_retard_personnes} {pluriel(r.en_retard_personnes, "personne", "personnes")})
+              dont {euros(r.en_retard_cents)} en retard ({r.en_retard_personnes} {plural(r.en_retard_personnes, "personne", "personnes")})
             </span>
           )}
         </span>
         <span className="flex-none font-black tabular-nums text-ton-attention">{euros(r.reste_cents)}</span>
-      </Lien>
+      </AppLink>
     </li>
   );
 }
@@ -142,23 +142,23 @@ function LigneResteAEncaisser({ r }: { r: LigneReste }) {
 // Les colonnes d'un bilan : à l'écran large, une ligne d'en-têtes (décorative)
 // au-dessus de lignes alignées ; à l'étroit, chaque montant porte son libellé.
 // Dans les deux cas, chaque montant est nommé pour un lecteur d'écran (dt).
-const colonnes = "grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))] md:items-baseline";
-const libelleColonne = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:sr-only";
+const columnsClass = "grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))] md:items-baseline";
+const columnLabelClass = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:sr-only";
 
-function Montant({ libelle, children, className = "" }: { libelle: string; children: ReactNode; className?: string }) {
+function Amount({ libelle: label, children, className = "" }: { libelle: string; children: ReactNode; className?: string }) {
   return (
     <div className="flex min-w-0 flex-col md:text-right">
-      <dt className={libelleColonne}>{libelle}</dt>
+      <dt className={columnLabelClass}>{label}</dt>
       <dd className={`m-0 tabular-nums ${className}`}>{children}</dd>
     </div>
   );
 }
 
-function EnTetes({ premiere, autres }: { premiere: string; autres: string[] }) {
+function Headers({ first, autres: other }: { first: string; autres: string[] }) {
   return (
-    <div aria-hidden="true" className={`${colonnes} hidden border-b border-encre/10 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:grid`}>
-      <span>{premiere}</span>
-      {autres.map((a) => (
+    <div aria-hidden="true" className={`${columnsClass} hidden border-b border-encre/10 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:grid`}>
+      <span>{first}</span>
+      {other.map((a) => (
         <span key={a} className="text-right">
           {a}
         </span>
@@ -176,7 +176,7 @@ function Coordination({ seasons, season, onSelect }: { seasons: Season[]; season
   return (
     <section aria-labelledby="coordination" className="flex flex-col gap-3" data-testid="coordination">
       <div>
-        <h2 id="coordination" className={titreSection}>
+        <h2 id="coordination" className={sectionTitleClass}>
           De quoi rémunérer la coordination
         </h2>
         <p className="m-0 mt-1 max-w-[68ch] text-[15px] text-encre-douce">
@@ -201,10 +201,10 @@ function Coordination({ seasons, season, onSelect }: { seasons: Season[]; season
           );
         })}
       </div>
-      <div className={`${carte} grid overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]`}>
+      <div className={`${cardClass} grid overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]`}>
         <div className="flex flex-col justify-center gap-1 bg-tuile-lavande p-6" data-testid="available">
           <p className="m-0 text-sm font-bold text-encre-douce">{season.over ? "Disponible pour la saison" : "Disponible à ce jour"}</p>
-          <p className={`m-0 text-[clamp(2rem,7vw,2.9rem)] font-black leading-tight tabular-nums ${teinteSolde(e.available_cents)}`}>{euros(e.available_cents)}</p>
+          <p className={`m-0 text-[clamp(2rem,7vw,2.9rem)] font-black leading-tight tabular-nums ${balanceTint(e.available_cents)}`}>{euros(e.available_cents)}</p>
           {season.over && e.available_cents > 0 && (
             <p className="m-0 text-[15px] text-encre-douce">soit {euros(e.available_cents / 12)} par mois sur un an, hors TVA</p>
           )}
@@ -217,7 +217,7 @@ function Coordination({ seasons, season, onSelect }: { seasons: Season[]; season
       </div>
       {next.activities > 0 && (
         <p className="m-0 text-[15px] text-encre-douce" data-testid="upcoming">
-          {next.activities} {pluriel(next.activities, "activité en cours ou à venir n'est pas comptée", "activités en cours ou à venir ne sont pas comptées")} : <span className="whitespace-nowrap">{euros(next.revenue_cents)}</span> de recettes et{" "}
+          {next.activities} {plural(next.activities, "activité en cours ou à venir n'est pas comptée", "activités en cours ou à venir ne sont pas comptées")} : <span className="whitespace-nowrap">{euros(next.revenue_cents)}</span> de recettes et{" "}
           <span className="whitespace-nowrap">{euros(next.expenses_cents)}</span> de dépenses à ce jour.
         </p>
       )}
@@ -229,7 +229,7 @@ function Step({ label, cents }: { label: string; cents: number }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-encre/10 py-2.5 last:border-0">
       <dt className="text-encre-douce">{label}</dt>
-      <dd className={`m-0 whitespace-nowrap font-bold tabular-nums ${teinteMontant(cents, "text-encre")}`}>{euros(cents)}</dd>
+      <dd className={`m-0 whitespace-nowrap font-bold tabular-nums ${amountTint(cents, "text-encre")}`}>{euros(cents)}</dd>
     </div>
   );
 }
@@ -239,18 +239,18 @@ const amountHeads = ["Recettes", "Dépenses", "Pot commun", "Disponible"];
 function Amounts({ e }: { e: { revenue_cents: number; expenses_cents: number; shared_cents: number; available_cents: number } }) {
   return (
     <>
-      <Montant libelle="Recettes" className={teinteMontant(e.revenue_cents, "text-encre")}>
+      <Amount libelle="Recettes" className={amountTint(e.revenue_cents, "text-encre")}>
         {euros(e.revenue_cents)}
-      </Montant>
-      <Montant libelle="Dépenses" className={teinteMontant(e.expenses_cents, "text-encre")}>
+      </Amount>
+      <Amount libelle="Dépenses" className={amountTint(e.expenses_cents, "text-encre")}>
         {euros(e.expenses_cents)}
-      </Montant>
-      <Montant libelle="Pot commun" className={teinteMontant(e.shared_cents, "text-encre")}>
+      </Amount>
+      <Amount libelle="Pot commun" className={amountTint(e.shared_cents, "text-encre")}>
         {euros(e.shared_cents)}
-      </Montant>
-      <Montant libelle="Disponible" className={`font-black ${teinteSolde(e.available_cents)}`}>
+      </Amount>
+      <Amount libelle="Disponible" className={`font-black ${balanceTint(e.available_cents)}`}>
         {euros(e.available_cents)}
-      </Montant>
+      </Amount>
     </>
   );
 }
@@ -258,22 +258,22 @@ function Amounts({ e }: { e: { revenue_cents: number; expenses_cents: number; sh
 function ByType({ groups }: { groups: Season["by_type"] }) {
   return (
     <section aria-labelledby="argent-par-type" className="flex flex-col gap-3">
-      <h2 id="argent-par-type" className={titreSection}>
+      <h2 id="argent-par-type" className={sectionTitleClass}>
         Par type d'activité
       </h2>
-      <div className={`${carte} overflow-hidden`}>
-        <EnTetes premiere="Type" autres={amountHeads} />
+      <div className={`${cardClass} overflow-hidden`}>
+        <Headers first="Type" autres={amountHeads} />
         <ul className="m-0 list-none p-0">
           {groups.map((g) => (
             <li key={g.type?.id ?? "sans-type"} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-type">
-              <dl className={`m-0 ${colonnes}`}>
+              <dl className={`m-0 ${columnsClass}`}>
                 <div className="col-span-2 min-w-0 md:col-span-1">
                   <dt className="sr-only">Type</dt>
                   <dd className="m-0 flex min-w-0 items-center gap-2 font-bold text-encre">
-                    <Pastille couleur={g.type?.couleur ?? null} />
+                    <Badge couleur={g.type?.couleur ?? null} />
                     <span className={`[overflow-wrap:anywhere] ${g.type ? "" : "text-texte-discret"}`}>{g.type?.nom ?? "Sans type"}</span>
                     <span className="flex-none text-sm font-normal text-texte-discret">
-                      {g.activities} {pluriel(g.activities, "activité", "activités")}
+                      {g.activities} {plural(g.activities, "activité", "activités")}
                     </span>
                   </dd>
                 </div>
@@ -289,26 +289,26 @@ function ByType({ groups }: { groups: Season["by_type"] }) {
 
 // Finished activities first (they make the figure above), then the others, named
 // as not counted. An activity where no money moved has nothing to say here.
-function ByActivity({ season, rows }: { season: Season; rows: BilanActivite[] }) {
+function ByActivity({ season, rows }: { season: Season; rows: ActivitySummary[] }) {
   const moved = rows.filter((r) => r.inscriptions_cents || r.autres_recettes_cents || r.depenses_cents);
   const ordered = [...moved.filter((r) => r.finished), ...moved.filter((r) => !r.finished)];
   return (
     <section aria-labelledby="argent-par-activite" className="flex flex-col gap-3">
-      <h2 id="argent-par-activite" className={titreSection}>
+      <h2 id="argent-par-activite" className={sectionTitleClass}>
         Activités {season.label ? `de la saison ${season.label}` : "sans date"}
       </h2>
-      <div className={`${carte} overflow-hidden`}>
-        <EnTetes premiere="Activité" autres={amountHeads} />
+      <div className={`${cardClass} overflow-hidden`}>
+        <Headers first="Activité" autres={amountHeads} />
         <ul className="m-0 list-none p-0">
           {ordered.map((r) => (
             <li key={r.id} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-activite">
-              <dl className={`m-0 ${colonnes}`}>
+              <dl className={`m-0 ${columnsClass}`}>
                 <div className="col-span-2 min-w-0 md:col-span-1">
                   <dt className="sr-only">Activité</dt>
                   <dd className="m-0">
-                    <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline [overflow-wrap:anywhere] md:min-h-0 ${focus}`}>
+                    <AppLink url={r.url} className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline [overflow-wrap:anywhere] md:min-h-0 ${focus}`}>
                       {r.nom}
-                    </Lien>
+                    </AppLink>
                     <span className="block text-sm text-texte-discret">
                       {[r.type, r.finished ? null : "pas encore comptée"].filter(Boolean).join(" · ")}
                     </span>

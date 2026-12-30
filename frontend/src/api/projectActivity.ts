@@ -1,15 +1,15 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { PoleProjet } from "./myProjects";
+import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/projects/:id/activity : le fil d'activité d'un projet, par
 // tranches (app/models/activite_du_projet.rb, moteur v1 `ActivityDays`).
 
-export type LienActivite = { app: string } | { v1: string };
+export type ActivityLink = { app: string } | { v1: string };
 
-export type LigneActivite =
+export type ActivityRow =
   | { genre: "geste"; id: string; acteur: string | null; texte: string }
-  | { genre: "repli"; id: string; recording_id: number; texte: string; acteurs: string; lien: LienActivite }
+  | { genre: "repli"; id: string; recording_id: number; texte: string; acteurs: string; lien: ActivityLink }
   | {
       genre: "objet";
       id: string;
@@ -18,46 +18,46 @@ export type LigneActivite =
       type: string;
       resume: string | null;
       acteurs: string | null;
-      lien: LienActivite;
+      lien: ActivityLink;
     };
 
-export type PointageDuJour = {
+export type DayClocking = {
   total: number;
   total_label: string;
   lignes: { id: number; name: string; first_name: string; heures: number; heures_label: string }[];
 };
 
-export type JourActivite = {
+export type ActivityDay = {
   date: string; // AAAA-MM-JJ
   suite: boolean; // la suite d'une journée commencée dans la tranche précédente
   silence: number; // jours pleins sans activité au-dessus de cette journée
   actifs: number;
   personnes: { id: number; name: string }[];
-  pointage: PointageDuJour | null;
-  lignes: LigneActivite[];
+  pointage: DayClocking | null;
+  lignes: ActivityRow[];
 };
 
-export type Curseur = { cursor_at: string; cursor_id: number; after_day: string };
+export type Cursor = { cursor_at: string; cursor_id: number; after_day: string };
 
-export type ActiviteDuProjet = {
-  projet: { id: number; name: string; hub_id: number; kind: string; pole: PoleProjet | null; archived: boolean };
+export type ProjectActivity = {
+  projet: { id: number; name: string; hub_id: number; kind: string; pole: PoleProject | null; archived: boolean };
   onglets: { messages: boolean; taches: boolean; documents: boolean };
-  jours: JourActivite[];
-  suite: Curseur | null;
+  jours: ActivityDay[];
+  suite: Cursor | null;
 };
 
-export function useActiviteDuProjet(id: number) {
-  return useInfiniteQuery<ActiviteDuProjet>({
+export function useProjectActivity(id: number) {
+  return useInfiniteQuery<ProjectActivity>({
     queryKey: ["project-activity", id],
     enabled: Number.isInteger(id) && id > 0,
     initialPageParam: null,
     queryFn: ({ signal, pageParam }) => {
-      const curseur = pageParam as Curseur | null;
-      const query = curseur
-        ? `?${new URLSearchParams({ cursor_at: curseur.cursor_at, cursor_id: String(curseur.cursor_id), after_day: curseur.after_day })}`
+      const cursor = pageParam as Cursor | null;
+      const query = cursor
+        ? `?${new URLSearchParams({ cursor_at: cursor.cursor_at, cursor_id: String(cursor.cursor_id), after_day: cursor.after_day })}`
         : "";
-      return api<{ project_activity: ActiviteDuProjet }>(`/my/projects/${id}/activity${query}`, { signal }).then((r) => r.project_activity);
+      return api<{ project_activity: ProjectActivity }>(`/my/projects/${id}/activity${query}`, { signal }).then((r) => r.project_activity);
     },
-    getNextPageParam: (derniere) => derniere.suite ?? undefined,
+    getNextPageParam: (last) => last.suite ?? undefined,
   });
 }

@@ -32,7 +32,7 @@ function Harness() {
   useHelpShortcut(help, true);
   return (
     <>
-      <div data-shell-fond="">
+      <div data-shell-background="">
         <HelpEntry help={help} className="" />
         <div data-visible="" data-help="tasks-summary">3 listes</div>
         <div data-visible="" data-help="tasks-filters">Filtres</div>
@@ -77,8 +77,8 @@ describe("les articles d'aide", () => {
   });
 
   it("dit « forêt comestible » ou « jardin-forêt », jamais « forêt » seul", () => {
-    const texte = JSON.stringify([GENERAL_ARTICLE, ...ARTICLES].map((a) => [a.intro, a.sections, a.tour]));
-    expect(texte).not.toMatch(/(?<!jardins?-)forêts?(?! comestibles?)/i);
+    const text = JSON.stringify([GENERAL_ARTICLE, ...ARTICLES].map((a) => [a.intro, a.sections, a.tour]));
+    expect(text).not.toMatch(/(?<!jardins?-)forêts?(?! comestibles?)/i);
   });
 });
 
@@ -95,8 +95,8 @@ function shellPaths(): string[] {
 
 describe("chaque écran a son aide", () => {
   it("donne à chaque écran de la coquille un article à lui", () => {
-    const sans = shellPaths().filter((p) => !GENERAL_ON_PURPOSE.includes(p) && findArticle(p).id === "general");
-    expect(sans).toEqual([]);
+    const without = shellPaths().filter((p) => !GENERAL_ON_PURPOSE.includes(p) && findArticle(p).id === "general");
+    expect(without).toEqual([]);
   });
 });
 
@@ -111,8 +111,8 @@ describe("la visite guidée", () => {
     const card = { width: 300, height: 200 };
     expect(place({ top: 100, left: 50, width: 200, height: 40 }, card, 1200, 800).side).toBe("dessous");
     expect(place({ top: 700, left: 50, width: 200, height: 40 }, card, 1200, 800).side).toBe("dessus");
-    const aDroite = place({ top: 100, left: 1100, width: 80, height: 40 }, card, 1200, 800);
-    expect(aDroite.left + card.width).toBeLessThanOrEqual(1200 - 16);
+    const hasRight = place({ top: 100, left: 1100, width: 80, height: 40 }, card, 1200, 800);
+    expect(hasRight.left + card.width).toBeLessThanOrEqual(1200 - 16);
     expect(place({ top: 0, left: 0, width: 1200, height: 800 }, card, 1200, 800).side).toBe("dedans");
     expect(place(null, card, 1200, 800).side).toBe("centre");
   });
@@ -134,33 +134,33 @@ describe("la visite guidée", () => {
         <Harness />
       </MemoryRouter>,
     );
-    const entree = screen.getByRole("button", { name: "Aide sur cet écran : Les tâches du collectif" });
-    fireEvent.click(entree);
-    const panneau = screen.getByTestId("panneau-aide");
-    expect(within(panneau).getByRole("heading", { level: 2 })).toHaveTextContent("Les tâches du collectif");
-    expect(entree).toHaveAttribute("aria-expanded", "true");
+    const entry = screen.getByRole("button", { name: "Aide sur cet écran : Les tâches du collectif" });
+    fireEvent.click(entry);
+    const panel = screen.getByTestId("panneau-aide");
+    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent("Les tâches du collectif");
+    expect(entry).toHaveAttribute("aria-expanded", "true");
 
-    fireEvent.click(within(panneau).getByRole("button", { name: "Montre-moi" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Montre-moi" }));
     expect(screen.queryByTestId("panneau-aide")).not.toBeInTheDocument();
-    const carte = screen.getByRole("dialog");
+    const card = screen.getByRole("dialog");
     // Two steps only: the summary and the filters; the list cards and the hidden button are not there.
-    expect(within(carte).getByTestId("visite-etape")).toHaveTextContent("Étape 1 sur 2");
-    expect(within(carte).getByRole("heading")).toHaveTextContent("Où on en est");
+    expect(within(card).getByTestId("visite-etape")).toHaveTextContent("Étape 1 sur 2");
+    expect(within(card).getByRole("heading")).toHaveTextContent("Où on en est");
     expect(screen.getByTestId("visite-projecteur")).toBeInTheDocument();
-    await waitFor(() => expect(within(carte).getByRole("button", { name: "Suivant" })).toHaveFocus());
+    await waitFor(() => expect(within(card).getByRole("button", { name: "Suivant" })).toHaveFocus());
     // The page behind cannot be reached meanwhile.
-    expect(entree.closest("[data-shell-fond]")).toHaveAttribute("inert");
+    expect(entry.closest("[data-shell-background]")).toHaveAttribute("inert");
 
-    fireEvent.keyDown(carte, { key: "ArrowRight" });
-    expect(within(carte).getByTestId("visite-etape")).toHaveTextContent("Étape 2 sur 2");
-    fireEvent.click(within(carte).getByRole("button", { name: "Précédent" }));
-    expect(within(carte).getByTestId("visite-etape")).toHaveTextContent("Étape 1 sur 2");
-    fireEvent.click(within(carte).getByRole("button", { name: "Suivant" }));
-    fireEvent.click(within(carte).getByRole("button", { name: "Terminer" }));
+    fireEvent.keyDown(card, { key: "ArrowRight" });
+    expect(within(card).getByTestId("visite-etape")).toHaveTextContent("Étape 2 sur 2");
+    fireEvent.click(within(card).getByRole("button", { name: "Précédent" }));
+    expect(within(card).getByTestId("visite-etape")).toHaveTextContent("Étape 1 sur 2");
+    fireEvent.click(within(card).getByRole("button", { name: "Suivant" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Terminer" }));
 
     expect(screen.queryByTestId("visite-guidee")).not.toBeInTheDocument();
-    expect(entree.closest("[data-shell-fond]")).not.toHaveAttribute("inert");
-    await waitFor(() => expect(entree).toHaveFocus());
+    expect(entry.closest("[data-shell-background]")).not.toHaveAttribute("inert");
+    await waitFor(() => expect(entry).toHaveFocus());
   });
 
   it("Échap quitte la visite ; rien de visible : l'aide le dit", async () => {
@@ -203,12 +203,12 @@ describe("la visite guidée", () => {
         <Harness />
       </MemoryRouter>,
     );
-    const entree = screen.getByRole("button", { name: /Aide sur cet écran/ });
-    fireEvent.click(entree);
+    const entry = screen.getByRole("button", { name: /Aide sur cet écran/ });
+    fireEvent.click(entry);
     fireEvent.click(screen.getByRole("button", { name: "Montre-moi" }));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByTestId("visite-guidee")).not.toBeInTheDocument();
-    await waitFor(() => expect(entree).toHaveFocus());
+    await waitFor(() => expect(entry).toHaveFocus());
   });
 });
 
@@ -227,7 +227,7 @@ function stub() {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
-      const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/bar")) return ok({ my_bar: { date: "2026-12-01", tasks: { today: 0, overdue: 0, week: 0 }, next_event: null, poles: [], events: [], hours_today: 0 } });
       return ok({});
@@ -255,11 +255,11 @@ describe("l'aide dans la coquille", () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    const barre = await screen.findByRole("navigation", { name: "My Bar" });
-    fireEvent.click(within(barre).getByRole("button", { name: /Aide sur cet écran/ }));
-    const panneau = screen.getByTestId("panneau-aide");
-    expect(panneau).toHaveAttribute("data-mode", "cote");
-    expect(within(panneau).getByRole("heading", { level: 2 })).toHaveTextContent("L'agenda");
+    const bar = await screen.findByRole("navigation", { name: "My Bar" });
+    fireEvent.click(within(bar).getByRole("button", { name: /Aide sur cet écran/ }));
+    const panel = screen.getByTestId("panneau-aide");
+    expect(panel).toHaveAttribute("data-mode", "cote");
+    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent("L'agenda");
     await act(async () => {
       await router.navigate("/tasks");
     });
@@ -279,8 +279,8 @@ describe("l'aide dans la coquille", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: /^Plus/ }));
     fireEvent.click(screen.getByRole("button", { name: /Aide sur cet écran/ }));
-    const panneau = screen.getByTestId("panneau-aide");
-    expect(panneau).toHaveAttribute("data-mode", "plein-ecran");
-    expect(panneau).toHaveAttribute("aria-modal", "true");
+    const panel = screen.getByTestId("panneau-aide");
+    expect(panel).toHaveAttribute("data-mode", "plein-ecran");
+    expect(panel).toHaveAttribute("aria-modal", "true");
   });
 });

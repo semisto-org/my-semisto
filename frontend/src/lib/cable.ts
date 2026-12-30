@@ -3,11 +3,11 @@
 // ouverte avec la session de l'écran (le cookie), des abonnements qui se
 // rejouent à chaque reconnexion, et une reconnexion qui s'espace.
 //
-// Les écrans ne parlent qu'à l'interface `Consommateur` : un test lui
-// substitue un faux (`remplacerConsommateur`), sans websocket.
+// Les écrans ne parlent qu'à l'interface `Consumer` : un test lui
+// substitue un faux (`replaceConsumer`), sans websocket.
 
-export type Rappels = {
-  recu: (donnees: unknown) => void;
+export type Reminders = {
+  recu: (data: unknown) => void;
   // L'abonnement est confirmé par le serveur (à l'ouverture et après chaque reconnexion).
   connecte?: () => void;
   // La websocket est tombée : l'écran repasse au relevé périodique.
@@ -16,53 +16,53 @@ export type Rappels = {
   refuse?: () => void;
 };
 
-export type Abonnement = {
+export type Subscription = {
   fermer: () => void;
   // Send a channel action (Action Cable `message` command with `action`).
-  dire?: (action: string, data?: Record<string, unknown>) => void;
+  say?: (action: string, data?: Record<string, unknown>) => void;
 };
 
-export interface Consommateur {
-  abonner(identifiant: Record<string, unknown>, rappels: Rappels): Abonnement;
+export interface Consumer {
+  subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription;
 }
 
-type Entree = { identifiant: string; rappels: Rappels; confirme: boolean };
+type Entry = { identifier: string; rappels: Reminders; confirme: boolean };
 
 // Action Cable envoie un « ping » toutes les 3 s : sans nouvelles pendant
 // 3 pings et demi, la connexion est tenue pour morte.
-const MUETTE_APRES = 10_000;
-const ATTENTES = [1_000, 2_000, 5_000, 10_000, 30_000];
+const MUTED_AFTER = 10_000;
+const WAITINGS = [1_000, 2_000, 5_000, 10_000, 30_000];
 
-export class ConsommateurCable implements Consommateur {
+export class CableConsumer implements Consumer {
   private ws: WebSocket | null = null;
-  private entrees = new Set<Entree>();
-  private essais = 0;
-  private veille: ReturnType<typeof setTimeout> | undefined;
-  private relance: ReturnType<typeof setTimeout> | undefined;
-  private dernierSigne = 0;
-  private extinction: ReturnType<typeof setTimeout> | undefined;
+  private entrees = new Set<Entry>();
+  private attempts = 0;
+  private eve: ReturnType<typeof setTimeout> | undefined;
+  private followUp: ReturnType<typeof setTimeout> | undefined;
+  private lastSign = 0;
+  private turningOff: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly url: string = urlParDefaut()) {
+  constructor(private readonly url: string = urlByDefault()) {
     // Retour au premier plan, ou réseau retrouvé : ne pas attendre la fin de
     // l'attente espacée (jusqu'à 30 s). Une websocket qui se dit ouverte mais
     // ne dit plus rien depuis 10 s (portable en veille) est fermée d'abord.
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.reveiller);
-    if (typeof window !== "undefined") window.addEventListener("online", this.reveiller);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.wake);
+    if (typeof window !== "undefined") window.addEventListener("online", this.wake);
   }
 
   // Pour les tests : retirer les écouteurs et fermer.
-  detruire() {
-    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.reveiller);
-    if (typeof window !== "undefined") window.removeEventListener("online", this.reveiller);
+  destroy() {
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.wake);
+    if (typeof window !== "undefined") window.removeEventListener("online", this.wake);
     this.entrees.clear();
     this.fermer();
   }
 
-  private reveiller = () => {
-    if (ongletCache() || this.entrees.size === 0) return;
+  private wake = () => {
+    if (hiddenTab() || this.entrees.size === 0) return;
     const ws = this.ws;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      if (Date.now() - this.dernierSigne < MUETTE_APRES) return;
+      if (Date.now() - this.lastSign < MUTED_AFTER) return;
       this.ws = null;
       ws.close();
       for (const e of this.entrees) {
@@ -72,29 +72,29 @@ export class ConsommateurCable implements Consommateur {
     } else if (ws && ws.readyState === WebSocket.CONNECTING) {
       return;
     }
-    clearTimeout(this.veille);
-    clearTimeout(this.relance);
-    this.essais = 0;
+    clearTimeout(this.eve);
+    clearTimeout(this.followUp);
+    this.attempts = 0;
     this.ouvrir();
   };
 
-  abonner(identifiant: Record<string, unknown>, rappels: Rappels): Abonnement {
-    const entree: Entree = { identifiant: JSON.stringify(identifiant), rappels, confirme: false };
-    this.entrees.add(entree);
-    clearTimeout(this.extinction);
-    if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "subscribe", identifier: entree.identifiant });
+  subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription {
+    const entry: Entry = { identifier: JSON.stringify(identifier), rappels: reminders, confirme: false };
+    this.entrees.add(entry);
+    clearTimeout(this.turningOff);
+    if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "subscribe", identifier: entry.identifier });
     else this.ouvrir();
     return {
       fermer: () => {
-        this.entrees.delete(entree);
-        if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "unsubscribe", identifier: entree.identifiant });
-        this.eteindreSiPersonne();
+        this.entrees.delete(entry);
+        if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "unsubscribe", identifier: entry.identifier });
+        this.extinguishIfPerson();
       },
-      dire: (action, data = {}) => {
+      say: (action, data = {}) => {
         if (this.ws?.readyState !== WebSocket.OPEN) return;
         this.envoyer({
           command: "message",
-          identifier: entree.identifiant,
+          identifier: entry.identifier,
           data: JSON.stringify({ action, ...data }),
         });
       },
@@ -103,45 +103,45 @@ export class ConsommateurCable implements Consommateur {
 
   // Changer de conversation ferme un abonnement puis en ouvre un autre : la
   // websocket attend un instant avant de se fermer, pour servir au suivant.
-  private eteindreSiPersonne() {
+  private extinguishIfPerson() {
     if (this.entrees.size > 0) return;
-    clearTimeout(this.extinction);
-    this.extinction = setTimeout(() => {
+    clearTimeout(this.turningOff);
+    this.turningOff = setTimeout(() => {
       if (this.entrees.size === 0) this.fermer();
     }, 1_000);
   }
 
   private ouvrir() {
     if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
-    clearTimeout(this.relance);
+    clearTimeout(this.followUp);
     let ws: WebSocket;
     try {
       ws = new WebSocket(this.url, ["actioncable-v1-json", "actioncable-unsupported"]);
     } catch {
-      return this.programmerRelance();
+      return this.scheduleFollowUp();
     }
     this.ws = ws;
-    ws.onmessage = (e) => this.recevoir(e.data);
+    ws.onmessage = (e) => this.receive(e.data);
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
-      this.perdue();
+      this.lost();
     };
     ws.onerror = () => ws.close();
   }
 
-  private recevoir(brut: unknown) {
-    this.dernierSigne = Date.now();
-    this.surveiller();
+  private receive(raw: unknown) {
+    this.lastSign = Date.now();
+    this.monitor();
     let m: { type?: string; identifier?: string; message?: unknown; reconnect?: boolean };
     try {
-      m = JSON.parse(String(brut));
+      m = JSON.parse(String(raw));
     } catch {
       return;
     }
     if (m.type === "welcome") {
-      this.essais = 0;
-      for (const e of this.entrees) this.envoyer({ command: "subscribe", identifier: e.identifiant });
+      this.attempts = 0;
+      for (const e of this.entrees) this.envoyer({ command: "subscribe", identifier: e.identifier });
       return;
     }
     if (m.type === "ping") return;
@@ -149,77 +149,77 @@ export class ConsommateurCable implements Consommateur {
       this.ws?.close();
       return;
     }
-    const cibles = [...this.entrees].filter((e) => e.identifiant === m.identifier);
-    for (const e of cibles) {
+    const targets = [...this.entrees].filter((e) => e.identifier === m.identifier);
+    for (const e of targets) {
       if (m.type === "confirm_subscription") {
         e.confirme = true;
         e.rappels.connecte?.();
       } else if (m.type === "reject_subscription") {
         this.entrees.delete(e);
         e.rappels.refuse?.();
-        this.eteindreSiPersonne();
+        this.extinguishIfPerson();
       } else if (m.message !== undefined) e.rappels.recu(m.message);
     }
   }
 
-  private perdue() {
-    clearTimeout(this.veille);
+  private lost() {
+    clearTimeout(this.eve);
     for (const e of this.entrees) {
       if (e.confirme) e.rappels.deconnecte?.();
       e.confirme = false;
     }
-    if (this.entrees.size > 0) this.programmerRelance();
+    if (this.entrees.size > 0) this.scheduleFollowUp();
   }
 
-  private programmerRelance() {
-    clearTimeout(this.relance);
+  private scheduleFollowUp() {
+    clearTimeout(this.followUp);
     // Onglet caché : pas de tentatives dans le vide ; `reveiller` reprend au retour.
-    if (ongletCache()) return;
-    const attente = ATTENTES[Math.min(this.essais, ATTENTES.length - 1)]!;
-    this.essais += 1;
-    clearTimeout(this.relance);
-    this.relance = setTimeout(() => this.ouvrir(), attente);
+    if (hiddenTab()) return;
+    const waiting = WAITINGS[Math.min(this.attempts, WAITINGS.length - 1)]!;
+    this.attempts += 1;
+    clearTimeout(this.followUp);
+    this.followUp = setTimeout(() => this.ouvrir(), waiting);
   }
 
-  private surveiller() {
-    clearTimeout(this.veille);
-    this.veille = setTimeout(() => {
-      if (Date.now() - this.dernierSigne >= MUETTE_APRES) this.ws?.close();
-    }, MUETTE_APRES);
+  private monitor() {
+    clearTimeout(this.eve);
+    this.eve = setTimeout(() => {
+      if (Date.now() - this.lastSign >= MUTED_AFTER) this.ws?.close();
+    }, MUTED_AFTER);
   }
 
-  private envoyer(commande: Record<string, unknown>) {
-    this.ws?.send(JSON.stringify(commande));
+  private envoyer(command: Record<string, unknown>) {
+    this.ws?.send(JSON.stringify(command));
   }
 
   private fermer() {
-    clearTimeout(this.extinction);
-    clearTimeout(this.veille);
-    clearTimeout(this.relance);
+    clearTimeout(this.turningOff);
+    clearTimeout(this.eve);
+    clearTimeout(this.followUp);
     const ws = this.ws;
     this.ws = null;
     ws?.close();
   }
 }
 
-const ongletCache = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+const hiddenTab = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 
-function urlParDefaut() {
+function urlByDefault() {
   if (typeof window === "undefined") return "/cable";
   const { protocol, host } = window.location;
   return `${protocol === "https:" ? "wss:" : "ws:"}//${host}/cable`;
 }
 
-let courant: Consommateur | null = null;
+let current: Consumer | null = null;
 
-export function consommateur(): Consommateur | null {
-  if (courant) return courant;
+export function consumer(): Consumer | null {
+  if (current) return current;
   if (typeof WebSocket === "undefined") return null;
-  courant = new ConsommateurCable();
-  return courant;
+  current = new CableConsumer();
+  return current;
 }
 
 // Pour les tests : un faux consommateur, ou `null` pour revenir au vrai.
-export function remplacerConsommateur(c: Consommateur | null) {
-  courant = c;
+export function replaceConsumer(c: Consumer | null) {
+  current = c;
 }

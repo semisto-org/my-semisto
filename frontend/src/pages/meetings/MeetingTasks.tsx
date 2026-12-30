@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAddAction, useEditAction, useFileTask, useRemoveAction, useSettleAction, type FileTask, type MeetingAction, type MeetingPage, type Person } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, boutonCreer, focus } from "../academy/CadreAcademy";
-import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
-import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
+import { SearchableList } from "../../ui/SearchableList";
+import { button as buttonClass, createButton as createButtonClass, focus } from "../academy/AcademyLayout";
+import { EmptyState, sectionTitle as sectionTitleClass, useRefocus, type Feedback } from "./Common";
+import { TaskDetail, TaskDetailReading } from "./TaskDetail";
 
 // The tasks of a meeting, after the v1 `meeting_actions/_section`: each action
 // with its assignees and where its task lives, then, for whoever writes in the
@@ -15,16 +15,16 @@ import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 // confirmation that names the task going to the trash, and add one. Once the
 // meeting has ended, the section becomes « Tâches à ranger ».
 
-const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
-const petitDanger = petit.replace("border border-encre/14", "border-2 border-alerte").replace("text-encre", "text-alerte");
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
-const lien = `underline ${focus}`;
-const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-encre/14 bg-white text-encre-douce`;
+const smallClass = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
+const smallDanger = smallClass.replace("border border-encre/14", "border-2 border-alerte").replace("text-encre", "text-alerte");
+const fieldClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
+const link = `underline ${focus}`;
+const primaryClass = `${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaryClass = `${buttonClass} border border-encre/14 bg-white text-encre-douce`;
 
 // Edit, remove and details wait behind the row on a device with a mouse; touch keeps them in sight.
-const discret = `${petit} md:pointer-fine:opacity-0 md:pointer-fine:group-hover/tache:opacity-100 md:pointer-fine:group-focus-within/tache:opacity-100`;
+const subtle = `${smallClass} md:pointer-fine:opacity-0 md:pointer-fine:group-hover/tache:opacity-100 md:pointer-fine:group-focus-within/tache:opacity-100`;
 
 const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done" || a.state === "abandoned";
 
@@ -32,29 +32,29 @@ type Mode = { id: number; kind: "edit" | "file" | "remove" | "detail" } | null;
 
 // `startAdding`: opened from the page's « + Une tâche », the add form is already there.
 export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingPage; feedback: Feedback; startAdding?: boolean }) {
-  const titre = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const refocus = useRefocus();
   const [mode, setMode] = useState<Mode>(null);
-  const [ajout, setAjout] = useState(startAdding);
+  const [addition, setAddition] = useState(startAdding);
   const settle = useSettleAction(m.id);
   const remove = useRemoveAction(m.id);
-  const occupe = settle.isPending || remove.isPending;
+  const busy = settle.isPending || remove.isPending;
   const ended = m.meeting_mode && m.status === "ended";
   const n = m.actions.length;
 
-  const fermer = (a: MeetingAction, cible: string) => {
+  const close = (a: MeetingAction, target: string) => {
     setMode(null);
-    refocus(`${a.id}-${cible}`);
+    refocus(`${a.id}-${target}`);
   };
 
-  const regler = (a: MeetingAction) => {
-    if (occupe) return;
-    const voulu = a.state !== "done_inline";
+  const settleTask = (a: MeetingAction) => {
+    if (busy) return;
+    const wanted = a.state !== "done_inline";
     settle.mutate(
-      { actionId: a.id, settled: voulu },
+      { actionId: a.id, settled: wanted },
       {
         onSuccess: () => {
-          feedback.announce(voulu ? `« ${a.body} » est réglé en séance.` : `« ${a.body} » n'est plus réglé en séance.`);
+          feedback.announce(wanted ? `« ${a.body} » est réglé en séance.` : `« ${a.body} » n'est plus réglé en séance.`);
           refocus(`${a.id}-settle`);
         },
         onError: feedback.fail,
@@ -62,13 +62,13 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
     );
   };
 
-  const supprimer = (a: MeetingAction) => {
-    if (occupe) return;
+  const destroy = (a: MeetingAction) => {
+    if (busy) return;
     remove.mutate(a.id, {
       onSuccess: () => {
         setMode(null);
         feedback.announce(a.todo ? `« ${a.body} » est supprimée, sa tâche est à la corbeille.` : `« ${a.body} » est supprimée.`);
-        titre.current?.focus();
+        title.current?.focus();
       },
       onError: feedback.fail,
     });
@@ -78,13 +78,13 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
     <section aria-labelledby="meeting-tasks" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
+          <h2 id="meeting-tasks" ref={title} tabIndex={-1} className={`${sectionTitleClass} outline-none`}>
             {ended ? "Tâches à ranger" : "Tâches"}
           </h2>
           {n > 0 && <span className="text-sm text-texte-discret">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
         </div>
-        {m.can_write && !ajout && (
-          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${boutonCreer} gap-1.5`}>
+        {m.can_write && !addition && (
+          <button type="button" data-focus="add-task" onClick={() => setAddition(true)} className={`${createButtonClass} gap-1.5`}>
             <span aria-hidden="true">+</span>Ajouter une tâche
           </button>
         )}
@@ -92,19 +92,19 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
       {ended && m.can_write && n > 0 && <p className="m-0 text-encre-douce">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
 
       {n === 0 ? (
-        <EtatVide>{m.can_write ? "Pas encore de tâche. Ajoute-en une pour la suivre après la séance." : "Pas encore de tâche."}</EtatVide>
+        <EmptyState>{m.can_write ? "Pas encore de tâche. Ajoute-en une pour la suivre après la séance." : "Pas encore de tâche."}</EmptyState>
       ) : (
         <ul className="m-0 list-none divide-y divide-encre/7 border-y border-encre/7 p-0" data-testid="meeting-tasks">
           {m.actions.map((a) => (
             <li key={a.id} className="group/tache flex min-w-0 flex-col gap-2 py-3.5" data-testid="meeting-task">
               {mode?.id === a.id && mode.kind === "edit" ? (
-                <EditForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "edit")} />
+                <EditForm m={m} a={a} feedback={feedback} onDone={() => close(a, "edit")} />
               ) : (
                 <>
                   <Facts a={a} />
-                  {m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetail m={m} a={a} feedback={feedback} onClose={() => fermer(a, "detail")} />}
-                  {!m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetailLecture a={a} onClose={() => fermer(a, "detail")} />}
-                  {m.can_write && mode?.id === a.id && mode.kind === "file" && <FileForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "file")} />}
+                  {m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetail m={m} a={a} feedback={feedback} onClose={() => close(a, "detail")} />}
+                  {!m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetailReading a={a} onClose={() => close(a, "detail")} />}
+                  {m.can_write && mode?.id === a.id && mode.kind === "file" && <FileForm m={m} a={a} feedback={feedback} onDone={() => close(a, "file")} />}
                   {m.can_write && mode?.id === a.id && mode.kind === "remove" && (
                     <div
                       role="group"
@@ -114,7 +114,7 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                       onKeyDown={(e) => {
                         if (e.key === "Escape") {
                           e.preventDefault();
-                          fermer(a, "remove");
+                          close(a, "remove");
                         }
                       }}
                     >
@@ -126,13 +126,13 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                         <button
                           type="button"
                           data-focus={`${a.id}-remove-yes`}
-                          aria-disabled={occupe || undefined}
-                          onClick={() => supprimer(a)}
-                          className={petitDanger}
+                          aria-disabled={busy || undefined}
+                          onClick={() => destroy(a)}
+                          className={smallDanger}
                         >
                           Oui, supprimer <span className="sr-only">« {a.body} »</span>
                         </button>
-                        <button type="button" onClick={() => fermer(a, "remove")} className={petit}>
+                        <button type="button" onClick={() => close(a, "remove")} className={smallClass}>
                           Non, la garder
                         </button>
                       </div>
@@ -140,7 +140,7 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                   )}
                   {!m.can_write && a.detail && mode?.id !== a.id && (
                     <div>
-                      <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={petit}>
+                      <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={smallClass}>
                         Description et sous-tâches <span className="sr-only">« {a.body} »</span>
                       </button>
                     </div>
@@ -148,7 +148,7 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                   {m.can_write && mode?.id !== a.id && (
                     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Gestes sur « ${a.body} »`} data-task-gestures>
                       {a.state !== "todo_done" && (
-                        <button type="button" data-focus={`${a.id}-settle`} aria-disabled={occupe || undefined} onClick={() => regler(a)} className={petit}>
+                        <button type="button" data-focus={`${a.id}-settle`} aria-disabled={busy || undefined} onClick={() => settleTask(a)} className={smallClass}>
                           {a.state === "done_inline" ? "Annuler « réglé en séance »" : "Réglé"}
                           {a.state !== "done_inline" && (
                             <>
@@ -166,17 +166,17 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                             setMode({ id: a.id, kind: "file" });
                             refocus(`${a.id}-file-first`);
                           }}
-                          className={petit}
+                          className={smallClass}
                         >
                           {a.todo ? "Ranger la tâche" : "En faire une tâche"} <span className="sr-only">« {a.body} »</span>
                         </button>
                       )}
                       {a.detail && (
-                        <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={discret}>
+                        <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={subtle}>
                           Description et sous-tâches <span className="sr-only">« {a.body} »</span>
                         </button>
                       )}
-                      <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={discret}>
+                      <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={subtle}>
                         Modifier <span className="sr-only">« {a.body} »</span>
                       </button>
                       <button
@@ -186,7 +186,7 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
                           setMode({ id: a.id, kind: "remove" });
                           refocus(`${a.id}-remove-yes`);
                         }}
-                        className={discret}
+                        className={subtle}
                       >
                         Supprimer <span className="sr-only">« {a.body} »</span>
                       </button>
@@ -199,13 +199,13 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
         </ul>
       )}
 
-      {m.can_write && ajout && (
+      {m.can_write && addition && (
         <div className="rounded-xl bg-fond-vide p-4">
           <AddForm
             m={m}
             feedback={feedback}
             onClose={() => {
-              setAjout(false);
+              setAddition(false);
               refocus("add-task");
             }}
           />
@@ -216,13 +216,13 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
 }
 
 function Facts({ a }: { a: MeetingAction }) {
-  let etat: ReactNode = "À trier";
-  if (a.state === "done_inline") etat = "Réglé en séance";
-  else if (a.state === "todo_done") etat = "Faite";
-  else if (a.state === "abandoned") etat = "Abandonnée";
+  let state: ReactNode = "À trier";
+  if (a.state === "done_inline") state = "Réglé en séance";
+  else if (a.state === "todo_done") state = "Faite";
+  else if (a.state === "abandoned") state = "Abandonnée";
   else if (a.todo)
-    etat = a.todo.url ? (
-      <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${lien}`}>
+    state = a.todo.url ? (
+      <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${link}`}>
         Tâche créée dans {a.todo.location ?? "un projet"}
       </Link>
     ) : (
@@ -233,7 +233,7 @@ function Facts({ a }: { a: MeetingAction }) {
       <p className={`m-0 break-words ${settled(a) ? "text-texte-discret line-through" : "text-encre"}`}>{a.body}</p>
       <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-texte-discret">
         <span>{a.assignees.length > 0 ? a.assignees.join(", ") : "porteur à définir"}</span>
-        <span>{etat}</span>
+        <span>{state}</span>
         {a.carried && <span>Reprise de la dernière fois</span>}
         {a.added_by && <span>ajoutée par {a.added_by}</span>}
       </p>
@@ -245,59 +245,59 @@ function Facts({ a }: { a: MeetingAction }) {
 // A field error: marked on the field, said once by a keyed alert, and the field
 // takes the focus.
 function useFieldError() {
-  const [texte, setTexte, cle] = useAlertText();
-  const props = (id: string) => (texte ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
+  const [text, setText, key] = useAlertText();
+  const props = (id: string) => (text ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
   const message = (id: string) =>
-    texte ? (
-      <span key={cle} id={`${id}-erreur`} role="alert" className="text-sm font-bold text-alerte">
-        {texte}
+    text ? (
+      <span key={key} id={`${id}-erreur`} role="alert" className="text-sm font-bold text-alerte">
+        {text}
       </span>
     ) : null;
-  return { texte, setTexte, cle, props, message };
+  return { texte: text, setText, cle: key, props, message };
 }
 
-const personnes = (people: Person[], vide: string) => [{ valeur: "", libelle: vide }, ...people.map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+const persons = (people: Person[], empty: string) => [{ valeur: "", libelle: empty }, ...people.map((p) => ({ valeur: String(p.id), libelle: p.name }))];
 
 function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
   const add = useAddAction(m.id);
   const [body, setBody] = useState("");
-  const [projet, setProjet] = useState("");
-  const [porteur, setPorteur] = useState("");
-  const erreur = useFieldError();
-  const champBody = useRef<HTMLInputElement>(null);
-  useEffect(() => champBody.current?.focus(), []);
+  const [project, setProject] = useState("");
+  const [holder, setHolder] = useState("");
+  const error = useFieldError();
+  const bodyField = useRef<HTMLInputElement>(null);
+  useEffect(() => bodyField.current?.focus(), []);
   useEffect(() => {
-    if (erreur.texte) champBody.current?.focus();
-  }, [erreur.texte, erreur.cle]);
+    if (error.texte) bodyField.current?.focus();
+  }, [error.texte, error.cle]);
 
-  const envoyer = (ev: FormEvent) => {
+  const send = (ev: FormEvent) => {
     ev.preventDefault();
     if (add.isPending) return;
     const t = body.trim();
-    if (!t) return erreur.setTexte("Décris la tâche.");
-    erreur.setTexte(null);
+    if (!t) return error.setText("Décris la tâche.");
+    error.setText(null);
     add.mutate(
       {
         body: t,
-        assignee_ids: porteur ? [Number(porteur)] : [],
-        project_id: projet ? Number(projet) : null,
+        assignee_ids: holder ? [Number(holder)] : [],
+        project_id: project ? Number(project) : null,
       },
       {
         onSuccess: () => {
           setBody("");
-          setPorteur("");
+          setHolder("");
           feedback.announce(`« ${t} » est ajoutée aux tâches.`);
-          champBody.current?.focus();
+          bodyField.current?.focus();
         },
         onError: (x) => {
-          if (x instanceof ApiError && x.code === "invalid") erreur.setTexte("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
+          if (x instanceof ApiError && x.code === "invalid") error.setText("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
           else feedback.fail(x);
         },
       },
     );
   };
 
-  const projets = [
+  const projects = [
     { valeur: "", libelle: "La liste de cet événement" },
     ...(m.task_targets?.projects ?? []).map((p) => ({
       valeur: String(p.id),
@@ -308,7 +308,7 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
   return (
     <form
       noValidate
-      onSubmit={envoyer}
+      onSubmit={send}
       onKeyDown={(e) => {
         if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
           e.preventDefault();
@@ -319,36 +319,36 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       className="grid gap-3 sm:grid-cols-2"
       data-testid="task-add-form"
     >
-      <div className={`${etiquette} sm:col-span-2`}>
+      <div className={`${labelClass} sm:col-span-2`}>
         <label htmlFor={"task-add-body"}>Description de la tâche</label>
         <input
           id={"task-add-body"}
-          ref={champBody}
+          ref={bodyField}
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
-            if (erreur.texte) erreur.setTexte(null);
+            if (error.texte) error.setText(null);
           }}
           placeholder="Décris la tâche…"
           autoComplete="off"
-          className={champ}
-          {...erreur.props("task-add-body")}
+          className={fieldClass}
+          {...error.props("task-add-body")}
         />
-        {erreur.message("task-add-body")}
+        {error.message("task-add-body")}
       </div>
-      <div className={etiquette}>
+      <div className={labelClass}>
         <span aria-hidden="true">Projet (optionnel)</span>
-        <ListeCherchable etiquette="Projet (optionnel)" options={projets} valeur={projet} onChoisir={setProjet} testId="task-add-project" />
+        <SearchableList etiquette="Projet (optionnel)" options={projects} valeur={project} onChoose={setProject} testId="task-add-project" />
       </div>
-      <div className={etiquette}>
+      <div className={labelClass}>
         <span aria-hidden="true">Porteur (optionnel)</span>
-        <ListeCherchable etiquette="Porteur (optionnel)" options={personnes(m.people, "Personne pour l'instant")} valeur={porteur} onChoisir={setPorteur} testId="task-add-owner" />
+        <SearchableList etiquette="Porteur (optionnel)" options={persons(m.people, "Personne pour l'instant")} valeur={holder} onChoose={setHolder} testId="task-add-owner" />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <button type="submit" aria-disabled={add.isPending || undefined} className={primaire}>
+        <button type="submit" aria-disabled={add.isPending || undefined} className={primaryClass}>
           {add.isPending ? "Ajout…" : "Ajouter"}
         </button>
-        <button type="button" onClick={onClose} className={secondaire}>
+        <button type="button" onClick={onClose} className={secondaryClass}>
           Fermer
         </button>
       </div>
@@ -361,23 +361,23 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   const refocus = useRefocus();
   const [body, setBody] = useState(a.body);
   const [ids, setIds] = useState<number[]>(a.assignee_ids);
-  const erreur = useFieldError();
-  const champBody = useRef<HTMLInputElement>(null);
+  const error = useFieldError();
+  const bodyField = useRef<HTMLInputElement>(null);
   const ident = `task-${a.id}-edit`;
-  useEffect(() => champBody.current?.focus(), []);
+  useEffect(() => bodyField.current?.focus(), []);
   useEffect(() => {
-    if (erreur.texte) champBody.current?.focus();
-  }, [erreur.texte, erreur.cle]);
+    if (error.texte) bodyField.current?.focus();
+  }, [error.texte, error.cle]);
 
-  const nom = (id: number) => m.people.find((p) => p.id === id)?.name ?? a.assignees[a.assignee_ids.indexOf(id)] ?? "Quelqu'un";
-  const restants = m.people.filter((p) => !ids.includes(p.id));
+  const name = (id: number) => m.people.find((p) => p.id === id)?.name ?? a.assignees[a.assignee_ids.indexOf(id)] ?? "Quelqu'un";
+  const remaining = m.people.filter((p) => !ids.includes(p.id));
 
-  const envoyer = (ev: FormEvent) => {
+  const send = (ev: FormEvent) => {
     ev.preventDefault();
     if (edit.isPending) return;
     const t = body.trim();
-    if (!t) return erreur.setTexte("Décris la tâche.");
-    erreur.setTexte(null);
+    if (!t) return error.setText("Décris la tâche.");
+    error.setText(null);
     edit.mutate(
       { actionId: a.id, body: t, assignee_ids: ids },
       {
@@ -386,7 +386,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
           onDone();
         },
         onError: (x) => {
-          if (x instanceof ApiError && x.code === "invalid") erreur.setTexte("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
+          if (x instanceof ApiError && x.code === "invalid") error.setText("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
           else feedback.fail(x);
         },
       },
@@ -396,7 +396,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   return (
     <form
       noValidate
-      onSubmit={envoyer}
+      onSubmit={send}
       onKeyDown={(e) => {
         if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
           e.preventDefault();
@@ -407,21 +407,21 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       className="flex flex-col gap-3"
       data-testid="task-edit-form"
     >
-      <div className={etiquette}>
+      <div className={labelClass}>
         <label htmlFor={`${ident}-body`}>Description de la tâche</label>
         <input
           id={`${ident}-body`}
-          ref={champBody}
+          ref={bodyField}
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
-            if (erreur.texte) erreur.setTexte(null);
+            if (error.texte) error.setText(null);
           }}
           autoComplete="off"
-          className={champ}
-          {...erreur.props(`${ident}-body`)}
+          className={fieldClass}
+          {...error.props(`${ident}-body`)}
         />
-        {erreur.message(`${ident}-body`)}
+        {error.message(`${ident}-body`)}
       </div>
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Assignée à</legend>
@@ -431,36 +431,36 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {ids.map((id, i) => (
               <li key={id} className="inline-flex min-w-0 items-center gap-1 rounded-full bg-tuile-lavande pl-3 text-sm text-encre">
-                <span className="min-w-0 break-words">{nom(id)}</span>
+                <span className="min-w-0 break-words">{name(id)}</span>
                 <button
                   type="button"
                   data-focus={`${ident}-person-${id}`}
                   onClick={() => {
-                    const reste = ids.filter((x) => x !== id);
-                    setIds(reste);
-                    feedback.announce(`${nom(id)} n'est plus assignée.`);
-                    const suivant = reste[i] ?? reste[i - 1];
-                    refocus(suivant ? `${ident}-person-${suivant}` : `${ident}-add-person`);
+                    const remainder = ids.filter((x) => x !== id);
+                    setIds(remainder);
+                    feedback.announce(`${name(id)} n'est plus assignée.`);
+                    const next = remainder[i] ?? remainder[i - 1];
+                    refocus(next ? `${ident}-person-${next}` : `${ident}-add-person`);
                   }}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full font-bold text-encre-douce ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
-                  <span className="sr-only">Retirer {nom(id)}</span>
+                  <span className="sr-only">Retirer {name(id)}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
-        {restants.length > 0 && (
+        {remaining.length > 0 && (
           <div data-focus={`${ident}-add-person`} className="sm:max-w-sm">
-            <ListeCherchable
+            <SearchableList
               etiquette="Ajouter une personne"
-              options={personnes(restants, "Ajouter une personne…")}
+              options={persons(remaining, "Ajouter une personne…")}
               valeur=""
-              onChoisir={(v) => {
+              onChoose={(v) => {
                 if (!v) return;
                 setIds((x) => [...x, Number(v)]);
-                feedback.announce(`${nom(Number(v))} sera assignée.`);
+                feedback.announce(`${name(Number(v))} sera assignée.`);
               }}
               testId="task-edit-person"
             />
@@ -468,10 +468,10 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         )}
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={edit.isPending || undefined} className={primaire}>
+        <button type="submit" aria-disabled={edit.isPending || undefined} className={primaryClass}>
           {edit.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <button type="button" onClick={onDone} className={secondaire}>
+        <button type="button" onClick={onDone} className={secondaryClass}>
           Annuler
         </button>
       </div>
@@ -485,73 +485,73 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
 function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; onDone: () => void }) {
   const file = useFileTask(m.id);
   const t = m.task_targets ?? { projects: [], lists: [], list_projects: [] };
-  const naissance = !a.todo;
+  const birth = !a.todo;
   const ident = `task-${a.id}-file`;
-  const actuelle = a.todo?.list_id && t.lists.some((l) => l.id === a.todo?.list_id) ? String(a.todo.list_id) : String(t.lists[0]?.id ?? "");
-  const [liste, setListe] = useState(actuelle);
-  const [neuve, setNeuve] = useState(t.lists.length === 0);
-  const [projet, setProjet] = useState(String(t.list_projects[0]?.id ?? ""));
-  const [nomListe, setNomListe] = useState("");
-  const [assigne, setAssigne] = useState(a.assignee_ids[0] ? String(a.assignee_ids[0]) : "");
-  const [echeance, setEcheance] = useState("");
-  const erreur = useFieldError();
-  const champNom = useRef<HTMLInputElement>(null);
+  const current = a.todo?.list_id && t.lists.some((l) => l.id === a.todo?.list_id) ? String(a.todo.list_id) : String(t.lists[0]?.id ?? "");
+  const [list, setList] = useState(current);
+  const [fresh, setNew] = useState(t.lists.length === 0);
+  const [project, setProject] = useState(String(t.list_projects[0]?.id ?? ""));
+  const [listName, setListName] = useState("");
+  const [assigned, setAssigned] = useState(a.assignee_ids[0] ? String(a.assignee_ids[0]) : "");
+  const [dueDate, setDueDate] = useState("");
+  const error = useFieldError();
+  const nameField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (erreur.texte) champNom.current?.focus();
-  }, [erreur.texte, erreur.cle]);
+    if (error.texte) nameField.current?.focus();
+  }, [error.texte, error.cle]);
 
   if (t.lists.length === 0 && t.list_projects.length === 0)
     return (
       <div className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3">
         <p className="m-0 text-encre-douce">Aucun projet avec des tâches ne t'est accessible.</p>
         <div>
-          <button type="button" data-focus={`${a.id}-file-first`} onClick={onDone} className={secondaire}>
+          <button type="button" data-focus={`${a.id}-file-first`} onClick={onDone} className={secondaryClass}>
             Fermer
           </button>
         </div>
       </div>
     );
 
-  const envoyer = (ev: FormEvent) => {
+  const send = (ev: FormEvent) => {
     ev.preventDefault();
     if (file.isPending) return;
-    const suite = {
-      assignee_id: assigne ? Number(assigne) : null,
-      due_on: echeance || null,
+    const continuation = {
+      assignee_id: assigned ? Number(assigned) : null,
+      due_on: dueDate || null,
     };
-    let geste: FileTask;
-    if (neuve) {
-      const nom = nomListe.trim();
-      if (!nom) return erreur.setTexte("Donne un nom à la nouvelle liste.");
-      geste = {
+    let action: FileTask;
+    if (fresh) {
+      const name = listName.trim();
+      if (!name) return error.setText("Donne un nom à la nouvelle liste.");
+      action = {
         kind: "new_list",
         actionId: a.id,
-        project_id: Number(projet),
-        name: nom,
-        ...(naissance ? suite : {}),
+        project_id: Number(project),
+        name: name,
+        ...(birth ? continuation : {}),
       };
-    } else if (naissance)
-      geste = {
+    } else if (birth)
+      action = {
         kind: "promote",
         actionId: a.id,
-        todolist_recording_id: Number(liste),
-        ...suite,
+        todolist_recording_id: Number(list),
+        ...continuation,
       };
     else
-      geste = {
+      action = {
         kind: "move",
         actionId: a.id,
-        todolist_recording_id: Number(liste),
+        todolist_recording_id: Number(list),
       };
-    erreur.setTexte(null);
-    file.mutate(geste, {
+    error.setText(null);
+    file.mutate(action, {
       onSuccess: () => {
-        const ou = neuve ? `la nouvelle liste « ${nomListe.trim()} »` : (t.lists.find((l) => String(l.id) === liste)?.label ?? "la liste choisie");
-        feedback.announce(`« ${a.body} » est rangée dans ${ou}.`);
+        const either = fresh ? `la nouvelle liste « ${listName.trim()} »` : (t.lists.find((l) => String(l.id) === list)?.label ?? "la liste choisie");
+        feedback.announce(`« ${a.body} » est rangée dans ${either}.`);
         onDone();
       },
       onError: (x) => {
-        if (x instanceof ApiError && x.code === "name_missing") erreur.setTexte("Donne un nom à la nouvelle liste.");
+        if (x instanceof ApiError && x.code === "name_missing") error.setText("Donne un nom à la nouvelle liste.");
         else feedback.fail(x);
       },
     });
@@ -560,14 +560,14 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   return (
     <form
       noValidate
-      onSubmit={envoyer}
+      onSubmit={send}
       onKeyDown={(e) => {
         if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
           e.preventDefault();
           onDone();
         }
       }}
-      aria-label={`${naissance ? "En faire une tâche" : "Ranger la tâche"} : « ${a.body} »`}
+      aria-label={`${birth ? "En faire une tâche" : "Ranger la tâche"} : « ${a.body} »`}
       className="flex flex-col gap-3 rounded-xl bg-fond-vide px-4 py-3"
       data-testid="task-file-form"
     >
@@ -581,8 +581,8 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
                 <input
                   type="radio"
                   name={`${ident}-where`}
-                  checked={neuve === v}
-                  onChange={() => setNeuve(v)}
+                  checked={fresh === v}
+                  onChange={() => setNew(v)}
                   data-focus={v ? undefined : `${a.id}-file-first`}
                   className={`h-5 w-5 accent-prune ${focus}`}
                 />
@@ -591,18 +591,18 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
             ))}
         </fieldset>
       )}
-      {!neuve ? (
-        <div className={etiquette}>
+      {!fresh ? (
+        <div className={labelClass}>
           <span aria-hidden="true">Projet et liste</span>
           <div data-focus={t.list_projects.length > 0 ? undefined : `${a.id}-file-first`}>
-            <ListeCherchable
+            <SearchableList
               etiquette="Projet et liste"
               options={t.lists.map((l) => ({
                 valeur: String(l.id),
                 libelle: l.label,
               }))}
-              valeur={liste}
-              onChoisir={setListe}
+              valeur={list}
+              onChoose={setList}
               testId="task-file-list"
             />
           </div>
@@ -610,57 +610,57 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className={etiquette}>
+          <div className={labelClass}>
             <span aria-hidden="true">Dans quel projet ?</span>
             <div data-focus={t.lists.length === 0 ? `${a.id}-file-first` : undefined}>
-              <ListeCherchable
+              <SearchableList
                 etiquette="Dans quel projet ?"
                 options={t.list_projects.map((p) => ({
                   valeur: String(p.id),
                   libelle: p.name,
                 }))}
-                valeur={projet}
-                onChoisir={setProjet}
+                valeur={project}
+                onChoose={setProject}
                 testId="task-file-new-project"
               />
             </div>
           </div>
-          <div className={etiquette}>
+          <div className={labelClass}>
             <label htmlFor={`${ident}-name`}>Nom de la liste</label>
             <input
               id={`${ident}-name`}
-              ref={champNom}
-              value={nomListe}
+              ref={nameField}
+              value={listName}
               onChange={(e) => {
-                setNomListe(e.target.value);
-                if (erreur.texte) erreur.setTexte(null);
+                setListName(e.target.value);
+                if (error.texte) error.setText(null);
               }}
               placeholder="Ex. : Rentrée 2026"
               autoComplete="off"
-              className={champ}
-              {...erreur.props(`${ident}-name`)}
+              className={fieldClass}
+              {...error.props(`${ident}-name`)}
             />
-            {erreur.message(`${ident}-name`)}
+            {error.message(`${ident}-name`)}
           </div>
         </div>
       )}
-      {naissance && (
+      {birth && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className={etiquette}>
+          <div className={labelClass}>
             <span aria-hidden="true">Assignée à</span>
-            <ListeCherchable etiquette="Assignée à" options={personnes(m.people, "Personne pour l'instant")} valeur={assigne} onChoisir={setAssigne} testId="task-file-assignee" />
+            <SearchableList etiquette="Assignée à" options={persons(m.people, "Personne pour l'instant")} valeur={assigned} onChoose={setAssigned} testId="task-file-assignee" />
           </div>
-          <label className={etiquette}>
+          <label className={labelClass}>
             Pour quand ? (optionnel)
-            <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={champ} />
+            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={fieldClass} />
           </label>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={file.isPending || undefined} className={primaire}>
-          {file.isPending ? "Rangement…" : naissance ? "Créer la tâche" : "Ranger ici"}
+        <button type="submit" aria-disabled={file.isPending || undefined} className={primaryClass}>
+          {file.isPending ? "Rangement…" : birth ? "Créer la tâche" : "Ranger ici"}
         </button>
-        <button type="button" onClick={onDone} className={secondaire}>
+        <button type="button" onClick={onDone} className={secondaryClass}>
           Annuler
         </button>
       </div>

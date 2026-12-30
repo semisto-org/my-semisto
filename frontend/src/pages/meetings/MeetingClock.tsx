@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { maintenant } from "../../lib/horloge";
+import { currentNow } from "../../lib/clock";
 
 // The clocks of a running meeting, after the v1 `meeting-clock` controller: the
 // time since the meeting started (« En réunion depuis 42 min ») and, on the
@@ -8,7 +8,7 @@ import { maintenant } from "../../lib/horloge";
 // second threshold comes BEFORE the limit: orange five minutes before the end,
 // red once past it. A clock is not a live region: it never reads itself out.
 
-export function minutesSince(iso: string, now: number = maintenant()): number {
+export function minutesSince(iso: string, now: number = currentNow()): number {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 }
 
@@ -31,16 +31,16 @@ export function toneOf(elapsed: number, planned: number | null | undefined): Ton
 }
 
 function useElapsed(since: string): number {
-  const [now, setNow] = useState(() => maintenant());
+  const [now, setNow] = useState(() => currentNow());
   useEffect(() => {
-    setNow(maintenant());
-    const timer = window.setInterval(() => setNow(maintenant()), 30000);
+    setNow(currentNow());
+    const timer = window.setInterval(() => setNow(currentNow()), 30000);
     return () => window.clearInterval(timer);
   }, [since]);
   return minutesSince(since, now);
 }
 
-const TON: Record<Tone, string> = {
+const YOUR: Record<Tone, string> = {
   "": "",
   alerte: "text-ton-attention",
   depassement: "text-ton-erreur",
@@ -50,7 +50,7 @@ export function RunningSince({ since, planned }: { since: string; planned: numbe
   const elapsed = useElapsed(since);
   const tone = toneOf(elapsed, planned);
   return (
-    <span className={`text-sm font-semibold ${TON[tone] || "text-ton-succes"}`} data-testid="meeting-running-since" data-tone={tone || undefined}>
+    <span className={`text-sm font-semibold ${YOUR[tone] || "text-ton-succes"}`} data-testid="meeting-running-since" data-tone={tone || undefined}>
       En réunion depuis {minutesLabel(elapsed)}
       {tone === "depassement" && <span className="sr-only"> : la durée prévue est dépassée</span>}
       {tone === "alerte" && <span className="sr-only"> : la fin prévue approche</span>}
@@ -62,7 +62,7 @@ export function RunningSince({ since, planned }: { since: string; planned: numbe
 // meeting moved to it, against the time planned, with a thin bar that fills
 // and takes the tone (orange five minutes before the end, red past it). It
 // ticks every second but is not a live region; the full sentence is read.
-export function chronoLabel(seconds: number): string {
+export function labelTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -70,17 +70,17 @@ export function chronoLabel(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${String(m).padStart(2, "0")}:${r}`;
 }
 
-const TON_CHRONO: Record<Tone, { texte: string; barre: string }> = {
+const YOUR_TIMER: Record<Tone, { texte: string; barre: string }> = {
   "": { texte: "text-encre", barre: "bg-prune" },
   alerte: { texte: "text-ton-attention", barre: "bg-point-miel" },
   depassement: { texte: "text-ton-erreur", barre: "bg-alerte" },
 };
 
-export function PointChrono({ since, planned }: { since: string; planned: number | null | undefined }) {
-  const [now, setNow] = useState(() => maintenant());
+export function PointTimer({ since, planned }: { since: string; planned: number | null | undefined }) {
+  const [now, setNow] = useState(() => currentNow());
   useEffect(() => {
-    setNow(maintenant());
-    const timer = window.setInterval(() => setNow(maintenant()), 1000);
+    setNow(currentNow());
+    const timer = window.setInterval(() => setNow(currentNow()), 1000);
     return () => window.clearInterval(timer);
   }, [since]);
   const seconds = Math.max(0, (now - new Date(since).getTime()) / 1000);
@@ -89,8 +89,8 @@ export function PointChrono({ since, planned }: { since: string; planned: number
   const part = planned && planned > 0 ? Math.min(100, (seconds / (planned * 60)) * 100) : 0;
   return (
     <div className="flex w-full shrink-0 flex-wrap items-baseline gap-x-2 sm:w-36 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-x-0 sm:text-right" data-testid="agenda-item-duration" data-live="true" data-tone={tone || undefined}>
-      <span className={`text-[2rem] leading-none font-black tabular-nums ${TON_CHRONO[tone].texte}`} aria-hidden="true">
-        {chronoLabel(seconds)}
+      <span className={`text-[2rem] leading-none font-black tabular-nums ${YOUR_TIMER[tone].texte}`} aria-hidden="true">
+        {labelTimer(seconds)}
       </span>
       <span className="sr-only">
         {planned ? `${minutesLabel(elapsed)} sur ${minutesLabel(planned, true)}` : `Depuis ${minutesLabel(elapsed)}`}
@@ -103,7 +103,7 @@ export function PointChrono({ since, planned }: { since: string; planned: number
             sur {minutesLabel(planned, true)}
           </span>
           <span className="mt-2 block h-1 w-full basis-full overflow-hidden rounded-full bg-encre/[0.07]" aria-hidden="true">
-            <span className={`block h-full rounded-full ${TON_CHRONO[tone].barre}`} style={{ width: `${part}%` }} />
+            <span className={`block h-full rounded-full ${YOUR_TIMER[tone].barre}`} style={{ width: `${part}%` }} />
           </span>
         </>
       ) : null}

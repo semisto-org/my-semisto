@@ -2,12 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Link, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { useMyBar, type MyBarSummary, type NextEvent } from "../api/myBar";
-import { useMesSemos } from "../api/mySemos";
-import { montant } from "../lib/semos";
-import { ouvrirRecording } from "../lib/v1";
+import { useMySemos } from "../api/mySemos";
+import { amount } from "../lib/semos";
+import { openRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
-import { EntreePourToi, type BarrePourToi } from "../pages/PanneauPourToi";
+import { ForYouEntry, type ForYouBar } from "../pages/ForYouPanel";
 import { HelpEntry, type HelpPanelState } from "../help/HelpPanel";
 import { AgendaPanel } from "./myBar/AgendaPanel";
 import { BookmarksPanel } from "./myBar/BookmarksPanel";
@@ -51,11 +51,11 @@ const LEFT = 88;
 
 type PanelKey = "tasks" | "agenda" | "bookmarks" | "notes" | "hours";
 const BUTTONS: { key: PanelKey; label: string; icon: IconName }[] = [
-  { key: "tasks", label: "Tâches", icon: "taches" },
+  { key: "tasks", label: "Tâches", icon: "tasks" },
   { key: "agenda", label: "Agenda", icon: "agenda" },
-  { key: "bookmarks", label: "Signets", icon: "signets" },
+  { key: "bookmarks", label: "Signets", icon: "bookmarks" },
   { key: "notes", label: "Notes", icon: "notes" },
-  { key: "hours", label: "Heures", icon: "heures" },
+  { key: "hours", label: "Heures", icon: "hours" },
 ];
 const PANELS: Record<PanelKey, { title: string; more?: { to: string; label: string; button?: boolean }; wide?: boolean; fullBar?: boolean }> = {
   tasks: { title: "Mes tâches", more: { to: "/my/tasks", label: "Toutes mes tâches", button: true }, fullBar: true },
@@ -108,28 +108,28 @@ const writeExpanded = (v: boolean) => {
 // out; no trays (they read team APIs) and no « Pour toi ».
 export function MyBar({
   docked = false,
-  bouton = false,
-  pourToi,
-  portail = false,
-  onDeconnexion,
-  aide,
+  bouton: button = false,
+  forYou,
+  portal = false,
+  onSignOut,
+  aide: help,
 }: {
   docked?: boolean;
   bouton?: boolean;
-  pourToi?: BarrePourToi;
-  portail?: boolean;
-  onDeconnexion?: () => void;
+  forYou?: ForYouBar;
+  portal?: boolean;
+  onSignOut?: () => void;
   aide?: HelpPanelState;
 }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={bouton} pourToi={portail ? undefined : pourToi} portail={portail} onDeconnexion={onDeconnexion} aide={aide} />;
+  return <DesktopBar docked={docked} bouton={button} forYou={portal ? undefined : forYou} portal={portal} onSignOut={onSignOut} aide={help} />;
 }
 
 // The Semos wallet, drawn as one: a stitched leather pouch, its strap and
 // button on the right, a note sticking out that rises under the pointer.
 function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }) {
-  const balance = montant(cents);
+  const balance = amount(cents);
   return (
     <Link
       to="/semos"
@@ -156,24 +156,24 @@ function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }
 
 function DesktopBar({
   docked,
-  bouton,
-  pourToi,
-  portail,
-  onDeconnexion,
-  aide,
+  bouton: button,
+  forYou,
+  portal,
+  onSignOut,
+  aide: help,
 }: {
   docked: boolean;
   bouton: boolean;
-  pourToi?: BarrePourToi;
-  portail: boolean;
-  onDeconnexion?: () => void;
+  forYou?: ForYouBar;
+  portal: boolean;
+  onSignOut?: () => void;
   aide?: HelpPanelState;
 }) {
   const me = useMe();
-  const summary = useMyBar(!portail);
-  const trays = portail ? [] : BUTTONS;
+  const summary = useMyBar(!portal);
+  const trays = portal ? [] : BUTTONS;
   // Association members only, like the API; nothing to show before the wallet is open.
-  const wallet = useMesSemos(me.data?.asbl_member === true).data?.portefeuille;
+  const wallet = useMySemos(me.data?.asbl_member === true).data?.portefeuille;
   const now = useNow();
   const location = useLocation();
   const [expanded, setExpandedState] = useState(readExpanded);
@@ -285,7 +285,7 @@ function DesktopBar({
 
   const data = summary.data;
   // Same number as the « Pour toi » bell: unread lines, not today's tasks.
-  const notifCount = pourToi?.total ?? 0;
+  const notifCount = forYou?.total ?? 0;
   // One source: the server's next event; the clock only retires it once over,
   // and the summary is read again for the following one.
   const next = liveNext(data?.next_event, now);
@@ -297,7 +297,7 @@ function DesktopBar({
   const soon = !!next && startsSoon(next, now);
   const name = me.data?.name ?? "";
   const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full text-white md:flex print:hidden`;
-  const barEdge = docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6";
+  const barEdge = docked ? "right-[calc(26rem+2.5rem)]" : button ? "right-[92px]" : "right-6";
 
   // The painted bar, apart from its content so that its width can move alone.
   const surface = (
@@ -328,20 +328,20 @@ function DesktopBar({
             {notifCount > 0 && (
               // The count says what it counts: the « Pour toi » bell beside it, not a bare red dot on the avatar.
               <span aria-hidden="true" data-testid="my-bar-notifications" className="inline-flex items-center gap-1 rounded-full bg-white/12 py-0.5 pl-1.5 pr-2 text-compteur font-black text-white">
-                <Icon name="cloche" size={13} />
+                <Icon name="bell" size={13} />
                 {notifCount > 99 ? "99+" : notifCount}
               </span>
             )}
             {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon ring-[3px] ring-bourgeon/25" />}
             <span aria-hidden="true" className="inline-flex text-texte-sur-encre">
-              <Icon name="chevronDroite" size={16} />
+              <Icon name="chevronRight" size={16} />
             </span>
           </button>
           {/* Folded, the bar still offers the help of the screen. */}
-          {aide && (
+          {help && (
             <HelpEntry
-              help={aide}
-              className={`relative mr-1 inline-flex h-9 w-9 flex-none items-center justify-center rounded-full ${aide.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"}`}
+              help={help}
+              className={`relative mr-1 inline-flex h-9 w-9 flex-none items-center justify-center rounded-full ${help.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"}`}
               size={17}
             />
           )}
@@ -365,10 +365,10 @@ function DesktopBar({
       >
         {surface}
         <Link
-          to={portail ? "/member/profile" : "/account"}
+          to={portal ? "/member/profile" : "/account"}
           data-fold-anchor=""
           aria-label={
-            portail
+            portal
               ? `${me.data?.first_name || name ? `${me.data?.first_name || name}, ` : ""}mon profil`
               : me.data?.first_name || name
                 ? `${me.data?.first_name || name}, compte et réglages`
@@ -394,7 +394,7 @@ function DesktopBar({
             title={b.label}
             onClick={() => {
               // Closing the docked Pour toi panel when opening a tray.
-              if (pourToi?.ouvert) pourToi.fermer(false);
+              if (forYou?.ouvert) forYou.fermer(false);
               setOpen((o) => (o === b.key ? null : b.key));
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
@@ -408,43 +408,43 @@ function DesktopBar({
         <span aria-hidden="true" className="flex-1" />
         {next && <EventPill next={next} now={now} compact={docked} />}
         {wallet && <WalletLink cents={wallet.balance_cents} labelClass={label} />}
-        {aide && (
+        {help && (
           // « ? » : the help of the screen in view, docked like « Pour toi ».
           <HelpEntry
             help={{
-              ...aide,
+              ...help,
               openPanel: () => {
                 setOpen(null);
-                aide.openPanel();
+                help.openPanel();
               },
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center rounded-full px-2.5 ${fullTarget} ${
-              aide.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+              help.open ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
             size={17}
           />
         )}
-        {pourToi && (
-          <EntreePourToi
+        {forYou && (
+          <ForYouEntry
             barre={{
-              ...pourToi,
+              ...forYou,
               ouvrir: () => {
                 setOpen(null);
-                pourToi.ouvrir();
+                forYou.ouvrir();
               },
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
-              pourToi.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+              forYou.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
             actif="bg-white text-encre"
             taille={17}
             // Bell and count only (Michael 2026-12-16): the name stays in its aria-label and tooltip.
           />
         )}
-        {portail && onDeconnexion && (
+        {portal && onSignOut && (
           <button
             type="button"
-            onClick={onDeconnexion}
+            onClick={onSignOut}
             title="Me déconnecter"
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold text-texte-rail hover:bg-white/8 ${fullTarget}`}
           >
@@ -463,7 +463,7 @@ function DesktopBar({
           onClick={() => setExpanded(false)}
           className={`relative ml-1 inline-flex h-9 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white ${fullTarget}`}
         >
-          <Icon name="chevronGauche" size={18} />
+          <Icon name="chevronLeft" size={18} />
         </button>
       </nav>
       {open && (
@@ -496,7 +496,7 @@ function PanelBody({ which, summary, now, onNavigate, giveFocusBack }: { which: 
 // video button. Absent without an event still to come today.
 function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact: boolean }) {
   const me = useMe();
-  const memeHub = me.data?.current_hub?.id === next.hub_id;
+  const sameHub = me.data?.current_hub?.id === next.hub_id;
   const ongoing = isOngoing({ ...next, all_day: false, cancelled: false }, now);
   const state = ongoing ? "En cours" : "Bientôt";
   const text = (
@@ -514,12 +514,12 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
       data-state={ongoing ? "ongoing" : "soon"}
       className={`inline-flex min-w-0 max-w-[320px] items-center rounded-full border-[1.5px] border-dashed border-bourgeon/70 ${compact ? "max-w-[140px]" : ""}`}
     >
-      {next.openable && memeHub ? (
+      {next.openable && sameHub ? (
         <Link to={`/events/${next.id}`} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
           {text}
         </Link>
       ) : next.openable ? (
-        <a href={ouvrirRecording(next.id)} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
+        <a href={openRecording(next.id)} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
           {text}
         </a>
       ) : (

@@ -88,7 +88,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
     upload = Recording.new(id: 5, bucket: @library, recordable_type: "Upload", parent: @library.root_recording)
     assert_equal "/library/files/5", LienV2.app_path(upload)
     source = File.read(Rails.root.join("frontend/src/app/App.tsx"))
-    %w[messages messages/:messageId messages/:messageId/edit library library/folders/:dossierId
+    %w[messages messages/:messageId messages/:messageId/edit library library/folders/:folderId
        library/documents/:id library/files/:id library/links/:id].each do |route|
       assert_includes source, %(path: "#{route}")
     end

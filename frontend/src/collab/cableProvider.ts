@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from "y-protocols/awareness";
-import { consommateur, type Abonnement } from "../lib/cable";
+import { consumer, type Subscription } from "../lib/cable";
 
 // Yjs provider over the app's Action Cable client (CollabDocChannel).
 // Port of app/javascript/collab/cable_provider.js, same guarantees:
@@ -48,7 +48,7 @@ export class CableProvider {
   onSeed: ((html: string) => void) | null = null;
   onStatus: ((state: CollabStatus) => void) | null = null;
 
-  private subscription: Abonnement | null = null;
+  private subscription: Subscription | null = null;
   private beat: ReturnType<typeof setInterval> | undefined;
   private snapshotTimer: ReturnType<typeof setTimeout> | undefined;
   private onDocUpdate: (update: Uint8Array, origin: unknown) => void;
@@ -59,9 +59,9 @@ export class CableProvider {
     this.awareness = new Awareness(doc);
     this.client = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
 
-    const cable = consommateur();
+    const cable = consumer();
     this.subscription = cable
-      ? cable.abonner(
+      ? cable.subscribe(
           { channel: "CollabDocChannel", subject_type: subjectType, subject_id: subjectId },
           {
             recu: (message) => this.received(message as Message),
@@ -162,7 +162,7 @@ export class CableProvider {
   private snapshot() {
     if (!this.ready || this.readonly) return;
     const seq = this.applied;
-    this.subscription?.dire?.("snapshot", { state: b64(Y.encodeStateAsUpdate(this.doc)), seq });
+    this.subscription?.say?.("snapshot", { state: b64(Y.encodeStateAsUpdate(this.doc)), seq });
     this.snapshotAt = seq;
   }
 
@@ -172,11 +172,11 @@ export class CableProvider {
       this.queue.push(update);
       return;
     }
-    this.subscription?.dire?.("update", { payload: b64(update), client: this.client });
+    this.subscription?.say?.("update", { payload: b64(update), client: this.client });
   }
 
   private sendAwareness(encoded: Uint8Array) {
     if (!this.ready) return;
-    this.subscription?.dire?.("awareness", { payload: b64(encoded), client: this.client });
+    this.subscription?.say?.("awareness", { payload: b64(encoded), client: this.client });
   }
 }

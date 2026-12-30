@@ -1,20 +1,20 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import type { NoteVocale } from "./messagerie";
+import type { VoiceNote } from "./messaging";
 import { api } from "./client";
 
 // Le fil d'un recording (commentaires, abonnés), tel que le rendent les pages
 // v2 d'un message et d'un document (app/models/fil_du_recording.rb), et ses
 // gestes par la spine, dans le hub du projet : commenter, suivre.
 
-export type Personne = { id: number | null; name: string };
+export type Person = { id: number | null; name: string };
 
-export type CommentaireDuRecording = {
+export type RecordingComment = {
   id: number;
-  auteur: Personne | null;
+  auteur: Person | null;
   created_at: string;
   body_html: string | null;
   nature: "internal" | "reply" | "inbound";
-  note_vocale: NoteVocale | null;
+  note_vocale: VoiceNote | null;
   // Ce que lit le menu ••• du commentaire (`CommentMenuFields`) ; absent d'une
   // réponse plus ancienne, le menu ne propose alors que « Copier le lien ».
   boosts?: { id: number; content: string; author: string | null; mine: boolean }[];
@@ -28,7 +28,7 @@ export type CommentaireDuRecording = {
 };
 
 // « Vu par » et « Pas encore vu » d'un message (`RecordingReaders`).
-export type LecteursDuRecording = {
+export type RecordingReaders = {
   vus: { id: number; name: string; first_seen_at: string }[];
   pas_vus: { id: number; name: string }[];
 };
@@ -36,32 +36,32 @@ export type LecteursDuRecording = {
 // Un endroit qui lie cet élément (« Référencé dans »), déjà filtré par le serveur sur
 // les projets que la personne peut voir ; `id` est l'élément à ouvrir (la chose
 // commentée quand c'est un commentaire qui cite).
-export type ReferenceDuRecording = { id: number; titre: string; genre: string; projet: string };
+export type RecordingReference = { id: number; titre: string; genre: string; projet: string };
 
-export type FilDuRecording = {
-  commentaires: CommentaireDuRecording[];
-  boosts: { id: number; content: string; auteur: Personne | null; mine?: boolean }[];
-  abonnes: Personne[];
+export type RecordingThread = {
+  commentaires: RecordingComment[];
+  boosts: { id: number; content: string; auteur: Person | null; mine?: boolean }[];
+  abonnes: Person[];
   abonne: boolean;
-  references?: ReferenceDuRecording[];
+  references?: RecordingReference[];
 };
 
 // Un geste sur le fil : la page (et l'onglet qui la liste) se rechargent.
 // Rendre la promesse d'invalidation garde la mutation « en cours » jusqu'à ce
 // que la page soit à jour.
-function useGesteDuFil<V>(cles: readonly QueryKey[], appel: (v: V) => Promise<unknown>) {
+function useThreadAction<V>(keys: readonly QueryKey[], call: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: appel,
-    onSettled: () => Promise.all(cles.map((queryKey) => client.invalidateQueries({ queryKey }))),
+    mutationFn: call,
+    onSettled: () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 
-export function useCommenterRecording(recordingId: number, cles: readonly QueryKey[]) {
+export function useCommentRecording(recordingId: number, keys: readonly QueryKey[]) {
   // `html` is the shared rich editor output. `kind: "reply"` also emails the
-  // sender of a forwarded message. `noteVocale` is a direct-upload signed_id
+  // sender of a forwarded message. `voiceNote` is a direct-upload signed_id
   // and can stand in for text.
-  return useGesteDuFil(cles, (c: { hubId: number; html: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
+  return useThreadAction(keys, (c: { hubId: number; html: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
     api(`/recordings/${recordingId}/comments`, {
       method: "POST",
       body: { body: c.html, ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
@@ -70,23 +70,23 @@ export function useCommenterRecording(recordingId: number, cles: readonly QueryK
   );
 }
 
-export function useSuivreRecording(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (s: { hubId: number; suivre: boolean }) =>
+export function useFollowRecording(recordingId: number, keys: readonly QueryKey[]) {
+  return useThreadAction(keys, (s: { hubId: number; suivre: boolean }) =>
     api(`/recordings/${recordingId}/subscription`, { method: s.suivre ? "POST" : "DELETE", hubId: s.hubId }),
   );
 }
 
-const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // Les adresses web deviennent des liens ; la ponctuation qui les suit reste du texte.
-function lier(ligne: string) {
-  return ligne
+function link(row: string) {
+  return row
     .split(/(https?:\/\/[^\s<>"']+)/g)
-    .map((morceau, i) => {
-      if (i % 2 === 0) return echapper(morceau);
-      const reste = morceau.match(/[.,;:!?)\]]+$/)?.[0] ?? "";
-      const url = reste ? morceau.slice(0, -reste.length) : morceau;
-      return `<a href="${echapper(url)}">${echapper(url)}</a>${echapper(reste)}`;
+    .map((chunk, i) => {
+      if (i % 2 === 0) return escape(chunk);
+      const remainder = chunk.match(/[.,;:!?)\]]+$/)?.[0] ?? "";
+      const url = remainder ? chunk.slice(0, -remainder.length) : chunk;
+      return `<a href="${escape(url)}">${escape(url)}</a>${escape(remainder)}`;
     })
     .join("");
 }
@@ -94,31 +94,31 @@ function lier(ligne: string) {
 // Le texte du champ, en HTML minimal : un paragraphe par bloc séparé d'une
 // ligne vide, un retour à la ligne dans un bloc, des liens pour les adresses.
 // Tout le reste est échappé ; le serveur assainit de toute façon au rendu.
-export function texteEnHtml(texte: string): string {
-  return texte
+export function textInHtml(text: string): string {
+  return text
     .replace(/\r\n?/g, "\n")
     .trim()
     .split(/\n\s*\n/)
-    .map((bloc) => `<p>${bloc.split("\n").map(lier).join("<br>")}</p>`)
+    .map((block) => `<p>${block.split("\n").map(link).join("<br>")}</p>`)
     .join("");
 }
 
 // Archiver ou restaurer un recording par la spine, dans le hub du projet.
-export function useArchiverRecording(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (a: { hubId: number; archiver: boolean }) =>
+export function useArchiveRecording(recordingId: number, keys: readonly QueryKey[]) {
+  return useThreadAction(keys, (a: { hubId: number; archiver: boolean }) =>
     api(`/recordings/${recordingId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
   );
 }
 
 // La corbeille : la page n'existe plus ensuite. Sa requête est retirée (la
 // relire répondrait 404) et seules les listes (`cles`) se rechargent.
-export function useCorbeilleRecording(recordingId: number, page: QueryKey, cles: readonly QueryKey[]) {
+export function useRecordingTrash(recordingId: number, page: QueryKey, keys: readonly QueryKey[]) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (hubId: number) => api(`/recordings/${recordingId}`, { method: "DELETE", hubId }),
     onSuccess: () => {
       client.removeQueries({ queryKey: page });
-      return Promise.all(cles.map((queryKey) => client.invalidateQueries({ queryKey })));
+      return Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
     },
   });
 }

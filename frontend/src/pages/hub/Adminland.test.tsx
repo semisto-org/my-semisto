@@ -1,9 +1,9 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, stub } from "../../test/hubSettings";
-import type { Adminland as Donnees } from "../../api/hubSettings";
+import type { Adminland as Data } from "../../api/hubSettings";
 
-const donnees = (o: Partial<Donnees> = {}): Donnees => ({
+const data = (o: Partial<Data> = {}): Data => ({
   hub: { id: 1, nom: "Semisto Wallonie" },
   navigation: [{ cle: "hub", libelle: "Le hub", entrees: [{ cle: "language", libelle: "Langue", url: "/app/hub/settings/language" }] }],
   members_count: 12,
@@ -13,7 +13,7 @@ const donnees = (o: Partial<Donnees> = {}): Donnees => ({
   ...o,
 });
 
-function stubAdminland(role: string, d: Donnees | number = donnees()) {
+function stubAdminland(role: string, d: Data | number = data()) {
   const { calls } = stub({ role });
   const base = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
   vi.stubGlobal(
@@ -58,7 +58,7 @@ describe("Adminland", () => {
     expect(screen.queryByTestId("adminland-network-link")).not.toBeInTheDocument();
     expect(screen.queryByTestId("adminland-impersonations-link")).not.toBeInTheDocument();
     cleanup();
-    stubAdminland("admin", donnees({ superadmin: true }));
+    stubAdminland("admin", data({ superadmin: true }));
     renderPage("/hub/settings/adminland");
     expect(await screen.findByTestId("adminland-network-link")).toHaveAttribute("href", "/network/hubs");
     expect(screen.getByRole("link", { name: /Réseau des hubs/ })).toHaveAttribute("href", "/network/hubs");

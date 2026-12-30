@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { CommentMenuData } from "../components/CommentCard";
 import { api } from "./client";
-import type { NoteVocale } from "./messagerie";
+import type { VoiceNote } from "./messaging";
 
 // « Tout » (v2), d'après la v1 « La totale » (/everything) : le lanceur à
 // quatre écrans, et le contenu d'un écran (50 éléments au plus, du hub
@@ -31,20 +31,20 @@ export type EverythingItem = {
   // Un message.
   category?: string | null;
   // Un commentaire : tout ce que lit sa carte (corps, réactions, droits du menu •••).
-  commentaire?: CommentaireDeTout;
+  commentaire?: AllComment;
   // Un fichier, un document ou un lien.
-  fichier?: FichierDeTout;
+  fichier?: AllFile;
 };
-export type CommentaireDeTout = CommentMenuData & {
+export type AllComment = CommentMenuData & {
   auteur: { id: number | null; name: string | null } | null;
   created_at: string;
   nature: "internal" | "reply" | "inbound";
-  note_vocale: NoteVocale | null;
+  note_vocale: VoiceNote | null;
   source_html: string | null;
   // Les fichiers d'une réponse reçue par e-mail.
   pieces: { nom: string; taille: number; type: string; url: string }[];
 };
-export type FichierDeTout = {
+export type AllFile = {
   genre: "upload" | "document" | "lien";
   peut_ecrire: boolean;
   // Un fichier envoyé (les champs suivants manquent s'il est sans pièce).

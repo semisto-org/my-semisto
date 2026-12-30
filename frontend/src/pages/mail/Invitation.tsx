@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useAnswerInvitation, type InvitationAnswer, type MailInvitation } from "../../api/mail";
-import { FUSEAU, heure, jourDe } from "../../lib/dates";
+import { TIMEZONE, hour, dayOf } from "../../lib/dates";
 import { FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 
@@ -13,14 +13,14 @@ const ANSWERS: { value: InvitationAnswer; label: string; me: string; other: stri
   { value: "declined", label: "Non", me: "Tu as refusé.", other: "a refusé." },
 ];
 
-const say = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, ...options }).format(new Date(iso));
-const day = (iso: string) => say(iso, { weekday: "long", day: "numeric", month: "long", ...(jourDe(iso).slice(0, 4) === jourDe(new Date()).slice(0, 4) ? {} : { year: "numeric" }) });
+const say = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: TIMEZONE, ...options }).format(new Date(iso));
+const day = (iso: string) => say(iso, { weekday: "long", day: "numeric", month: "long", ...(dayOf(iso).slice(0, 4) === dayOf(new Date()).slice(0, 4) ? {} : { year: "numeric" }) });
 
 /** « mardi 5 janvier 2027, 14:00 à 15:00 », « du lundi 4 janvier au mardi 5 janvier ». */
 export function whenOf({ starts_at, ends_at, all_day }: Pick<MailInvitation, "starts_at" | "ends_at" | "all_day">) {
-  if (jourDe(starts_at) !== jourDe(ends_at)) return all_day ? `du ${day(starts_at)} au ${day(ends_at)}` : `du ${day(starts_at)}, ${heure(starts_at)} au ${day(ends_at)}, ${heure(ends_at)}`;
+  if (dayOf(starts_at) !== dayOf(ends_at)) return all_day ? `du ${day(starts_at)} au ${day(ends_at)}` : `du ${day(starts_at)}, ${hour(starts_at)} au ${day(ends_at)}, ${hour(ends_at)}`;
   if (all_day) return `${day(starts_at)}, toute la journée`;
-  return `${day(starts_at)}, ${heure(starts_at)}${starts_at === ends_at ? "" : ` à ${heure(ends_at)}`}`;
+  return `${day(starts_at)}, ${hour(starts_at)}${starts_at === ends_at ? "" : ` à ${hour(ends_at)}`}`;
 }
 
 const EVERY = { daily: ["chaque jour", "tous les", "jours"], weekly: ["chaque semaine", "toutes les", "semaines"], monthly: ["chaque mois", "tous les", "mois"], yearly: ["chaque année", "tous les", "ans"] } as const;
@@ -42,7 +42,7 @@ export function Invitation({ invitation, me }: { invitation: MailInvitation; me?
   const links = (
     <>
       {video_url && !cancelled && !past && <a href={video_url} target="_blank" rel="noopener noreferrer" className={link}>Rejoindre la visio</a>}
-      {event_url ? <a href={event_url} className={link}>Voir l'événement</a> : inAgenda && <Link to={`/agenda?date=${jourDe(starts_at)}`} className={link}>Voir dans l'agenda</Link>}
+      {event_url ? <a href={event_url} className={link}>Voir l'événement</a> : inAgenda && <Link to={`/agenda?date=${dayOf(starts_at)}`} className={link}>Voir dans l'agenda</Link>}
     </>
   );
 

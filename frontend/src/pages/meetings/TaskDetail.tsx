@@ -3,8 +3,8 @@ import { useAddSubtask, useSaveTaskDescription, useToggleSubtask, type MeetingAc
 import { useAlertText } from "../../lib/announce";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { RichText } from "../../components/RichText";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
 import { refusal, type Feedback } from "./Common";
 
 // The detail of a task born from an action (v1 `meeting_actions#detail`, the
@@ -12,56 +12,56 @@ import { refusal, type Feedback } from "./Common";
 // subtasks, added and ticked without leaving the meeting. Nothing here exists
 // before the task does: an action not yet filed has no detail.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+const fieldClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 
 export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; onClose: () => void }) {
   const detail = a.detail;
   const description = useSaveTaskDescription(m.id);
-  const ajouter = useAddSubtask(m.id);
-  const cocher = useToggleSubtask(m.id);
-  const editeur = useRef<EditeurHandle>(null);
-  const champTitre = useRef<HTMLInputElement>(null);
-  const [titre, setTitre] = useState("");
-  const [erreur, setErreur, cle] = useAlertText();
-  const [erreurDescription, setErreurDescription, cleDescription] = useAlertText();
+  const add = useAddSubtask(m.id);
+  const check = useToggleSubtask(m.id);
+  const editor = useRef<EditorHandle>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const [title, setTitle] = useState("");
+  const [error, setError, key] = useAlertText();
+  const [descriptionError, setDescriptionError, descriptionKey] = useAlertText();
   const id = `task-${a.id}-detail`;
-  useEffect(() => editeur.current?.focus(), []);
+  useEffect(() => editor.current?.focus(), []);
   if (!detail) return null;
 
-  const enregistrer = () => {
+  const save = () => {
     if (description.isPending) return;
     description.mutate(
-      { actionId: a.id, html: editeur.current?.html() ?? "" },
+      { actionId: a.id, html: editor.current?.html() ?? "" },
       {
         onSuccess: () => {
-          setErreurDescription(null);
+          setDescriptionError(null);
           feedback.announce(`La description de « ${a.body} » est enregistrée.`);
         },
-        onError: (e) => setErreurDescription(refusal(e)),
+        onError: (e) => setDescriptionError(refusal(e)),
       },
     );
   };
 
-  const ajout = (e: FormEvent) => {
+  const addition = (e: FormEvent) => {
     e.preventDefault();
-    if (ajouter.isPending) return;
-    if (!titre.trim()) {
-      setErreur("Écris le titre de la sous-tâche.");
-      champTitre.current?.focus();
+    if (add.isPending) return;
+    if (!title.trim()) {
+      setError("Écris le titre de la sous-tâche.");
+      titleField.current?.focus();
       return;
     }
-    ajouter.mutate(
-      { actionId: a.id, title: titre.trim() },
+    add.mutate(
+      { actionId: a.id, title: title.trim() },
       {
         onSuccess: () => {
-          setErreur(null);
-          feedback.announce(`Sous-tâche « ${titre.trim()} » ajoutée.`);
-          setTitre("");
-          champTitre.current?.focus();
+          setError(null);
+          feedback.announce(`Sous-tâche « ${title.trim()} » ajoutée.`);
+          setTitle("");
+          titleField.current?.focus();
         },
         onError: (err) => {
-          setErreur(refusal(err));
-          champTitre.current?.focus();
+          setError(refusal(err));
+          titleField.current?.focus();
         },
       },
     );
@@ -90,23 +90,23 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
           Description
         </h4>
         <div className="min-w-0">
-            <EditeurDocument
-            ref={editeur}
+            <DocumentEditor
+            ref={editor}
             id={`${id}-description-input`}
             label="Description de la tâche"
             placeholder="Ce qu'il faut savoir pour faire cette tâche."
             initial={detail.description_html}
-            invalid={!!erreurDescription}
-            describedBy={erreurDescription ? `${id}-description-erreur` : undefined}
+            invalid={!!descriptionError}
+            describedBy={descriptionError ? `${id}-description-erreur` : undefined}
           />
           </div>
-        {erreurDescription && (
-          <p id={`${id}-description-erreur`} key={cleDescription} role="alert" className="m-0 text-sm font-bold text-alerte">
-            {erreurDescription}
+        {descriptionError && (
+          <p id={`${id}-description-erreur`} key={descriptionKey} role="alert" className="m-0 text-sm font-bold text-alerte">
+            {descriptionError}
           </p>
         )}
         <div>
-          <button type="button" aria-disabled={description.isPending || undefined} onClick={enregistrer} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="button" aria-disabled={description.isPending || undefined} onClick={save} className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {description.isPending ? "Enregistrement…" : "Enregistrer la description"}
           </button>
         </div>
@@ -125,10 +125,10 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
                 key={s.id}
                 title={s.title}
                 completed={s.completed}
-                pending={cocher.isPending}
+                pending={check.isPending}
                 onToggle={(onDone, onError) => {
-                  if (cocher.isPending) return;
-                  cocher.mutate(
+                  if (check.isPending) return;
+                  check.mutate(
                     { actionId: a.id, subtaskId: s.id },
                     {
                       onSuccess: () => {
@@ -146,33 +146,33 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
             ))}
           </ul>
         )}
-        <form onSubmit={ajout} noValidate className="flex flex-wrap items-start gap-2">
+        <form onSubmit={addition} noValidate className="flex flex-wrap items-start gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-encre-douce">
             Nouvelle sous-tâche
             <input
-              ref={champTitre}
-              value={titre}
-              onChange={(e) => setTitre(e.target.value)}
+              ref={titleField}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
               placeholder="Titre de la sous-tâche"
-              aria-invalid={erreur ? true : undefined}
-              aria-describedby={erreur ? `${id}-sous-erreur` : undefined}
-              className={champ}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-sous-erreur` : undefined}
+              className={fieldClass}
               data-testid="task-subtask-field"
             />
           </label>
-          <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} mt-6 border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={add.isPending || undefined} className={`${buttonClass} mt-6 border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             Ajouter la sous-tâche
           </button>
         </form>
-        {erreur && (
-          <p id={`${id}-sous-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
-            {erreur}
+        {error && (
+          <p id={`${id}-sous-erreur`} key={key} role="alert" className="m-0 text-sm font-bold text-alerte">
+            {error}
           </p>
         )}
       </div>
 
       <div>
-        <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
+        <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}>
           Fermer le détail
         </button>
       </div>
@@ -214,11 +214,11 @@ function MeetingSubtaskLine({
 
 // The same detail for whoever only reads the meeting (v1 opens it to every
 // reader): the description and the subtasks with their state, nothing to write.
-export function TaskDetailLecture({ a, onClose }: { a: MeetingAction; onClose: () => void }) {
+export function TaskDetailReading({ a, onClose }: { a: MeetingAction; onClose: () => void }) {
   const detail = a.detail;
   const id = `task-${a.id}-detail`;
   if (!detail) return null;
-  const vide = !detail.description_html.replace(/<[^>]*>/g, "").trim();
+  const empty = !detail.description_html.replace(/<[^>]*>/g, "").trim();
   return (
     <div
       role="group"
@@ -238,7 +238,7 @@ export function TaskDetailLecture({ a, onClose }: { a: MeetingAction; onClose: (
       {a.todo?.location && <p className="m-0 text-sm text-encre-douce">Dans {a.todo.location}.</p>}
       <div className="flex flex-col gap-1">
         <h4 className="m-0 text-sm font-bold text-encre-douce">Description</h4>
-        {vide ? <p className="m-0 text-sm italic text-texte-discret">Pas de description.</p> : <RichText html={detail.description_html} level={5} />}
+        {empty ? <p className="m-0 text-sm italic text-texte-discret">Pas de description.</p> : <RichText html={detail.description_html} level={5} />}
       </div>
       <div className="flex flex-col gap-1">
         <h4 className="m-0 text-sm font-bold text-encre-douce">Sous-tâches</h4>
@@ -256,7 +256,7 @@ export function TaskDetailLecture({ a, onClose }: { a: MeetingAction; onClose: (
         )}
       </div>
       <div>
-        <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
+        <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}>
           Fermer le détail
         </button>
       </div>

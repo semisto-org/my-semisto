@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { agendaApresDeplacement, type Agenda, type HorairesEvenement } from "./agenda";
+import { agendaAfterMove, type Agenda, type EventSchedules } from "./agenda";
 import { api } from "./client";
 
 // The event composer (v1 `calendar#new_event` and `schedule_entries#edit`).
@@ -188,11 +188,11 @@ export function useUpdateEvent(id: number) {
 
 // Drag on the week grid: this occurrence only (a series occurrence detaches), duration kept.
 // The cache moves at once and comes back if the write fails.
-export function useDeplacerEvenement() {
+export function useMoveEvent() {
   const client = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (h: HorairesEvenement) =>
+    mutationFn: (h: EventSchedules) =>
       api(`/recordings/${h.id}/schedule_entry`, {
         method: "PATCH",
         hubId: h.hubId,
@@ -203,12 +203,12 @@ export function useDeplacerEvenement() {
       }),
     onMutate: async (h) => {
       await client.cancelQueries({ queryKey: ["agenda"] });
-      const precedent = client.getQueriesData<Agenda>({ queryKey: ["agenda"] });
-      client.setQueriesData<Agenda>({ queryKey: ["agenda"] }, (agenda) => (agenda ? agendaApresDeplacement(agenda, h) : agenda));
-      return { precedent };
+      const previous = client.getQueriesData<Agenda>({ queryKey: ["agenda"] });
+      client.setQueriesData<Agenda>({ queryKey: ["agenda"] }, (agenda) => (agenda ? agendaAfterMove(agenda, h) : agenda));
+      return { precedent: previous };
     },
     onError: (_err, _h, ctx) => {
-      for (const [cle, donnees] of ctx?.precedent ?? []) client.setQueryData(cle, donnees);
+      for (const [key, data] of ctx?.precedent ?? []) client.setQueryData(key, data);
     },
     onSettled: () => refresh(),
   });

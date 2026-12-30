@@ -5,11 +5,11 @@ import { api } from "./client";
 // Même index et même règle d'accès que l'écran v1, hub par hub : les contenus, et les
 // sections projets, conversations (chat et messages directs) et contacts de la page v1.
 
-export type Outil = "messages" | "todos" | "cards" | "files" | "events" | "checkins" | "chats" | "comments";
-export type Tri = "best_match" | "most_recent";
-export type Periode = "last_12_months" | "all_time";
+export type Tool = "messages" | "todos" | "cards" | "files" | "events" | "checkins" | "chats" | "comments";
+export type Sort = "best_match" | "most_recent";
+export type Period = "last_12_months" | "all_time";
 
-export type Resultat = {
+export type Result = {
   id: number;
   hub_id: number;
   type: string;
@@ -41,14 +41,14 @@ export type Conversation = {
   hub_id: number;
 };
 
-export type ProjetTrouve = { id: number; name: string; hub_id: number };
-export type ContactTrouve = { id: number; nom: string; email: string | null; hub_id: number };
+export type FoundProject = { id: number; name: string; hub_id: number };
+export type FoundContact = { id: number; nom: string; email: string | null; hub_id: number };
 
-export type Recherche = {
+export type Search = {
   q: string;
-  outil: Outil | null;
-  tri: Tri;
-  periode: Periode;
+  outil: Tool | null;
+  tri: Sort;
+  periode: Period;
   // L'auteur retenu (id), ou null ; `personne_ignoree` : celui qu'on a demandé n'est pas dans ces hubs.
   personne: number | null;
   personne_ignoree: boolean;
@@ -59,21 +59,21 @@ export type Recherche = {
   // Les projets retenus par le filtre (ceux que je peux lire).
   projets: { id: number; name: string }[];
   hubs: { id: number; name: string }[];
-  outils: { key: Outil; label: string }[];
-  resultats: Resultat[];
+  outils: { key: Tool; label: string }[];
+  resultats: Result[];
   // Plus de résultats que le plafond (100) : on invite à préciser.
   tronque: boolean;
-  projets_trouves: ProjetTrouve[];
+  projets_trouves: FoundProject[];
   conversations: Conversation[];
-  contacts: ContactTrouve[];
+  contacts: FoundContact[];
   facettes: { personnes: { id: number; name: string }[]; projets: { id: number; name: string; hub_id: number }[] };
 };
 
-export type Criteres = {
+export type Criteria = {
   q: string;
-  outil: Outil | null;
-  tri: Tri;
-  periode: Periode;
+  outil: Tool | null;
+  tri: Sort;
+  periode: Period;
   // Un id d'auteur, ou "".
   personne: string;
   sansChats: boolean;
@@ -84,8 +84,8 @@ export type Criteres = {
   hub: string;
 };
 
-export function useRecherche(c: Criteres) {
-  return useQuery<Recherche>({
+export function useSearch(c: Criteria) {
+  return useQuery<Search>({
     queryKey: ["my-search", c.q, c.outil, c.tri, c.periode, c.personne, c.sansChats, c.archives, c.projets, c.hub],
     queryFn: ({ signal }) => {
       const p = new URLSearchParams({ q: c.q, sort: c.tri, period: c.periode });
@@ -95,7 +95,7 @@ export function useRecherche(c: Criteres) {
       if (c.archives) p.set("archived", "1");
       if (c.projets.length > 0) p.set("projects", c.projets.join(","));
       if (c.hub) p.set("hub_id", c.hub);
-      return api<{ my_search: Recherche }>(`/my/search?${p}`, { signal }).then((r) => r.my_search);
+      return api<{ my_search: Search }>(`/my/search?${p}`, { signal }).then((r) => r.my_search);
     },
     enabled: c.q !== "",
     // Changer un filtre garde les listes de filtres (et le focus dans leur champ) pendant la relecture.

@@ -12,11 +12,11 @@ import {
   type Skill,
 } from "../../api/hubSettings";
 import { ApiError } from "../../api/client";
-import { envoyerFichier } from "../../api/envoiDirect";
-import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { assainir } from "../messagerie/riche";
-import { Lien } from "../academy/CadreAcademy";
-import { bouton, boutonCreer, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { sendFile } from "../../api/directUpload";
+import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
+import { sanitize } from "../messaging/rich";
+import { AppLink } from "../academy/AcademyLayout";
+import { buttonClass, createButtonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, focus, subtleLink as subtleLinkClass, useHubAdmin, useFocusAfter, useRefusal } from "./SettingsLayout";
 import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 
 // Nova dans les Réglages du hub (C7), d'après les écrans v1
@@ -39,12 +39,12 @@ type OpenForm = (skill: Skill | null, kind: Skill["kind"], returnTo: HTMLElement
 const formatDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${iso}T12:00:00`));
 
 export function NovaSettings() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useNovaSettings(admin === true);
   const [message, announce, alertRef] = useAnnouncement();
   const [editing, setEditing] = useState<Editing>(null);
 
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
   const open: OpenForm = (skill, kind, returnTo) => setEditing({ skill, kind, returnTo });
   // Le formulaire fermé, le focus revient (après le rendu où il a disparu) à
   // ce qui l'a ouvert s'il est encore là, sinon à « Ajouter un savoir ».
@@ -55,20 +55,20 @@ export function NovaSettings() {
   };
 
   return (
-    <CadreReglages titre="Nova" ecran="nova" admin={admin} requete={query}>
+    <SettingsFrame titre="Nova" screen="nova" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
             Ce que Nova sait du hub « {d.hub.nom} », écrit ici plutôt que dans un dépôt. Chaque savoir actif part avec elle dans chaque conversation.
           </p>
-          <Lien url="/app/hub/settings/nova-usage" className={`${lienDiscret} self-start font-bold`} data-testid="nova-usage-link">
+          <AppLink url="/app/hub/settings/nova-usage" className={`${subtleLinkClass} self-start font-bold`} data-testid="nova-usage-link">
             Voir la consommation de Nova
-          </Lien>
+          </AppLink>
           <Announcement message={message} alertRef={alertRef} />
           {editing ? (
             <SkillForm d={d} editing={editing} announce={announce} close={close} />
           ) : (
-            <button type="button" onClick={(e) => open(null, "savoir", e.currentTarget)} className={`${boutonCreer} self-start`} data-testid="nova-add-skill">
+            <button type="button" onClick={(e) => open(null, "savoir", e.currentTarget)} className={`${createButtonClass} self-start`} data-testid="nova-add-skill">
               Ajouter un savoir
             </button>
           )}
@@ -91,10 +91,10 @@ export function NovaSettings() {
             </section>
           )}
           <Templates d={d} open={open} />
-          <Repos d={d} announce={announce} focusAfter={focusAfter} />
+          <Rest d={d} announce={announce} focusAfter={focusAfter} />
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -104,7 +104,7 @@ function EditButton({ skill, open }: { skill: Skill; open: OpenForm }) {
     <button
       type="button"
       onClick={(e) => open(skill, skill.kind, e.currentTarget)}
-      className={`${bouton} border border-encre/20 text-encre`}
+      className={`${buttonClass} border border-encre/20 text-encre`}
       aria-label={`Modifier « ${skill.title} »`}
       data-testid="nova-edit"
     >
@@ -140,12 +140,12 @@ export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: str
           onClick={() => {
             if (!pending) onYes();
           }}
-          className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
+          className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
           data-testid={`${testId}-yes`}
         >
           {yes}
         </button>
-        <button type="button" onClick={onNo} className={`${bouton} border border-encre/20 text-encre`}>
+        <button type="button" onClick={onNo} className={`${buttonClass} border border-encre/20 text-encre`}>
           Annuler
         </button>
       </div>
@@ -157,7 +157,7 @@ export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: str
 // qui l'a ouverte, une fois ce bouton rendu de nouveau.
 function useReturnFocus(): [RefObject<HTMLButtonElement | null>, () => void] {
   const ref = useRef<HTMLButtonElement>(null);
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
   return [ref, () => focusAfter(() => ref.current)];
 }
 
@@ -191,13 +191,13 @@ function Proposal({ skill: s, last, announce, focusAfter, open }: { skill: Skill
     focusAfter(last ? "nova-skills" : "nova-proposals");
   };
   return (
-    <li className={`${carte} flex flex-col gap-2 border border-prune/20 px-4 py-3`} data-testid="nova-proposal">
+    <li className={`${cardClass} flex flex-col gap-2 border border-prune/20 px-4 py-3`} data-testid="nova-proposal">
       <p className="m-0 break-words font-bold text-encre">{s.title}</p>
       <p className="m-0 text-sm text-texte-discret">
         Proposé le {formatDay(s.proposed_on)}
         {s.proposed_by ? `, en parlant avec ${s.proposed_by}` : ""}
       </p>
-      <div className="break-words text-encre" dangerouslySetInnerHTML={{ __html: assainir(s.body_html) }} />
+      <div className="break-words text-encre" dangerouslySetInnerHTML={{ __html: sanitize(s.body_html) }} />
       {confirming ? (
         <Confirm
           text={`Refuser « ${s.title} » ? Il sera supprimé.`}
@@ -230,14 +230,14 @@ function Proposal({ skill: s, last, announce, focusAfter, open }: { skill: Skill
                 (x: unknown) => announce(errorReason(x, "Rien n'a changé. Réessaie."), true),
               );
             }}
-            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+            className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}
             aria-label={`Valider « ${s.title} »`}
             data-testid="nova-approve"
           >
             Valider
           </button>
           <EditButton skill={s} open={open} />
-          <button ref={trigger} type="button" onClick={() => setConfirming(true)} className={`${bouton} border border-encre/20 text-encre`} aria-label={`Refuser « ${s.title} »`}>
+          <button ref={trigger} type="button" onClick={() => setConfirming(true)} className={`${buttonClass} border border-encre/20 text-encre`} aria-label={`Refuser « ${s.title} »`}>
             Refuser
           </button>
         </div>
@@ -258,7 +258,7 @@ function Skills({ d, announce, open }: { d: NovaData; announce: Announce; open: 
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="nova-skills">
           {d.skills.map((s) => (
-            <li key={s.id} className={`${carte} flex flex-wrap items-center justify-between gap-3 px-4 py-3`} data-testid="nova-skill">
+            <li key={s.id} className={`${cardClass} flex flex-wrap items-center justify-between gap-3 px-4 py-3`} data-testid="nova-skill">
               <div className="min-w-0 flex-1">
                 <p className="m-0 break-words font-bold text-encre">
                   {s.title}
@@ -278,7 +278,7 @@ function Skills({ d, announce, open }: { d: NovaData; announce: Announce; open: 
                       onError: (x) => announce(errorReason(x, "Rien n'a changé. Réessaie."), true),
                     });
                   }}
-                  className={`${bouton} border border-encre/20 text-encre aria-disabled:opacity-60`}
+                  className={`${buttonClass} border border-encre/20 text-encre aria-disabled:opacity-60`}
                   aria-label={`${s.enabled ? "Couper" : "Activer"} « ${s.title} »`}
                   data-testid="nova-toggle"
                 >
@@ -301,7 +301,7 @@ function Templates({ d, open }: { d: NovaData; open: OpenForm }) {
         <h2 id="nova-templates" className="m-0 text-lg font-bold text-encre">
           Gabarits de compte rendu
         </h2>
-        <button type="button" onClick={(e) => open(null, "minutes_template", e.currentTarget)} className={`${bouton} border border-encre/20 text-encre`} data-testid="nova-add-template">
+        <button type="button" onClick={(e) => open(null, "minutes_template", e.currentTarget)} className={`${buttonClass} border border-encre/20 text-encre`} data-testid="nova-add-template">
           Ajouter un gabarit
         </button>
       </div>
@@ -315,7 +315,7 @@ function Templates({ d, open }: { d: NovaData; open: OpenForm }) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="nova-templates">
           {d.templates.map((s) => (
-            <li key={s.id} className={`${carte} flex flex-wrap items-center justify-between gap-3 px-4 py-3`} data-testid="nova-template">
+            <li key={s.id} className={`${cardClass} flex flex-wrap items-center justify-between gap-3 px-4 py-3`} data-testid="nova-template">
               <div className="min-w-0 flex-1">
                 <p className="m-0 break-words font-bold text-encre">
                   {s.title}
@@ -342,24 +342,24 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
   const bodyReadOnly = Boolean(s) && s?.body_source_html == null;
   const body = useRef(s?.body_source_html ?? "");
-  const editeur = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const [confirming, setConfirming] = useState(false);
   const save = useSaveSkill();
   const remove = useDeleteSkill();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   // Le titre manquant se dit sur le champ ; un refus du serveur, dans l'alerte du formulaire.
-  const refusal = useRefus("nova-form-error");
-  const refuse = (text: string) => refusal.poser(text);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal("nova-form-error");
+  const refuse = (text: string) => refusal.set(text);
+  const focusAfter = useFocusAfter();
   const isTemplate = kind === "minutes_template";
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (save.isPending) return;
-    if (!title.trim()) return refusal.poser("Donne un titre.", "nova-title");
-    if (editeur.current?.enCours()) return refusal.poser("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
-    refusal.poser(null);
+    if (!title.trim()) return refusal.set("Donne un titre.", "nova-title");
+    if (editor.current?.inProgress()) return refusal.set("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    refusal.set(null);
     save.mutate(
       {
         id: s?.id ?? null,
@@ -383,29 +383,29 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   };
 
   return (
-    <form onSubmit={submit} className={`${carte} flex flex-col gap-4 p-5`} aria-labelledby="nova-form-heading" noValidate data-testid="nova-form">
+    <form onSubmit={submit} className={`${cardClass} flex flex-col gap-4 p-5`} aria-labelledby="nova-form-heading" noValidate data-testid="nova-form">
       <h2 id="nova-form-heading" ref={heading} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
         {s ? `Modifier « ${s.title} »` : isTemplate ? "Nouveau gabarit de compte rendu" : "Nouveau savoir"}
       </h2>
       <div className="flex flex-col gap-1">
-        <label htmlFor="nova-title" className={etiquette}>
+        <label htmlFor="nova-title" className={labelClass}>
           Titre
         </label>
-        <input id="nova-title" value={title} onChange={(e) => setTitle(e.target.value)} {...refusal.marque("nova-title")} className={champ} data-testid="nova-title" />
-        {refusal.fautif("nova-title") && refusal.message}
+        <input id="nova-title" value={title} onChange={(e) => setTitle(e.target.value)} {...refusal.mark("nova-title")} className={fieldClass} data-testid="nova-title" />
+        {refusal.faulty("nova-title") && refusal.message}
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="nova-kind" className={etiquette}>
+        <label htmlFor="nova-kind" className={labelClass}>
           À quoi ça sert
         </label>
-        <select id="nova-kind" value={kind} onChange={(e) => setKind(e.target.value as Skill["kind"])} className={champ} data-testid="nova-kind">
+        <select id="nova-kind" value={kind} onChange={(e) => setKind(e.target.value as Skill["kind"])} className={fieldClass} data-testid="nova-kind">
           <option value="savoir">Un savoir (Nova l'emporte dans chaque conversation)</option>
           <option value="minutes_template">Un gabarit de compte rendu de réunion</option>
         </select>
       </div>
       {isTemplate && (
         <div className="flex flex-col gap-1">
-          <label htmlFor="nova-meeting-type" className={etiquette}>
+          <label htmlFor="nova-meeting-type" className={labelClass}>
             Type de réunion
           </label>
           <select
@@ -413,7 +413,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
             value={meetingType}
             onChange={(e) => setMeetingType(e.target.value)}
             aria-describedby="nova-meeting-type-help"
-            className={champ}
+            className={fieldClass}
             data-testid="nova-meeting-type"
           >
             <option value="">Par défaut du hub</option>
@@ -429,13 +429,13 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         </div>
       )}
       <div className="flex flex-col gap-1">
-        <label htmlFor="nova-usage" className={etiquette}>
+        <label htmlFor="nova-usage" className={labelClass}>
           Quand l'utiliser (facultatif)
         </label>
-        <input id="nova-usage" value={usage} onChange={(e) => setUsage(e.target.value)} className={champ} />
+        <input id="nova-usage" value={usage} onChange={(e) => setUsage(e.target.value)} className={fieldClass} />
       </div>
       <div className="flex flex-col gap-1">
-        <span id="nova-body-label" className={etiquette}>
+        <span id="nova-body-label" className={labelClass}>
           {isTemplate ? "Le gabarit" : "Le savoir"}
         </span>
         <p id="nova-body-help" className="m-0 text-sm text-texte-discret">
@@ -443,18 +443,18 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         </p>
         {bodyReadOnly && s ? (
           <>
-            <div className="break-words rounded-xl border border-encre/20 bg-fond-vide p-3 text-encre" data-testid="nova-body-readonly" dangerouslySetInnerHTML={{ __html: assainir(s.body_html) }} />
+            <div className="break-words rounded-xl border border-encre/20 bg-fond-vide p-3 text-encre" data-testid="nova-body-readonly" dangerouslySetInnerHTML={{ __html: sanitize(s.body_html) }} />
             <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
           </>
         ) : (
-          <EditeurDocument
-            ref={editeur}
+          <DocumentEditor
+            ref={editor}
             id="nova-body"
             label={isTemplate ? "Le gabarit" : "Le savoir"}
             labelledBy="nova-body-label"
             describedBy="nova-body-help"
             initial={s?.body_source_html ?? ""}
-            televerser={(f) => envoyerFichier(f, { hubId: null })}
+            upload={(f) => sendFile(f, { hubId: null })}
             onChange={(html) => {
               body.current = html;
             }}
@@ -493,14 +493,14 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="submit" aria-disabled={save.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="nova-save">
+          <button type="submit" aria-disabled={save.isPending} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`} data-testid="nova-save">
             {save.isPending ? "Enregistrement…" : s ? "Enregistrer" : "Ajouter"}
           </button>
-          <button type="button" onClick={() => close()} className={`${bouton} border border-encre/20 text-encre`}>
+          <button type="button" onClick={() => close()} className={`${buttonClass} border border-encre/20 text-encre`}>
             Annuler
           </button>
           {s && (
-            <button type="button" onClick={() => setConfirming(true)} className={`${bouton} ml-auto text-alerte`} data-testid="nova-delete-open">
+            <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass} ml-auto text-alerte`} data-testid="nova-delete-open">
               Retirer
             </button>
           )}
@@ -510,17 +510,17 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   );
 }
 
-function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; focusAfter: FocusAfter }) {
+function Rest({ d, announce, focusAfter }: { d: NovaData; announce: Announce; focusAfter: FocusAfter }) {
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
   const add = useAddRepo();
-  const refusal = useRefus("repo-url-error");
+  const refusal = useRefusal("repo-url-error");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
     if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url.trim()))
-      return refusal.poser("Indique l'adresse GitHub du dépôt, sous la forme https://github.com/organisation/depot.", "repo-url");
-    refusal.poser(null);
+      return refusal.set("Indique l'adresse GitHub du dépôt, sous la forme https://github.com/organisation/depot.", "repo-url");
+    refusal.set(null);
     add.mutate(
       { repo_url: url.trim(), access_token: token },
       {
@@ -530,10 +530,10 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
           setToken("");
         },
         onError: (x) => {
-          const raison = errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie.");
+          const reason = errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie.");
           // Un refus de validation (422) parle de l'adresse : il se lit sur le champ.
-          if (x instanceof ApiError && x.status === 422) refusal.poser(raison, "repo-url");
-          else announce(raison, true);
+          if (x instanceof ApiError && x.status === 422) refusal.set(reason, "repo-url");
+          else announce(reason, true);
         },
       },
     );
@@ -564,9 +564,9 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
           ))}
         </ul>
       )}
-      <form onSubmit={submit} className={`${carte} flex flex-col gap-3 p-4 sm:flex-row sm:items-end`} aria-label="Ajouter un dépôt" noValidate>
+      <form onSubmit={submit} className={`${cardClass} flex flex-col gap-3 p-4 sm:flex-row sm:items-end`} aria-label="Ajouter un dépôt" noValidate>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <label htmlFor="repo-url" className={etiquette}>
+          <label htmlFor="repo-url" className={labelClass}>
             Adresse du dépôt
           </label>
           <input
@@ -575,19 +575,19 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://github.com/organisation/nova-skills"
-            {...refusal.marque("repo-url")}
-            className={champ}
+            {...refusal.mark("repo-url")}
+            className={fieldClass}
             data-testid="repo-url"
           />
-          {refusal.fautif("repo-url") && refusal.message}
+          {refusal.faulty("repo-url") && refusal.message}
         </div>
         <div className="flex min-w-0 flex-col gap-1 sm:w-56">
-          <label htmlFor="repo-token" className={etiquette}>
+          <label htmlFor="repo-token" className={labelClass}>
             Jeton (dépôt privé)
           </label>
-          <input id="repo-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className={champ} />
+          <input id="repo-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className={fieldClass} />
         </div>
-        <button type="submit" aria-disabled={add.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="repo-add">
+        <button type="submit" aria-disabled={add.isPending} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`} data-testid="repo-add">
           Ajouter
         </button>
       </form>
@@ -600,7 +600,7 @@ function RepoRow({ repo: r, announce, focusAfter }: { repo: Repo; announce: Anno
   const [confirming, setConfirming] = useState(false);
   const [trigger, returnFocus] = useReturnFocus();
   return (
-    <li className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 min-w-0 flex-1 break-all text-encre">
           {r.url}
@@ -608,7 +608,7 @@ function RepoRow({ repo: r, announce, focusAfter }: { repo: Repo; announce: Anno
           {r.has_token && <span className="ml-2 text-sm text-texte-discret">(avec jeton)</span>}
         </p>
         {!confirming && (
-          <button ref={trigger} type="button" onClick={() => setConfirming(true)} className={`${bouton} border border-encre/20 text-encre`} aria-label={`Retirer le dépôt ${r.url}`}>
+          <button ref={trigger} type="button" onClick={() => setConfirming(true)} className={`${buttonClass} border border-encre/20 text-encre`} aria-label={`Retirer le dépôt ${r.url}`}>
             Retirer
           </button>
         )}

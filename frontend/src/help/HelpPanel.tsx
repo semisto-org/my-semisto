@@ -132,7 +132,7 @@ export function HelpEntry({
       }}
       className={`${className} ${help.open ? active : ""}`}
     >
-      <Icon name="aide" size={size} />
+      <Icon name="help" size={size} />
       {label && (
         <span aria-hidden="true" className={labelClass}>
           {label}
@@ -164,7 +164,7 @@ function Panel({ help }: { help: HelpPanelState }) {
 
   useEffect(() => {
     if (!modal) return;
-    const around = [...document.querySelectorAll<HTMLElement>("[data-shell-fond]")];
+    const around = [...document.querySelectorAll<HTMLElement>("[data-shell-background]")];
     for (const e of around) e.toggleAttribute("inert", true);
     return () => {
       for (const e of around) e.toggleAttribute("inert", false);
@@ -216,7 +216,7 @@ function Panel({ help }: { help: HelpPanelState }) {
     >
       <div className="flex flex-none items-center gap-2 border-b border-encre/10 py-1 pl-5 pr-1">
         <span aria-hidden="true" className="inline-flex text-prune">
-          <Icon name="aide" size={18} />
+          <Icon name="help" size={18} />
         </span>
         <p className="m-0 min-w-0 flex-1 truncate text-sm font-bold uppercase tracking-[0.1em] text-texte-discret">Aide</p>
         <button
@@ -244,7 +244,7 @@ function Panel({ help }: { help: HelpPanelState }) {
               data-testid="aide-montre-moi"
               className={`inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-encre px-5 text-bouton font-bold text-white hover:bg-encre-douce ${focus}`}
             >
-              <Icon name="chevronDroite" size={16} />
+              <Icon name="chevronRight" size={16} />
               Montre-moi
             </button>
             <p className="m-0 text-secondaire text-texte-discret">Un tour de l'écran, pas à pas, directement dessus.</p>

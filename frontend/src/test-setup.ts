@@ -1,24 +1,24 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/react";
-import { remplacerConsommateur } from "./lib/cable";
+import { replaceConsumer } from "./lib/cable";
 import { setTaskCompleteDelayForTests } from "./lib/taskCompletion";
 
 // Check-off flourish is instant in the suite; the dedicated unit test restores timing.
 setTaskCompleteDelayForTests(0);
 
 // Pas de websocket dans les tests : un consommateur muet, que les tests du
-// temps réel remplacent par leur faux (`remplacerConsommateur`).
-remplacerConsommateur({ abonner: () => ({ fermer: () => {}, dire: () => {} }) });
+// temps réel remplacent par leur faux (`replaceConsumer`).
+replaceConsumer({ subscribe: () => ({ fermer: () => {}, say: () => {} }) });
 
 // Node 24 : une navigation React Router déclenchée par un geste construit une
 // Request avec l'AbortSignal de jsdom, que undici refuse (« Expected signal to
 // be an instance of AbortSignal »). Les tests n'ont pas besoin d'annuler ces
 // requêtes de navigation : on les construit sans signal.
-const RequeteNative = globalThis.Request;
-globalThis.Request = class extends RequeteNative {
+const NativeQuery = globalThis.Request;
+globalThis.Request = class extends NativeQuery {
   constructor(input: RequestInfo | URL, init: RequestInit = {}) {
-    const { signal: _signal, ...reste } = init;
-    super(input, reste);
+    const { signal: _signal, ...remainder } = init;
+    super(input, remainder);
   }
 } as typeof Request;
 
@@ -30,5 +30,5 @@ globalThis.Request = class extends RequeteNative {
 // abandonnait à 1 s. Comme `ATTENTE_SERVEUR` côté Rails : un seuil large ne
 // coûte rien quand tout va bien (une attente sort dès que sa condition est
 // vraie), et on ne réécrit pas de `timeout` en dur dans les tests.
-export const ATTENTE_TESTS = 5000;
-configure({ asyncUtilTimeout: ATTENTE_TESTS });
+export const TESTS_WAITING = 5000;
+configure({ asyncUtilTimeout: TESTS_WAITING });

@@ -6,43 +6,43 @@
 // devant un crédit quand on demande le signe. Calculé sur des entiers : aucun
 // arrondi flottant, aucune dépendance aux données de locale du navigateur.
 
-const MOINS = "\u2212";
-const MILLIERS = "\u202f";
+const LESS = "\u2212";
+const THOUSANDS = "\u202f";
 
-export function montant(cents: number, { signe = false }: { signe?: boolean } = {}): string {
-  const absolu = Math.abs(Math.trunc(cents));
-  const entier = Math.floor(absolu / 100)
+export function amount(cents: number, { sign = false }: { sign?: boolean } = {}): string {
+  const absolute = Math.abs(Math.trunc(cents));
+  const integer = Math.floor(absolute / 100)
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, MILLIERS);
-  const centimes = absolu % 100;
-  const decimales = centimes === 0 ? "" : `,${String(centimes).padStart(2, "0").replace(/0$/, "")}`;
-  const nombre = `${entier}${decimales}`;
-  if (cents < 0) return `${MOINS}${nombre}`;
-  if (signe && cents > 0) return `+${nombre}`;
-  return nombre;
+    .replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS);
+  const centsValue = absolute % 100;
+  const decimals = centsValue === 0 ? "" : `,${String(centsValue).padStart(2, "0").replace(/0$/, "")}`;
+  const number = `${integer}${decimals}`;
+  if (cents < 0) return `${LESS}${number}`;
+  if (sign && cents > 0) return `+${number}`;
+  return number;
 }
 
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MONTH = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
-function morceaux(iso: string): [number, string, number] {
+function chunks(iso: string): [number, string, number] {
   const [a, m, j] = iso.slice(0, 10).split("-").map(Number);
-  return [j ?? 1, MOIS[(m ?? 1) - 1] ?? "", a ?? 1970];
+  return [j ?? 1, MONTH[(m ?? 1) - 1] ?? "", a ?? 1970];
 }
 
 // La date d'une ligne du relevé : `l(date, format: "%-d %B %Y")`, « 1 novembre 2026 ».
-export function dateLigne(iso: string): string {
-  const [j, mois, a] = morceaux(iso);
-  return `${j} ${mois} ${a}`;
+export function rowDate(iso: string): string {
+  const [j, month, a] = chunks(iso);
+  return `${j} ${month} ${a}`;
 }
 
 // `Semos.date` : « 1er novembre 2026 », « 14 octobre » sans l'année.
-export function dateSemos(iso: string, { annee = true }: { annee?: boolean } = {}): string {
-  const [j, mois, a] = morceaux(iso);
-  return `${j === 1 ? "1er" : j} ${mois}${annee ? ` ${a}` : ""}`;
+export function dateSemos(iso: string, { annee: year = true }: { annee?: boolean } = {}): string {
+  const [j, month, a] = chunks(iso);
+  return `${j === 1 ? "1er" : j} ${month}${year ? ` ${a}` : ""}`;
 }
 
 // Le lendemain d'un jour « AAAA-MM-JJ », calculé en UTC.
-export function lendemain(iso: string): string {
+export function nextDay(iso: string): string {
   const [a, m, j] = iso.slice(0, 10).split("-").map(Number);
   const d = new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1, (j ?? 1) + 1));
   return d.toISOString().slice(0, 10);

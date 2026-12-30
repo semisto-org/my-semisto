@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -42,22 +42,22 @@ type Call = { method: string; path: string; body: unknown };
 function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {}, nova = 1) {
   const state: MeetingPage = structuredClone(base);
   const calls: Call[] = [];
-  let attente = -1;
+  let waiting = -1;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       if (method !== "GET") calls.push({ method, path, body });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return ok({ error: { code: refusal[1] } }, refusal[0]);
       if (method === "GET" && path === "/my/meetings/40") {
-        if (attente >= 0 && attente-- === 0) {
+        if (waiting >= 0 && waiting-- === 0) {
           state.minutes = { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: "Classique", edited_by: null, edited_at: null, nova_stamp: "le 3 décembre à 10 h 05 · gabarit « Classique »", edit_stamp: null };
           state.minutes_gestures = { ...state.minutes_gestures!, by_hand: false, source: "<p>Par Nova</p>" };
         }
@@ -71,7 +71,7 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {},
         return ok({});
       }
       if (method === "POST" && path === "/recordings/40/minutes") {
-        attente = nova;
+        waiting = nova;
         return ok({ status: "queued" }, 202);
       }
       if (path === "/recordings/40/minutes/share") return ok(null, 204);
@@ -120,10 +120,10 @@ describe("Meeting minutes", () => {
     renderPage();
     expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
     press(screen.getByRole("button", { name: "Écrire le compte rendu" }));
-    const editeur = await screen.findByRole("textbox", { name: "Le compte rendu" });
-    await waitFor(() => expect(document.activeElement).toBe(editeur));
-    editeur.innerHTML = "<p>On garde l'enveloppe.</p>";
-    fireEvent.input(editeur);
+    const editor = await screen.findByRole("textbox", { name: "Le compte rendu" });
+    await waitFor(() => expect(document.activeElement).toBe(editor));
+    editor.innerHTML = "<p>On garde l'enveloppe.</p>";
+    fireEvent.input(editor);
     press(screen.getByRole("button", { name: "Enregistrer le compte rendu" }));
     await waitFor(() => expect(said()).toHaveTextContent("Le compte rendu est enregistré."));
     expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/minutes", body: { minutes: "<p>On garde l'enveloppe.</p>" } });
@@ -136,8 +136,8 @@ describe("Meeting minutes", () => {
     const calls = serve(BASE);
     renderPage();
     press(await screen.findByRole("button", { name: "Écrire le compte rendu" }));
-    const editeur = await screen.findByRole("textbox", { name: "Le compte rendu" });
-    fireEvent.keyDown(editeur, { key: "Escape" });
+    const editor = await screen.findByRole("textbox", { name: "Le compte rendu" });
+    fireEvent.keyDown(editor, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Écrire le compte rendu"));
     expect(calls).toHaveLength(0);
   });
@@ -163,8 +163,8 @@ describe("Meeting minutes", () => {
     });
     renderPage();
     press(await screen.findByRole("button", { name: "Demander à Nova" }));
-    const groupe = await screen.findByRole("group", { name: "Remplacer le compte rendu existant ?" });
-    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Remplacer" })));
+    const group = await screen.findByRole("group", { name: "Remplacer le compte rendu existant ?" });
+    await waitFor(() => expect(document.activeElement).toBe(within(group).getByRole("button", { name: "Remplacer" })));
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Demander à Nova"));
     expect(calls).toHaveLength(0);
@@ -177,13 +177,13 @@ describe("Meeting minutes", () => {
     serve(BASE, { "POST /recordings/40/minutes": [403, "organizers_only"] });
     renderPage();
     press(await screen.findByRole("button", { name: "Demander à Nova" }));
-    const alerte = await screen.findByTestId("minutes-alert");
-    expect(alerte).toHaveTextContent("Seuls les organisateurs, les participants et les admins du hub demandent le compte rendu à Nova.");
-    expect(document.activeElement).toBe(alerte);
-    expect(screen.getByRole("region", { name: "Compte rendu" })).toContainElement(alerte);
+    const alert = await screen.findByTestId("minutes-alert");
+    expect(alert).toHaveTextContent("Seuls les organisateurs, les participants et les admins du hub demandent le compte rendu à Nova.");
+    expect(document.activeElement).toBe(alert);
+    expect(screen.getByRole("region", { name: "Compte rendu" })).toContainElement(alert);
     expect(screen.queryByTestId("meeting-alert")).not.toBeInTheDocument();
     press(screen.getByRole("button", { name: "Demander à Nova" }));
-    await waitFor(() => expect(screen.getByTestId("minutes-alert")).not.toBe(alerte));
+    await waitFor(() => expect(screen.getByTestId("minutes-alert")).not.toBe(alert));
   });
 
   it("sharing has its own refusal, said next to the minutes", async () => {
@@ -197,17 +197,17 @@ describe("Meeting minutes", () => {
     );
     renderPage();
     press(await screen.findByRole("button", { name: "Partager le compte rendu" }));
-    const alerte = await screen.findByTestId("minutes-alert");
-    expect(alerte).toHaveTextContent("Seuls les organisateurs partagent le compte rendu.");
-    expect(document.activeElement).toBe(alerte);
+    const alert = await screen.findByTestId("minutes-alert");
+    expect(alert).toHaveTextContent("Seuls les organisateurs partagent le compte rendu.");
+    expect(document.activeElement).toBe(alert);
   });
 
   it("when Nova takes too long, the wait ends and says to come back later", async () => {
     serve(BASE, {}, 10_000);
     renderPage();
-    const demander = await screen.findByRole("button", { name: "Demander à Nova" });
+    const request = await screen.findByRole("button", { name: "Demander à Nova" });
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    press(demander);
+    press(request);
     await waitFor(() => expect(screen.getByTestId("minutes-waiting")).toBeInTheDocument());
     await vi.advanceTimersByTimeAsync(4000 * 47);
     await waitFor(() => expect(said()).toHaveTextContent("Nova n'a pas encore fini : recharge la page plus tard."));
@@ -245,10 +245,10 @@ describe("Meeting minutes", () => {
       minutes_gestures: { source: "<p>Décisions.</p>", by_hand: true, can_request: false, can_share: false, public_link: { link: null } },
     });
     renderPage();
-    const bloc = await screen.findByTestId("minutes-public-link");
-    expect(within(bloc).getByRole("heading", { name: "Lien public du compte rendu" })).toBeInTheDocument();
-    expect(bloc).toHaveTextContent("La personne qui reçoit ce lien lit le compte rendu, sans compte.");
-    press(within(bloc).getByRole("button", { name: "Obtenir un lien public" }));
+    const block = await screen.findByTestId("minutes-public-link");
+    expect(within(block).getByRole("heading", { name: "Lien public du compte rendu" })).toBeInTheDocument();
+    expect(block).toHaveTextContent("La personne qui reçoit ce lien lit le compte rendu, sans compte.");
+    press(within(block).getByRole("button", { name: "Obtenir un lien public" }));
     await waitFor(() => expect(said()).toHaveTextContent("Lien public du compte rendu créé."));
     expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/public_link" });
     const url = `${window.location.origin}/public/jetonExemple`;
@@ -281,9 +281,9 @@ describe("Meeting minutes", () => {
     );
     renderPage();
     press(await screen.findByTestId("minutes-link-create"));
-    const alerte = await screen.findByTestId("minutes-alert");
-    expect(alerte).toHaveTextContent("Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre.");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByTestId("minutes-alert");
+    expect(alert).toHaveTextContent("Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre.");
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByTestId("minutes-link-create")).toBeInTheDocument();
   });
 

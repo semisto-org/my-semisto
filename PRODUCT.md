@@ -54,7 +54,7 @@ La lignée « Basecamp 5 pour Semisto » (`docs/design-direction-basecamp.md`) n
 ## Evidence on Hand
 
 - Décor de démonstration fictif : `docs/demo-projects.md`.
-- Inventaire v1 et canevas des maquettes v2 : sources de vérité de la parité, conservés hors du dépôt (le code y renvoie, par exemple `frontend/src/pages/Accueil.tsx`).
+- Inventaire v1 et canevas des maquettes v2 : sources de vérité de la parité, conservés hors du dépôt (le code y renvoie, par exemple `frontend/src/pages/HomePage.tsx`).
 - Aucun témoignage, chiffre d'usage ou étude de cas dans le dépôt, et aucun ne doit y entrer : les données réelles restent hors du dépôt.
 
 ## Product Principles

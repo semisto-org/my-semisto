@@ -8,10 +8,10 @@ import {
 } from "../../api/contactDashboard";
 import { useMe } from "../../api/me";
 import { Card, StatTile } from "../../ui/Card";
-import { Echec, echecInitial } from "../../ui/Echec";
-import { ListeCherchable } from "../../ui/ListeCherchable";
+import { Failure, initialFailure } from "../../ui/Failure";
+import { SearchableList } from "../../ui/SearchableList";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { ContactsLens } from "./LensNav";
 import { amount } from "./Requests";
 
@@ -23,7 +23,7 @@ import { amount } from "./Requests";
 // Validated with the dataviz checker on white: won and lost are the two series,
 // « en cours » is context (a quiet neutral), each segment named in the legend
 // and in the tooltip.
-const SERIES = [
+const SERIESES = [
   { key: "won", label: "Gagnées", color: "#3d7d42" },
   { key: "lost", label: "Perdues ou sans suite", color: "#e8a33a" },
   { key: "open", label: "En cours", color: "#d9d6e8" },
@@ -116,7 +116,7 @@ function DashboardPage() {
         {d && (
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <div className="sm:w-36">
-              <ListeCherchable
+              <SearchableList
                 compact
                 etiquette="Année"
                 options={d.years.map((y) => ({
@@ -124,11 +124,11 @@ function DashboardPage() {
                   libelle: String(y),
                 }))}
                 valeur={String(d.year)}
-                onChoisir={(v) => set("year", v)}
+                onChoose={(v) => set("year", v)}
               />
             </div>
             <div className="sm:w-48">
-              <ListeCherchable
+              <SearchableList
                 compact
                 etiquette="Pôle"
                 options={[
@@ -139,7 +139,7 @@ function DashboardPage() {
                   })),
                 ]}
                 valeur={address.get("pole_id") ?? ""}
-                onChoisir={(v) => set("pole_id", v)}
+                onChoose={(v) => set("pole_id", v)}
               />
             </div>
           </div>
@@ -154,8 +154,8 @@ function DashboardPage() {
             Contacts dans ce hub.
           </p>
         </div>
-      ) : echecInitial(board) ? (
-        <Echec quoi="le tableau de bord" requete={board} />
+      ) : initialFailure(board) ? (
+        <Failure quoi="le tableau de bord" query={board} />
       ) : !d ? (
         <Skeleton lignes={6} label="Chargement du tableau de bord" />
       ) : (
@@ -276,7 +276,7 @@ function Board({ d }: { d: ContactDashboard }) {
 function Months({ d }: { d: ContactDashboard }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...d.months.map((m) => m.received));
-  const value = (m: DashboardCounts, key: (typeof SERIES)[number]["key"]) =>
+  const value = (m: DashboardCounts, key: (typeof SERIESES)[number]["key"]) =>
     key === "lost" ? m.lost + m.dropped : m[key];
   return (
     <div>
@@ -284,7 +284,7 @@ function Months({ d }: { d: ContactDashboard }) {
         aria-hidden="true"
         className="m-0 mb-4 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-secondaire text-encre-douce"
       >
-        {SERIES.map((s) => (
+        {SERIESES.map((s) => (
           <li key={s.key} className="inline-flex items-center gap-2">
             <span
               className="size-3 rounded-[3px]"
@@ -321,7 +321,7 @@ function Months({ d }: { d: ContactDashboard }) {
                   className="flex flex-col-reverse gap-[2px] overflow-hidden rounded-t-[4px]"
                   style={{ height: `${(m.received / max) * 85}%` }}
                 >
-                  {SERIES.map((s) => {
+                  {SERIESES.map((s) => {
                     const v = value(m, s.key);
                     return v > 0 ? (
                       <span
@@ -338,7 +338,7 @@ function Months({ d }: { d: ContactDashboard }) {
                   >
                     <b className="block capitalize">{LONG_MONTHS[i]}</b>
                     {plural(m.received, "reçue", "reçues")}
-                    {SERIES.map((s) => (
+                    {SERIESES.map((s) => (
                       <span key={s.key} className="flex items-center gap-1.5">
                         <span
                           className="size-2 rounded-full"

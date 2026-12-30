@@ -80,7 +80,7 @@ export function GuidedTour({ steps: wanted, onClose }: { steps: TourStep[]; onCl
 
   // The page behind is inert while the tour runs (focus stays in the card).
   useEffect(() => {
-    const around = [...document.querySelectorAll<HTMLElement>("[data-shell-fond]")];
+    const around = [...document.querySelectorAll<HTMLElement>("[data-shell-background]")];
     for (const e of around) e.toggleAttribute("inert", true);
     return () => {
       for (const e of around) e.toggleAttribute("inert", false);

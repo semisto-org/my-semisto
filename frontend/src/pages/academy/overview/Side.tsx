@@ -1,13 +1,13 @@
-import type { PageApercu } from "../../../api/academyApercu";
+import type { PreviewPage } from "../../../api/academyPreview";
 import { FOCUS } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { CardHead, HeadLink, homeCard, line, muted } from "../../accueil/parts";
-import { euros, Lien } from "../EnteteSession";
+import { CardHead, HeadLink, homeCard, line, muted } from "../../home/parts";
+import { euros, AppLink } from "../SessionHeader";
 import { longDay } from "./days";
 
 // The right column of the overview: the two gauges, and the automatic e-mails with the day they leave.
 
-export function Gauges({ page }: { page: PageApercu }) {
+export function Gauges({ page }: { page: PreviewPage }) {
   const { taken, capacity, free } = page.seats;
   const { paid_cents: paid, expected_cents: expected } = page.money;
   const url = (key: string) => page.entete.onglets.find((o) => o.cle === key)?.url;
@@ -46,9 +46,9 @@ function Gauge({ testid, url, label, value, detail, part }: { testid: string; ur
   );
   const look = "block min-w-0 rounded-carte bg-white px-4 py-4 shadow-carte-douce md:px-5";
   return url ? (
-    <Lien url={url} data-testid={testid} className={`${look} no-underline hover:bg-survol-liste ${FOCUS}`}>
+    <AppLink url={url} data-testid={testid} className={`${look} no-underline hover:bg-survol-liste ${FOCUS}`}>
       {inside}
-    </Lien>
+    </AppLink>
   ) : (
     <div data-testid={testid} className={look}>
       {inside}
@@ -56,7 +56,7 @@ function Gauge({ testid, url, label, value, detail, part }: { testid: string; ur
   );
 }
 
-export function EmailsCard({ emails }: { emails: PageApercu["emails_auto"] }) {
+export function EmailsCard({ emails }: { emails: PreviewPage["emails_auto"] }) {
   if (emails.prevus.length === 0) return null;
   return (
     <Card className={homeCard} aria-labelledby="emails-title" data-testid="emails-auto">

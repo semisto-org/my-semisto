@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { useWriteSummary, type MeetingPage, type RecapSummary as Resume } from "../../api/meetings";
+import { useWriteSummary, type MeetingPage, type RecapSummary as Summary } from "../../api/meetings";
 import { Button } from "../../ui/Button";
-import { CLASSES_CHAMP } from "../../ui/Champs";
-import { carte } from "../academy/CadreAcademy";
+import { CLASSES_FIELD as CLASSES_FIELD_CLASS } from "../../ui/Fields";
+import { card as cardClass } from "../academy/AcademyLayout";
 import { refusal, type Feedback } from "./Common";
 
 // The minutes' summary (~150 words, Michael 2026-12-16): written each night by a Claude routine outside the app
@@ -12,12 +12,12 @@ import { refusal, type Feedback } from "./Common";
 
 const MAX = 1500;
 
-export const ETIQUETTE_RESUME = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
+export const SUMMARY_LABEL = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
 
-function Paragraphes({ resume, className = "" }: { resume: Resume; className?: string }) {
+function Paragraphs({ resume: summary, className = "" }: { resume: Summary; className?: string }) {
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      {resume.paragraphs.map((p, i) => (
+      {summary.paragraphs.map((p, i) => (
         <p key={i} className="m-0 whitespace-pre-line break-words text-courant leading-relaxed text-encre">
           {p}
         </p>
@@ -27,14 +27,14 @@ function Paragraphes({ resume, className = "" }: { resume: Resume; className?: s
 }
 
 // The Agenda panel: the summary to read, nothing to edit (the full page has the gesture).
-export function ResumePanneau({ resume }: { resume: Resume }) {
+export function PanelSummary({ resume: summary }: { resume: Summary }) {
   return (
     <section aria-labelledby="panneau-resume" className="flex flex-col gap-1.5" data-testid="panneau-resume">
-      <h3 id="panneau-resume" className={ETIQUETTE_RESUME}>
+      <h3 id="panneau-resume" className={SUMMARY_LABEL}>
         Résumé du compte rendu
       </h3>
       <div className="rounded-icone bg-canevas px-4 py-3">
-        <Paragraphes resume={resume} />
+        <Paragraphs resume={summary} />
       </div>
     </section>
   );
@@ -49,91 +49,91 @@ function summaryRefusal(error: unknown): string {
 }
 
 // The top of the event page: the summary, and « Corriger » for whoever writes to the project.
-export function ResumeEnTete({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const resume = m.recap_summary ?? null;
-  const ecrire = useWriteSummary(m.id);
-  const [edition, setEdition] = useState(false);
-  const [texte, setTexte] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+export function HeaderSummary({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const summary = m.recap_summary ?? null;
+  const write = useWriteSummary(m.id);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const section = useRef<HTMLElement>(null);
-  const champ = useId();
-  if (!resume) return null;
+  const field = useId();
+  if (!summary) return null;
 
-  const ouvrir = () => {
-    setTexte(resume.text);
-    setErreur(null);
-    setEdition(true);
+  const open = () => {
+    setText(summary.text);
+    setError(null);
+    setEditing(true);
   };
-  const fermer = () => {
-    setEdition(false);
-    setErreur(null);
+  const close = () => {
+    setEditing(false);
+    setError(null);
     requestAnimationFrame(() => section.current?.querySelector<HTMLButtonElement>("[data-testid=meeting-resume-corriger]")?.focus());
   };
-  const enregistrer = () => {
-    if (texte.trim().length > MAX) return setErreur(`Le résumé dépasse ${MAX} caractères : vise environ 150 mots.`);
-    ecrire.mutate(texte.trim(), {
+  const save = () => {
+    if (text.trim().length > MAX) return setError(`Le résumé dépasse ${MAX} caractères : vise environ 150 mots.`);
+    write.mutate(text.trim(), {
       onSuccess: () => {
-        feedback.announce(texte.trim() ? "Résumé corrigé." : "Résumé effacé : la routine en écrira un nouveau.");
-        fermer();
+        feedback.announce(text.trim() ? "Résumé corrigé." : "Résumé effacé : la routine en écrira un nouveau.");
+        close();
       },
-      onError: (e) => setErreur(summaryRefusal(e)),
+      onError: (e) => setError(summaryRefusal(e)),
     });
   };
-  const mots = texte.trim() ? texte.trim().split(/\s+/).length : 0;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   return (
-    <section ref={section} aria-labelledby="meeting-resume" className={`${carte} flex flex-col gap-3 px-carte-x py-carte-y`} data-testid="meeting-resume">
+    <section ref={section} aria-labelledby="meeting-resume" className={`${cardClass} flex flex-col gap-3 px-carte-x py-carte-y`} data-testid="meeting-resume">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="meeting-resume" className={ETIQUETTE_RESUME}>
+        <h2 id="meeting-resume" className={SUMMARY_LABEL}>
           Résumé du compte rendu
         </h2>
-        {m.can_edit_summary && !edition && (
-          <Button onClick={ouvrir} data-testid="meeting-resume-corriger">
+        {m.can_edit_summary && !editing && (
+          <Button onClick={open} data-testid="meeting-resume-corriger">
             Corriger
           </Button>
         )}
       </div>
-      {edition ? (
+      {editing ? (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            enregistrer();
+            save();
           }}
         >
-          <label htmlFor={champ} className="sr-only">
+          <label htmlFor={field} className="sr-only">
             Résumé du compte rendu
           </label>
           <textarea
-            id={champ}
+            id={field}
             autoFocus
-            value={texte}
-            onChange={(e) => setTexte(e.target.value)}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
             rows={8}
-            aria-invalid={erreur ? true : undefined}
-            aria-describedby={`${champ}-aide`}
-            className={`${CLASSES_CHAMP} h-auto py-2 leading-relaxed md:h-auto`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={`${field}-aide`}
+            className={`${CLASSES_FIELD_CLASS} h-auto py-2 leading-relaxed md:h-auto`}
           />
-          <p id={`${champ}-aide`} className="m-0 text-secondaire text-texte-discret">
-            {mots} {mots > 1 ? "mots" : "mot"}, environ 150 visés. Une ligne vide sépare deux paragraphes. Une fois corrigé, le résumé n'est plus réécrit
+          <p id={`${field}-aide`} className="m-0 text-secondaire text-texte-discret">
+            {words} {words > 1 ? "mots" : "mot"}, environ 150 visés. Une ligne vide sépare deux paragraphes. Une fois corrigé, le résumé n'est plus réécrit
             automatiquement ; vide, il le sera la nuit prochaine.
           </p>
-          {erreur && (
+          {error && (
             <p role="alert" className="m-0 text-secondaire font-bold text-alerte">
-              {erreur}
+              {error}
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={fermer}>Annuler</Button>
-            <Button type="submit" variant="primary" aria-disabled={ecrire.isPending || undefined}>
+            <Button onClick={close}>Annuler</Button>
+            <Button type="submit" variant="primary" aria-disabled={write.isPending || undefined}>
               Enregistrer
             </Button>
           </div>
         </form>
       ) : (
         <>
-          <Paragraphes resume={resume} />
-          {resume.by_hand && resume.edited_by && <p className="m-0 text-xs text-texte-discret">Corrigé par {resume.edited_by}</p>}
+          <Paragraphs resume={summary} />
+          {summary.by_hand && summary.edited_by && <p className="m-0 text-xs text-texte-discret">Corrigé par {summary.edited_by}</p>}
         </>
       )}
     </section>

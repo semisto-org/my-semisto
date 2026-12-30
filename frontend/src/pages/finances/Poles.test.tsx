@@ -3,8 +3,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Calcul, FinancesPoles } from "../../api/finances";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import type { Calculation, FinancesPoles } from "../../api/finances";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 // Fictitious person and figures.
 const me = {
@@ -16,7 +16,7 @@ const me = {
   },
 };
 
-const calcul = (title: string, result: string): Calcul => ({
+const calculation = (title: string, result: string): Calculation => ({
   title, open_label: `Voir le calcul : ${title}`, lines: [], more: 0, more_text: null, hover_count: 5, hover_more_text: null,
   result: { op: "=", label: "Total", value: result, url: null, hint: null }, note: null, links: [], click_hint: "Cliquer pour le détail complet.",
 });
@@ -42,20 +42,20 @@ const PAGE: FinancesPoles = {
     title: "De la contribution des pôles au résultat", hint: "Chaque barre verte…", height: 240, zero: 60,
     coverage: ["30 % des recettes de la période n'ont pas de pôle."],
     bars: [
-      { label: "Design Lab", kind: "pole", value: "+7 350 €", negative: false, bottom: 60, height: 120, value_bottom: 184, calcul: calcul("Design Lab", "7 350 €") },
-      { label: "Frais communs", kind: "common", value: "−600 €", negative: true, bottom: 170, height: 10, value_bottom: 184, calcul: calcul("Frais communs", "600 €") },
-      { label: "Résultat", kind: "result", value: "+6 750 €", negative: false, bottom: 60, height: 110, value_bottom: 174, calcul: calcul("Résultat", "6 750 €") },
+      { label: "Design Lab", kind: "pole", value: "+7 350 €", negative: false, bottom: 60, height: 120, value_bottom: 184, calcul: calculation("Design Lab", "7 350 €") },
+      { label: "Frais communs", kind: "common", value: "−600 €", negative: true, bottom: 170, height: 10, value_bottom: 184, calcul: calculation("Frais communs", "600 €") },
+      { label: "Résultat", kind: "result", value: "+6 750 €", negative: false, bottom: 60, height: 110, value_bottom: 174, calcul: calculation("Résultat", "6 750 €") },
     ],
   },
   cards: [
     {
       id: 3, label: "Design Lab", unlinked: false, unlinked_text: null,
       figures: [
-        { key: "revenues", label: "Recettes", value: "9 200 €", calcul: calcul("Recettes Design Lab", "9 200 €") },
-        { key: "direct", label: "Dépenses directes", value: "1 850 €", calcul: calcul("Dépenses Design Lab", "1 850 €") },
-        { key: "contribution", label: "Contribution", value: "+7 350 €", calcul: calcul("Contribution Design Lab", "7 350 €") },
+        { key: "revenues", label: "Recettes", value: "9 200 €", calcul: calculation("Recettes Design Lab", "9 200 €") },
+        { key: "direct", label: "Dépenses directes", value: "1 850 €", calcul: calculation("Dépenses Design Lab", "1 850 €") },
+        { key: "contribution", label: "Contribution", value: "+7 350 €", calcul: calculation("Contribution Design Lab", "7 350 €") },
       ],
-      hours: { text: "Temps déclaré : 13 h", split: "10 h facturables · 3 h en Semos", billable_bar: 77, semos_bar: 23, per_hour_label: "Contribution par heure passée", per_hour: "565 €/h", per_hour_calcul: calcul("Par heure", "565 €/h") },
+      hours: { text: "Temps déclaré : 13 h", split: "10 h facturables · 3 h en Semos", billable_bar: 77, semos_bar: 23, per_hour_label: "Contribution par heure passée", per_hour: "565 €/h", per_hour_calcul: calculation("Par heure", "565 €/h") },
     },
     {
       id: 4, label: "Pépinière-école", unlinked: true, unlinked_text: "Aucune recette rattachée à ce pôle sur la période.",
@@ -79,16 +79,16 @@ function stub(page: FinancesPoles) {
     vi.fn().mockImplementation((url: string) => {
       const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(me);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/my/finances/poles")) return ok({ finances_poles: page });
       return ok({});
     }),
   );
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -110,27 +110,27 @@ describe("Finances, Qui fait vivre quoi", () => {
     await waitFor(() => expect(h1).toHaveFocus());
 
     const cascade = screen.getByRole("region", { name: "Graphique : De la contribution des pôles au résultat" });
-    const marches = within(cascade).getAllByRole("listitem");
-    expect(marches).toHaveLength(3);
-    expect(within(marches[0]!).getByText("Design Lab")).toBeInTheDocument();
-    expect(within(marches[2]!).getByText("Résultat")).toBeInTheDocument();
-    expect(within(marches[2]!).getByRole("button", { name: /^\+6 750 €, Voir le calcul : Résultat$/ })).toBeInTheDocument();
+    const steps = within(cascade).getAllByRole("listitem");
+    expect(steps).toHaveLength(3);
+    expect(within(steps[0]!).getByText("Design Lab")).toBeInTheDocument();
+    expect(within(steps[2]!).getByText("Résultat")).toBeInTheDocument();
+    expect(within(steps[2]!).getByRole("button", { name: /^\+6 750 €, Voir le calcul : Résultat$/ })).toBeInTheDocument();
     // Le nom de la marche vient avant son montant dans l'ordre de lecture.
-    expect(marches[2]!.textContent?.startsWith("Résultat")).toBe(true);
+    expect(steps[2]!.textContent?.startsWith("Résultat")).toBe(true);
     expect(screen.getByText("30 % des recettes de la période n'ont pas de pôle.")).toBeInTheDocument();
 
     const design = screen.getByRole("region", { name: "Design Lab" });
     expect(within(design).getAllByRole("term").map((t) => t.textContent)).toEqual(["Recettes", "Dépenses directes", "Contribution"]);
     expect(within(design).getByRole("button", { name: /^9 200 €, Voir le calcul/ })).toBeInTheDocument();
     expect(within(design).getByText("Temps déclaré : 13 h")).toBeInTheDocument();
-    const pepiniere = screen.getByRole("region", { name: "Pépinière-école" });
-    expect(within(pepiniere).queryByRole("button")).toBeNull();
-    expect(within(pepiniere).getByText("Aucune recette rattachée à ce pôle sur la période.")).toBeInTheDocument();
+    const nursery = screen.getByRole("region", { name: "Pépinière-école" });
+    expect(within(nursery).queryByRole("button")).toBeNull();
+    expect(within(nursery).getByText("Aucune recette rattachée à ce pôle sur la période.")).toBeInTheDocument();
     // « – » se dit « aucun ».
-    expect(within(pepiniere).getAllByRole("definition").map((d) => d.textContent)).toEqual(["–aucun", "0 €", "–aucun"]);
+    expect(within(nursery).getAllByRole("definition").map((d) => d.textContent)).toEqual(["–aucun", "0 €", "–aucun"]);
 
-    const communs = screen.getByRole("region", { name: "Les frais communs, ligne par ligne" });
-    expect(within(communs).getByRole("link", { name: /Assurances/ })).toHaveAttribute(
+    const shared = screen.getByRole("region", { name: "Les frais communs, ligne par ligne" });
+    expect(within(shared).getByRole("link", { name: /Assurances/ })).toHaveAttribute(
       "href",
       "/finances/records?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1",
     );

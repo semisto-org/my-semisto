@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ListEntry } from "../../api/contactLists";
 import { Icon } from "../../ui/Icon";
-import "../../styles/carte.css";
+import "../../styles/card.css";
 
 // The map of a network list (CRM lot 3, mock-up of 2026-12-24): one pin per
 // member at their COMMUNE (never their address, `CommunePosition`), the chosen
@@ -168,7 +168,7 @@ export function NetworkMap({
         </span>
         {request && (
           <span className="inline-flex items-center gap-2 text-prune">
-            <Icon name="drapeau" size={14} />
+            <Icon name="flag" size={14} />
             La demande
           </span>
         )}

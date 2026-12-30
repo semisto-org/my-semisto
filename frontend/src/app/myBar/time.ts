@@ -1,5 +1,5 @@
-import type { Evenement } from "../../api/agenda";
-import { ajouterJours, ecartEnJours, echeance, FUSEAU } from "../../lib/dates";
+import type { Event } from "../../api/agenda";
+import { addDays, gapInDays, dueDate, TIMEZONE } from "../../lib/dates";
 
 // The clock rules of the My Bar, in one place: the bar, its pill and the
 // Agenda panel read the same answers. The server says the same at request
@@ -10,7 +10,7 @@ const DEFAULT_DURATION = 60 * 60_000;
 // The collapsed bar lights its dot when the next event starts within the hour.
 const SOON = 60 * 60_000;
 
-type Timed = Pick<Evenement, "starts_at" | "ends_at" | "all_day" | "cancelled"> & { ended?: boolean };
+type Timed = Pick<Event, "starts_at" | "ends_at" | "all_day" | "cancelled"> & { ended?: boolean };
 
 export const eventEnd = (e: Timed) => (e.ends_at ? new Date(e.ends_at) : new Date(new Date(e.starts_at).getTime() + DEFAULT_DURATION));
 
@@ -27,12 +27,12 @@ export function isOver(e: Timed, now: Date): boolean {
 
 // The server says which event comes next (`next_event` of GET /my/bar); the
 // clock only says when it is over, until the next read brings the following one.
-export function liveNext<E extends Pick<Evenement, "starts_at" | "ends_at">>(next: E | null | undefined, now: Date): E | null {
+export function liveNext<E extends Pick<Event, "starts_at" | "ends_at">>(next: E | null | undefined, now: Date): E | null {
   if (!next) return null;
   return isOver({ ...next, all_day: false, cancelled: false }, now) ? null : next;
 }
 
-export function startsSoon(e: Pick<Evenement, "starts_at" | "ends_at">, now: Date): boolean {
+export function startsSoon(e: Pick<Event, "starts_at" | "ends_at">, now: Date): boolean {
   const t = { ...e, all_day: false, cancelled: false };
   return isOngoing(t, now) || (new Date(e.starts_at).getTime() - now.getTime() <= SOON && !isOver(t, now));
 }
@@ -48,7 +48,7 @@ export function inHowLong(startsAt: string, now: Date): string {
 
 // « 14:00 » at Brussels time, as on the mockup.
 export const clock = (iso: string) =>
-  new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: FUSEAU }).format(new Date(iso)).replace(/\s/g, "");
+  new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TIMEZONE }).format(new Date(iso)).replace(/\s/g, "");
 
 function parts(day: string) {
   const [y, m, d] = day.split("-").map(Number);
@@ -64,14 +64,14 @@ export function dayHeading(day: string, today: string): string {
   const { weekday, month, n } = parts(day);
   const number = n === 1 ? "1er" : String(n);
   if (day === today) return `Aujourd'hui, ${weekday} ${number} ${month}`;
-  if (day === ajouterJours(today, 1)) return `Demain, ${weekday} ${number}`;
+  if (day === addDays(today, 1)) return `Demain, ${weekday} ${number}`;
   return `${weekday} ${number}`;
 }
 
 // « En retard d'un jour », « En retard de 3 jours », else the screen's wording (« Aujourd'hui », « Demain », « 7 déc. »).
 export function dueLabel(dueOn: string, today: string): string {
-  const gap = ecartEnJours(dueOn, today);
+  const gap = gapInDays(dueOn, today);
   if (gap === -1) return "En retard d'un jour";
   if (gap < 0) return `En retard de ${-gap} jours`;
-  return echeance(dueOn, today);
+  return dueDate(dueOn, today);
 }

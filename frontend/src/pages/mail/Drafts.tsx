@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { everyMailbox, useDropMailDraft, useMailOverview, useSaveMailDraft, type MailDelivery, type MailDraft, type MailOverview, type MailReview } from "../../api/mail";
-import { Button, classesBouton, FOCUS } from "../../ui/Button";
+import { Button, classesButton, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
 import { draftOfKept, keepDraft, keptDraftKey, sameEmail, type Draft } from "./draft";
@@ -77,7 +77,7 @@ export function DraftList({ overview, openId }: { overview: MailOverview; openId
 export function DraftCard({ draft: d, me, mailbox, onOpen, onDrop }: { draft: MailDraft; me: number; mailbox: { email_address: string }; /** undefined when one cannot write now. */ onOpen?: () => void; onDrop: () => void }) {
   return (
     <article aria-label={originOf(d, me)} data-draft={d.id} className="flex-none rounded-champ border border-dashed border-encre/25 px-3.5 py-3">
-      <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="brouillons" size={15} /><span className="min-w-0">{originOf(d, me)}</span></p>
+      <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="drafts" size={15} /><span className="min-w-0">{originOf(d, me)}</span></p>
       {d.gmail_only && <p className="m-0 mt-1 text-secondaire text-ton-attention">{LEFT_TO_GMAIL[d.gmail_only]}</p>}
       {d.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(d) || "Sans destinataire pour l'instant"}</p>}
       {d.body ? <FormattedText body={d.body} files={d.files} className="mt-1.5 line-clamp-[12] text-corps leading-normal" /> : <p className="m-0 mt-1.5 text-corps leading-normal text-texte-discret">Sans texte pour l'instant</p>}
@@ -87,7 +87,7 @@ export function DraftCard({ draft: d, me, mailbox, onOpen, onDrop }: { draft: Ma
         </ul>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {d.gmail_only ? <a href={gmailOf(mailbox.email_address)} target="_blank" rel="noreferrer" className={classesBouton()}>Ouvrir Gmail</a> : onOpen && <Button onClick={onOpen}>Relire et modifier</Button>}
+        {d.gmail_only ? <a href={gmailOf(mailbox.email_address)} target="_blank" rel="noreferrer" className={classesButton()}>Ouvrir Gmail</a> : onOpen && <Button onClick={onOpen}>Relire et modifier</Button>}
         <Button onClick={onDrop}>Supprimer</Button>
       </div>
     </article>
@@ -99,7 +99,7 @@ export function DraftBanner({ draft: d, me, saving, onDrop }: { draft: MailDraft
   return (
     <>
       <div className="mb-1 mt-2 flex flex-none items-center gap-x-3 rounded-champ bg-tuile-lavande px-3 py-2 text-courant text-encre">
-        <Icon name="brouillons" size={17} />
+        <Icon name="drafts" size={17} />
         <p className="m-0 min-w-0 flex-1 leading-snug">{originOf(d, me)}</p>
         <span role="status" className="flex-none text-secondaire text-encre-douce">{saving.state === "saving" ? "Enregistrement…" : saving.state === "saved" ? "Enregistré" : saving.state === "failed" ? "Pas encore enregistré" : ""}</span>
         <button type="button" onClick={onDrop} className={`-my-1 inline-flex min-h-11 flex-none items-center gap-1.5 rounded px-0.5 text-secondaire font-bold text-prune underline hover:text-encre @min-[44rem]/mail:min-h-7 ${FOCUS}`}>Supprimer</button>
@@ -229,7 +229,7 @@ export function DraftScreen({ id, overview, back, onSent, onPassed, onClose, onD
 const BackLink = ({ to, label }: { to: string; label: string }) => (
   <div className="flex flex-none items-center gap-2 pb-2.5 @min-[44rem]/mail:hidden">
     <Link to={to} className="inline-flex h-11 min-w-0 flex-1 items-center gap-1 rounded-ligne text-corps font-bold text-prune no-underline focus-visible:outline-2 focus-visible:outline-prune">
-      <Icon name="chevronGauche" size={20} />
+      <Icon name="chevronLeft" size={20} />
       <span className="truncate">{label}</span>
     </Link>
   </div>

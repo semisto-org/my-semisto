@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { useEcranLarge } from "../../lib/ecranLarge";
+import { useWideScreen } from "../../lib/wideScreen";
 import { FOCUS } from "../../ui/Button";
 import { useKeepInViewport } from "../../ui/useKeepInViewport";
 
@@ -30,7 +30,7 @@ export function Popover({ label, trigger, className, align = "right", side = "bo
   const panel = useRef<HTMLDivElement>(null);
   const leaving = useRef(false);
   const id = useId();
-  const wide = useEcranLarge();
+  const wide = useWideScreen();
   const low = sheet === "always" || (sheet === "phone" && !wide);
   useKeepInViewport(panel, open && !low);
 

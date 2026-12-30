@@ -4,9 +4,9 @@ import { ApiError } from "../../api/client";
 import { useListingStatus, useMarketplaceListing, type ListingPage } from "../../api/myMarketplaceListing";
 import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Breadcrumb } from "../../ui/Navigation";
-import { ActionsDeModeration } from "./ActionsDeModeration";
+import { ModerationActions } from "./ModerationActions";
 import { RequestForm } from "./RequestForm";
 
 // The page of a marketplace listing in v2, after the v1 screen
@@ -29,7 +29,7 @@ export function MarketplaceListing() {
   const title = useRef<HTMLHeadingElement>(null);
   // Arriving from the grid or from the form, the focus goes to the title once
   // the listing is there, never left on <body>; the Shell
-  // (`MessageDeNavigation`) reads the form's message.
+  // (`NavigationMessage`) reads the form's message.
   const focused = useRef(false);
   const data = query.data;
   useEffect(() => {
@@ -196,7 +196,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
           {l.moderator && (
             <Moderation
               l={l}
-              onFait={(notice) => {
+              onDone={(notice) => {
                 announce(notice);
                 titleRef.current?.focus();
               }}
@@ -233,10 +233,10 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
 // Validate or withdraw (with a reason) as a moderator of the hub: the same
 // gestures as the « À relire » queue. The listing reloads afterwards; the
 // message is said by the page and the focus goes to the title.
-function Moderation({ l, onFait }: { l: ListingPage; onFait: (notice: string) => void }) {
+function Moderation({ l, onDone }: { l: ListingPage; onDone: (notice: string) => void }) {
   return (
     <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
-      <ActionsDeModeration id={l.id} validated={l.validated} modifier={l.can_edit ? `/marketplace/${l.id}/edit` : undefined} onFait={onFait} />
+      <ModerationActions id={l.id} validated={l.validated} modifier={l.can_edit ? `/marketplace/${l.id}/edit` : undefined} onDone={onDone} />
     </div>
   );
 }
@@ -311,12 +311,12 @@ function OwnerActions({ l }: { l: ListingPage }) {
         )}
       </div>
       {confirming && l.status === "published" && (
-        <ConfirmationEnLigne
+        <ConfirmationOnline
           texte="Retirer cette annonce de la marketplace ? Tu pourras la remettre en ligne."
           libelle="Retirer de la marketplace"
           envoi={status.isPending}
-          onConfirmer={() => run("archive")}
-          onAnnuler={() => {
+          onConfirm={() => run("archive")}
+          onCancel={() => {
             setConfirming(false);
             focus("archive");
           }}

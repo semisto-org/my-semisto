@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { useCreerPole, useModifierPole, usePoserRegle, useReglagesPoles, useRetirerRegle, type Pole, type Regle } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { useCreatePole, useEditPole, useSetRule, usePoleSettings, useRemoveRule, type Pole, type Rule } from "../../api/hubSettingsScreens";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useRefusal } from "./SettingsLayout";
 
 // Les Pôles des Réglages du hub, d'après l'écran v1 `/hub_settings/poles` : on
 // renomme un pôle, on l'active ou le désactive, on en ajoute un en bas de la
@@ -9,22 +9,22 @@ import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, us
 // règle ne se corrige pas : on en pose une nouvelle à une nouvelle date ; on ne
 // retire que celle qu'aucun bilan clôturé n'a servie. Admins du hub.
 
-const jourLong = (iso: string) => {
+const longDay = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1));
 };
 
 export function Poles() {
-  const admin = useAdminDuHub();
-  const requete = useReglagesPoles(admin === true);
-  const [annonce, setAnnonce] = useState("");
+  const admin = useHubAdmin();
+  const query = usePoleSettings(admin === true);
+  const [announcement, setAnnouncement] = useState("");
 
   return (
-    <CadreReglages titre="Pôles" ecran="poles" admin={admin} requete={requete}>
+    <SettingsFrame titre="Pôles" screen="poles" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
-            {annonce}
+            {announcement}
           </p>
           <section aria-labelledby="poles-liste" className="flex flex-col gap-3">
             <h2 id="poles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
@@ -36,57 +36,57 @@ export function Poles() {
             </p>
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {d.poles.map((p) => (
-                <CartePole key={p.id} pole={p} annoncer={setAnnonce} />
+                <PoleCard key={p.id} pole={p} announce={setAnnouncement} />
               ))}
             </ul>
           </section>
-          <AjouterPole annoncer={setAnnonce} />
+          <AddPole announce={setAnnouncement} />
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
-function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void }) {
-  const modifier = useModifierPole();
-  const [nom, setNom] = useState(pole.libelle);
+function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => void }) {
+  const edit = useEditPole();
+  const [name, setName] = useState(pole.libelle);
   const idT = `pole-${pole.id}-titre`;
-  const idNom = `pole-${pole.id}-nom`;
-  const { poser: setErreur, marque, message } = useRefus(`${idNom}-erreur`);
-  useEffect(() => setNom(pole.libelle), [pole.libelle]);
+  const nameId = `pole-${pole.id}-nom`;
+  const { set: setError, mark, message } = useRefusal(`${nameId}-erreur`);
+  useEffect(() => setName(pole.libelle), [pole.libelle]);
 
-  const renommer = (e: FormEvent) => {
+  const rename = (e: FormEvent) => {
     e.preventDefault();
-    if (modifier.isPending) return;
-    const n = nom.trim();
+    if (edit.isPending) return;
+    const n = name.trim();
     if (!n) {
-      setErreur("Nom du pôle : à remplir.", idNom);
+      setError("Nom du pôle : à remplir.", nameId);
       return;
     }
     if (n === pole.libelle) return;
-    setErreur(null);
-    annoncer("");
-    modifier.mutate(
+    setError(null);
+    announce("");
+    edit.mutate(
       { id: pole.id, label: n },
-      { onSuccess: () => annoncer(`Pôle renommé en « ${n} ».`), onError: (x) => setErreur(`Pas renommé : ${raison(x, "réessaie.")}`) },
+      { onSuccess: () => announce(`Pôle renommé en « ${n} ».`), onError: (x) => setError(`Pas renommé : ${reason(x, "réessaie.")}`) },
     );
   };
 
-  const basculer = () => {
-    if (modifier.isPending) return;
-    setErreur(null);
-    annoncer("");
-    modifier.mutate(
+  const toggle = () => {
+    if (edit.isPending) return;
+    setError(null);
+    announce("");
+    edit.mutate(
       { id: pole.id, enabled: !pole.actif },
       {
-        onSuccess: () => annoncer(pole.actif ? `Pôle « ${pole.libelle} » désactivé.` : `Pôle « ${pole.libelle} » activé.`),
-        onError: () => setErreur("L'état du pôle n'a pas changé : réessaie."),
+        onSuccess: () => announce(pole.actif ? `Pôle « ${pole.libelle} » désactivé.` : `Pôle « ${pole.libelle} » activé.`),
+        onError: () => setError("L'état du pôle n'a pas changé : réessaie."),
       },
     );
   };
 
   return (
-    <li className={`${carte} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
+    <li className={`${cardClass} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
@@ -97,61 +97,61 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
         </div>
         <button
           type="button"
-          onClick={basculer}
-          aria-disabled={modifier.isPending || undefined}
+          onClick={toggle}
+          aria-disabled={edit.isPending || undefined}
           aria-label={`${pole.actif ? "Désactiver" : "Activer"} le pôle ${pole.libelle}`}
-          className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}
+          className={`${buttonClass} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
           {pole.actif ? "Désactiver" : "Activer"}
         </button>
       </div>
-      <form onSubmit={renommer} noValidate className="flex flex-wrap items-end gap-3">
+      <form onSubmit={rename} noValidate className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-          <label htmlFor={idNom} className={etiquette}>
+          <label htmlFor={nameId} className={labelClass}>
             Nom
           </label>
-          <input id={idNom} value={nom} onChange={(e) => setNom(e.target.value)} aria-required="true" {...marque(idNom)} className={champ} />
+          <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} aria-required="true" {...mark(nameId)} className={fieldClass} />
         </div>
-        <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
+        <button type="submit" aria-disabled={edit.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Renommer
         </button>
         {message}
       </form>
-      <Regles pole={pole} annoncer={annoncer} />
+      <Rules pole={pole} announce={announce} />
     </li>
   );
 }
 
-function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void }) {
-  const poser = usePoserRegle();
-  const [taux, setTaux] = useState("");
+function Rules({ pole, announce }: { pole: Pole; announce: (t: string) => void }) {
+  const set = useSetRule();
+  const [rate, setRate] = useState("");
   const [date, setDate] = useState("");
   const id = `pole-${pole.id}-regle`;
-  const { poser: setErreur, fautif, marque, message } = useRefus(`${id}-erreur`);
+  const { set: setError, faulty, mark, message } = useRefusal(`${id}-erreur`);
 
-  const envoyer = (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    if (poser.isPending) return;
-    const t = taux.trim();
+    if (set.isPending) return;
+    const t = rate.trim();
     if (!/^\d{1,3}$/.test(t) || Number(t) > 100) {
-      setErreur("Part au pot commun : un nombre entier de 0 à 100.", `${id}-taux`);
+      setError("Part au pot commun : un nombre entier de 0 à 100.", `${id}-taux`);
       return;
     }
     if (!date) {
-      setErreur("À partir du : à remplir.", `${id}-date`);
+      setError("À partir du : à remplir.", `${id}-date`);
       return;
     }
-    setErreur(null);
-    annoncer("");
-    poser.mutate(
+    setError(null);
+    announce("");
+    set.mutate(
       { poleId: pole.id, rate_percent: Number(t), effective_from: date },
       {
         onSuccess: () => {
-          setTaux("");
+          setRate("");
           setDate("");
-          annoncer(`Règle posée pour ${pole.libelle} : ${t} % au pot commun à partir du ${jourLong(date)}.`);
+          announce(`Règle posée pour ${pole.libelle} : ${t} % au pot commun à partir du ${longDay(date)}.`);
         },
-        onError: (x) => setErreur(`Règle pas posée : ${raison(x, "réessaie.")}`),
+        onError: (x) => setError(`Règle pas posée : ${reason(x, "réessaie.")}`),
       },
     );
   };
@@ -166,29 +166,29 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
       ) : (
         <ul aria-labelledby={`${id}-titre`} className="m-0 flex list-none flex-col gap-2 p-0">
           {pole.regles.map((r) => (
-            <LigneRegle key={r.id} pole={pole} regle={r} annoncer={annoncer} />
+            <RuleRow key={r.id} pole={pole} regle={r} announce={announce} />
           ))}
         </ul>
       )}
-      <form onSubmit={envoyer} noValidate aria-label={`Nouvelle règle pour ${pole.libelle}`} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={send} noValidate aria-label={`Nouvelle règle pour ${pole.libelle}`} className="flex flex-wrap items-end gap-3">
         <div className="flex w-40 flex-col gap-1">
-          <label htmlFor={`${id}-taux`} className={etiquette}>
+          <label htmlFor={`${id}-taux`} className={labelClass}>
             Part au pot commun (%)
           </label>
           <input
             id={`${id}-taux`}
             inputMode="numeric"
-            value={taux}
+            value={rate}
             onChange={(e) => {
-              setTaux(e.target.value);
-              if (fautif(`${id}-taux`)) setErreur(null);
+              setRate(e.target.value);
+              if (faulty(`${id}-taux`)) setError(null);
             }}
-            {...marque(`${id}-taux`)}
-            className={champ}
+            {...mark(`${id}-taux`)}
+            className={fieldClass}
           />
         </div>
         <div className="flex w-44 flex-col gap-1">
-          <label htmlFor={`${id}-date`} className={etiquette}>
+          <label htmlFor={`${id}-date`} className={labelClass}>
             À partir du
           </label>
           <input
@@ -197,14 +197,14 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
             value={date}
             onChange={(e) => {
               setDate(e.target.value);
-              if (fautif(`${id}-date`)) setErreur(null);
+              if (faulty(`${id}-date`)) setError(null);
             }}
-            {...marque(`${id}-date`)}
-            className={champ}
+            {...mark(`${id}-date`)}
+            className={fieldClass}
           />
         </div>
-        <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-          {poser.isPending ? "Envoi…" : "Poser la règle"}
+        <button type="submit" aria-disabled={set.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
+          {set.isPending ? "Envoi…" : "Poser la règle"}
         </button>
         {message}
       </form>
@@ -212,33 +212,33 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
   );
 }
 
-function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annoncer: (t: string) => void }) {
-  const retirer = useRetirerRegle();
-  const [confirmer, setConfirmer] = useState(false);
-  const { poser: setErreur, message } = useRefus(`regle-${regle.id}-erreur`);
+function RuleRow({ pole, regle: rule, announce }: { pole: Pole; regle: Rule; announce: (t: string) => void }) {
+  const remove = useRemoveRule();
+  const [confirm, setConfirm] = useState(false);
+  const { set: setError, message } = useRefusal(`regle-${rule.id}-erreur`);
   const question = useRef<HTMLParagraphElement>(null);
-  const declencheur = useRef<HTMLButtonElement>(null);
-  const texte = `${regle.taux} % au pot commun, ${regle.taux_pole} % au pot ${pole.libelle}, à partir du ${jourLong(regle.a_partir_du)}`;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const text = `${rule.taux} % au pot commun, ${rule.taux_pole} % au pot ${pole.libelle}, à partir du ${longDay(rule.a_partir_du)}`;
   useEffect(() => {
-    if (confirmer) question.current?.focus();
-  }, [confirmer]);
+    if (confirm) question.current?.focus();
+  }, [confirm]);
 
-  const lancer = () => {
-    if (retirer.isPending) return;
-    setErreur(null);
-    annoncer("");
+  const launch = () => {
+    if (remove.isPending) return;
+    setError(null);
+    announce("");
     // Une promesse : la ligne disparaît avec la liste relue.
-    retirer.mutateAsync({ poleId: pole.id, id: regle.id }).then(
+    remove.mutateAsync({ poleId: pole.id, id: rule.id }).then(
       () => {
-        annoncer(`Règle retirée pour ${pole.libelle}.`);
+        announce(`Règle retirée pour ${pole.libelle}.`);
         document.getElementById(`pole-${pole.id}-regle-titre`)?.focus();
       },
       (x) => {
-        setConfirmer(false);
-        setErreur(
+        setConfirm(false);
+        setError(
           x instanceof ApiError && (x.details as { error?: { code?: string } }).error?.code === "rule_in_use"
             ? "Cette règle a servi à clôturer un bilan : elle ne se retire plus. Pose une nouvelle règle à une nouvelle date."
-            : `Règle pas retirée : ${raison(x, "réessaie.")}`,
+            : `Règle pas retirée : ${reason(x, "réessaie.")}`,
         );
       },
     );
@@ -247,15 +247,15 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
   return (
     <li className="flex flex-col gap-2 rounded-xl bg-fond-vide px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 basis-56 text-sm text-encre">{texte}</span>
-        {regle.retirable ? (
-          !confirmer && (
+        <span className="min-w-0 flex-1 basis-56 text-sm text-encre">{text}</span>
+        {rule.retirable ? (
+          !confirm && (
             <button
-              ref={declencheur}
+              ref={trigger}
               type="button"
-              onClick={() => setConfirmer(true)}
-              aria-label={`Retirer la règle : ${texte}`}
-              className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
+              onClick={() => setConfirm(true)}
+              aria-label={`Retirer la règle : ${text}`}
+              className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Retirer
             </button>
@@ -264,21 +264,21 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
           <span className="text-sm text-texte-discret">A servi à un bilan clôturé</span>
         )}
       </div>
-      {confirmer && (
+      {confirm && (
         <div className="flex flex-wrap items-center gap-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Retirer cette règle ? Les activités qu'elle gouvernait n'auront plus de contribution.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
-            {retirer.isPending ? "Retrait…" : "Retirer la règle"}
+          <button type="button" onClick={launch} aria-disabled={remove.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
+            {remove.isPending ? "Retrait…" : "Retirer la règle"}
           </button>
           <button
             type="button"
             onClick={() => {
-              setConfirmer(false);
-              requestAnimationFrame(() => declencheur.current?.focus());
+              setConfirm(false);
+              requestAnimationFrame(() => trigger.current?.focus());
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Annuler
           </button>
@@ -289,54 +289,54 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
   );
 }
 
-function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
-  const creer = useCreerPole();
-  const [nom, setNom] = useState("");
-  const { poser: setErreur, fautif, marque, message } = useRefus("pole-ajouter-erreur");
+function AddPole({ announce }: { announce: (t: string) => void }) {
+  const create = useCreatePole();
+  const [name, setName] = useState("");
+  const { set: setError, faulty, mark, message } = useRefusal("pole-ajouter-erreur");
 
-  const envoyer = (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    if (creer.isPending) return;
-    const n = nom.trim();
+    if (create.isPending) return;
+    const n = name.trim();
     if (!n) {
-      setErreur("Nom du pôle : à remplir.", "pole-ajouter-nom");
+      setError("Nom du pôle : à remplir.", "pole-ajouter-nom");
       return;
     }
-    setErreur(null);
-    annoncer("");
-    creer.mutate(n, {
+    setError(null);
+    announce("");
+    create.mutate(n, {
       onSuccess: () => {
-        setNom("");
-        annoncer(`Pôle « ${n} » ajouté en bas de la liste.`);
+        setName("");
+        announce(`Pôle « ${n} » ajouté en bas de la liste.`);
       },
-      onError: (x) => setErreur(`Pas ajouté : ${raison(x, "réessaie.")}`),
+      onError: (x) => setError(`Pas ajouté : ${reason(x, "réessaie.")}`),
     });
   };
 
   return (
-    <section aria-labelledby="pole-ajouter" className={`${carte} p-4 sm:p-5`}>
+    <section aria-labelledby="pole-ajouter" className={`${cardClass} p-4 sm:p-5`}>
       <h2 id="pole-ajouter" className="m-0 mb-3 text-lg font-bold text-encre">
         Nouveau pôle
       </h2>
-      <form onSubmit={envoyer} noValidate aria-labelledby="pole-ajouter" className="flex flex-wrap items-end gap-3">
+      <form onSubmit={send} noValidate aria-labelledby="pole-ajouter" className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-          <label htmlFor="pole-ajouter-nom" className={etiquette}>
+          <label htmlFor="pole-ajouter-nom" className={labelClass}>
             Nom du pôle
           </label>
           <input
             id="pole-ajouter-nom"
-            value={nom}
+            value={name}
             aria-required="true"
-            {...marque("pole-ajouter-nom")}
+            {...mark("pole-ajouter-nom")}
             onChange={(e) => {
-              setNom(e.target.value);
-              if (fautif("pole-ajouter-nom")) setErreur(null);
+              setName(e.target.value);
+              if (faulty("pole-ajouter-nom")) setError(null);
             }}
-            className={champ}
+            className={fieldClass}
           />
         </div>
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-          {creer.isPending ? "Ajout…" : "Ajouter le pôle"}
+        <button type="submit" aria-disabled={create.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
+          {create.isPending ? "Ajout…" : "Ajouter le pôle"}
         </button>
         {message}
       </form>

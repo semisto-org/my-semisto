@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ApiError } from "../../api/client";
 import { useAddMailComment, useEditMailComment, useRemoveMailComment, type Discussed, type MailAddress, type MailComment, type MailOverview, type MailPerson } from "../../api/mail";
-import { useHauteurClavier } from "../../lib/clavier";
+import { useKeyboardHeight } from "../../lib/keyboard";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Icon } from "../../ui/Icon";
 import { keepNote, readNote } from "./draft";
 import { calledName, commentDate, longDate } from "./format";
@@ -88,7 +88,7 @@ export function Comment({ comment: c, place, overview, plain = false }: { commen
         )}
         {doing === "remove" && (
           <div className="mt-2">
-            <ConfirmationEnLigne texte="Supprimer ce commentaire ?" libelle="Supprimer" danger nommeeParLaQuestion envoi={remove.isPending} onConfirmer={() => remove.mutate(c.id)} onAnnuler={stop} />
+            <ConfirmationOnline texte="Supprimer ce commentaire ?" libelle="Supprimer" danger namedByQuestion envoi={remove.isPending} onConfirm={() => remove.mutate(c.id)} onCancel={stop} />
           </div>
         )}
         {problem && <p role="alert" className="m-0 mt-1 text-secondaire font-bold text-alerte">{refusal(problem)}</p>}
@@ -98,8 +98,8 @@ export function Comment({ comment: c, place, overview, plain = false }: { commen
           <Popover label={c.mine ? "Modifier ou supprimer" : "Supprimer"} width="w-48" className={`inline-flex h-11 w-11 items-center justify-center rounded-full @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${plain ? "text-prune hover:bg-tuile-lavande" : "text-ton-attention hover:bg-ton-attention/10"}`} trigger={<Icon name="points" size={16} />}>
             {(close) => (
               <>
-                {c.mine && <button type="button" className={popoverItem} onClick={() => { close(); setText(c.body); setDoing("edit"); }}><Icon name="crayon" size={16} />Modifier</button>}
-                <button type="button" className={popoverItem} onClick={() => { close(); setDoing("remove"); }}><Icon name="corbeille" size={16} />Supprimer</button>
+                {c.mine && <button type="button" className={popoverItem} onClick={() => { close(); setText(c.body); setDoing("edit"); }}><Icon name="pencil" size={16} />Modifier</button>}
+                <button type="button" className={popoverItem} onClick={() => { close(); setDoing("remove"); }}><Icon name="trash" size={16} />Supprimer</button>
               </>
             )}
           </Popover>
@@ -145,7 +145,7 @@ export function WritingTabs({ current, answerLabel = "Répondre", onSwitch }: { 
 export function CommentBox({ place, overview, answerLabel, onAnswer, onClose, onAdded }: { place: Discussed; overview: MailOverview; /** What one writes to the correspondent, when it is not « Répondre ». */ answerLabel?: string; onAnswer?: () => void; onClose: () => void; onAdded: (comment: MailComment) => void }) {
   const [text, setText] = useState(() => readNote(overview.me, place));
   const add = useAddMailComment(place);
-  const keyboard = useHauteurClavier();
+  const keyboard = useKeyboardHeight();
   useEffect(() => keepNote(overview.me, place, text), [overview.me, place, text]);
 
   const send = () => {
@@ -172,7 +172,7 @@ export function CommentBox({ place, overview, answerLabel, onAnswer, onClose, on
           <span className="truncate">Visible par l'équipe seulement</span>
         </span>
         <button type="button" onClick={onClose} aria-label="Fermer" data-hint="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-ton-attention hover:bg-ton-attention/10 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
-          <Icon name="fermer" size={16} />
+          <Icon name="close" size={16} />
         </button>
       </header>
       <div className="px-4 py-1 @min-[44rem]/mail:px-3.5 @min-[44rem]/mail:pt-2">

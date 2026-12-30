@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMarketplaceOrder, useOrderGesture, usePayOrder, type OrderPage } from "../../api/myMarketplaceOrders";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Breadcrumb } from "../../ui/Navigation";
 import { OrderStatusPill } from "./MarketplaceOrders";
 
@@ -238,12 +238,12 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
             </button>
           </p>
           {confirming === "receive" && (
-            <ConfirmationEnLigne
+            <ConfirmationOnline
               texte={receive.confirm}
               libelle="Confirmer « Reçu »"
               envoi={gesture.isPending}
-              onConfirmer={() => run({ kind: "receive", idempotencyKey: receiveKey })}
-              onAnnuler={() => closeConfirm("receive")}
+              onConfirm={() => run({ kind: "receive", idempotencyKey: receiveKey })}
+              onCancel={() => closeConfirm("receive")}
               testId="marketplace-order-receive-confirm"
             />
           )}
@@ -279,14 +279,14 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
             </button>
           </p>
           {confirming === "cancel" && (
-            <ConfirmationEnLigne
+            <ConfirmationOnline
               texte="Annuler cet échange ? L'autre personne est prévenue par email."
               libelle="Annuler l'échange"
-              libelleRetour="Garder l'échange"
+              backLabel="Garder l'échange"
               danger
               envoi={gesture.isPending}
-              onConfirmer={() => run({ kind: "cancel" })}
-              onAnnuler={() => closeConfirm("cancel")}
+              onConfirm={() => run({ kind: "cancel" })}
+              onCancel={() => closeConfirm("cancel")}
               testId="marketplace-order-cancel-confirm"
             />
           )}

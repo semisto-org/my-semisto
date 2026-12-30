@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { initials } from "./Avatar";
+import { initial } from "./Avatar";
 
 // The logo of an organisation (CRM, 2026-12-30), whole, never cropped, on white:
 // a person is a coloured disc, an organisation is a white tile. Without a logo,
@@ -30,7 +30,7 @@ export function OrganisationLogo({ name, src, size = 40, shape = "tile" }: { nam
       {picture ? (
         <img src={picture} alt="" loading="lazy" decoding="async" onError={() => setFailed(picture)} className="block max-h-full max-w-full object-contain" />
       ) : (
-        initials(name.replace(/^["'[(«\s]+/, ""))
+        initial(name.replace(/^["'[(«\s]+/, ""))
       )}
     </span>
   );

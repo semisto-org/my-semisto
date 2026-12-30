@@ -11,7 +11,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Suggestion } from "../../api/contactSuggestions";
 import { makeQueryClient, routes } from "../../app/App";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const me = {
   me: {
@@ -84,7 +84,7 @@ function serve(rows: Suggestion[], refused: { id: number; reason: string }[] = [
       if (url.includes("/my/contacts/suggestions"))
         return json(suggestions);
       if (url.endsWith("/me")) return json(me);
-      return repondreSommaireVide(url) ?? json({});
+      return answerEmptyTableOfContents(url) ?? json({});
     }),
   );
   return sent;

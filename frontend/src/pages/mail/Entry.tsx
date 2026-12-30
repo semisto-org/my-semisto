@@ -22,7 +22,7 @@ export function Entry({ answer, to, onAnswer, onComment }: { answer: string | nu
         onClick={onComment}
         className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-encre/15 bg-white text-courant font-bold text-encre hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-12 @min-[44rem]/mail:rounded-2xl @min-[44rem]/mail:border-encre/20 @min-[44rem]/mail:px-4 ${answer === undefined ? "flex-1 px-4" : "w-11 flex-none @min-[44rem]/mail:w-auto"}`}
       >
-        <Icon name="fil" size={18} />
+        <Icon name="thread" size={18} />
         <span className={answer === undefined ? "" : "sr-only @min-[44rem]/mail:not-sr-only"}>Commenter</span>
       </button>}
     </div>

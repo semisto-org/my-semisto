@@ -96,25 +96,25 @@ export type Registration = {
   };
 };
 
-const cle = (sessionId: string | number, registrationId: string | number) => ["academy", "registration", String(sessionId), String(registrationId)];
+const key = (sessionId: string | number, registrationId: string | number) => ["academy", "registration", String(sessionId), String(registrationId)];
 
 // `outil` : la fiche d'une inscription d'un outil Participants hors session (`/my/participant_lists/:id/registrations/:id`).
-export function useRegistration(sessionId: string | undefined, registrationId: string | undefined, outil = false) {
+export function useRegistration(sessionId: string | undefined, registrationId: string | undefined, tool = false) {
   return useQuery({
-    queryKey: cle(sessionId ?? "", registrationId ?? ""),
+    queryKey: key(sessionId ?? "", registrationId ?? ""),
     queryFn: () =>
-      api<{ registration: Registration }>(`/my/${outil ? "participant_lists" : "academy/sessions"}/${sessionId}/registrations/${registrationId}`).then((r) => r.registration),
+      api<{ registration: Registration }>(`/my/${tool ? "participant_lists" : "academy/sessions"}/${sessionId}/registrations/${registrationId}`).then((r) => r.registration),
     enabled: Boolean(sessionId && registrationId),
   });
 }
 
 // Après un geste : la fiche se relit, et la page de la session (ses compteurs,
 // sa ligne) aussi.
-function useRelire(sessionId: number, registrationId: number) {
+function useReread(sessionId: number, registrationId: number) {
   const client = useQueryClient();
   return () =>
     Promise.all([
-      client.invalidateQueries({ queryKey: cle(sessionId, registrationId) }),
+      client.invalidateQueries({ queryKey: key(sessionId, registrationId) }),
       client.invalidateQueries({ queryKey: ["academy", "session", String(sessionId)] }),
     ]);
 }
@@ -122,53 +122,53 @@ function useRelire(sessionId: number, registrationId: number) {
 export type RegistrationUpdate = Omit<RegistrationFields, "internal_note_html"> & { internal_note?: string };
 
 export function useUpdateRegistration(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: (f: RegistrationUpdate) => api(`/participants/${registrationId}`, { method: "PATCH", body: f }),
-    onSuccess: relire,
+    onSuccess: reread,
   });
 }
 
 export type ContactUpdate = { first_name: string; last_name: string; email: string; phone: string; region: string };
 
 export function useUpdateContact(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: (c: ContactUpdate) => api(`/participants/${registrationId}/contact`, { method: "PATCH", body: c }),
-    onSuccess: relire,
+    onSuccess: reread,
   });
 }
 
 export function useCreatePayment(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: () => api(`/participants/${registrationId}/create_payment`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 // Annuler le lien encore ouvert (POST /payments/:id/cancel).
 export function useCancelPaymentLink(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: (paymentId: number) => api(`/payments/${paymentId}/cancel`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 export function useSendPaymentLink(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: () => api<{ sent_to: string }>(`/participants/${registrationId}/send_payment_link`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 export function useResendConfirmation(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: () => api<{ sent_to: string }>(`/participants/${registrationId}/resend_confirmation`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
@@ -176,13 +176,13 @@ export function useResendConfirmation(sessionId: number, registrationId: number)
 // confirmé (`amount_cents`) ; le serveur refuse en 409 un paiement qui ne le
 // porte plus, et répond `already_refunded` à un geste rejoué.
 export function useRefundPayment(sessionId: number, registrationId: number) {
-  const relire = useRelire(sessionId, registrationId);
+  const reread = useReread(sessionId, registrationId);
   return useMutation({
     mutationFn: (r: { paymentId: number; amountCents: number; manual: boolean }) =>
       api<{ payment: RegistrationPayment; already_refunded: boolean }>(`/participants/${registrationId}/refund_payment`, {
         method: "POST",
         body: { payment_id: r.paymentId, amount_cents: r.amountCents, manual: r.manual },
       }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }

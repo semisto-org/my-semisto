@@ -9,8 +9,8 @@ import {
   useUpdateTaxes,
   type SimpleSettings,
 } from "../../api/hubSettings";
-import { bouton, CadreReglages, carte, champ, etiquette, useAdminDuHub, useRefus } from "./CadreReglages";
-import { lireMontantPositif, versSaisie } from "../../lib/montantSaisi";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, useHubAdmin, useRefusal } from "./SettingsLayout";
+import { readPositifAmount, toInput } from "../../lib/enteredAmount";
 
 // Les bornes du taux horaire de référence (`Financio::Settings::BOUNDS`).
 const HOURLY_RATE_MIN_CENTS = 100;
@@ -64,18 +64,18 @@ export function Announcement({ message, alertRef }: { message: Message; alertRef
 }
 
 function Screen({ title, navKey, children }: { title: string; navKey: string; children: (d: SimpleSettings) => ReactNode }) {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useSimpleSettings(admin === true);
   return (
-    <CadreReglages titre={title} ecran={navKey} admin={admin} requete={query}>
+    <SettingsFrame titre={title} screen={navKey} admin={admin} query={query}>
       {children}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
 function SaveButton({ pending, children = "Enregistrer", testId }: { pending: boolean; children?: ReactNode; testId?: string }) {
   return (
-    <button type="submit" aria-disabled={pending} className={`${bouton} self-start bg-encre text-white aria-disabled:opacity-60`} data-testid={testId}>
+    <button type="submit" aria-disabled={pending} className={`${buttonClass} self-start bg-encre text-white aria-disabled:opacity-60`} data-testid={testId}>
       {pending ? "Enregistrement…" : children}
     </button>
   );
@@ -84,7 +84,7 @@ function SaveButton({ pending, children = "Enregistrer", testId }: { pending: bo
 function Field({ id, label, help, error, children }: { id: string; label: string; help?: ReactNode; error?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={etiquette}>
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       {children}
@@ -100,8 +100,8 @@ function Field({ id, label, help, error, children }: { id: string; label: string
 
 // Un champ qui peut être refusé avant l'envoi : aria-invalid, et son aide
 // précédée du message de refus quand c'est lui le fautif.
-function fieldProps(r: ReturnType<typeof useRefus>, id: string, idMessage: string) {
-  return { "aria-invalid": r.fautif(id) || undefined, "aria-describedby": r.fautif(id) ? `${idMessage} ${id}-help` : `${id}-help` };
+function fieldProps(r: ReturnType<typeof useRefusal>, id: string, idMessage: string) {
+  return { "aria-invalid": r.faulty(id) || undefined, "aria-describedby": r.faulty(id) ? `${idMessage} ${id}-help` : `${id}-help` };
 }
 
 // ── Langue ─────────────────────────────────────────────────────────────────
@@ -123,13 +123,13 @@ function LanguageForm({ d }: { d: SimpleSettings }) {
     });
   };
   return (
-    <form onSubmit={submit} className={`${carte} flex max-w-xl flex-col gap-4 p-5`}>
+    <form onSubmit={submit} className={`${cardClass} flex max-w-xl flex-col gap-4 p-5`}>
       <p className="m-0 text-encre-douce">
         La langue que voit une personne du hub qui n'a pas choisi la sienne, et celle des comptes créés par invitation. Chacun peut toujours choisir sa langue
         dans son compte.
       </p>
       <Field id="language" label="Langue par défaut du hub">
-        <select id="language" value={value} onChange={(e) => setValue(e.target.value)} className={champ} data-testid="language-choice">
+        <select id="language" value={value} onChange={(e) => setValue(e.target.value)} className={fieldClass} data-testid="language-choice">
           {d.language.choices.map((c) => (
             <option key={c.key} value={c.key}>
               {c.label}
@@ -153,22 +153,22 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
   const [months, setMonths] = useState(String(d.finances.safety_months ?? "3").replace(".", ","));
   const [rate, setRate] = useState(d.finances.hourly_rate ?? "");
   const [message, announce, alertRef] = useAnnouncement();
-  const refusal = useRefus("finances-field-error");
+  const refusal = useRefusal("finances-field-error");
   const update = useUpdateFinances();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
     const m = Number(months.trim().replace(",", "."));
     if (!months.trim() || !Number.isFinite(m) || m < 0.5 || m > 24 || !Number.isInteger(m * 2))
-      return refusal.poser("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", "finances-months");
+      return refusal.set("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", "finances-months");
     // Vide : le taux redevient « non fixé ». Sinon un montant en euros, lu
     // comme le serveur le lit (`MontantSaisi`), de 1 € à 1 000 €.
-    const cents = rate.trim() ? lireMontantPositif(rate) : null;
+    const cents = rate.trim() ? readPositifAmount(rate) : null;
     if (rate.trim() && (cents === null || cents < HOURLY_RATE_MIN_CENTS || cents > HOURLY_RATE_MAX_CENTS))
-      return refusal.poser("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", "finances-rate");
-    refusal.poser(null);
+      return refusal.set("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", "finances-rate");
+    refusal.set(null);
     update.mutate(
-      { safety_months: String(m), reference_hourly_rate_euros: cents === null ? "" : versSaisie(cents) },
+      { safety_months: String(m), reference_hourly_rate_euros: cents === null ? "" : toInput(cents) },
       {
         onSuccess: () => announce("Réglages des Finances enregistrés."),
         onError: (x) => announce(errorReason(x, "Les réglages n'ont pas été enregistrés. Réessaie."), true),
@@ -176,13 +176,13 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
     );
   };
   return (
-    <form onSubmit={submit} className={`${carte} flex max-w-xl flex-col gap-4 p-5`} noValidate>
+    <form onSubmit={submit} className={`${cardClass} flex max-w-xl flex-col gap-4 p-5`} noValidate>
       <p className="m-0 text-encre-douce">Les deux réglages de la section Chiffres. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent.</p>
       <Field
         id="finances-months"
         label="Seuil de sécurité (mois de charges courantes)"
         help="En dessous, la trésorerie est « tendue » ; la projection qui passe sous ce seuil la rend « à surveiller ». Par défaut : 3 mois. De 0,5 à 24, par demi-mois."
-        error={refusal.fautif("finances-months") && refusal.message}
+        error={refusal.faulty("finances-months") && refusal.message}
       >
         <input
           id="finances-months"
@@ -190,7 +190,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
           value={months}
           onChange={(e) => setMonths(e.target.value)}
           {...fieldProps(refusal, "finances-months", "finances-field-error")}
-          className={`${champ} tabular-nums`}
+          className={`${fieldClass} tabular-nums`}
           data-testid="finances-months"
         />
       </Field>
@@ -198,7 +198,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
         id="finances-rate"
         label="Taux horaire de référence du Design Lab (€ HT)"
         help="De 1 € à 1 000 €. Laissé vide, aucun écran ne compare les projets à un repère ni ne valorise les heures hors forfait. À fixer quand l'équipe l'a décidé."
-        error={refusal.fautif("finances-rate") && refusal.message}
+        error={refusal.faulty("finances-rate") && refusal.message}
       >
         <input
           id="finances-rate"
@@ -207,7 +207,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
           placeholder="Non fixé"
           onChange={(e) => setRate(e.target.value)}
           {...fieldProps(refusal, "finances-rate", "finances-field-error")}
-          className={`${champ} tabular-nums`}
+          className={`${fieldClass} tabular-nums`}
           data-testid="finances-rate"
         />
       </Field>
@@ -227,17 +227,17 @@ function TaxForm({ d }: { d: SimpleSettings }) {
   const [vat, setVat] = useState(d.taxes.vat_rates);
   const [mileage, setMileage] = useState(d.taxes.mileage_rate);
   const [message, announce, alertRef] = useAnnouncement();
-  const refusal = useRefus("taxes-field-error");
+  const refusal = useRefusal("taxes-field-error");
   const update = useUpdateTaxes();
   const t = d.taxes;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
-    if (!vat.trim()) return refusal.poser("Indique au moins un taux de TVA.", "taxes-vat");
+    if (!vat.trim()) return refusal.set("Indique au moins un taux de TVA.", "taxes-vat");
     const decimalComma = vat.match(/\d+,\d+/);
     if (decimalComma)
-      return refusal.poser(`« ${decimalComma[0]} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5).`, "taxes-vat");
-    refusal.poser(null);
+      return refusal.set(`« ${decimalComma[0]} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5).`, "taxes-vat");
+    refusal.set(null);
     update.mutate(
       { vat_rates_text: vat, mileage_rate_euros: mileage },
       {
@@ -247,20 +247,20 @@ function TaxForm({ d }: { d: SimpleSettings }) {
     );
   };
   return (
-    <form onSubmit={submit} className={`${carte} flex max-w-xl flex-col gap-4 p-5`} noValidate>
+    <form onSubmit={submit} className={`${cardClass} flex max-w-xl flex-col gap-4 p-5`} noValidate>
       <p className="m-0 text-encre-douce">Les taux de TVA proposés dans les finances de ce hub, et le tarif des notes de frais kilométriques. Aucun taux de pays n'est fixé ailleurs.</p>
       <Field
         id="taxes-vat"
         label="Taux de TVA (%)"
         help="Séparés par des virgules ; décimales avec un point. Par exemple « 0, 6, 12, 21 »."
-        error={refusal.fautif("taxes-vat") && refusal.message}
+        error={refusal.faulty("taxes-vat") && refusal.message}
       >
         <input
           id="taxes-vat"
           value={vat}
           onChange={(e) => setVat(e.target.value)}
           {...fieldProps(refusal, "taxes-vat", "taxes-field-error")}
-          className={`${champ} tabular-nums`}
+          className={`${fieldClass} tabular-nums`}
           data-testid="taxes-vat"
         />
       </Field>
@@ -286,7 +286,7 @@ function TaxForm({ d }: { d: SimpleSettings }) {
           value={mileage}
           onChange={(e) => setMileage(e.target.value)}
           aria-describedby="taxes-mileage-help"
-          className={`${champ} tabular-nums`}
+          className={`${fieldClass} tabular-nums`}
           data-testid="taxes-mileage"
         />
       </Field>
@@ -323,7 +323,7 @@ function Toggle({
 }) {
   const stateId = useId();
   return (
-    <section className={`${carte} flex max-w-xl flex-col gap-4 p-5`} aria-labelledby={stateId}>
+    <section className={`${cardClass} flex max-w-xl flex-col gap-4 p-5`} aria-labelledby={stateId}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p id={stateId} className="m-0">
@@ -343,7 +343,7 @@ function Toggle({
           onClick={() => {
             if (!pending) onToggle();
           }}
-          className={`${bouton} flex-none aria-disabled:opacity-60 ${on ? "border border-encre/20 text-encre" : "bg-encre text-white"}`}
+          className={`${buttonClass} flex-none aria-disabled:opacity-60 ${on ? "border border-encre/20 text-encre" : "bg-encre text-white"}`}
           data-testid={`${testId}-toggle`}
         >
           {on ? buttons[0] : buttons[1]}
@@ -392,7 +392,7 @@ function WelcomeScreenPanel({ d }: { d: SimpleSettings }) {
           </div>
         )}
       </Toggle>
-      <section className={`${carte} flex max-w-xl flex-col gap-2 p-5`} aria-labelledby="welcome-screen-waiting">
+      <section className={`${cardClass} flex max-w-xl flex-col gap-2 p-5`} aria-labelledby="welcome-screen-waiting">
         <h2 id="welcome-screen-waiting" className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
           Qui attend encore
         </h2>

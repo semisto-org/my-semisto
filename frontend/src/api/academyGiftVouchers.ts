@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet } from "./academy";
+import type { Tab } from "./academy";
 
 // « Bons-cadeaux » de l'Academy (GET /my/academy/gift-vouchers), lentille
 // `academio`. Les types de bon se règlent par /academio/gift_voucher_kinds
@@ -8,7 +8,7 @@ import type { Onglet } from "./academy";
 // POST /academio/gift_vouchers/:id/deliver et /cancel. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
-export type TypeDeBon = {
+export type VoucherType = {
   id: number;
   nom: string;
   description: string;
@@ -22,16 +22,16 @@ export type TypeDeBon = {
   position: number;
 };
 
-export type EtatBon = "pending" | "scheduled" | "valid" | "used" | "expired" | "cancelled";
+export type VoucherState = "pending" | "scheduled" | "valid" | "used" | "expired" | "cancelled";
 
-export type Bon = {
+export type Voucher = {
   id: number;
   code: string;
   type: string;
   places: number;
   places_utilisees: number;
   montant_cents: number;
-  etat: EtatBon;
+  etat: VoucherState;
   etat_libelle: string;
   acheteur: string;
   acheteur_email: string;
@@ -47,9 +47,9 @@ export type Bon = {
 
 // 2026-12-15 : l'offre entreprises. Une commande en nombre, sa facture émise
 // d'office, ses bons émis au paiement de la facture.
-export type EtatCommande = "ordered" | "invoiced" | "paid" | "cancelled";
+export type CommandState = "ordered" | "invoiced" | "paid" | "cancelled";
 
-export type Commande = {
+export type Command = {
   id: number;
   entreprise: string;
   numero_tva: string | null;
@@ -58,7 +58,7 @@ export type Commande = {
   bons: number;
   montant_cents: number;
   remise_pourcentage: number;
-  etat: EtatCommande;
+  etat: CommandState;
   etat_libelle: string;
   facture: { id: number; numero: string | null; envoyee: boolean } | null;
   erreur_facture: string | null;
@@ -69,23 +69,23 @@ export type Commande = {
   lignes: { type: string; places: number; quantite: number; prix_cents: number }[];
 };
 
-export type Remise = { seuil: number | null; pourcentage: number };
+export type Discount = { seuil: number | null; pourcentage: number };
 
-export type BonsCadeaux = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+export type GiftVouchers = {
+  onglets: Tab[];
+  sous_onglets: Tab[];
   lien_public: string | null;
   types_activite: { id: number; nom: string }[];
   taux_tva: string[];
-  types: TypeDeBon[];
+  types: VoucherType[];
   totaux: { vendus: number; montant_cents: number; places: number; places_utilisees: number };
-  bons: Bon[];
+  bons: Voucher[];
   lien_entreprises: string | null;
-  remise: Remise;
-  commandes: Commande[];
+  remise: Discount;
+  commandes: Command[];
 };
 
-export type ChampsType = {
+export type FieldsType = {
   name: string;
   description: string;
   training_type_id: string;
@@ -96,37 +96,37 @@ export type ChampsType = {
   active: boolean;
 };
 
-const CLE = ["academy", "gift-vouchers"] as const;
+const KEY = ["academy", "gift-vouchers"] as const;
 
-export function useBonsCadeaux(enabled = true) {
-  return useQuery<BonsCadeaux>({
-    queryKey: [...CLE],
-    queryFn: ({ signal }) => api<{ academy_gift_vouchers: BonsCadeaux }>("/my/academy/gift-vouchers", { signal }).then((r) => r.academy_gift_vouchers),
+export function useGiftVouchers(enabled = true) {
+  return useQuery<GiftVouchers>({
+    queryKey: [...KEY],
+    queryFn: ({ signal }) => api<{ academy_gift_vouchers: GiftVouchers }>("/my/academy/gift-vouchers", { signal }).then((r) => r.academy_gift_vouchers),
     enabled,
   });
 }
 
-function useEcriture<V, R>(appel: (v: V) => Promise<R>) {
+function useWriting<V, R>(call: (v: V) => Promise<R>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: appel, onSuccess: () => client.invalidateQueries({ queryKey: [...CLE] }) });
+  return useMutation({ mutationFn: call, onSuccess: () => client.invalidateQueries({ queryKey: [...KEY] }) });
 }
 
-export const useEnregistrerType = () =>
-  useEcriture<{ id?: number; champs: Partial<ChampsType> }, unknown>(({ id, champs }) =>
-    api(id ? `/academio/gift_voucher_kinds/${id}` : "/academio/gift_voucher_kinds", { method: id ? "PATCH" : "POST", body: champs }),
+export const useSaveType = () =>
+  useWriting<{ id?: number; champs: Partial<FieldsType> }, unknown>(({ id, champs: fields }) =>
+    api(id ? `/academio/gift_voucher_kinds/${id}` : "/academio/gift_voucher_kinds", { method: id ? "PATCH" : "POST", body: fields }),
   );
 
-export const useSupprimerType = () => useEcriture<number, unknown>((id) => api(`/academio/gift_voucher_kinds/${id}`, { method: "DELETE" }));
+export const useDeleteType = () => useWriting<number, unknown>((id) => api(`/academio/gift_voucher_kinds/${id}`, { method: "DELETE" }));
 
-export const useEnvoyerBon = () => useEcriture<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/deliver`, { method: "POST" }));
+export const useSendVoucher = () => useWriting<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/deliver`, { method: "POST" }));
 
-export const useAnnulerBon = () => useEcriture<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/cancel`, { method: "POST" }));
+export const useCancelVoucher = () => useWriting<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/cancel`, { method: "POST" }));
 
-export const useEnregistrerRemise = () =>
-  useEcriture<{ discount_threshold: string; discount_percent: string }, unknown>((champs) =>
-    api("/academio/gift_voucher_settings", { method: "PATCH", body: champs }),
+export const useSaveDiscount = () =>
+  useWriting<{ discount_threshold: string; discount_percent: string }, unknown>((fields) =>
+    api("/academio/gift_voucher_settings", { method: "PATCH", body: fields }),
   );
 
-export const useFacturerCommande = () => useEcriture<number, unknown>((id) => api(`/academio/gift_voucher_orders/${id}/invoice`, { method: "POST" }));
+export const useInvoiceCommand = () => useWriting<number, unknown>((id) => api(`/academio/gift_voucher_orders/${id}/invoice`, { method: "POST" }));
 
-export const useAnnulerCommande = () => useEcriture<number, unknown>((id) => api(`/academio/gift_voucher_orders/${id}/cancel`, { method: "POST" }));
+export const useCancelCommand = () => useWriting<number, unknown>((id) => api(`/academio/gift_voucher_orders/${id}/cancel`, { method: "POST" }));

@@ -121,4 +121,4 @@ export function useUpdateCard() {
 
 // « Me déconnecter » (v1 DELETE /my/logout) : le portail et la session de l'app
 // se ferment ; l'écran part vers `redirect`, la connexion du portail.
-export const seDeconnecter = () => api<{ redirect: string }>("/my/session", { method: "DELETE" });
+export const disconnectSelf = () => api<{ redirect: string }>("/my/session", { method: "DELETE" });

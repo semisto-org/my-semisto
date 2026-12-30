@@ -75,7 +75,7 @@ export function ScheduledMails({ overview, onTakeBack }: { overview: MailOvervie
           <li key={d.id} className="border-t border-encre/7 py-3 first:border-0 first:pt-1.5 last:pb-0">
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold"><span className="font-normal">{sentTo(d).label} </span>{sentTo(d).names}</span>
-              {d.author && <Avatar name={d.author.name} size={22} outline={false} annoncer />}
+              {d.author && <Avatar name={d.author.name} size={22} outline={false} announce />}
             </div>
             {d.conversation_id === null
               ? <p className="m-0 mt-[3px] truncate text-courant">{subjectOf(d.subject)}</p>

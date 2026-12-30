@@ -4,8 +4,8 @@ import { ApiError } from "../../api/client";
 import { useCarry, useCarryAll, useSortTask, type MeetingPage, type OpenTask } from "../../api/meetings";
 import { Button } from "../../ui/Button";
 import { SearchSelect } from "../../ui/SearchSelect";
-import { carte, focus } from "../academy/CadreAcademy";
-import { titreSection, refusal, useRefocus, type Feedback } from "./Common";
+import { card as cardClass, focus } from "../academy/AcademyLayout";
+import { sectionTitle as sectionTitleClass, refusal, useRefocus, type Feedback } from "./Common";
 
 // The tasks still open from EVERY earlier edition of this meeting (Michael,
 // 2026-12-24), to sort when it opens: done, kept, handed over, dropped. Person
@@ -79,10 +79,10 @@ export function MeetingTriage({ m, feedback, whole = false }: { m: MeetingPage; 
   };
 
   return (
-    <section aria-labelledby="meeting-triage" className={`${carte} carte-page flex flex-col gap-4 p-5`} data-testid="meeting-triage">
+    <section aria-labelledby="meeting-triage" className={`${cardClass} carte-page flex flex-col gap-4 p-5`} data-testid="meeting-triage">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 id="meeting-triage" data-focus="triage-title" tabIndex={-1} className={`${titreSection} outline-none`}>
+          <h2 id="meeting-triage" data-focus="triage-title" tabIndex={-1} className={`${sectionTitleClass} outline-none`}>
             Tâches encore ouvertes
             {left.length > 0 && <span className="font-bold text-texte-discret"> · {left.length} à trier</span>}
           </h2>
@@ -201,7 +201,7 @@ function Row({ m, t, answer, mark, feedback }: { m: MeetingPage; t: OpenTask; an
             etiquette={`Confier « ${t.body} » à`}
             options={[{ valeur: "", libelle: "Choisir une personne" }, ...m.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
             valeur=""
-            onChoisir={hand}
+            onChoose={hand}
           />
           <button
             type="button"

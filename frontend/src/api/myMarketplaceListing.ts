@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { GenreAnnonce } from "./myMarketplace";
+import type { AnnouncementKind } from "./myMarketplace";
 
 // The page of a marketplace listing, and the form to publish or correct one's
 // own (app/controllers/api/v1/my_marketplace_listings_controller.rb, after the
@@ -13,7 +13,7 @@ export type LocationKind = "pickup" | "online";
 export type ListingPage = {
   id: number;
   hub: { id: number; name: string } | null;
-  kind: GenreAnnonce;
+  kind: AnnouncementKind;
   kind_label: string;
   status: ListingStatus;
   validated: boolean;
@@ -53,7 +53,7 @@ export type ListingRequest = {
 export type ListingValues = {
   id: number;
   hub_id: number;
-  kind: GenreAnnonce;
+  kind: AnnouncementKind;
   title: string;
   status: ListingStatus;
   description_html: string;
@@ -73,7 +73,7 @@ export type ListingValues = {
 export type ListingForm = {
   hubs: { id: number; name: string }[];
   default_hub_id: number | null;
-  kinds: { value: GenreAnnonce; label: string }[];
+  kinds: { value: AnnouncementKind; label: string }[];
   max_photos: number;
   max_photo_bytes: number;
   photo_types: string[];
@@ -82,7 +82,7 @@ export type ListingForm = {
 
 export type ListingInput = {
   hub_id?: number | null;
-  kind: GenreAnnonce;
+  kind: AnnouncementKind;
   title: string;
   description: string;
   price_semos: string;

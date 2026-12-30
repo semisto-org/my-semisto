@@ -16,39 +16,39 @@ export const square = "inline-flex h-[29px] w-[29px] flex-none items-center just
 export const flat = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function AssignButton({ conversation, me, people, onChange }: { conversation: MailConversation; me: number; people: MailPerson[]; onChange: Change }) {
-  const { assignee } = conversation;
-  const label = !assignee ? "Attribuer" : assignee.id === me ? "Attribuée à toi" : `Attribuée à ${assignee.short_name}`;
+  const { assignee: assigned } = conversation;
+  const label = !assigned ? "Attribuer" : assigned.id === me ? "Attribuée à toi" : `Attribuée à ${assigned.short_name}`;
   return (
     <Popover
       label={label}
       align="left"
       width="w-72"
-      className={`inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-full border-encre/14 bg-white text-secondaire font-bold text-encre hover:bg-canevas @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:border @min-[44rem]/mail:pr-2.5 ${assignee ? "px-1" : "border px-3 @min-[44rem]/mail:pl-2.5"}`}
+      className={`inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-full border-encre/14 bg-white text-secondaire font-bold text-encre hover:bg-canevas @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:border @min-[44rem]/mail:pr-2.5 ${assigned ? "px-1" : "border px-3 @min-[44rem]/mail:pl-2.5"}`}
       trigger={
         <>
-          {assignee ? <Avatar name={assignee.name} size={21} outline={false} /> : <Icon name="espaceMembre" size={15} />}
+          {assigned ? <Avatar name={assigned.name} size={21} outline={false} /> : <Icon name="memberSpace" size={15} />}
           <span className="max-w-[11rem] truncate">{label}</span>
-          <Icon name="chevronBas" size={13} />
+          <Icon name="chevronDown" size={13} />
         </>
       }
     >
-      {(close) => <PeopleList me={me} people={people} assignee={assignee} onPick={(id) => { close(); onChange({ assignee_id: id }); }} />}
+      {(close) => <PeopleList me={me} people={people} assignee={assigned} onPick={(id) => { close(); onChange({ assignee_id: id }); }} />}
     </Popover>
   );
 }
 
-export function PeopleList({ me, people, assignee, onPick }: { me: number; people: MailPerson[]; /** undefined: several conversations, given to different people. */ assignee: MailPerson | null | undefined; onPick: (id: number | null) => void }) {
+export function PeopleList({ me, people, assignee: assigned, onPick }: { me: number; people: MailPerson[]; /** undefined: several conversations, given to different people. */ assignee: MailPerson | null | undefined; onPick: (id: number | null) => void }) {
   const mine = people.find((p) => p.id === me);
   const face = (name: string) => <Avatar name={name} size={24} outline={false} />;
   const choices: Choice[] = [
-    ...(mine && assignee?.id !== me ? [{ id: me, label: "Je m'en occupe", words: mine.name, lead: face(mine.name), className: "font-bold" }] : []),
-    ...people.filter((p) => p.id !== me && p.id !== assignee?.id).map((p) => ({ id: p.id, label: p.name, lead: face(p.name) })),
-    ...(assignee === null ? [] : [{ id: null, label: assignee ? "Ne plus l'attribuer" : "Ne plus les attribuer", lead: <NoOne />, className: "text-texte-discret" }]),
+    ...(mine && assigned?.id !== me ? [{ id: me, label: "Je m'en occupe", words: mine.name, lead: face(mine.name), className: "font-bold" }] : []),
+    ...people.filter((p) => p.id !== me && p.id !== assigned?.id).map((p) => ({ id: p.id, label: p.name, lead: face(p.name) })),
+    ...(assigned === null ? [] : [{ id: null, label: assigned ? "Ne plus l'attribuer" : "Ne plus les attribuer", lead: <NoOne />, className: "text-texte-discret" }]),
   ];
   return <SearchList label="Personnes" search="Chercher une personne" none="Personne de ce nom" choices={choices} onPick={onPick} />;
 }
 
-export const NoOne = () => <span aria-hidden="true" className="inline-flex w-6 justify-center"><Icon name="fermer" size={15} /></span>;
+export const NoOne = () => <span aria-hidden="true" className="inline-flex w-6 justify-center"><Icon name="close" size={15} /></span>;
 
 export type Choice = { id: number | null; label: string; /** Found by them too. */ words?: string; lead: ReactNode; hint?: string; className?: string };
 
@@ -75,7 +75,7 @@ export function SearchList({ label, search, none, choices, onPick, onType }: { l
     <>
       <label className="relative mb-1.5 flex items-center">
         <span className="sr-only">{search}</span>
-        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={15} /></span>
+        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="search" size={15} /></span>
         <input
           type="text"
           role="combobox"
@@ -136,7 +136,7 @@ export function StatusButtons({ conversation, onChange, compact }: { conversatio
           className={`${compact ? round : small} ${status === "waiting" ? "bg-tuile-lavande!" : ""}`}
           trigger={
             <>
-              <Icon name="heures" size={compact ? 20 : 15} />
+              <Icon name="hours" size={compact ? 20 : 15} />
               {!compact && waitingLabel}
             </>
           }
@@ -207,7 +207,7 @@ export function BinItems({ onBin, spamOnly = false }: { onBin: (as: MailBin["as"
       </button>
       {!spamOnly && (
         <button type="button" className={popoverItem} onClick={() => onBin("trash")}>
-          <Icon name="corbeille" size={16} />
+          <Icon name="trash" size={16} />
           Supprimer
         </button>
       )}
@@ -218,7 +218,7 @@ export function BinItems({ onBin, spamOnly = false }: { onBin: (as: MailBin["as"
 /** On a wide screen; on a phone it is in the menu. */
 export const DeleteButton = ({ onDelete }: { onDelete: () => void }) => (
   <button type="button" aria-label="Supprimer la conversation" data-hint="Supprimer" onClick={onDelete} className={`${square} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`}>
-    <Icon name="corbeille" size={15} />
+    <Icon name="trash" size={15} />
   </button>
 );
 
@@ -228,7 +228,7 @@ export function MoreActions({ bookmark, onTask, onForward, onUnread, onFile, onB
       {(close) => (
         <>
           <button type="button" className={popoverItem} onClick={() => { close(); onTask(); }}>
-            <Icon name="taches" size={16} />
+            <Icon name="tasks" size={16} />
             Créer une tâche
           </button>
           {bookmark?.(close)}

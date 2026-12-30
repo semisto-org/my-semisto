@@ -4,12 +4,12 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage, MeetingTypeDetail } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { retenirVueReunion } from "./vue/VueReunion";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { retainMeetingView } from "./view/MeetingView";
 
 // These tests read the page's own running layout; the full-screen meeting
 // view (« Vue réunion ») has its own tests in vue/.
-beforeEach(() => [39, 40, 41].forEach((id) => retenirVueReunion(id, false)));
+beforeEach(() => [39, 40, 41].forEach((id) => retainMeetingView(id, false)));
 
 const ME = {
   me: {
@@ -73,22 +73,22 @@ const TYPE: MeetingTypeDetail = {
   decisions: [{ recording_id: 39, edition_title: "Réunion d'équipe : octobre", starts_at: "2026-11-03T09:00:00+01:00", decision: "On garde l'enveloppe." }],
 };
 
-function stub(reponses: Record<string, unknown>) {
+function stub(answers: Record<string, unknown>) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const chemin = url.replace(/^\/api\/v1/, "");
-      return chemin in reponses ? ok(reponses[chemin]) : ok({ error: { code: "not_found" } }, 404);
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      const path = url.replace(/^\/api\/v1/, "");
+      return path in answers ? ok(answers[path]) : ok({ error: { code: "not_found" } }, 404);
     }),
   );
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -114,20 +114,20 @@ describe("Meetings", () => {
     expect(await screen.findByRole("heading", { name: "Réunion d'équipe", level: 1 })).toBeInTheDocument();
     expect(screen.getByTestId("meeting-type-tally")).toHaveTextContent("1 édition · 2 faites sur 3");
     expect(screen.getByRole("link", { name: /Le tableau partagé/ })).toHaveAttribute("target", "_blank");
-    const editions = within(screen.getByTestId("meeting-type-editions"));
-    expect(editions.getByRole("link", { name: "Réunion d'équipe : novembre" })).toHaveAttribute("href", "/meetings/40");
-    expect(editions.getByText(/2 faites sur 3/)).toBeInTheDocument();
+    const editings = within(screen.getByTestId("meeting-type-editions"));
+    expect(editings.getByRole("link", { name: "Réunion d'équipe : novembre" })).toHaveAttribute("href", "/meetings/40");
+    expect(editings.getByText(/2 faites sur 3/)).toBeInTheDocument();
     expect(within(screen.getByTestId("meeting-type-decisions")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
   });
 
   it("a type page: the summary of an edition's minutes sits under its link, nothing when there is none", async () => {
-    const autre = { ...TYPE.editions[0], recording_id: 41, title: "Réunion d'équipe : décembre", recap_summary: null };
-    stub({ "/meeting_types/7": { meeting_type: { ...TYPE, editions: [{ ...TYPE.editions[0], recap_summary: "On a planté la haie nord." }, autre] } } });
+    const other = { ...TYPE.editions[0], recording_id: 41, title: "Réunion d'équipe : décembre", recap_summary: null };
+    stub({ "/meeting_types/7": { meeting_type: { ...TYPE, editions: [{ ...TYPE.editions[0], recap_summary: "On a planté la haie nord." }, other] } } });
     renderPage("/meetings/types/7");
     await screen.findByRole("heading", { name: "Réunion d'équipe", level: 1 });
-    const resumes = screen.getAllByTestId("meeting-type-edition-summary");
-    expect(resumes).toHaveLength(1);
-    expect(resumes[0]).toHaveTextContent("On a planté la haie nord.");
+    const summaries = screen.getAllByTestId("meeting-type-edition-summary");
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toHaveTextContent("On a planté la haie nord.");
   });
 
   it("a meeting page reads its facts, agenda, notes and tasks", async () => {
@@ -146,15 +146,15 @@ describe("Meetings", () => {
     expect(screen.queryByRole("link", { name: "Coordination" })).toBeNull();
     expect(screen.getByRole("link", { name: /Édition précédente : Réunion d'équipe : octobre/ })).toHaveAttribute("href", "/meetings/39");
 
-    const carte = screen.getByTestId("meeting-agenda-card");
-    expect(carte).toContainElement(screen.getByTestId("meeting-agenda"));
+    const card = screen.getByTestId("meeting-agenda-card");
+    expect(card).toContainElement(screen.getByTestId("meeting-agenda"));
     const agenda = within(screen.getByTestId("meeting-agenda"));
     // Running: the covered points fold into one line, opened on demand.
-    const traites = agenda.getByTestId("agenda-done-toggle");
-    expect(traites).toHaveTextContent("1 point traité · Budget 2027");
+    const processed = agenda.getByTestId("agenda-done-toggle");
+    expect(processed).toHaveTextContent("1 point traité · Budget 2027");
     expect(agenda.queryByRole("heading", { name: "Budget 2027", level: 3 })).toBeNull();
-    fireEvent.click(traites);
-    expect(traites).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(processed);
+    expect(processed).toHaveAttribute("aria-expanded", "true");
     expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toHaveClass("font-bold", "text-texte-discret");
     expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).not.toHaveClass("line-through");
     const point = agenda.getByTestId("agenda-point");
@@ -186,10 +186,10 @@ describe("Meetings", () => {
     stub({ "/my/meetings/40": { meeting: { ...MEETING, status: "ended" } } });
     renderPage("/meetings/40");
     expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
-    const carte = screen.getByTestId("meeting-agenda-card");
-    const aide = within(carte).getByRole("button", { name: "À propos de l'ordre du jour" });
-    expect(carte).toContainElement(aide);
-    fireEvent.click(aide);
+    const card = screen.getByTestId("meeting-agenda-card");
+    const help = within(card).getByRole("button", { name: "À propos de l'ordre du jour" });
+    expect(card).toContainElement(help);
+    fireEvent.click(help);
     expect(screen.getByTestId("aide-contextuelle-contenu")).toHaveTextContent(
       "L'ordre du jour est aux mains des organisateurs : il se met à jour en direct chez tout le monde. Un sujet à proposer ? Juste en dessous, « Propositions ».",
     );
@@ -210,11 +210,11 @@ describe("Meetings", () => {
     renderPage("/meetings/40");
     expect(await screen.findByRole("heading", { name: "Décisions", level: 3 })).toBeInTheDocument();
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const lien = screen.getByRole("link", { name: url });
-    expect(lien.closest("article")).toHaveClass("min-w-0");
-    let porteur: HTMLElement | null = lien;
-    while (porteur && !porteur.className.includes("[&_a]:underline")) porteur = porteur.parentElement;
-    expect(porteur, "the rich text container styles its links").not.toBeNull();
+    const link = screen.getByRole("link", { name: url });
+    expect(link.closest("article")).toHaveClass("min-w-0");
+    let holder: HTMLElement | null = link;
+    while (holder && !holder.className.includes("[&_a]:underline")) holder = holder.parentElement;
+    expect(holder, "the rich text container styles its links").not.toBeNull();
   });
 
   it("a cancelled event outside meeting mode: the banner, no agenda nor minutes", async () => {

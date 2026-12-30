@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useMeetingTypes } from "../../api/meetings";
-import { carte, focus } from "../academy/CadreAcademy";
+import { card as cardClass, focus } from "../academy/AcademyLayout";
 import { Breadcrumb, LoadState } from "./Common";
 
 // The recurring meetings of the hub: one card per meeting type, each opening its
@@ -32,7 +32,7 @@ export function Meetings() {
         ) : (
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2" data-testid="meeting-types">
             {types.data?.map((t) => (
-              <li key={t.id} className={`${carte} p-5`}>
+              <li key={t.id} className={`${cardClass} p-5`}>
                 <h2 className="m-0 text-lg font-extrabold">
                   <Link to={`/meetings/types/${t.id}`} className={`inline-flex min-h-11 items-center break-words text-prune underline ${focus}`}>
                     {t.name}

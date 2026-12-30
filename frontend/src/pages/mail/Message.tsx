@@ -134,7 +134,7 @@ function Attachment({ file, onFile }: { file: MailAttachment; onFile: () => void
         <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
       </a>
       <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} data-hint="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
-        <Icon name="dossier" size={16} />
+        <Icon name="folder" size={16} />
       </button>
     </li>
   );

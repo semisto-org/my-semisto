@@ -1,69 +1,69 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { NoteVocale } from "./messagerie";
+import type { VoiceNote } from "./messaging";
 import { api } from "./client";
-import { projectHomeKey, type AccueilDuProjet, type LigneApercu } from "./projectHome";
-import type { CategorieMessage } from "./projectMessages";
-import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne, ReferenceDuRecording } from "./recordingThread";
+import { projectHomeKey, type ProjectHome, type PreviewRow } from "./projectHome";
+import type { MessageCategory } from "./projectMessages";
+import type { RecordingComment as MessageComment, RecordingReaders, Person, RecordingReference } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
 // résolue dans le hub du projet (app/models/message_du_projet.rb). Les
 // `body_html` sont rendus et assainis par ActionText côté serveur : c'est le
 // seul HTML que l'écran injecte.
 
-export type { Personne, CommentaireDuRecording as CommentaireDuMessage } from "./recordingThread";
-export { texteEnHtml } from "./recordingThread";
+export type { Person, RecordingComment as MessageComment } from "./recordingThread";
+export { textInHtml } from "./recordingThread";
 
-export type MessageDuProjet = {
+export type ProjectMessage = {
   projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
   tableau: { id: number; title: string; premier: boolean };
   message: {
     id: number;
     title: string;
     status: string;
-    category: CategorieMessage | null;
-    auteur: Personne | null;
+    category: MessageCategory | null;
+    auteur: Person | null;
     created_at: string;
     body_html: string | null;
     epingle: boolean;
-    note_vocale: NoteVocale | null;
+    note_vocale: VoiceNote | null;
   };
-  commentaires: CommentaireDuMessage[];
-  boosts: { id: number; content: string; auteur: Personne | null }[];
-  abonnes: Personne[];
+  commentaires: MessageComment[];
+  boosts: { id: number; content: string; auteur: Person | null }[];
+  abonnes: Person[];
   abonne: boolean;
   // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
-  lecteurs?: LecteursDuRecording;
+  lecteurs?: RecordingReaders;
   // « Références » : les endroits qui lient ce message, que je peux voir.
-  references?: ReferenceDuRecording[];
+  references?: RecordingReference[];
   // « Modifier » : null quand je ne peux pas (ni auteur ni admin du hub, ou
   // projet en lecture seule). Le corps ne se reprend dans l'éditeur que s'il
   // n'a pas de pièce jointe (`body_editable`).
-  edit: EditionDuMessage | null;
+  edit: MessageEditing | null;
 };
 
 // Une catégorie proposée au composeur ; `news` : « Nouvelles du mois », qui
 // part à tous les membres (le bandeau le dit au moment du choix).
-export type CategorieProposee = { id: number; label: string; news: boolean };
+export type ProposedCategory = { id: number; label: string; news: boolean };
 
-export type EditionDuMessage = {
+export type MessageEditing = {
   body_editable: boolean;
   body_source_html: string | null;
-  categories: CategorieProposee[];
+  categories: ProposedCategory[];
 };
 
 // GET /api/v1/my/projects/:id/messages/new : le composeur (app/models/message_composer.rb).
-export type ComposeurMessage = {
+export type MessageComposer = {
   project: { id: number; name: string; hub_id: number };
   board: { id: number; title: string };
-  categories: CategorieProposee[];
+  categories: ProposedCategory[];
   subscribers: { id: number; name: string }[];
   people: { id: number; name: string }[];
   // Mon brouillon rouvert (`?draft=`), absent sinon.
-  draft?: BrouillonRepris;
+  draft?: ResumedDraft;
 };
 
 // Un brouillon rouvert dans un composeur, tel que GET /drafts le décrit.
-export type BrouillonRepris = {
+export type ResumedDraft = {
   id: number;
   title: string | null;
   body: string;
@@ -77,35 +77,35 @@ export type BrouillonRepris = {
 
 export type ModeNotification = "subscribers" | "selected" | "none";
 
-export const projectMessageKey = (projetId: number, messageId: number) => ["project-message", projetId, messageId] as const;
+export const projectMessageKey = (projectId: number, messageId: number) => ["project-message", projectId, messageId] as const;
 
-export function useMessageDuProjet(projetId: number, messageId: number) {
-  return useQuery<MessageDuProjet>({
-    queryKey: projectMessageKey(projetId, messageId),
+export function useProjectMessage(projectId: number, messageId: number) {
+  return useQuery<ProjectMessage>({
+    queryKey: projectMessageKey(projectId, messageId),
     queryFn: ({ signal }) =>
-      api<{ project_message: MessageDuProjet }>(`/my/projects/${projetId}/messages/${messageId}`, { signal }).then((r) => r.project_message),
-    enabled: Number.isInteger(projetId) && projetId > 0 && Number.isInteger(messageId) && messageId > 0,
+      api<{ project_message: ProjectMessage }>(`/my/projects/${projectId}/messages/${messageId}`, { signal }).then((r) => r.project_message),
+    enabled: Number.isInteger(projectId) && projectId > 0 && Number.isInteger(messageId) && messageId > 0,
   });
 }
 
-export function useComposeurMessage(projetId: number, tableauId: string | null, brouillonId: string | null = null) {
+export function useMessageComposer(projectId: number, tableId: string | null, draftId: string | null = null) {
   const q = new URLSearchParams();
-  if (tableauId) q.set("board_id", tableauId);
-  if (brouillonId) q.set("draft_id", brouillonId);
+  if (tableId) q.set("board_id", tableId);
+  if (draftId) q.set("draft_id", draftId);
   const qs = q.toString();
-  return useQuery<ComposeurMessage>({
-    queryKey: ["project-message-composer", projetId, tableauId, brouillonId],
+  return useQuery<MessageComposer>({
+    queryKey: ["project-message-composer", projectId, tableId, draftId],
     queryFn: ({ signal }) =>
-      api<{ message_composer: ComposeurMessage }>(`/my/projects/${projetId}/messages/new${qs ? `?${qs}` : ""}`, { signal }).then(
+      api<{ message_composer: MessageComposer }>(`/my/projects/${projectId}/messages/new${qs ? `?${qs}` : ""}`, { signal }).then(
         (r) => r.message_composer,
       ),
-    enabled: Number.isInteger(projetId) && projetId > 0,
+    enabled: Number.isInteger(projectId) && projectId > 0,
     // Le composeur ne se recharge pas sous les doigts de qui écrit.
     refetchOnWindowFocus: false,
   });
 }
 
-export type NouveauMessage = {
+export type NewMessage = {
   boardId: number;
   title: string;
   body: string;
@@ -122,11 +122,11 @@ export type NouveauMessage = {
 
 // Publier, enregistrer le brouillon ou programmer : l'onglet se recharge
 // (nouveau message, « Continuer la rédaction »).
-export function useEcrireMessage(projetId: number) {
+export function useWriteMessage(projectId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (m: NouveauMessage) =>
-      api<{ message?: { id: number }; draft?: { id: number; publish_at: string | null } }>(`/my/projects/${projetId}/messages`, {
+    mutationFn: (m: NewMessage) =>
+      api<{ message?: { id: number }; draft?: { id: number; publish_at: string | null } }>(`/my/projects/${projectId}/messages`, {
         method: "POST",
         body: {
           board_id: m.boardId,
@@ -142,7 +142,7 @@ export function useEcrireMessage(projetId: number) {
         },
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["project-messages", projetId] });
+      void client.invalidateQueries({ queryKey: ["project-messages", projectId] });
       void client.invalidateQueries({ queryKey: ["mes-brouillons"] });
     },
   });
@@ -151,20 +151,20 @@ export function useEcrireMessage(projetId: number) {
 // Un geste sur le message : la page ET l'onglet (compteur de commentaires,
 // pastille « non lu ») se rechargent. Rendre la promesse d'invalidation garde
 // la mutation « en cours » jusqu'à ce que la page soit à jour.
-function useGeste<V>(projetId: number, messageId: number, appel: (v: V) => Promise<unknown>) {
+function useAction<V>(projectId: number, messageId: number, call: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: appel,
+    mutationFn: call,
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: ["project-messages", projetId] });
-      return client.invalidateQueries({ queryKey: projectMessageKey(projetId, messageId) });
+      void client.invalidateQueries({ queryKey: ["project-messages", projectId] });
+      return client.invalidateQueries({ queryKey: projectMessageKey(projectId, messageId) });
     },
   });
 }
 
-export function useModifierMessage(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null; noteVocale?: string | null; retirerNote?: boolean }) =>
-    api(`/my/projects/${projetId}/messages/${messageId}`, {
+export function useEditMessage(projectId: number, messageId: number) {
+  return useAction(projectId, messageId, (m: { title: string; body?: string; categoryId: number | null; noteVocale?: string | null; retirerNote?: boolean }) =>
+    api(`/my/projects/${projectId}/messages/${messageId}`, {
       method: "PATCH",
       body: {
         title: m.title,
@@ -177,28 +177,28 @@ export function useModifierMessage(projetId: number, messageId: number) {
   );
 }
 
-export function useEpingler(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (epingler: boolean) =>
-    api(`/my/projects/${projetId}/messages/${messageId}/pin`, { method: epingler ? "POST" : "DELETE" }),
+export function usePin(projectId: number, messageId: number) {
+  return useAction(projectId, messageId, (pin: boolean) =>
+    api(`/my/projects/${projectId}/messages/${messageId}/pin`, { method: pin ? "POST" : "DELETE" }),
   );
 }
 
 // Archiver et restaurer passent par la spine, avec le hub du projet.
-export function useArchiver(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (a: { hubId: number; archiver: boolean }) =>
+export function useArchive(projectId: number, messageId: number) {
+  return useAction(projectId, messageId, (a: { hubId: number; archiver: boolean }) =>
     api(`/recordings/${messageId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
   );
 }
 
 // La corbeille : la page n'existe plus ensuite, seul l'onglet se recharge
 // (recharger la page répondrait 404).
-export function useMettreALaCorbeille(projetId: number, messageId: number) {
+export function usePutToTrash(projectId: number, messageId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (hubId: number) => api(`/recordings/${messageId}`, { method: "DELETE", hubId }),
     onSuccess: () => {
-      client.removeQueries({ queryKey: projectMessageKey(projetId, messageId) });
-      return client.invalidateQueries({ queryKey: ["project-messages", projetId] });
+      client.removeQueries({ queryKey: projectMessageKey(projectId, messageId) });
+      return client.invalidateQueries({ queryKey: ["project-messages", projectId] });
     },
   });
 }
@@ -209,29 +209,29 @@ export function useMettreALaCorbeille(projetId: number, messageId: number) {
 // The project home's Messages card drops its « nouveau » chip at once: its
 // cached copy is flipped to read, so coming back never flashes the old chip,
 // and it is then re-read from the server like the other screens.
-export function useMarquerLu(projetId: number) {
+export function useMarkRead(projectId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (m: { id: number; hubId: number }) => api(`/recordings/${m.id}/read`, { method: "POST", hubId: m.hubId }),
     onSuccess: (_r, m) => {
-      client.setQueryData<AccueilDuProjet>(projectHomeKey(projetId), (accueil) => accueil && marquerLuDansLAccueil(accueil, m.id));
+      client.setQueryData<ProjectHome>(projectHomeKey(projectId), (home) => home && markReadInHome(home, m.id));
       return Promise.all([
-        client.invalidateQueries({ queryKey: projectHomeKey(projetId) }),
-        client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
-        client.invalidateQueries({ queryKey: projectMessageKey(projetId, m.id) }),
+        client.invalidateQueries({ queryKey: projectHomeKey(projectId) }),
+        client.invalidateQueries({ queryKey: ["project-messages", projectId] }),
+        client.invalidateQueries({ queryKey: projectMessageKey(projectId, m.id) }),
       ]);
     },
   });
 }
 
 // The home with one message preview marked read; untouched when it is not shown.
-export function marquerLuDansLAccueil(accueil: AccueilDuProjet, messageId: number): AccueilDuProjet {
-  const vue = (l: LigneApercu) => l.id === messageId && l.read === false;
-  if (!accueil.outils.some((o) => o.kind === "message_board" && o.apercu.some(vue))) return accueil;
+export function markReadInHome(home: ProjectHome, messageId: number): ProjectHome {
+  const view = (l: PreviewRow) => l.id === messageId && l.read === false;
+  if (!home.outils.some((o) => o.kind === "message_board" && o.apercu.some(view))) return home;
   return {
-    ...accueil,
-    outils: accueil.outils.map((o) =>
-      o.kind === "message_board" ? { ...o, apercu: o.apercu.map((l) => (vue(l) ? { ...l, read: true } : l)) } : o,
+    ...home,
+    outils: home.outils.map((o) =>
+      o.kind === "message_board" ? { ...o, apercu: o.apercu.map((l) => (view(l) ? { ...l, read: true } : l)) } : o,
     ),
   };
 }

@@ -1,6 +1,6 @@
 import { useSettingsOverview } from "../../api/hubSettings";
-import { CadreReglages, carte, focus, useAdminDuHub } from "./CadreReglages";
-import { Lien } from "../academy/CadreAcademy";
+import { SettingsFrame, cardClass, focus, useHubAdmin } from "./SettingsLayout";
+import { AppLink } from "../academy/AcademyLayout";
 
 // « Réglages du hub › Général », après l'accueil v1 (`/hub_settings`) : une
 // tuile par section des réglages, rangées par groupe comme la navigation, et
@@ -9,10 +9,10 @@ import { Lien } from "../academy/CadreAcademy";
 // mots ; la couleur ne fait que le souligner. Admins du hub.
 
 export function SettingsHome() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useSettingsOverview(admin === true);
   return (
-    <CadreReglages titre="Général" ecran="general" admin={admin} requete={query}>
+    <SettingsFrame titre="Général" screen="general" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">Tout ce qui ne concerne que ce hub, rangé par thème. Choisis une section pour la régler.</p>
@@ -29,12 +29,12 @@ export function SettingsHome() {
                     const state = d.states[e.cle];
                     return (
                       <li key={e.cle} className="min-w-0">
-                        <Lien
+                        <AppLink
                           url={e.url}
                           data-testid={`tile-${e.cle}`}
                           // The tile's name says its state too, as one phrase.
                           aria-label={state ? `${e.libelle}, ${state.text}` : undefined}
-                          className={`${carte} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`}
+                          className={`${cardClass} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`}
                         >
                           <span className="break-words font-bold text-encre">{e.libelle}</span>
                           {state && (
@@ -42,7 +42,7 @@ export function SettingsHome() {
                               {state.text}
                             </span>
                           )}
-                        </Lien>
+                        </AppLink>
                       </li>
                     );
                   })}
@@ -52,6 +52,6 @@ export function SettingsHome() {
           })}
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }

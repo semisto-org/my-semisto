@@ -39,7 +39,7 @@ class Note < ApplicationRecord
   end
 
   # L'éditeur de l'app (v2) assainit ce qu'il reçoit (`assainir`, liste blanche
-  # de frontend/src/pages/messagerie/riche.ts) : tout ce qui sort de cette liste
+  # de frontend/src/pages/messaging/rich.ts) : tout ce qui sort de cette liste
   # serait perdu au premier enregistrement. Ce test en est le miroir exact. La
   # note n'est modifiable dans l'app que si CHAQUE élément est dans la liste, sans
   # attribut autre que ceux

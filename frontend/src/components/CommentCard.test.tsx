@@ -13,8 +13,8 @@ function serve(refuse: Record<string, [number, string]> = {}) {
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return Promise.resolve(new Response(JSON.stringify({ error: { code: refus[1] } }), { status: refus[0] }));
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return Promise.resolve(new Response(JSON.stringify({ error: { code: refusal[1] } }), { status: refusal[0] }));
       return Promise.resolve(new Response(null, { status: 204 }));
     }),
   );
@@ -72,15 +72,15 @@ describe("CommentCard: the ••• menu of a comment", () => {
     expect(menu()).toHaveAttribute("aria-expanded", "false");
     press(menu());
     expect(menu()).toHaveAttribute("aria-expanded", "true");
-    const panneau = screen.getByTestId("comment-menu-panel");
-    const noms = within(panneau)
+    const panel = screen.getByTestId("comment-menu-panel");
+    const names = within(panel)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(noms).toEqual(["Modifier", "Signet", "Copier le lien", "Mettre à la corbeille"]);
-    expect(within(panneau).queryByRole("group", { name: "Réagir" })).not.toBeInTheDocument();
-    expect(panneau).toHaveTextContent("Prévenus : Tom Exemple, Julie Exemple");
+    expect(names).toEqual(["Modifier", "Signet", "Copier le lien", "Mettre à la corbeille"]);
+    expect(within(panel).queryByRole("group", { name: "Réagir" })).not.toBeInTheDocument();
+    expect(panel).toHaveTextContent("Prévenus : Tom Exemple, Julie Exemple");
 
-    fireEvent.keyDown(within(panneau).getByRole("button", { name: "Copier le lien" }), { key: "Escape" });
+    fireEvent.keyDown(within(panel).getByRole("button", { name: "Copier le lien" }), { key: "Escape" });
     expect(menu()).toHaveAttribute("aria-expanded", "false");
     expect(document.activeElement).toBe(menu());
   });
@@ -90,18 +90,18 @@ describe("CommentCard: the ••• menu of a comment", () => {
     const { announce } = show(BASE);
     press(menu());
     press(screen.getByRole("button", { name: "Modifier" }));
-    const champ = await screen.findByRole("textbox", { name: "Modifier le commentaire" });
-    await waitFor(() => expect(document.activeElement).toBe(champ));
-    expect(champ).toHaveTextContent("Le lien du tableau.");
+    const field = await screen.findByRole("textbox", { name: "Modifier le commentaire" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(field).toHaveTextContent("Le lien du tableau.");
 
-    champ.innerHTML = "";
-    fireEvent.input(champ);
+    field.innerHTML = "";
+    fireEvent.input(field);
     press(screen.getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Un commentaire ne peut pas être vide.");
-    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAttribute("aria-invalid", "true");
 
-    champ.innerHTML = "<p>Le bon lien du tableau.</p>";
-    fireEvent.input(champ);
+    field.innerHTML = "<p>Le bon lien du tableau.</p>";
+    fireEvent.input(field);
     press(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Commentaire corrigé."));
     expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/7", body: { body: "<p>Le bon lien du tableau.</p>" } });
@@ -120,8 +120,8 @@ describe("CommentCard: the ••• menu of a comment", () => {
 
   it("bookmarks and copies the comment's own link", async () => {
     const calls = serve();
-    const ecrire = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
     const { announce } = show({ ...BASE, bookmarked: true });
 
     press(menu());
@@ -131,7 +131,7 @@ describe("CommentCard: the ••• menu of a comment", () => {
 
     press(screen.getByRole("button", { name: "Copier le lien" }));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Lien du commentaire copié."));
-    expect(ecrire).toHaveBeenCalledWith(expect.stringMatching(/#comment-7$/));
+    expect(write).toHaveBeenCalledWith(expect.stringMatching(/#comment-7$/));
   });
 
   it("a rewrite refused as invalid speaks of the comment", async () => {
@@ -139,9 +139,9 @@ describe("CommentCard: the ••• menu of a comment", () => {
     show(BASE);
     press(menu());
     press(screen.getByRole("button", { name: "Modifier" }));
-    const champ = await screen.findByRole("textbox", { name: "Modifier le commentaire" });
-    champ.innerHTML = "<p>Autre chose.</p>";
-    fireEvent.input(champ);
+    const field = await screen.findByRole("textbox", { name: "Modifier le commentaire" });
+    field.innerHTML = "<p>Autre chose.</p>";
+    fireEvent.input(field);
     press(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Ce commentaire n'a pas pu être enregistré."));
   });
@@ -151,13 +151,13 @@ describe("CommentCard: the ••• menu of a comment", () => {
     const { onTrashed } = show(BASE);
     press(menu());
     press(screen.getByRole("button", { name: "Mettre à la corbeille" }));
-    const groupe = screen.getByRole("group", { name: "Envoyer à la corbeille ? Récupérable depuis la corbeille du projet." });
-    const geste = within(groupe).getByRole("button", { name: "Mettre à la corbeille" });
-    expect(document.activeElement).toBe(geste);
-    press(geste);
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Seul son auteur met ce commentaire à la corbeille.");
-    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    const group = screen.getByRole("group", { name: "Envoyer à la corbeille ? Récupérable depuis la corbeille du projet." });
+    const action = within(group).getByRole("button", { name: "Mettre à la corbeille" });
+    expect(document.activeElement).toBe(action);
+    press(action);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Seul son auteur met ce commentaire à la corbeille.");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/7" });
     expect(onTrashed).not.toHaveBeenCalled();
   });
@@ -176,12 +176,12 @@ describe("CommentCard: the ••• menu of a comment", () => {
     serve();
     show({ ...BASE, can_boost: false, can_edit: false, can_trash: false, notified: [] });
     press(menu());
-    const panneau = screen.getByTestId("comment-menu-panel");
+    const panel = screen.getByTestId("comment-menu-panel");
     expect(
-      within(panneau)
+      within(panel)
         .getAllByRole("button")
         .map((b) => b.textContent?.trim()),
     ).toEqual(["Copier le lien"]);
-    expect(panneau).toHaveTextContent("Personne n'a été prévenu");
+    expect(panel).toHaveTextContent("Personne n'a été prévenu");
   });
 });

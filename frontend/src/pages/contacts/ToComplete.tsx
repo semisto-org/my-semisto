@@ -14,10 +14,10 @@ import {
 import { useMe } from "../../api/me";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS, IconButton } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { TextField } from "../../ui/Fields";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
 import { ContactsLens } from "./LensNav";
 
 // « À compléter » (Michael, 2026-12-30): what the domains, the registrations
@@ -34,13 +34,13 @@ const KINDS: Record<
     icon: "marketplace",
     label: "Organisation",
   },
-  name: { chip: "Noms", icon: "crayon", label: "Nom" },
-  phone: { chip: "Téléphones", icon: "telephone", label: "Téléphone" },
+  name: { chip: "Noms", icon: "pencil", label: "Nom" },
+  phone: { chip: "Téléphones", icon: "phone", label: "Téléphone" },
   email: { chip: "Adresses", icon: "mail", label: "Autre adresse" },
-  place: { chip: "Communes", icon: "lieu", label: "Commune" },
+  place: { chip: "Communes", icon: "place", label: "Commune" },
   new_contact: {
     chip: "Nouveaux contacts",
-    icon: "ajouter",
+    icon: "add",
     label: "Nouveau contact",
   },
 };
@@ -141,7 +141,7 @@ function Page() {
           <div data-page-actions="" className="flex flex-wrap gap-2">
             {d.own_mailbox && (
               <Button
-                icone={<Icon name="mail" size={14} />}
+                icon={<Icon name="mail" size={14} />}
                 title={`Lire aussi ${d.own_mailbox}. Personne d'autre ne verra ce qui en vient avant que tu l'ajoutes`}
                 aria-disabled={refresh.isPending || undefined}
                 onClick={() => search(true)}
@@ -152,7 +152,7 @@ function Page() {
               </Button>
             )}
             <Button
-              icone={<Icon name="recherche" size={14} />}
+              icon={<Icon name="search" size={14} />}
               aria-disabled={refresh.isPending || undefined}
               onClick={() => search(false)}
             >
@@ -171,8 +171,8 @@ function Page() {
             dans ce hub.
           </p>
         </div>
-      ) : echecInitial(list) ? (
-        <Echec quoi="ce qui est à compléter" requete={list} />
+      ) : initialFailure(list) ? (
+        <Failure quoi="ce qui est à compléter" query={list} />
       ) : !d ? (
         <Skeleton lignes={6} label="Chargement de ce qui est à compléter" />
       ) : (
@@ -295,7 +295,7 @@ function Rows({ rows }: { rows: Suggestion[] }) {
         </div>
         {kind !== "all" && all.length > 1 && (
           <Button
-            icone={<Icon name="check" size={14} />}
+            icon={<Icon name="check" size={14} />}
             aria-disabled={accept.isPending || undefined}
             onClick={() =>
               !accept.isPending &&
@@ -463,7 +463,7 @@ function Line({ s }: { s: Suggestion }) {
               label="Corriger avant d'ajouter"
               onClick={() => setEditing(true)}
             >
-              <Icon name="crayon" size={14} />
+              <Icon name="pencil" size={14} />
             </IconButton>
           )}
           <Button

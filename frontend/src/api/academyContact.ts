@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet } from "./academy";
+import type { Tab } from "./academy";
 
 // La fiche d'un contact vue depuis l'Academy (GET /my/academy/contacts/:id), son
 // formulaire de création (GET /my/academy/contacts/new, POST /my/academy/contacts)
@@ -8,7 +8,7 @@ import type { Onglet } from "./academy";
 // `academio`. Les types suivent les entrées OpenAPI des mêmes routes ; la fiche
 // porte ce que l'écran v1 `/academio/contacts/:id` montre, rien de plus.
 
-export type Echeance = {
+export type DueDate = {
   id: number;
   montant_cents: number;
   echeance: string | null;
@@ -17,7 +17,7 @@ export type Echeance = {
   etat_libelle: string;
 };
 
-export type SessionSuivie = {
+export type FollowedSession = {
   session: { id: number; nom: string; url: string };
   du: string | null;
   au: string | null;
@@ -26,14 +26,14 @@ export type SessionSuivie = {
   retours: number;
   paye_cents: number;
   reste_cents: number;
-  echeancier: Echeance[] | null;
+  echeancier: DueDate[] | null;
   encaisser_url: string | null;
 };
 
-export type CommentaireContact = { id: number; auteur: { id: number; nom: string } | null; cree_le: string; body_html: string | null };
+export type ContactComment = { id: number; auteur: { id: number; nom: string } | null; cree_le: string; body_html: string | null };
 
-export type FicheContact = {
-  onglets: Onglet[];
+export type ContactRecord = {
+  onglets: Tab[];
   contact: {
     id: number;
     nom: string;
@@ -53,41 +53,41 @@ export type FicheContact = {
     modifier_url: string;
   };
   historique: {
-    suivies: SessionSuivie[];
+    suivies: FollowedSession[];
     animees: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
   };
   /** By me. */
   bookmarked: boolean;
   commentable: boolean;
-  commentaires: CommentaireContact[];
+  commentaires: ContactComment[];
   activite: { id: number; acteur: string | null; action: string; le: string }[];
 };
 
-export const ficheContactKey = (id: number) => ["academy", "contact", id] as const;
+export const contactRecordKey = (id: number) => ["academy", "contact", id] as const;
 
-export function useFicheContact(id: number, enabled = true) {
-  return useQuery<FicheContact>({
-    queryKey: ficheContactKey(id),
-    queryFn: ({ signal }) => api<{ academy_contact: FicheContact }>(`/my/academy/contacts/${id}`, { signal }).then((r) => r.academy_contact),
+export function useContactRecord(id: number, enabled = true) {
+  return useQuery<ContactRecord>({
+    queryKey: contactRecordKey(id),
+    queryFn: ({ signal }) => api<{ academy_contact: ContactRecord }>(`/my/academy/contacts/${id}`, { signal }).then((r) => r.academy_contact),
     enabled: enabled && Number.isInteger(id) && id > 0,
   });
 }
 
 // Commenter : la fiche se recharge (le fil et le journal d'activité), et la
 // promesse d'invalidation garde le geste « en cours » jusque-là.
-export function useCommenterContact(id: number) {
+export function useCommentContact(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (html: string) =>
-      api<{ commentaire: CommentaireContact; message: string }>(`/my/academy/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
+      api<{ commentaire: ContactComment; message: string }>(`/my/academy/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });
-      return client.invalidateQueries({ queryKey: ficheContactKey(id) });
+      return client.invalidateQueries({ queryKey: contactRecordKey(id) });
     },
   });
 }
 
-export type ValeursContact = {
+export type ContactValues = {
   kind: "person" | "organisation";
   organisation_name: string;
   first_name: string;
@@ -97,13 +97,13 @@ export type ValeursContact = {
   tag_list: string;
 };
 
-export type FormulaireContact = {
-  onglets: Onglet[];
+export type ContactForm = {
+  onglets: Tab[];
   titre: string;
   role: "facilitator" | null;
   aide: string;
   retour: { libelle: string; url: string };
-  valeurs: ValeursContact & Partial<Omit<NouveauContact, keyof ValeursContact>>;
+  valeurs: ContactValues & Partial<Omit<NewContact, keyof ContactValues>>;
   etiquettes_du_hub: string[];
   // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
   contact_id?: number;
@@ -115,12 +115,12 @@ export type FormulaireContact = {
   organisations_liees?: number[];
 };
 
-export function useFormulaireContact(params: URLSearchParams, enabled = true) {
-  const requete = params.toString();
-  return useQuery<FormulaireContact>({
-    queryKey: ["academy", "contact-form", requete],
+export function useContactForm(params: URLSearchParams, enabled = true) {
+  const query = params.toString();
+  return useQuery<ContactForm>({
+    queryKey: ["academy", "contact-form", query],
     queryFn: ({ signal }) =>
-      api<{ academy_contact_form: FormulaireContact }>(`/my/academy/contacts/new${requete ? `?${requete}` : ""}`, { signal }).then(
+      api<{ academy_contact_form: ContactForm }>(`/my/academy/contacts/new${query ? `?${query}` : ""}`, { signal }).then(
         (r) => r.academy_contact_form,
       ),
     // Le formulaire ne se relit pas sous les doigts de qui le remplit.
@@ -131,7 +131,7 @@ export function useFormulaireContact(params: URLSearchParams, enabled = true) {
 }
 
 // Le corps du POST : les champs de la v1 (`ContactAttributesWritable`).
-export type NouveauContact = Partial<ValeursContact> & {
+export type NewContact = Partial<ContactValues> & {
   vat_number?: string;
   street?: string;
   postal_code?: string;
@@ -148,22 +148,22 @@ export type NouveauContact = Partial<ValeursContact> & {
   new_organisation_names?: string;
 };
 
-export function useCreerContact() {
+export function useCreateContact() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (contact: NouveauContact) =>
+    mutationFn: (contact: NewContact) =>
       api<{ contact: { id: number; nom: string; url: string }; message: string }>("/my/academy/contacts", { method: "POST", body: { contact } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
   });
 }
 
-export const formulaireEditionKey = (id: number) => ["academy", "contact-form", "edit", id] as const;
+export const editingFormKey = (id: number) => ["academy", "contact-form", "edit", id] as const;
 
-export function useFormulaireEditionContact(id: number, enabled = true) {
-  return useQuery<FormulaireContact>({
-    queryKey: formulaireEditionKey(id),
+export function useContactEditingForm(id: number, enabled = true) {
+  return useQuery<ContactForm>({
+    queryKey: editingFormKey(id),
     queryFn: ({ signal }) =>
-      api<{ academy_contact_form: FormulaireContact }>(`/my/academy/contacts/${id}/edit`, { signal }).then((r) => r.academy_contact_form),
+      api<{ academy_contact_form: ContactForm }>(`/my/academy/contacts/${id}/edit`, { signal }).then((r) => r.academy_contact_form),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     enabled: enabled && Number.isInteger(id) && id > 0,
@@ -171,15 +171,15 @@ export function useFormulaireEditionContact(id: number, enabled = true) {
 }
 
 // PATCH /my/academy/contacts/:id : la fiche et l'annuaire se relisent.
-export function useModifierContact(id: number) {
+export function useEditContact(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (contact: NouveauContact) =>
+    mutationFn: (contact: NewContact) =>
       api<{ contact: { id: number; nom: string; url: string }; message: string }>(`/my/academy/contacts/${id}`, { method: "PATCH", body: { contact } }),
     onSuccess: () => {
-      client.removeQueries({ queryKey: formulaireEditionKey(id) });
+      client.removeQueries({ queryKey: editingFormKey(id) });
       void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });
-      return client.invalidateQueries({ queryKey: ficheContactKey(id) });
+      return client.invalidateQueries({ queryKey: contactRecordKey(id) });
     },
   });
 }
@@ -187,7 +187,7 @@ export function useModifierContact(id: number) {
 // Ce qu'un n° de TVA dit d'une entreprise (GET /my/academy/contacts/vat, v1
 // `/vat_lookup`) : VIES pour le nom et l'adresse du siège, Recommand pour
 // Peppol. `found` et `peppol` valent null quand la source n'a pas répondu.
-export type RegistreTva = {
+export type RegistreVat = {
   vat_number: string;
   found: boolean | null;
   name: string | null;
@@ -201,19 +201,19 @@ export type RegistreTva = {
 
 // `base` : le registre lu par la lentille Academy, Contacts ou Administratif
 // (la fiche client d'une facture), chacune sous sa propre garde.
-export type BaseRegistreTva = "/my/academy/contacts" | "/my/contacts" | "/my/administration";
+export type BaseRegistreVat = "/my/academy/contacts" | "/my/contacts" | "/my/administration";
 
-const CHEMIN_REGISTRE: Record<BaseRegistreTva, string> = {
+const REGISTRE_PATH: Record<BaseRegistreVat, string> = {
   "/my/academy/contacts": "/my/academy/contacts/vat",
   "/my/contacts": "/my/contacts/vat",
   "/my/administration": "/my/administration/vat-registry",
 };
 
-export function useRegistreTva(numero: string | null, base: BaseRegistreTva = "/my/academy/contacts") {
+export function useRegistreVat(number: string | null, base: BaseRegistreVat = "/my/academy/contacts") {
   return useQuery({
-    queryKey: ["academy", "tva", base, numero],
-    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${CHEMIN_REGISTRE[base]}?number=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
-    enabled: !!numero,
+    queryKey: ["academy", "tva", base, number],
+    queryFn: ({ signal }) => api<{ vat_lookup: RegistreVat }>(`${REGISTRE_PATH[base]}?number=${encodeURIComponent(number ?? "")}`, { signal }).then((r) => r.vat_lookup),
+    enabled: !!number,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../../api/client";
 import { Button } from "../../../ui/Button";
-import { carte } from "../annuaire/Cadre";
+import { card as cardClass } from "../directory/Layout";
 
 // What the venue screens without tabs say before they have their data: access
 // reserved, not found, loading, failed.
 export function Reserved<T>({ allowed, request, loading, failure, children }: { allowed: boolean | null; request: UseQueryResult<T>; loading: string; failure: string; children: (data: T) => ReactNode }) {
   const status = request.error instanceof ApiError ? request.error.status : null;
   const panel = (title: string, text: string) => (
-    <div role="alert" className={`${carte} p-6`}>
+    <div role="alert" className={`${cardClass} p-6`}>
       <h1 className="m-0 text-xl font-black text-encre">{title}</h1>
       <p className="mb-0 mt-2 text-encre-douce">{text}</p>
     </div>

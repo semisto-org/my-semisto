@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { RetardEcheancier } from "./academySession";
+import type { ScheduleDelay } from "./academySession";
 import { api } from "./client";
 
 // L'accueil « Activités » de l'Academy (GET /my/academy/activities), réservé à
@@ -7,9 +7,9 @@ import { api } from "./client";
 // l'entrée OpenAPI de la même route. Les liens (`url`) mènent à l'écran v2 quand
 // il existe, sinon à l'écran v1.
 
-export type Onglet = { cle: string; libelle: string; url: string };
+export type Tab = { cle: string; libelle: string; url: string };
 
-export type EtapeWorkflow = {
+export type WorkflowStep = {
   etat: "a_lancer" | "en_cours" | "termine";
   phase: string | null;
   phase_libelle: string | null;
@@ -30,10 +30,10 @@ export type SessionAcademy = {
   lieu: string | null;
   inscrits: number;
   capacite: number | null;
-  workflow: EtapeWorkflow | null;
+  workflow: WorkflowStep | null;
 };
 
-export type Seance = {
+export type ClassSession = {
   id: number;
   session_id: number;
   session: string;
@@ -51,22 +51,22 @@ export type Seance = {
   animateurs: string[];
   inscrits: number;
   capacite: number | null;
-  workflow: EtapeWorkflow | null;
+  workflow: WorkflowStep | null;
   conflits: string[];
 };
 
-export type Frise = {
+export type Timeline = {
   debut: string;
   fin: string;
   precedent: string;
   suivant: string;
   mois: string[];
   phases: { cle: string; libelle: string }[];
-  lignes: { nom: string; url: string; couleur: string | null; seances: Seance[] }[];
+  lignes: { nom: string; url: string; couleur: string | null; seances: ClassSession[] }[];
   conges: { du: string; au: string; libelle: string | null }[];
 };
 
-export type EcheanceWorkflow = {
+export type WorkflowDueDate = {
   id: number;
   titre: string;
   genre: string;
@@ -79,36 +79,36 @@ export type EcheanceWorkflow = {
   url: string;
 };
 
-export type AccueilAcademy = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+export type AcademyHome = {
+  onglets: Tab[];
+  sous_onglets: Tab[];
   actions: { ajouter_activite: string; ajouter_type: string };
   a_venir: SessionAcademy[];
   passees: SessionAcademy[];
-  cette_semaine: { total: number; echeances: EcheanceWorkflow[] };
-  frise: Frise;
-  echeances_en_retard: InscriptionEnRetard[];
+  cette_semaine: { total: number; echeances: WorkflowDueDate[] };
+  frise: Timeline;
+  echeances_en_retard: OverdueRegistration[];
 };
 
 // Une inscription dont l'échéancier a une échéance en retard (toutes sessions confondues).
-export type InscriptionEnRetard = {
+export type OverdueRegistration = {
   id: number;
   nom: string;
   session: string;
   couleur: string;
   url: string;
-  retard: RetardEcheancier;
+  retard: ScheduleDelay;
 };
 
-export function useAccueilAcademy(debut: string | null, enabled = true) {
+export function useAcademyHome(start: string | null, enabled = true) {
   return useQuery({
-    queryKey: ["academy", "activites", debut ?? "courant"],
+    queryKey: ["academy", "activites", start ?? "courant"],
     queryFn: ({ signal }) =>
-      api<{ academy_activities: AccueilAcademy }>(`/my/academy/activities${debut ? `?start=${encodeURIComponent(debut)}` : ""}`, { signal }).then(
+      api<{ academy_activities: AcademyHome }>(`/my/academy/activities${start ? `?start=${encodeURIComponent(start)}` : ""}`, { signal }).then(
         (r) => r.academy_activities,
       ),
     // Changer de période garde la page affichée le temps de lire la suivante.
-    placeholderData: (precedent) => precedent,
+    placeholderData: (previous) => previous,
     enabled,
   });
 }

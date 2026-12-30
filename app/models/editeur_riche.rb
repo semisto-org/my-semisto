@@ -1,5 +1,5 @@
 # Ce que l'éditeur riche des écrans React sait relire et renvoyer (`BALISES` de
-# frontend/src/pages/messagerie/riche.ts). Il garde TOUT ce que l'éditeur v1 écrit :
+# frontend/src/pages/messaging/rich.ts). Il garde TOUT ce que l'éditeur v1 écrit :
 # le texte et ses titres (h1 à h6), exposants, filets, tableaux, surlignage, cases à
 # cocher, et chaque pièce jointe, de n'importe quelle nature (fichier, image, note
 # vocale, fichier devenu introuvable, contenu de l'éditeur v1 comme un filet

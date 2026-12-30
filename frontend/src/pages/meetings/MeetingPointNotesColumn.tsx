@@ -3,18 +3,18 @@ import { useSavePointNote, type AgendaPoint, type MeetingPage } from "../../api/
 import { useAlertText } from "../../lib/announce";
 import { Avatar } from "../../ui/Avatar";
 import { IconButton } from "../../ui/Button";
-import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { refusal, titreSection, type Feedback } from "./Common";
+import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
+import { refusal, sectionTitle as sectionTitleClass, type Feedback } from "./Common";
 
 // Right column while the meeting is running (v1 `agenda_notes/_panel`): chips
 // to pin a point, shared note with autosave, follows the current agenda
 // cursor unless a chip is pinned. The heading's width button asks the page to
 // give this card the full row.
 
-const DELAI = 1200;
-const corps = (html: string) => (html.trim() ? html : "<p></p>");
+const DELAY = 1200;
+const body = (html: string) => (html.trim() ? html : "<p></p>");
 
-function prenom(name: string): string {
+function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
@@ -34,20 +34,20 @@ export function MeetingPointNotesColumn({
   onToggleWide?: () => void;
 }) {
   const points = m.agenda.filter((p) => p.kind === "point");
-  const courant = points.find((p) => p.state === "current") ?? null;
-  const affiche = (pin != null ? points.find((p) => p.id === pin) : null) ?? courant;
+  const current = points.find((p) => p.state === "current") ?? null;
+  const poster = (pin != null ? points.find((p) => p.id === pin) : null) ?? current;
 
   // When the live cursor moves, drop a pin that no longer matches reality,
   // same idea as v1 `notes_panel_controller`.
   useEffect(() => {
-    if (pin == null || !courant) return;
-    if (pin !== courant.id) onPin(null);
-  }, [courant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (pin == null || !current) return;
+    if (pin !== current.id) onPin(null);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section aria-labelledby="meeting-point-notes" className="flex flex-col" data-testid="agenda-note-panel">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="meeting-point-notes" className={`${titreSection} min-w-0 uppercase tracking-[0.08em]`}>
+        <h2 id="meeting-point-notes" className={`${sectionTitleClass} min-w-0 uppercase tracking-[0.08em]`}>
           Notes du point
         </h2>
         {onToggleWide && (
@@ -66,23 +66,23 @@ export function MeetingPointNotesColumn({
       {points.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="agenda-note-panel-chips">
           {points.map((p, i) => {
-            const lu = affiche?.id === p.id;
-            const enCours = courant?.id === p.id;
+            const read = poster?.id === p.id;
+            const inProgress = current?.id === p.id;
             return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => onPin(p.id)}
                 title={p.title}
-                aria-current={lu || undefined}
+                aria-current={read || undefined}
                 data-testid="agenda-note-chip"
-                data-current={enCours || undefined}
-                data-active={lu || undefined}
+                data-current={inProgress || undefined}
+                data-active={read || undefined}
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
-                  lu ? "border-encre bg-encre text-white" : "border-encre/14 text-encre-douce hover:bg-survol-liste"
+                  read ? "border-encre bg-encre text-white" : "border-encre/14 text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {enCours && <span className={`inline-flex h-1.5 w-1.5 flex-none rounded-full ${lu ? "bg-white" : "bg-ton-succes"}`} aria-hidden="true" />}
+                {inProgress && <span className={`inline-flex h-1.5 w-1.5 flex-none rounded-full ${read ? "bg-white" : "bg-ton-succes"}`} aria-hidden="true" />}
                 <span className="truncate">
                   {i + 1}. {p.title}
                 </span>
@@ -92,8 +92,8 @@ export function MeetingPointNotesColumn({
         </div>
       )}
 
-      {affiche ? (
-        <NoteAutosave key={affiche.id} m={m} point={affiche} feedback={feedback} wide={wide} />
+      {poster ? (
+        <NoteAutosave key={poster.id} m={m} point={poster} feedback={feedback} wide={wide} />
       ) : (
         <p className="m-0 mt-4 text-sm text-texte-discret" data-testid="agenda-note-panel-empty">
           {points.length > 0
@@ -107,56 +107,56 @@ export function MeetingPointNotesColumn({
 
 function NoteAutosave({ m, point, feedback, wide }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback; wide: boolean }) {
   const save = useSavePointNote(m.id);
-  const editeur = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const initial = useRef(point.note_source ?? "");
-  const envoye = useRef(initial.current);
-  const courant = useRef(initial.current);
-  const enVol = useRef(false);
+  const sent = useRef(initial.current);
+  const current = useRef(initial.current);
+  const inFlight = useRef(false);
   const timer = useRef<number | undefined>(undefined);
-  const [etat, setEtat] = useState<"repos" | "modifie" | "envoi" | "enregistre">("repos");
-  const [erreur, setErreur, cle] = useAlertText();
+  const [state, setState] = useState<"repos" | "modifie" | "envoi" | "enregistre">("repos");
+  const [error, setError, key] = useAlertText();
   const id = `agenda-note-panel-${point.id}`;
-  const peutEcrire = Boolean(point.can_note);
+  const canWrite = Boolean(point.can_note);
 
   useEffect(() => {
     initial.current = point.note_source ?? "";
-    envoye.current = initial.current;
-    courant.current = initial.current;
-    setEtat("repos");
-    setErreur(null);
+    sent.current = initial.current;
+    current.current = initial.current;
+    setState("repos");
+    setError(null);
   }, [point.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const envoyer = async (background: boolean) => {
-    if (!peutEcrire || enVol.current) return;
-    if (courant.current === envoye.current) {
-      setEtat("repos");
+  const send = async (background: boolean) => {
+    if (!canWrite || inFlight.current) return;
+    if (current.current === sent.current) {
+      setState("repos");
       return;
     }
-    enVol.current = true;
-    setEtat("envoi");
-    const html = corps(courant.current);
+    inFlight.current = true;
+    setState("envoi");
+    const html = body(current.current);
     try {
       await save.mutateAsync({ pointId: point.id, html, background });
-      envoye.current = courant.current;
-      setErreur(null);
-      setEtat("enregistre");
+      sent.current = current.current;
+      setError(null);
+      setState("enregistre");
       if (!background) feedback.announce(`La note de « ${point.title} » est enregistrée.`);
     } catch (e) {
-      setErreur(refusal(e));
-      setEtat("modifie");
+      setError(refusal(e));
+      setState("modifie");
     } finally {
-      enVol.current = false;
+      inFlight.current = false;
     }
   };
 
-  const surChange = (html: string) => {
-    if (!peutEcrire) return;
-    courant.current = html;
-    setEtat("modifie");
+  const onChange = (html: string) => {
+    if (!canWrite) return;
+    current.current = html;
+    setState("modifie");
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void envoyer(true), DELAI);
+    timer.current = window.setTimeout(() => void send(true), DELAY);
   };
 
   return (
@@ -168,34 +168,34 @@ function NoteAutosave({ m, point, feedback, wide }: { m: MeetingPage; point: Age
         {point.owner && (
           <span className="flex flex-none items-center gap-1.5 text-xs text-encre-douce">
             <Avatar name={point.owner} size={20} />
-            {prenom(point.owner)}
+            {firstName(point.owner)}
           </span>
         )}
       </div>
       <div className="min-w-0">
-        <EditeurDocument
-          ref={editeur}
+        <DocumentEditor
+          ref={editor}
           id={`${id}-input`}
           label={`Note du point « ${point.title} »`}
           placeholder="Les notes de la réunion sur ce point : tout le monde les voit, en direct."
           initial={initial.current}
-          invalid={!!erreur}
-          describedBy={erreur ? `${id}-error` : `${id}-hint`}
-          onChange={surChange}
+          invalid={!!error}
+          describedBy={error ? `${id}-error` : `${id}-hint`}
+          onChange={onChange}
           hauteur={wide ? "min-h-64 lg:min-h-80" : "min-h-40"}
         />
       </div>
-      {erreur && (
-        <p id={`${id}-error`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {erreur}
+      {error && (
+        <p id={`${id}-error`} key={key} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {error}
         </p>
       )}
       <div id={`${id}-hint`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-texte-discret">
         <span data-testid="agenda-note-panel-status">
-          {etat === "envoi" && "Enregistrement…"}
-          {etat === "enregistre" && "Enregistré à l'instant"}
-          {etat === "modifie" && "Tape, c'est enregistré tout seul."}
-          {etat === "repos" && "Tape, c'est enregistré tout seul."}
+          {state === "envoi" && "Enregistrement…"}
+          {state === "enregistre" && "Enregistré à l'instant"}
+          {state === "modifie" && "Tape, c'est enregistré tout seul."}
+          {state === "repos" && "Tape, c'est enregistré tout seul."}
         </span>
         <span>Tout le monde écrit dans la même note, en direct.</span>
       </div>

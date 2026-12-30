@@ -1,10 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useDeleteMailTemplate, useMailTemplates, useSaveMailTemplate, type MailTemplate } from "../../api/mail";
 import { Button, FOCUS } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
+import { TextField } from "../../ui/Fields";
 import { Icon } from "../../ui/Icon";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { Skeleton, useToast } from "../../ui/Retours";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { Skeleton, useToast } from "../../ui/Feedback";
 import type { BodyHandle } from "./BodyEditor";
 import { FIRST_NAME } from "./firstName";
 import { flat } from "./Gestures";
@@ -29,7 +29,7 @@ type Props = {
 
 export function TemplatesButton({ side, className, ...props }: Props) {
   return (
-    <Popover label="Réponses types" side={side} align="right" width="w-80" sheet="phone" className={className} trigger={<Icon name="copier" size={16} />}>
+    <Popover label="Réponses types" side={side} align="right" width="w-80" sheet="phone" className={className} trigger={<Icon name="copy" size={16} />}>
       {(close) => <TemplateList {...props} close={close} />}
     </Popover>
   );
@@ -61,7 +61,7 @@ function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props
         <>
           <label className="relative mb-1.5 flex items-center">
             <span className="sr-only">Chercher une réponse type</span>
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={15} /></span>
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="search" size={15} /></span>
             <input
               type="text"
               autoComplete="off"
@@ -84,7 +84,7 @@ function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props
                   <span className="block truncate text-secondaire text-texte-discret">{excerpt(t.body)}</span>
                 </button>
                 <button type="button" aria-label={`Modifier ${t.name}`} data-hint="Modifier" onClick={() => write(t)} className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune md:h-9 md:w-9">
-                  <Icon name="crayon" size={15} />
+                  <Icon name="pencil" size={15} />
                 </button>
               </li>
             ))}
@@ -94,7 +94,7 @@ function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props
       )}
       <div className="mt-1.5 border-t border-encre/8 pt-1.5">
         <button type="button" onClick={() => write()} className="flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-courant font-bold text-prune hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune md:min-h-9">
-          <Icon name="ajouter" size={16} />
+          <Icon name="add" size={16} />
           {written ? "Garder mon texte comme réponse type" : "Nouvelle réponse type"}
         </button>
       </div>
@@ -143,7 +143,7 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {template.id && (
             <button type="button" onClick={() => setAsking(true)} className={`inline-flex min-h-11 items-center gap-2 rounded text-secondaire font-bold text-alerte hover:underline md:min-h-9 ${FOCUS}`}>
-              <Icon name="corbeille" size={16} />
+              <Icon name="trash" size={16} />
               Supprimer
             </button>
           )}
@@ -153,19 +153,19 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
         </div>
       </form>
       {asking && template.id && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre="Supprimer cette réponse type ?"
           libelle={remove.isPending ? "Suppression…" : "Supprimer"}
           danger
           envoi={remove.isPending}
-          onAnnuler={() => setAsking(false)}
-          onConfirmer={() => remove.mutate(template.id as number, {
+          onCancel={() => setAsking(false)}
+          onConfirm={() => remove.mutate(template.id as number, {
             onSuccess: () => { toast("Réponse type supprimée", undefined, "mail"); onClose(); },
             onError: () => { setAsking(false); toast("La réponse type n'a pas été supprimée. Réessaie.", undefined, "mail"); },
           })}
         >
           <p className="m-0 text-courant text-encre-douce">{mailbox.personal ? "Elle disparaît de ta boîte." : "Elle disparaît pour toute l'équipe."} Les emails déjà envoyés ne changent pas.</p>
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
     </Sheet>
   );

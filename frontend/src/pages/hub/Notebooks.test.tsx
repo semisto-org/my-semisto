@@ -3,14 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Notebook, NotebookRequestsSettings, NotebooksSettings, NotebookTeamSettings } from "../../api/hubReglages";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import type { Notebook, NotebookRequestsSettings, NotebooksSettings, NotebookTeamSettings } from "../../api/hubSettingsScreens";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // The carnets in hub settings (C8, part B): the carnets, the editorial team,
 // the topic requests. Fictional people, fictional hub.
 
-vi.mock("../../api/envoiDirect", () => ({ TAILLE_MAX: 100 * 1024 * 1024, envoyerFichier: vi.fn(() => Promise.resolve("signed-pdf")) }));
+vi.mock("../../api/directUpload", () => ({ MAX_SIZE: 100 * 1024 * 1024, sendFile: vi.fn(() => Promise.resolve("signed-pdf")) }));
 
 const me = (role: string) => ({
   me: {
@@ -62,9 +62,9 @@ const NOTEBOOKS: NotebooksSettings = {
 };
 
 type Call = { url: string; method: string; body?: unknown };
-type Replies<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
+type Folded<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
 
-function stub<E>(screenPath: string, key: string, state: E, { role = "admin", replies = {} as Replies<E> } = {}) {
+function stub<E>(screenPath: string, key: string, state: E, { role = "admin", replies: folded = {} as Folded<E> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -73,9 +73,9 @@ function stub<E>(screenPath: string, key: string, state: E, { role = "admin", re
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(role));
-      const summary = repondreSommaireVide(url);
+      const summary = answerEmptyTableOfContents(url);
       if (summary) return summary;
-      const r = replies[`${method} ${url}`];
+      const r = folded[`${method} ${url}`];
       if (r) {
         if (r[1] < 300) r[2]?.(state);
         return ok(r[0], r[1]);
@@ -123,17 +123,17 @@ describe("Hub settings: Carnets", () => {
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les haies" });
     expect(screen.getByRole("link", { name: "Sujets demandés (2)" })).toBeInTheDocument();
-    const haies = item("Les haies");
-    expect(haies).toHaveTextContent("Document à relire");
-    expect(within(haies).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/app/member/notebooks/workshop#carnet-20");
-    const greffe = item("La greffe");
-    expect(greffe).toHaveTextContent("En ligne depuis le 1 octobre 2026");
-    expect(greffe).toHaveTextContent("Par Jeanne Dupont et Éloi Martin");
-    expect(within(greffe).getByRole("link", { name: /greffe\.pdf/ })).toHaveTextContent("(1,14 Mo)");
-    const toggle = within(greffe).getByRole("button", { name: "Voir les lecteurs" });
+    const hedges = item("Les haies");
+    expect(hedges).toHaveTextContent("Document à relire");
+    expect(within(hedges).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/app/member/notebooks/workshop#carnet-20");
+    const registry = item("La greffe");
+    expect(registry).toHaveTextContent("En ligne depuis le 1 octobre 2026");
+    expect(registry).toHaveTextContent("Par Jeanne Dupont et Éloi Martin");
+    expect(within(registry).getByRole("link", { name: /greffe\.pdf/ })).toHaveTextContent("(1,14 Mo)");
+    const toggle = within(registry).getByRole("button", { name: "Voir les lecteurs" });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const readers = await within(greffe).findByRole("list", { name: "Lecteurs de « La greffe »" });
+    const readers = await within(registry).findByRole("list", { name: "Lecteurs de « La greffe »" });
     expect(within(readers).getByRole("listitem")).toHaveTextContent(/^Jeanne Dupont2 ouvertures · dernière le 20 oct\. 2026/);
     expect(calls.some((c) => c.url === "/api/v1/hub_settings/notebooks/11")).toBe(true);
   });
@@ -148,7 +148,7 @@ describe("Hub settings: Carnets", () => {
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les mares" }));
-    await attendreFocus("button", { name: "Retirer Les mares" });
+    await waitFocus("button", { name: "Retirer Les mares" });
     expect(announcement()).toHaveTextContent("Carnet en ligne : les membres le trouvent dans My Semisto.");
   });
 
@@ -175,7 +175,7 @@ describe("Hub settings: Carnets", () => {
     await waitFor(() => expect(screen.getByText(/son PDF et ses statistiques de lecture/)).toHaveFocus());
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le carnet" }));
-    await attendreFocus("heading", { level: 3, name: "La greffe" });
+    await waitFocus("heading", { level: 3, name: "La greffe" });
     expect(announcement()).toHaveTextContent("Carnet « Les mares » supprimé.");
   });
 
@@ -208,7 +208,7 @@ describe("Hub settings: Carnets", () => {
     expect(said()).toHaveTextContent("Inès Lambert ajouté·e, 2e auteur.");
 
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await attendreFocus("button", { name: "Modifier Les mares vivantes" });
+    await waitFocus("button", { name: "Modifier Les mares vivantes" });
     const body = calls.find((c) => c.method === "PATCH")?.body as { carnet: Record<string, unknown> };
     expect(body.carnet).toMatchObject({ title: "Les mares vivantes", author_ids: [3, 5] });
     expect(body.carnet.description).toContain("Greffer.");
@@ -251,7 +251,7 @@ describe("Hub settings: Carnets", () => {
 
     fireEvent.change(file, { target: { files: [new File(["%PDF"], "champignons.pdf", { type: "application/pdf" })] } });
     fireEvent.click(within(form).getByRole("button", { name: "Mettre en ligne" }));
-    await attendreFocus("heading", { level: 3, name: "Les champignons" });
+    await waitFocus("heading", { level: 3, name: "Les champignons" });
     expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ carnet: { title: "Les champignons", author_ids: [], pdf: "signed-pdf", published: true } });
     expect(announcement()).toHaveTextContent("Carnet en ligne : les membres le trouvent dans My Semisto.");
   });
@@ -268,7 +268,7 @@ describe("Hub settings: Carnets", () => {
     fireEvent.click(toggle);
     expect(item("Les ronces")).toHaveTextContent("« Déjà couvert. »");
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les ronces" }));
-    await attendreFocus("heading", { level: 3, name: "Les ronces" });
+    await waitFocus("heading", { level: 3, name: "Les ronces" });
     expect(screen.getByRole("heading", { level: 3, name: "Les ronces" }).id).toBe("notebook-30-title");
   });
 });
@@ -324,7 +324,7 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.change(chooser, { target: { value: "comest" } });
     fireEvent.click(within(form).getByRole("option", { name: "Les champignons des forêts comestibles" }));
     fireEvent.click(within(form).getByRole("button", { name: "Marquer réalisée" }));
-    await attendreFocus("heading", { level: 3, name: "Les mares" });
+    await waitFocus("heading", { level: 3, name: "Les mares" });
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ carnet_id: 12 });
     expect(announcement()).toHaveTextContent("Demande marquée réalisée.");
   });
@@ -345,14 +345,14 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     await waitFor(() => expect(screen.getByText("Supprimer la demande « Les mares » et ses votes ?")).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await attendreFocus("button", { name: "Supprimer Les mares" });
+    await waitFocus("button", { name: "Supprimer Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la demande" }));
-    await attendreFocus("heading", { level: 3, name: "Les champignons" });
+    await waitFocus("heading", { level: 3, name: "Les champignons" });
     expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/41"))).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Rouvrir La greffe" }));
-    await attendreFocus("heading", { level: 3, name: "La greffe" });
+    await waitFocus("heading", { level: 3, name: "La greffe" });
     expect(announcement()).toHaveTextContent("Demande rouverte.");
   });
 });

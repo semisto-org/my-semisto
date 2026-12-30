@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { FicheContact, FormulaireContact, RegistreTva } from "../../../api/academyContact";
-import { repondreSommaireVide } from "../../../test/sommaireVide";
-import { attendreFocus } from "../../../test/attentes";
+import type { ContactRecord, ContactForm, RegistreVat } from "../../../api/academyContact";
+import { answerEmptyTableOfContents } from "../../../test/emptyTableOfContents";
+import { waitFocus } from "../../../test/waitFor";
 
 const me = (grants: string[]) => ({
   me: {
@@ -16,13 +16,13 @@ const me = (grants: string[]) => ({
   },
 });
 
-const ONGLETS = [
+const TABS = [
   { cle: "activities", libelle: "Activités", url: "/app/academy" },
   { cle: "contacts", libelle: "Annuaire", url: "/app/academy/directory" },
 ];
 
-const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact => ({
-  onglets: ONGLETS,
+const record = (comments: ContactRecord["commentaires"] = []): ContactRecord => ({
+  onglets: TABS,
   contact: {
     id: 5, nom: "Alice EXEMPLE", initiales: "AE", organisation: false, email: "alice@exemple.org", telephone: "0470 00 00 00",
     tva: null, linkedin: null, region: "Namur", derniere_visite: { le: null, libelle: "Jamais" }, stage: null,
@@ -51,12 +51,12 @@ const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact =>
   },
   bookmarked: false,
   commentable: true,
-  commentaires,
+  commentaires: comments,
   activite: [{ id: 1, acteur: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
 });
 
-const FORMULAIRE: FormulaireContact = {
-  onglets: ONGLETS,
+const FORM: ContactForm = {
+  onglets: TABS,
   titre: "Ajouter un·e formateur·rice",
   role: "facilitator",
   aide: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
@@ -65,8 +65,8 @@ const FORMULAIRE: FormulaireContact = {
   etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
 };
 
-const EDITION: FormulaireContact = {
-  onglets: ONGLETS,
+const EDITING: ContactForm = {
+  onglets: TABS,
   titre: "Modifier le contact",
   role: null,
   aide: "",
@@ -83,66 +83,66 @@ const EDITION: FormulaireContact = {
   etiquettes_du_hub: ["academy", "Botanique"],
 };
 
-const REGISTRE: RegistreTva = {
+const REGISTRE: RegistreVat = {
   vat_number: "BE0790631657", found: true, name: "Exemple SRL", street: "Rue du Registre 2", postal_code: "5530", city: "Yvoir", country: "BE",
   peppol: true, peppol_address: "0208:0790631657",
 };
 
-type Appel = { url: string; method: string; body: unknown };
+type Call = { url: string; method: string; body: unknown };
 
 function stub({
   grants = ["academio"],
-  creer = 201,
-  commenter = 201,
-  statut = 200,
-  modifier = 200,
-  edition = EDITION,
+  creer: create = 201,
+  comment = 201,
+  statut: status = 200,
+  modifier: edit = 200,
+  edition: editing = EDITING,
   registre = REGISTRE,
-}: { grants?: string[]; creer?: number; commenter?: number; statut?: number; modifier?: number; edition?: FormulaireContact; registre?: RegistreTva } = {}) {
-  const appels: Appel[] = [];
-  let commentaires: FicheContact["commentaires"] = [];
+}: { grants?: string[]; creer?: number; comment?: number; statut?: number; modifier?: number; edition?: ContactForm; registre?: RegistreVat } = {}) {
+  const calls: Call[] = [];
+  let comments: ContactRecord["commentaires"] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-      appels.push({ url, method, body });
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      calls.push({ url, method, body });
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(grants));
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
-      if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      if (status !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: status === 403 ? "insufficient_scope" : "not_found" } }, status);
+      if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORM });
       if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: registre });
-      if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: edition });
+      if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: editing });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
-        if (modifier === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
+        if (edit === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
         return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/academy/contacts/5" }, message: "Contact mis à jour." });
       }
       if (url.endsWith("/my/academy/contacts") && method === "POST") {
-        if (creer === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], champs: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
-        if (creer === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
+        if (create === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], champs: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
+        if (create === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
         return ok({ contact: { id: 12, nom: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
       }
       if (url.endsWith("/comments") && method === "POST") {
-        if (commenter !== 201) return ok({ error: { code: "invalid" } }, commenter);
-        commentaires = [{ id: 50, auteur: { id: 1, nom: "Léa Martin" }, cree_le: "2026-12-01T09:00:00Z", body_html: body.body }];
-        return ok({ commentaire: commentaires[0], message: "Commentaire ajouté." }, 201);
+        if (comment !== 201) return ok({ error: { code: "invalid" } }, comment);
+        comments = [{ id: 50, auteur: { id: 1, nom: "Léa Martin" }, cree_le: "2026-12-01T09:00:00Z", body_html: body.body }];
+        return ok({ commentaire: comments[0], message: "Commentaire ajouté." }, 201);
       }
       const m = url.match(/\/my\/academy\/contacts\/(\d+)$/);
       if (m) {
-        const f = fiche(commentaires);
+        const f = record(comments);
         if (m[1] === "12") return ok({ academy_contact: { ...f, contact: { ...f.contact, id: 12, nom: "Zoé EXEMPLE" } } });
         return ok({ academy_contact: f });
       }
       return ok({});
     }),
   );
-  return appels;
+  return calls;
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -182,38 +182,38 @@ describe("Academy, fiche d'un contact", () => {
   it("l'historique : sessions suivies (statut, retours, payé, reste, échéancier) et animées", async () => {
     stub();
     renderPage("/academy/contacts/5");
-    const suivies = await screen.findAllByTestId("suivie");
-    expect(suivies).toHaveLength(2);
-    const [focus, taille] = suivies as [HTMLElement, HTMLElement];
+    const followed = await screen.findAllByTestId("suivie");
+    expect(followed).toHaveLength(2);
+    const [focus, size] = followed as [HTMLElement, HTMLElement];
     expect(within(focus).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/30");
     expect(focus).toHaveTextContent("inscrit·e · 2 retours");
     expect(focus).toHaveTextContent(/Payé 30,00\s€/);
     expect(focus).toHaveTextContent(/Reste 60,00\s€/);
-    const echeances = within(within(focus).getByTestId("echeancier")).getAllByRole("listitem");
-    expect(echeances[0]).toHaveTextContent(/30,00\s€ · 20 nov\. · Acompte, Payée/);
-    expect(echeances[1]).toHaveTextContent(/À venir/);
+    const dueDates = within(within(focus).getByTestId("echeancier")).getAllByRole("listitem");
+    expect(dueDates[0]).toHaveTextContent(/30,00\s€ · 20 nov\. · Acompte, Payée/);
+    expect(dueDates[1]).toHaveTextContent(/À venir/);
     expect(within(focus).getByRole("link", { name: "Gérer dans la formation" })).toHaveAttribute("href", "/participant_lists/30?collect=77#participant-77");
-    expect(taille).toHaveTextContent("date à fixer · confirmé·e");
-    expect(within(taille).getByRole("link", { name: "Proposer un échéancier" })).toBeInTheDocument();
+    expect(size).toHaveTextContent("date à fixer · confirmé·e");
+    expect(within(size).getByRole("link", { name: "Proposer un échéancier" })).toBeInTheDocument();
     expect(within(screen.getByTestId("animee")).getByRole("link", { name: "Greffe" })).toHaveAttribute("href", "/academy/sessions/60");
   });
 
   it("commenter : vide refusé sans appel, puis publié, annoncé, et le focus va au commentaire", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/contacts/5");
     await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" });
     expect(screen.getByText("Aucun commentaire.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
     expect(document.activeElement).toBe(screen.getByLabelText("Ajouter un commentaire"));
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    expect(calls.some((a) => a.method === "POST")).toBe(false);
 
-    const champ = screen.getByLabelText("Ajouter un commentaire");
-    champ.innerHTML = "<p>Rappeler en mars</p>";
-    fireEvent.input(champ);
+    const field = screen.getByLabelText("Ajouter un commentaire");
+    field.innerHTML = "<p>Rappeler en mars</p>";
+    fireEvent.input(field);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByText("Rappeler en mars")).toBeInTheDocument());
-    const post = appels.find((a) => a.method === "POST");
+    const post = calls.find((a) => a.method === "POST");
     expect(post?.url).toBe("/api/v1/my/academy/contacts/5/comments");
     expect(post?.body).toEqual({ body: "<p>Rappeler en mars</p>" });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Rappeler en mars").closest("li")));
@@ -222,22 +222,22 @@ describe("Academy, fiche d'un contact", () => {
   });
 
   it("un échec de commentaire garde le texte et le dit", async () => {
-    stub({ commenter: 500 });
+    stub({ comment: 500 });
     renderPage("/academy/contacts/5");
     await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" });
-    const champ = screen.getByLabelText("Ajouter un commentaire");
-    champ.innerHTML = "<p>Un mot</p>";
-    fireEvent.input(champ);
+    const field = screen.getByLabelText("Ajouter un commentaire");
+    field.innerHTML = "<p>Un mot</p>";
+    fireEvent.input(field);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
     expect(screen.getByLabelText("Ajouter un commentaire")).toHaveTextContent("Un mot");
   });
 
   it("sans la lentille, ou un contact hors de l'Academy : un message, rien d'autre", async () => {
-    const appels = stub({ grants: [] });
+    const calls = stub({ grants: [] });
     renderPage("/academy/contacts/5");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy/contacts"))).toBe(false);
+    expect(calls.some((a) => a.url.includes("/my/academy/contacts"))).toBe(false);
     cleanup();
     vi.unstubAllGlobals();
 
@@ -254,10 +254,10 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("« Ajouter un·e formateur·rice » : le fil, les étiquettes posées, la recherche reprise", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple");
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple"))).toBe(true);
+    expect(calls.some((a) => a.url.includes("/my/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple"))).toBe(true);
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/directory/trainers");
     expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
@@ -270,18 +270,18 @@ describe("Academy, nouveau contact", () => {
     fireEvent.change(screen.getByLabelText("Type de contact"), { target: { value: "organisation" } });
     expect(screen.getByLabelText("Organisation")).toBeInTheDocument();
     expect(screen.queryByLabelText("Prénom")).toBeNull();
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    expect(calls.some((a) => a.method === "POST")).toBe(false);
   });
 
   it("créer : le corps de la v1, puis la fiche s'ouvre, annoncée, le focus au titre", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/contacts/new?role=facilitator");
     await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zoe@exemple.org" } });
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Vue au salon" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Zoé EXEMPLE" })).toBeInTheDocument();
-    const post = appels.find((a) => a.method === "POST");
+    const post = calls.find((a) => a.method === "POST");
     expect(post?.url).toBe("/api/v1/my/academy/contacts");
     expect(post?.body).toMatchObject({
       contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org", tag_list: "academy, formateur·rice", notes: "<p>Vue au salon</p>" },
@@ -312,14 +312,14 @@ describe("Academy, nouveau contact", () => {
     renderPage("/academy/contacts/new");
     await screen.findByRole("heading", { level: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
-    const resume = await screen.findByRole("alert");
-    expect(resume).toHaveTextContent("Organisation doit être rempli(e)");
-    await waitFor(() => expect(document.activeElement).toBe(resume));
+    const summary = await screen.findByRole("alert");
+    expect(summary).toHaveTextContent("Organisation doit être rempli(e)");
+    await waitFor(() => expect(document.activeElement).toBe(summary));
     expect(screen.queryByLabelText("Organisation")).toBeNull();
   });
 
   it("modifier : le formulaire pré-rempli, rien ne part avant le bouton, puis la fiche s'ouvre et l'annonce", async () => {
-    const appels = stub();
+    const calls = stub();
     const router = renderPage("/academy/contacts/5");
     fireEvent.click(await screen.findByRole("link", { name: "Modifier" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Modifier le contact" })).toBeInTheDocument();
@@ -329,19 +329,19 @@ describe("Academy, nouveau contact", () => {
     expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
     expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, Botanique");
     expect(screen.getByRole("checkbox", { name: "Activer la possibilité de marquer son intérêt pour un stage" })).toBeChecked();
-    const liees = screen.getByRole("group", { name: "Organisations liées" });
-    expect(within(liees).getByRole("checkbox", { name: "Ferme Exemple" })).toBeChecked();
-    expect(within(liees).getByText("1 organisation liée.")).toBeInTheDocument();
+    const linked = screen.getByRole("group", { name: "Organisations liées" });
+    expect(within(linked).getByRole("checkbox", { name: "Ferme Exemple" })).toBeChecked();
+    expect(within(linked).getByText("1 organisation liée.")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "0471 11 11 11" } });
-    fireEvent.click(within(liees).getByRole("checkbox", { name: "Ferme Exemple" }));
-    fireEvent.click(within(liees).getByRole("checkbox", { name: "Asbl Exemple" }));
+    fireEvent.click(within(linked).getByRole("checkbox", { name: "Ferme Exemple" }));
+    fireEvent.click(within(linked).getByRole("checkbox", { name: "Asbl Exemple" }));
     fireEvent.change(screen.getByLabelText("Nouvelles organisations"), { target: { value: "Coop Exemple" } });
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    expect(calls.some((a) => a.method === "PATCH")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/contacts/5"));
-    const patch = appels.find((a) => a.method === "PATCH")!;
+    const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/my/academy/contacts/5");
     expect(patch.body).toMatchObject({
       contact: {
@@ -351,78 +351,78 @@ describe("Academy, nouveau contact", () => {
       },
     });
     expect(await screen.findByText("Contact mis à jour.")).toBeInTheDocument();
-    await attendreFocus("heading", { level: 1, name: "Alice EXEMPLE" });
+    await waitFocus("heading", { level: 1, name: "Alice EXEMPLE" });
   });
 
   it("modifier : avec un filtre, décocher une organisation liée qui n'y correspond pas la garde sous le focus jusqu'au prochain filtre", async () => {
     const organisations = ["Ferme Exemple", "Asbl Exemple", "Coop Alpha", "Coop Beta", "Coop Gamma", "Coop Delta", "Coop Epsilon", "Coop Zeta", "Coop Eta"].map(
-      (nom, i) => ({ id: 20 + i, nom }),
+      (name, i) => ({ id: 20 + i, nom: name }),
     );
-    stub({ edition: { ...EDITION, organisations, organisations_liees: [20] } });
+    stub({ edition: { ...EDITING, organisations, organisations_liees: [20] } });
     renderPage("/academy/contacts/5/edit");
-    const liees = await screen.findByRole("group", { name: "Organisations liées" });
-    const filtre = within(liees).getByLabelText("Filtrer les organisations");
-    fireEvent.change(filtre, { target: { value: "coop" } });
+    const linked = await screen.findByRole("group", { name: "Organisations liées" });
+    const filter = within(linked).getByLabelText("Filtrer les organisations");
+    fireEvent.change(filter, { target: { value: "coop" } });
     // La liée reste visible malgré le filtre.
-    const ferme = within(liees).getByRole("checkbox", { name: "Ferme Exemple" });
-    ferme.focus();
-    fireEvent.click(ferme);
-    expect(ferme).not.toBeChecked();
-    expect(ferme).toBeInTheDocument();
-    expect(ferme).toHaveFocus();
+    const closed = within(linked).getByRole("checkbox", { name: "Ferme Exemple" });
+    closed.focus();
+    fireEvent.click(closed);
+    expect(closed).not.toBeChecked();
+    expect(closed).toBeInTheDocument();
+    expect(closed).toHaveFocus();
     expect(document.activeElement).not.toBe(document.body);
     // Au changement suivant du filtre, elle s'en va.
-    fireEvent.change(filtre, { target: { value: "coop a" } });
-    expect(within(liees).queryByRole("checkbox", { name: "Ferme Exemple" })).toBeNull();
+    fireEvent.change(filter, { target: { value: "coop a" } });
+    expect(within(linked).queryByRole("checkbox", { name: "Ferme Exemple" })).toBeNull();
   });
 
   it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent (ils restent en base)", async () => {
-    const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
+    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByLabelText("Organisation")).toHaveValue("Ferme Exemple");
     expect(screen.queryByRole("group", { name: "Organisations liées" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
-    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
-    expect(corps).toMatchObject({ kind: "organisation", organisation_name: "Ferme Exemple" });
+    await waitFor(() => expect(calls.some((a) => a.method === "PATCH")).toBe(true));
+    const body = (calls.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
+    expect(body).toMatchObject({ kind: "organisation", organisation_name: "Ferme Exemple" });
     // Ni effacés ni envoyés : la v1 garde ce que l'écran ne montre pas.
-    for (const champ of ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "organisation_ids"]) {
-      expect(corps).not.toHaveProperty(champ);
+    for (const field of ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "organisation_ids"]) {
+      expect(body).not.toHaveProperty(field);
     }
   });
 
   it("modifier une personne : le nom d'organisation gardé en base ne part pas", async () => {
-    const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, organisation_name: "Ancienne Raison Sociale" } } });
+    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, organisation_name: "Ancienne Raison Sociale" } } });
     renderPage("/academy/contacts/5/edit");
     await screen.findByLabelText("Prénom");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
-    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
-    expect(corps).toMatchObject({ kind: "person", first_name: "Alice", region: "Namur" });
-    expect(corps).not.toHaveProperty("organisation_name");
+    await waitFor(() => expect(calls.some((a) => a.method === "PATCH")).toBe(true));
+    const body = (calls.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
+    expect(body).toMatchObject({ kind: "person", first_name: "Alice", region: "Namur" });
+    expect(body).not.toHaveProperty("organisation_name");
   });
 
   it("modifier : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
-    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <video src="https://exemple.org/v.mp4"></video></div>' } });
+    const calls = stub({ edition: { ...EDITING, notes_html: '<div>Plan <video src="https://exemple.org/v.mp4"></video></div>' } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
-    expect((appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");
+    await waitFor(() => expect(calls.some((a) => a.method === "PATCH")).toBe(true));
+    expect((calls.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");
   });
 
   it("modifier : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
     const source = '<div>Plan</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
-    const appels = stub({ edition: { ...EDITION, notes_html: "<div>Plan</div>", notes_editable: true, notes_source_html: source } });
+    const calls = stub({ edition: { ...EDITING, notes_html: "<div>Plan</div>", notes_editable: true, notes_source_html: source } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
     expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
-    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: { notes: string } }).contact;
-    expect(corps.notes).toContain('sgid="BAh7sgid"');
+    await waitFor(() => expect(calls.some((a) => a.method === "PATCH")).toBe(true));
+    const body = (calls.find((a) => a.method === "PATCH")!.body as { contact: { notes: string } }).contact;
+    expect(body.notes).toContain('sgid="BAh7sgid"');
   });
 
   it("modifier : un refus du serveur, l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
@@ -458,65 +458,65 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
   });
 
   it("un numéro mal tapé se dit sous le champ, et ne part pas au registre", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/contacts/new?role=facilitator");
-    const tva = await screen.findByLabelText("N° de TVA");
-    fireEvent.change(tva, { target: { value: "BE0790631658" } });
-    expect(tva).toHaveAttribute("aria-invalid", "true");
-    expect(tva).toHaveAccessibleDescription(/sa clé de contrôle ne tombe pas juste/);
+    const vat = await screen.findByLabelText("N° de TVA");
+    fireEvent.change(vat, { target: { value: "BE0790631658" } });
+    expect(vat).toHaveAttribute("aria-invalid", "true");
+    expect(vat).toHaveAccessibleDescription(/sa clé de contrôle ne tombe pas juste/);
     // Au milieu de la frappe, la forme belge ne se reproche pas encore :
     // seulement au départ du champ (ou une fois les 10 chiffres saisis).
-    fireEvent.change(tva, { target: { value: "BE12" } });
-    expect(tva).not.toHaveAttribute("aria-invalid");
-    expect(tva).not.toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
-    fireEvent.blur(tva);
-    expect(tva).toHaveAttribute("aria-invalid", "true");
-    expect(tva).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
+    fireEvent.change(vat, { target: { value: "BE12" } });
+    expect(vat).not.toHaveAttribute("aria-invalid");
+    expect(vat).not.toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
+    fireEvent.blur(vat);
+    expect(vat).toHaveAttribute("aria-invalid", "true");
+    expect(vat).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
     await new Promise((r) => setTimeout(r, 500));
-    expect(appels.some((a) => a.url.includes("/contacts/vat"))).toBe(false);
+    expect(calls.some((a) => a.url.includes("/contacts/vat"))).toBe(false);
   });
 
   it("un numéro valable remplit les champs vides d'une organisation, dit Peppol, et se range au départ du champ", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/contacts/new?role=facilitator");
     fireEvent.change(await screen.findByLabelText("Type de contact"), { target: { value: "organisation" } });
     fireEvent.change(screen.getByLabelText("Localité"), { target: { value: "Namur" } });
-    const tva = screen.getByLabelText("N° de TVA");
-    const etat = screen.getByTestId("registre-tva");
+    const vat = screen.getByLabelText("N° de TVA");
+    const state = screen.getByTestId("registre-tva");
     // Tout ce que le role=status a affiché : la réponse du registre arrive en
     // UNE fois, déjà avec « champs vides remplis », jamais sans puis avec.
-    const vus: string[] = [];
-    const observateur = new MutationObserver(() => vus.push(etat.textContent ?? ""));
-    observateur.observe(etat, { childList: true, subtree: true, characterData: true });
-    fireEvent.change(tva, { target: { value: "0790.631.657" } });
-    expect(tva).toHaveAccessibleDescription(/Numéro valable : BE0790631657/);
-    expect(tva).not.toHaveAttribute("aria-invalid");
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => seen.push(state.textContent ?? ""));
+    observer.observe(state, { childList: true, subtree: true, characterData: true });
+    fireEvent.change(vat, { target: { value: "0790.631.657" } });
+    expect(vat).toHaveAccessibleDescription(/Numéro valable : BE0790631657/);
+    expect(vat).not.toHaveAttribute("aria-invalid");
 
-    await waitFor(() => expect(etat).toHaveTextContent("Registre TVA : Exemple SRL · champs vides remplis"));
-    observateur.disconnect();
-    expect(vus.filter((t) => t.includes("Exemple SRL") && !t.includes("champs vides remplis"))).toEqual([]);
-    expect(etat).toHaveAttribute("role", "status");
-    expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
+    await waitFor(() => expect(state).toHaveTextContent("Registre TVA : Exemple SRL · champs vides remplis"));
+    observer.disconnect();
+    expect(seen.filter((t) => t.includes("Exemple SRL") && !t.includes("champs vides remplis"))).toEqual([]);
+    expect(state).toHaveAttribute("role", "status");
+    expect(state).toHaveTextContent("Sur Peppol (0208:0790631657)");
     // Le badge se détache de l'état pour un lecteur d'écran.
-    expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
-    expect(appels.filter((a) => a.url.includes("/contacts/vat?number=BE0790631657"))).toHaveLength(1);
+    expect(state.textContent).toMatch(/champs vides remplis · Sur Peppol/);
+    expect(calls.filter((a) => a.url.includes("/contacts/vat?number=BE0790631657"))).toHaveLength(1);
     expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");
     // Ce qui était déjà saisi n'est pas écrasé ; le registre le propose.
     expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
-    const reprendre = screen.getByRole("button", { name: "Reprendre les données du registre" });
-    reprendre.focus();
-    fireEvent.click(reprendre);
+    const resume = screen.getByRole("button", { name: "Reprendre les données du registre" });
+    resume.focus();
+    fireEvent.click(resume);
     expect(screen.getByLabelText("Localité")).toHaveValue("Yvoir");
     expect(screen.queryByRole("button", { name: "Reprendre les données du registre" })).not.toBeInTheDocument();
     // Le bouton parti, le focus revient au n° de TVA et le statut le dit.
-    expect(tva).toHaveFocus();
-    expect(etat).toHaveTextContent("Données du registre reprises.");
-    expect(etat).not.toHaveTextContent("champs vides remplis");
+    expect(vat).toHaveFocus();
+    expect(state).toHaveTextContent("Données du registre reprises.");
+    expect(state).not.toHaveTextContent("champs vides remplis");
 
-    fireEvent.blur(tva);
-    expect(tva).toHaveValue("BE0790631657");
+    fireEvent.blur(vat);
+    expect(vat).toHaveValue("BE0790631657");
   });
 
   it("une personne ne reçoit pas le nom d'entreprise", async () => {
@@ -529,11 +529,11 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
   });
 
   it("à l'ouverture d'une fiche qui a déjà un numéro : rien ne se remplit, le registre se dit", async () => {
-    stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, vat_number: "BE0790631657" } } });
+    stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, vat_number: "BE0790631657" } } });
     renderPage("/academy/contacts/5/edit");
-    const etat = await screen.findByTestId("registre-tva");
-    await waitFor(() => expect(etat).toHaveTextContent("Registre TVA : Exemple SRL"));
-    expect(etat).not.toHaveTextContent("champs vides remplis");
+    const state = await screen.findByTestId("registre-tva");
+    await waitFor(() => expect(state).toHaveTextContent("Registre TVA : Exemple SRL"));
+    expect(state).not.toHaveTextContent("champs vides remplis");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue Exemple 1");
     expect(screen.getByRole("button", { name: "Reprendre les données du registre" })).toBeInTheDocument();
   });
@@ -542,9 +542,9 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     stub({ registre: { ...REGISTRE, found: false, name: null, street: null, postal_code: null, city: null, peppol: false, peppol_address: null } });
     renderPage("/academy/contacts/new?role=facilitator");
     fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
-    const etat = screen.getByTestId("registre-tva");
-    await waitFor(() => expect(etat).toHaveTextContent("Ce numéro n'existe pas dans le registre TVA européen (VIES)."));
-    expect(etat).toHaveTextContent("Pas sur Peppol");
+    const state = screen.getByTestId("registre-tva");
+    await waitFor(() => expect(state).toHaveTextContent("Ce numéro n'existe pas dans le registre TVA européen (VIES)."));
+    expect(state).toHaveTextContent("Pas sur Peppol");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("");
     cleanup();
     vi.unstubAllGlobals();

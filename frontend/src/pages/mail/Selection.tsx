@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "rea
 import { flushSync } from "react-dom";
 import { useBatchMail, type MailBatch, type MailBin, type MailConversation, type MailOverview, type MailStatus } from "../../api/mail";
 import { Icon, type IconName } from "../../ui/Icon";
-import { useToast } from "../../ui/Retours";
+import { useToast } from "../../ui/Feedback";
 import { binProblem } from "./Bin";
 import { addressName } from "./format";
 import { PeopleList, round } from "./Gestures";
@@ -122,7 +122,7 @@ export function SelectionActions({ selection, overview, status, binned, compact 
   return (
     <div className={`flex ${compact ? "gap-1.5" : "max-w-md flex-wrap justify-center gap-2.5"}`} inert={none || undefined}>
       {!personal && (
-        <Popover label="Attribuer" sheet="always" className={look} trigger={face("espaceMembre", "Attribuer")}>
+        <Popover label="Attribuer" sheet="always" className={look} trigger={face("memberSpace", "Attribuer")}>
           {(close) => (
             <div className="px-1 pb-1 pt-1.5 md:p-3">
               <h3 className="m-0 mb-3 text-h3-carte font-black text-encre">Attribuer à</h3>
@@ -159,7 +159,7 @@ export function SelectionActions({ selection, overview, status, binned, compact 
         {face(back ? "inboxTray" : "check", back ? "Remettre à traiter" : "Traité")}
       </button>
       {!compact && <button type="button" onClick={() => selection.throwAway(rows, "spam")} className={gesture}>{face("spam", "Spam")}</button>}
-      <button type="button" aria-label={compact ? "Supprimer" : undefined} onClick={() => selection.throwAway(rows, "trash")} className={gesture}>{face("corbeille", "Supprimer")}</button>
+      <button type="button" aria-label={compact ? "Supprimer" : undefined} onClick={() => selection.throwAway(rows, "trash")} className={gesture}>{face("trash", "Supprimer")}</button>
     </div>
   );
 }

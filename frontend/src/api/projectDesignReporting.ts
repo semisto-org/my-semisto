@@ -5,9 +5,9 @@ import { api } from "./client";
 // design (app/models/rapport_design_du_projet.rb, chiffres de
 // Financio::ProjectReport, ceux de l'écran v1). Montants HT, en centimes.
 
-export type Repartition = { label: string | null; facturable: number; hors_forfait: number; semos: number; total: number };
+export type Breakdown = { label: string | null; facturable: number; hors_forfait: number; semos: number; total: number };
 
-export type OffreAcceptee = {
+export type AcceptedOffer = {
   source: "designer" | "terranova" | "manual";
   cents: number;
   version: number | string | null;
@@ -17,10 +17,10 @@ export type OffreAcceptee = {
   heures_max: number | null;
 };
 
-export type RapportDesign = {
+export type DesignReport = {
   projet: { id: number; name: string; hub_id: number; interne: boolean; peut_ecrire: boolean; devis_saisi_cents: number | null };
   argent: {
-    offre: OffreAcceptee | null;
+    offre: AcceptedOffer | null;
     devis_cents: number | null;
     facture_cents: number;
     encaisse_cents: number;
@@ -36,25 +36,25 @@ export type RapportDesign = {
     marge_cents: number | null; // null : ni devis ni recette rattachée
   };
   temps: {
-    heures: Repartition;
+    heures: Breakdown;
     part_prevue: number | null;
     par_heure_cents: number | null;
     taux_reference_cents: number | null;
     valeur_hors_forfait_cents: number | null;
-    par_personne: Repartition[];
-    par_phase: Repartition[];
-    par_mois: Repartition[]; // label AAAA-MM
+    par_personne: Breakdown[];
+    par_phase: Breakdown[];
+    par_mois: Breakdown[]; // label AAAA-MM
   };
 };
 
-const cle = (id: number) => ["project-design-reporting", id] as const;
+const key = (id: number) => ["project-design-reporting", id] as const;
 
-export function useRapportDesign(id: number) {
-  return useQuery<RapportDesign>({
-    queryKey: cle(id),
+export function useDesignReport(id: number) {
+  return useQuery<DesignReport>({
+    queryKey: key(id),
     enabled: Number.isInteger(id) && id > 0,
     queryFn: ({ signal }) =>
-      api<{ project_design_reporting: RapportDesign }>(`/my/projects/${id}/reporting/design`, { signal }).then((r) => r.project_design_reporting),
+      api<{ project_design_reporting: DesignReport }>(`/my/projects/${id}/reporting/design`, { signal }).then((r) => r.project_design_reporting),
   });
 }
 
@@ -62,11 +62,11 @@ export function useRapportDesign(id: number) {
 // (`PATCH /projects/{id}`, garde de Projects::DesignsController) : le montant
 // du devis (`design_quote_euros`, vide pour revenir à l'offre du Designer) et
 // « Projet interne » (`design_kind`).
-export function useChampsDuDesign(projet: { id: number; hub_id: number }) {
+export function useDesignFields(project: { id: number; hub_id: number }) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (champs: { design_quote_euros: string } | { design_kind: "interne" | "client" }) =>
-      api(`/projects/${projet.id}`, { method: "PATCH", hubId: projet.hub_id, body: champs }),
-    onSuccess: () => client.invalidateQueries({ queryKey: cle(projet.id) }),
+    mutationFn: (fields: { design_quote_euros: string } | { design_kind: "interne" | "client" }) =>
+      api(`/projects/${project.id}`, { method: "PATCH", hubId: project.hub_id, body: fields }),
+    onSuccess: () => client.invalidateQueries({ queryKey: key(project.id) }),
   });
 }

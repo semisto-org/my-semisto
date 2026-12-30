@@ -11,7 +11,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ContactDashboard } from "../../api/contactDashboard";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const me = {
   me: {
@@ -70,11 +70,11 @@ function stub() {
     "fetch",
     vi.fn().mockImplementation((url: string) => {
       calls.push(url);
-      const ok = (corps: unknown) =>
-        Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      const ok = (body: unknown) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(me);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/my/contact-requests/dashboard"))
         return ok({ contact_dashboard: board });
       if (url.includes("/my/contact-lists"))

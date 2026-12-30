@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProgramItem, SessionProgram } from "../../api/academyProgram";
 import { makeQueryClient, routes } from "../../app/App";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -18,7 +18,7 @@ const ME = {
 const moment = (id: number, day: string, title: string, rest: Partial<ProgramItem> = {}): ProgramItem => ({
   id, day, title, starts: null, ends: null, details_html: null, details_source: "", facilitator_ids: [], facilitators: [], ...rest,
 });
-const seance = { id: 9, title: "Semaine Focus", url: "/app/academy/sessions/4/classes/9", day_program_html: null };
+const classSession = { id: 9, title: "Semaine Focus", url: "/app/academy/sessions/4/classes/9", day_program_html: null };
 const PROGRAM: SessionProgram = {
   id: 4,
   project_id: 11,
@@ -32,8 +32,8 @@ const PROGRAM: SessionProgram = {
   overview_url: "/app/academy/sessions/4/overview",
   days: [
     { date: "2027-03-01", in_session: false, seances: [], items: [moment(3, "2027-03-01", "Ancienne date")] },
-    { date: "2027-03-15", in_session: true, seances: [{ ...seance, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },
-    { date: "2027-03-16", in_session: true, seances: [seance], items: [] },
+    { date: "2027-03-15", in_session: true, seances: [{ ...classSession, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },
+    { date: "2027-03-16", in_session: true, seances: [classSession], items: [] },
   ],
   facilitator_candidates: [{ id: 7, nom: "Ada Exemple" }],
 };
@@ -45,7 +45,7 @@ function open(program: SessionProgram = PROGRAM, answer: [unknown, number] = [{ 
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const ok = (json: unknown) => Promise.resolve(new Response(JSON.stringify(json), { status: 200 }));
       if (url.endsWith("/me")) return ok(ME);
-      const empty = repondreSommaireVide(url);
+      const empty = answerEmptyTableOfContents(url);
       if (empty) return empty;
       if (init?.method && init.method !== "GET") {
         writes.push({ url: url.replace("/api/v1", ""), method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { champDateHeure } from "../../lib/dates";
+import { hourDateField } from "../../lib/dates";
 import { Button } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
+import { TextField } from "../../ui/Fields";
 import { Icon } from "../../ui/Icon";
 import { dayIn, reminderDay } from "./format";
 import { Popover, popoverItem } from "./Popover";
@@ -49,7 +49,7 @@ function LaterChoices({ onPick }: { onPick: (at: string) => void }) {
             e.preventDefault();
             const at = `${day}T${hour}`;
             // Both in Brussels, whatever the clock of this device says.
-            if (!day || !hour || at <= champDateHeure(new Date().toISOString())) return setLate(true);
+            if (!day || !hour || at <= hourDateField(new Date().toISOString())) return setLate(true);
             onPick(at);
           }}
         >

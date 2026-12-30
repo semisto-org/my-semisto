@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useApiTokens, useRevokeApiToken, type ApiToken } from "../../api/hubSettings";
-import { bouton, CadreReglages, carte, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+import { buttonClass, SettingsFrame, cardClass, focus, subtleLink as subtleLinkClass, useHubAdmin } from "./SettingsLayout";
 import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 
 // Les jetons API du hub, la vue d'administration (v1 `/hub_settings/api_tokens`) :
@@ -9,11 +9,11 @@ import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 // un jeton n'accorde que les droits de la personne qui l'émet. Admins du hub.
 
 export function ApiTokens() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useApiTokens(admin === true);
   const [message, announce, alertRef] = useAnnouncement();
   return (
-    <CadreReglages titre="Jetons API" ecran="jetons" admin={admin} requete={query}>
+    <SettingsFrame titre="Jetons API" screen="jetons" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -24,18 +24,18 @@ export function ApiTokens() {
           {d.tokens.length === 0 ? (
             <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucun jeton sur ce hub.</p>
           ) : (
-            <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
+            <ul className={`${cardClass} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
               {d.tokens.map((t) => (
                 <TokenRow key={t.id} token={t} announce={announce} />
               ))}
             </ul>
           )}
-          <a href={d.issue_url} className={lienDiscret}>
+          <a href={d.issue_url} className={subtleLinkClass}>
             Émettre ton propre jeton, dans ton compte
           </a>
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -81,7 +81,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
             ref={trigger}
             type="button"
             onClick={() => setConfirming(true)}
-            className={`${bouton} flex-none border border-alerte/40 text-alerte`}
+            className={`${buttonClass} flex-none border border-alerte/40 text-alerte`}
             aria-label={`Révoquer le jeton « ${token.name} »`}
             data-testid="api-token-revoke"
           >
@@ -123,12 +123,12 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
                   },
                 });
               }}
-              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
+              className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
               data-testid="api-token-confirm"
             >
               {revoke.isPending ? "Révocation…" : "Révoquer le jeton"}
             </button>
-            <button type="button" onClick={close} className={`${bouton} border border-encre/20 text-encre ${focus}`}>
+            <button type="button" onClick={close} className={`${buttonClass} border border-encre/20 text-encre ${focus}`}>
               Annuler
             </button>
           </div>

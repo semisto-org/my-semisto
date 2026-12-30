@@ -1,14 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
-import { apiDuSeau } from "../pages/projet/seauDesTaches";
+import { bucketApi } from "../pages/project/taskBucket";
 
 // L'onglet « Tâches » d'un projet : GET /api/v1/my/projects/:id/todoset
 // (app/models/taches_du_projet.rb). Le projet est pris dans n'importe lequel de
 // mes hubs ; les gestes passent par les portes existantes, avec le hub du
 // projet en X-Hub-Id, comme « Mes tâches » (api/myTasks.ts).
 
-export type TacheProjet = {
+export type ProjectTask = {
   id: number;
   title: string;
   completed: boolean;
@@ -22,25 +22,25 @@ export type TacheProjet = {
   notes: boolean;
 };
 
-export type GroupeTaches = { id: number; title: string; taches: TacheProjet[] };
+export type TaskGroup = { id: number; title: string; taches: ProjectTask[] };
 
-export type ListeTaches = {
+export type TaskList = {
   id: number;
   title: string;
   description: string | null;
   terminee: boolean;
-  taches: TacheProjet[];
-  groupes: GroupeTaches[];
-  terminees: TacheProjet[];
+  taches: ProjectTask[];
+  groupes: TaskGroup[];
+  terminees: ProjectTask[];
 };
 
-export type TodosetProjet = {
+export type TodosetProject = {
   id: number;
   title: string;
   // « Afficher les listes terminées », retenu par personne et par outil (v1 #792).
   listes_terminees_affichees: boolean;
-  libres: { list_id: number | null; taches: TacheProjet[]; terminees: TacheProjet[] };
-  listes: ListeTaches[];
+  libres: { list_id: number | null; taches: ProjectTask[]; terminees: ProjectTask[] };
+  listes: TaskList[];
   // « Déplacer… » de la page : les projets où j'écris (vide en lecture seule).
   destinations?: { id: number; name: string; hq: boolean }[];
   // Le « Filtrer… » en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus).
@@ -54,7 +54,7 @@ export type TodosetProjet = {
   autres_listes?: { id: number; title: string }[];
 };
 
-export type EnTeteProjet = {
+export type ProjectHeader = {
   id: number;
   name: string;
   hub_id: number;
@@ -65,27 +65,27 @@ export type EnTeteProjet = {
   outils: { messages?: number | null; documents?: number | null };
 };
 
-export type TachesDuProjet = { date: string; projet: EnTeteProjet; todoset: TodosetProjet | null };
+export type ProjectTasks = { date: string; projet: ProjectHeader; todoset: TodosetProject | null };
 
 export const projectTodosetKey = (id: string | number) => ["project-todoset", String(id)] as const;
 
 // `q` : le « Filtrer… » de la v1 (titre et corps des tâches, accents ignorés), fait au serveur ; changer de filtre garde l'écran monté.
-export function useTachesDuProjet(id: string, q = "") {
-  const filtre = q.trim();
-  return useQuery<TachesDuProjet>({
-    queryKey: [...projectTodosetKey(id), "filtre", filtre],
+export function useProjectTasks(id: string, q = "") {
+  const filter = q.trim();
+  return useQuery<ProjectTasks>({
+    queryKey: [...projectTodosetKey(id), "filtre", filter],
     queryFn: ({ signal }) =>
-      api<{ project_todoset: TachesDuProjet }>(`${apiDuSeau(id)}/todoset${filtre ? `?q=${encodeURIComponent(filtre)}` : ""}`, { signal }).then((r) => r.project_todoset),
+      api<{ project_todoset: ProjectTasks }>(`${bucketApi(id)}/todoset${filter ? `?q=${encodeURIComponent(filter)}` : ""}`, { signal }).then((r) => r.project_todoset),
     placeholderData: keepPreviousData,
   });
 }
 
 // Rendre la promesse d'invalidation garde la mutation « en cours » jusqu'à ce
 // que l'onglet soit rechargé : le focus se pose alors sur la liste à jour.
-function useGeste<V, R = unknown>(id: string, appel: (v: V) => Promise<R>) {
+function useAction<V, R = unknown>(id: string, call: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: appel,
+    mutationFn: call,
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["my-tasks"] });
       void client.invalidateQueries({ queryKey: homeQueryKey });
@@ -98,22 +98,22 @@ function useGeste<V, R = unknown>(id: string, appel: (v: V) => Promise<R>) {
   });
 }
 
-export function useCocherTache(projetId: string) {
-  return useGeste(projetId, (t: { id: number; hubId: number; fait: boolean }) =>
+export function useCheckTask(projectId: string) {
+  return useAction(projectId, (t: { id: number; hubId: number; fait: boolean }) =>
     api(`/recordings/${t.id}`, { method: "PATCH", body: { completed: t.fait }, hubId: t.hubId }),
   );
 }
 
 // Une liste ou un groupe : POST /todolists/:id/todos. Une tâche libre :
 // POST /todosets/:id/todos (la liste système naît au premier jet).
-export type Conteneur = { kind: "liste"; id: number } | { kind: "libre"; todosetId: number };
+export type Container = { kind: "liste"; id: number } | { kind: "libre"; todosetId: number };
 
 // Où naît la tâche dans son conteneur : en tête (v1 « Insérer une tâche » du menu de la liste, `en_tete`)
 // ou sous une tâche (v1 `apres`) ; sans position, en fin de conteneur.
-export type PositionAjout = { enTete: true } | { apres: number };
+export type AdditionPosition = { enTete: true } | { apres: number };
 
-export function useAjouterTache(projetId: string) {
-  return useGeste(projetId, (a: { conteneur: Conteneur; title: string; hubId: number; position?: PositionAjout }) =>
+export function useAddTask(projectId: string) {
+  return useAction(projectId, (a: { conteneur: Container; title: string; hubId: number; position?: AdditionPosition }) =>
     api<{ recording?: { id: number } }>(a.conteneur.kind === "liste" ? `/todolists/${a.conteneur.id}/todos` : `/todosets/${a.conteneur.todosetId}/todos`, {
       method: "POST",
       body: { title: a.title, ...(a.position && "enTete" in a.position ? { en_tete: true } : {}), ...(a.position && "apres" in a.position ? { apres: a.position.apres } : {}) },
@@ -124,15 +124,15 @@ export function useAjouterTache(projetId: string) {
 
 // « Afficher les listes terminées » : le choix de la personne pour cet outil (v1 #792),
 // retenu côté serveur (PATCH /my/projects/:id/todoset ; la clé est fixée par le serveur).
-export function useRetenirListesTerminees(projetId: string) {
-  return useGeste(projetId, (a: { affichees: boolean; hubId: number }) =>
-    api(`${apiDuSeau(projetId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
+export function useRetainFinishedLists(projectId: string) {
+  return useAction(projectId, (a: { affichees: boolean; hubId: number }) =>
+    api(`${bucketApi(projectId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
   );
 }
 
 // Archiver un groupe (v1 « Archiver » du menu du groupe) : POST /recordings/:id/archive.
-export function useArchiverGroupe(projetId: string) {
-  return useGeste(projetId, (a: { groupeId: number; hubId: number }) => api(`/recordings/${a.groupeId}/archive`, { method: "POST", hubId: a.hubId }));
+export function useArchiveGroup(projectId: string) {
+  return useAction(projectId, (a: { groupeId: number; hubId: number }) => api(`/recordings/${a.groupeId}/archive`, { method: "POST", hubId: a.hubId }));
 }
 
 // ── Organiser l'outil : groupes, ordre, déplacement (v1 `todo_groups`,
@@ -145,14 +145,14 @@ export function useArchiverGroupe(projetId: string) {
 //   · POST  /todosets/:id/move { target_project_id } : toutes les listes (et les
 //     tâches libres) vers un autre projet.
 
-export function useAjouterGroupe(projetId: string) {
-  return useGeste(projetId, (a: { listeId: number; title: string; hubId: number }) =>
+export function useAddGroup(projectId: string) {
+  return useAction(projectId, (a: { listeId: number; title: string; hubId: number }) =>
     api<{ recording: { id: number } }>(`/todolists/${a.listeId}/todo_groups`, { method: "POST", body: { title: a.title }, hubId: a.hubId }),
   );
 }
 
-export function useRenommerGroupe(projetId: string) {
-  return useGeste(projetId, (a: { groupeId: number; title: string; hubId: number }) =>
+export function useRenameGroup(projectId: string) {
+  return useAction(projectId, (a: { groupeId: number; title: string; hubId: number }) =>
     api(`/todo_groups/${a.groupeId}`, { method: "PATCH", body: { title: a.title }, hubId: a.hubId }),
   );
 }
@@ -160,40 +160,40 @@ export function useRenommerGroupe(projetId: string) {
 // Une liste devient un groupe d'une autre liste de l'outil (POST /todolists/:id/demote),
 // un groupe devient une liste (POST /todo_groups/:id/promote). Même recording : tâches,
 // commentaires et historique suivent.
-export function useTransformerEnGroupe(projetId: string) {
-  return useGeste(projetId, (a: { listeId: number; cibleId: number; hubId: number }) =>
+export function useTransformInGroup(projectId: string) {
+  return useAction(projectId, (a: { listeId: number; cibleId: number; hubId: number }) =>
     api(`/todolists/${a.listeId}/demote`, { method: "POST", body: { target_todolist_id: a.cibleId }, hubId: a.hubId }),
   );
 }
 
-export function usePromouvoirGroupe(projetId: string) {
-  return useGeste(projetId, (a: { groupeId: number; hubId: number }) => api(`/todo_groups/${a.groupeId}/promote`, { method: "POST", hubId: a.hubId }));
+export function usePromoteGroup(projectId: string) {
+  return useAction(projectId, (a: { groupeId: number; hubId: number }) => api(`/todo_groups/${a.groupeId}/promote`, { method: "POST", hubId: a.hubId }));
 }
 
-const ordre = (ids: number[]) => ids.map((id, position) => ({ id, position }));
+const order = (ids: number[]) => ids.map((id, position) => ({ id, position }));
 
-export function useOrdonnerListes(projetId: string) {
-  return useGeste(projetId, (a: { todosetId: number; ids: number[]; hubId: number }) =>
-    api(`/todosets/${a.todosetId}/todolists/reorder`, { method: "PATCH", body: { order: ordre(a.ids) }, hubId: a.hubId }),
+export function useOrderLists(projectId: string) {
+  return useAction(projectId, (a: { todosetId: number; ids: number[]; hubId: number }) =>
+    api(`/todosets/${a.todosetId}/todolists/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
   );
 }
 
-export function useOrdonnerGroupes(projetId: string) {
-  return useGeste(projetId, (a: { listeId: number; ids: number[]; hubId: number }) =>
-    api(`/todolists/${a.listeId}/todo_groups/reorder`, { method: "PATCH", body: { order: ordre(a.ids) }, hubId: a.hubId }),
+export function useOrderGroups(projectId: string) {
+  return useAction(projectId, (a: { listeId: number; ids: number[]; hubId: number }) =>
+    api(`/todolists/${a.listeId}/todo_groups/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
   );
 }
 
 // Le glisser-déposer des tâches (ISC-613) : l'ordre COMPLET des tâches à faire du
 // conteneur d'arrivée (liste ou groupe) ; une tâche venue d'ailleurs y est d'abord déménagée.
-export function useOrdonnerTaches(projetId: string) {
-  return useGeste(projetId, (a: { conteneurId: number; ids: number[]; hubId: number }) =>
-    api(`/todolists/${a.conteneurId}/todos/reorder`, { method: "PATCH", body: { order: ordre(a.ids) }, hubId: a.hubId }),
+export function useOrderTasks(projectId: string) {
+  return useAction(projectId, (a: { conteneurId: number; ids: number[]; hubId: number }) =>
+    api(`/todolists/${a.conteneurId}/todos/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
   );
 }
 
-export function useDeplacerOutil(projetId: string) {
-  return useGeste(projetId, (a: { todosetId: number; cible: number; hubId: number }) =>
+export function useMoveTool(projectId: string) {
+  return useAction(projectId, (a: { todosetId: number; cible: number; hubId: number }) =>
     api<{ moved: boolean; target_project_id: number; todoset_id: number | null }>(`/todosets/${a.todosetId}/move`, {
       method: "POST",
       body: { target_project_id: a.cible },
@@ -205,32 +205,32 @@ export function useDeplacerOutil(projetId: string) {
 // Le nouvel ordre quand `id` monte ou descend d'un cran parmi les éléments
 // VISIBLES (une liste terminée repliée n'est pas un cran). Les autres gardent leur
 // place relative : `null` si `id` est déjà au bout.
-export function deplacerDansLOrdre(tous: number[], visibles: number[], id: number, vers: "haut" | "bas"): number[] | null {
-  const i = visibles.indexOf(id);
-  const voisin = visibles[vers === "haut" ? i - 1 : i + 1];
-  if (i < 0 || voisin === undefined) return null;
-  const sans = tous.filter((x) => x !== id);
-  const j = sans.indexOf(voisin);
-  sans.splice(vers === "haut" ? j : j + 1, 0, id);
-  return sans;
+export function moveInOrder(all: number[], visible: number[], id: number, to: "haut" | "bas"): number[] | null {
+  const i = visible.indexOf(id);
+  const neighbour = visible[to === "haut" ? i - 1 : i + 1];
+  if (i < 0 || neighbour === undefined) return null;
+  const without = all.filter((x) => x !== id);
+  const j = without.indexOf(neighbour);
+  without.splice(to === "haut" ? j : j + 1, 0, id);
+  return without;
 }
 
 // ── Les gestes de l'outil : « Me notifier… » (v1 ISC-890) et les gestes groupés (v1 #791) ──────────────────────────
 //   · POST/DELETE /recordings/:todosetId/subscription : mon abonnement aux ajouts de l'outil ;
 //   · POST /todosets/:id/todos/bulk { bulk_action, ids, assignee_ids, due_on, days, target_id, confirmed }.
 
-export function useAbonnementOutil(projetId: string) {
-  return useGeste(projetId, (a: { todosetId: number; suivre: boolean; hubId: number }) =>
+export function useToolSubscription(projectId: string) {
+  return useAction(projectId, (a: { todosetId: number; suivre: boolean; hubId: number }) =>
     api(`/recordings/${a.todosetId}/subscription`, { method: a.suivre ? "POST" : "DELETE", hubId: a.hubId }),
   );
 }
 
-export type GesteGroupe = "assign" | "due" | "shift" | "move" | "archive" | "trash";
-export type ResultatGroupe = { bulk_action: GesteGroupe; count: number; absent_assignees: { id: number; name: string; back_on: string | null }[] };
+export type GroupAction = "assign" | "due" | "shift" | "move" | "archive" | "trash";
+export type GroupResult = { bulk_action: GroupAction; count: number; absent_assignees: { id: number; name: string; back_on: string | null }[] };
 
-export function useGesteGroupe(projetId: string) {
-  return useGeste(projetId, (a: { todosetId: number; hubId: number; action: GesteGroupe; ids: number[]; personne?: number; echeance?: string; jours?: number; cible?: number }) =>
-    api<ResultatGroupe>(`/todosets/${a.todosetId}/todos/bulk`, {
+export function useGroupAction(projectId: string) {
+  return useAction(projectId, (a: { todosetId: number; hubId: number; action: GroupAction; ids: number[]; personne?: number; echeance?: string; jours?: number; cible?: number }) =>
+    api<GroupResult>(`/todosets/${a.todosetId}/todos/bulk`, {
       method: "POST",
       hubId: a.hubId,
       body: {
@@ -248,7 +248,7 @@ export function useGesteGroupe(projetId: string) {
 
 // Le compte rendu de la v1 (`flash.todos.bulk_*`) : il dit COMBIEN de tâches ont bougé, un lot où certaines n'avaient pas
 // d'échéance en décale moins qu'on n'en avait cochées, et il faut le voir.
-export function compteRendu(action: GesteGroupe, n: number): string {
+export function minutes(action: GroupAction, n: number): string {
   const s = n > 1 ? "s" : "";
   switch (action) {
     case "assign":

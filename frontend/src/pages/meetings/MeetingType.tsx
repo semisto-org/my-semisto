@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router";
 import { useMeetingType, type MeetingTypeDetail } from "../../api/meetings";
 import { Chip } from "../../ui/Chip";
-import { carte, focus } from "../academy/CadreAcademy";
+import { card as cardClass, focus } from "../academy/AcademyLayout";
 import { Breadcrumb, dateLabel, LoadState, UsefulLinks } from "./Common";
 
 // The page of a meeting type, after the v1 `meeting_types#show` screen: its
@@ -50,7 +50,7 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
         {t.editions.length === 0 ? (
           <p className="m-0 mt-2 italic text-texte-discret">Aucune édition visible pour ce type.</p>
         ) : (
-          <ul className={`${carte} m-0 mt-3 list-none divide-y divide-encre/7 p-0`} data-testid="meeting-type-editions">
+          <ul className={`${cardClass} m-0 mt-3 list-none divide-y divide-encre/7 p-0`} data-testid="meeting-type-editions">
             {t.editions.map((e) => (
               <li key={e.recording_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
                 <Link to={`/meetings/${e.recording_id}`} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-prune underline ${focus}`}>

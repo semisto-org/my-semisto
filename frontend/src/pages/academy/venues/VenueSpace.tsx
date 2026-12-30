@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useParams, useSearchParams } from "react-router";
-import { ToastProvider } from "../../../ui/Retours";
+import { ToastProvider } from "../../../ui/Feedback";
 import { VENUES } from "./criteria";
 
 // The venue screens share their messages: « Lieu enregistré » follows from the
