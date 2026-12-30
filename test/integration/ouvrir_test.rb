@@ -192,6 +192,16 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not_includes response.location, "/download"
   end
 
+  test "the English gestures the React screens send lead to the same places as the former French ones" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Archiver")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    { "download" => "/vaults/#{coffre.id}/download", "new_document" => "/vaults/#{coffre.id}/documents/new",
+      "new_link" => "/vaults/#{coffre.id}/cloud_links/new", "new" => "/vaults/#{coffre.id}?ancienne=1&nouveau=1" }.each do |intent, target|
+      get "/open/recording/#{coffre.id}?intent=#{intent}"
+      assert_redirected_to target, intent
+    end
+  end
+
   test "un geste ailleurs que sur un dossier est ignoré : la page ordinaire s'ouvre" do
     projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Écrire")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
