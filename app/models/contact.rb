@@ -38,6 +38,7 @@ class Contact < ApplicationRecord
   has_many :contact_requests, dependent: :destroy
   has_one :nova_summary, class_name: "ContactNovaSummary", dependent: :delete
   has_many :contact_list_entries, dependent: :delete_all
+  has_many :suggestions, class_name: "ContactSuggestion", dependent: :delete_all
 
   has_many :participants # Academy ; les Participant sont réassignés à la fusion (#29)
 
