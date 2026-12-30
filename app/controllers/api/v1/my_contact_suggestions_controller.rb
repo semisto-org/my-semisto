@@ -4,11 +4,12 @@ module Api
     # registrations and the shared mailboxes say of the cards of the hub.
     #
     #   GET  /my/contacts/suggestions           what is missing, and how complete the cards are
-    #   POST /my/contacts/suggestions/refresh   look again now
+    #   POST /my/contacts/suggestions/refresh   look again now; {own_mailbox: true}: in the caller's own mailbox too
     #   POST /my/contacts/suggestions/accept    {items: [{id, details}]}: write them on the cards
     #   POST /my/contacts/suggestions/dismiss   {ids}: never propose them again
     #
-    # What comes from an email is only shown, and decided, with the Mail space.
+    # What comes from an email is only shown, and decided, with the Mail space;
+    # what comes from one's own mailbox, by its owner alone.
     class MyContactSuggestionsController < BaseController
       BATCH = 200
 
@@ -18,7 +19,11 @@ module Api
       def index = render_list
 
       def refresh
+        own = ActiveModel::Type::Boolean.new.cast(params[:own_mailbox])
+        return render_error("no_own_mailbox", :unprocessable_content) if own && own_mailbox.nil?
+
         ContactCompletion.new(current_hub).refresh!
+        ContactCompletion.new(current_hub, own_mailbox: own_mailbox).refresh! if own
         render_list
       end
 
@@ -46,7 +51,14 @@ module Api
       private_constant :DETAILS
 
       def mail? = @current_api_token.scope?(:mail, current_hub)
-      def suggestions = current_hub.contact_suggestions.pending.readable(mail: mail?)
+      # Never in a borrowed account, nor without the Mail space.
+      def own_mailbox
+        return if !mail? || impersonating?
+
+        @own_mailbox ||= current_hub.personal_mailboxes.confirmed.find_by(owner: Current.user)
+      end
+
+      def suggestions = current_hub.contact_suggestions.pending.readable(mail: mail?).where(mailbox_id: [ nil, own_mailbox&.id ].uniq)
 
       def render_list
         rows = suggestions.includes(:contact, :organisation).sort_by { |s| [ ContactSuggestion::KINDS.index(s.kind), s.contact&.display_name.to_s.downcase, s.id ] }
@@ -54,7 +66,8 @@ module Api
           rows: rows.map { ContactSuggestionResource.row(_1) },
           coverage: ContactCompletion.new(current_hub).coverage,
           mail: mail?,
-          looked_at: current_hub.contact_suggestions.maximum(:updated_at)
+          own_mailbox: own_mailbox&.email_address,
+          looked_at: current_hub.contact_suggestions.shared.maximum(:updated_at)
         } }
       end
 

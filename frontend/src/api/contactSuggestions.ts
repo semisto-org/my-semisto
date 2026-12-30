@@ -32,6 +32,8 @@ export type Suggestion = {
   details: SuggestionDetails;
   contact: SuggestionCard | null;
   organisation: SuggestionCard | null;
+  /** Read in one's own mailbox: nobody else sees it. */
+  own: boolean;
 };
 export type Coverage = {
   people: number;
@@ -46,6 +48,8 @@ export type Suggestions = {
   rows: Suggestion[];
   coverage: Coverage;
   mail: boolean;
+  /** The address of one's own mailbox, if one is connected. */
+  own_mailbox: string | null;
   looked_at: string | null;
 };
 export type Decision = { id: number; details?: SuggestionDetails };
@@ -67,8 +71,11 @@ export const useSuggestions = (enabled = true) =>
 export function useRefreshSuggestions() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      api<Answer>("/my/contacts/suggestions/refresh", { method: "POST" }),
+    mutationFn: (own_mailbox: boolean) =>
+      api<Answer>("/my/contacts/suggestions/refresh", {
+        method: "POST",
+        body: { own_mailbox },
+      }),
     onSuccess: (r) => client.setQueryData(KEY, r.contact_suggestions),
   });
 }

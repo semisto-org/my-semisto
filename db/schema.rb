@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -788,11 +788,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.datetime "decided_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "mailbox_id"
     t.index ["contact_id"], name: "index_contact_suggestions_on_contact_id"
     t.index ["decided_by_id"], name: "index_contact_suggestions_on_decided_by_id"
-    t.index ["hub_id", "key"], name: "index_contact_suggestions_on_hub_id_and_key", unique: true
+    t.index ["hub_id", "key"], name: "index_contact_suggestions_on_hub_id_and_key", unique: true, where: "(mailbox_id IS NULL)"
     t.index ["hub_id", "status"], name: "index_contact_suggestions_on_hub_id_and_status"
     t.index ["hub_id"], name: "index_contact_suggestions_on_hub_id"
+    t.index ["mailbox_id", "key"], name: "index_contact_suggestions_on_mailbox_id_and_key", unique: true, where: "(mailbox_id IS NOT NULL)"
+    t.index ["mailbox_id"], name: "index_contact_suggestions_on_mailbox_id"
     t.index ["organisation_id"], name: "index_contact_suggestions_on_organisation_id"
   end
 
@@ -5225,6 +5228,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   add_foreign_key "contact_suggestions", "contacts", column: "organisation_id", on_delete: :cascade
   add_foreign_key "contact_suggestions", "contacts", on_delete: :cascade
   add_foreign_key "contact_suggestions", "hubs", on_delete: :cascade
+  add_foreign_key "contact_suggestions", "mailboxes", on_delete: :cascade
   add_foreign_key "contact_suggestions", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "contact_tags", "contacts"
   add_foreign_key "contact_tags", "tags"
