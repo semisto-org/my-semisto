@@ -394,7 +394,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
     liste = projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
     a = lire
-    assert_equal "/app/academy/sessions/#{liste.id}", a["a_venir"].first["url"]
-    assert_equal "/app/academy/sessions/#{liste.id}", a["frise"]["lignes"].first["seances"].first["url"]
+    assert_equal "/app/academy/sessions/#{liste.id}/overview", a["a_venir"].first["url"]
+    assert_equal "/app/academy/sessions/#{liste.id}/overview", a["frise"]["lignes"].first["seances"].first["url"]
   end
 end

@@ -54,7 +54,7 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
 
   test "l'activité d'une session mène à sa session React, sinon à son projet React" do
     avec = Struct.new(:training_root, :id)
-    assert_equal "/app/academy/sessions/9", L.session_ou_projet(avec.new(Struct.new(:id).new(9), 11))
+    assert_equal "/app/academy/sessions/9/overview", L.session_ou_projet(avec.new(Struct.new(:id).new(9), 11))
     assert_equal "/app/projects/11", L.session_ou_projet(avec.new(nil, 11))
   end
 

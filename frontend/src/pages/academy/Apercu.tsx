@@ -1,19 +1,21 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { useApercu, type PageApercu, type SeanceApercu } from "../../api/academyApercu";
+import { useApercu, type PageApercu } from "../../api/academyApercu";
 import { useGesteReglages, type GesteReglages } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
-import { heure, jourDe, plageCourte } from "../../lib/dates";
-import { dates, EnteteSession, Lien } from "./EnteteSession";
+import { Card } from "../../ui/Card";
+import { CardHead, homeCard } from "../accueil/parts";
+import { dates, EnteteSession, euros, Lien } from "./EnteteSession";
+import { RemainingCard } from "./overview/RemainingCard";
+import { SeancesCard } from "./overview/SeancesCard";
+import { EmailsCard, Gauges } from "./overview/Side";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes, messageEchec } from "./Reglages";
 
-// L'onglet « Aperçu » d'une session, d'après l'écran v1 `/participant_lists/:id/overview` :
-// ce qui partira tout seul, la note du coordinateur, les séances (annulées
-// barrées) et la fiche de la session, chaque ligne modifiable sur place. Les
-// écritures passent par les portes des Réglages : PATCH /projects/:id (nom,
-// dates) et PATCH /projects/:id/training (le reste). Une séance s'ajoute et
-// se modifie dans l'écran v2 des séances (`/academy/sessions/:id/classes/…`),
+// « Vue d'ensemble » d'une session (maquette du 2026-12-30) : ce qu'il reste à faire pour l'étape en cours, les
+// prochaines séances, les deux jauges, les infos pratiques et les e-mails qui partiront seuls. « Modifier » ouvre la
+// fiche ligne à ligne et la note, écrites par les portes des Réglages : PATCH /projects/:id (nom, dates) et PATCH
+// /projects/:id/training (le reste). Une séance s'ajoute et se modifie dans son écran (`/academy/sessions/:id/classes/…`),
 // d'où l'on revient ici avec une annonce ; qui ne fait que lire l'ouvre dans la fiche de l'agenda (`/events/:id`).
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 // Pas de texte d'intro sur les pages Academy.
@@ -22,11 +24,9 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
-const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 const modifier = `inline-flex min-h-11 flex-none items-center rounded-full px-2 text-sm font-bold text-prune underline ${focus}`;
-const titreSection = "m-0 flex items-baseline gap-2 text-[19px] font-black text-encre";
 
 // Le message de la v1 après une écriture de la fiche (`flash.academio_activities.updated`).
 const MIS_A_JOUR = "Activité mise à jour.";
@@ -39,15 +39,15 @@ export function Apercu() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="Aperçu" />
+      <FilSession id={id} nom={page.data?.entete.session.nom} page="Vue d'ensemble" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
-          Chargement de l'aperçu…
+          Chargement de la session…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger l'aperçu.</p>
+            <p className="m-0">Impossible de charger la session.</p>
             <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
@@ -81,7 +81,7 @@ function Contenu({ page }: { page: PageApercu }) {
   const location = useLocation();
   const navigate = useNavigate();
   const retour = (location.state as { annonce?: string } | null)?.annonce;
-  const titreSeances = useRef<HTMLHeadingElement>(null);
+  const titreSeances = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!retour) return;
     setAnnonce(retour);
@@ -110,42 +110,23 @@ function Contenu({ page }: { page: PageApercu }) {
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <EmailsAuto page={page} />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-8">
-          <Note page={page} outils={outils} />
-          <Seances page={page} titre={titreSeances} />
+      {/* On a phone, one column with the gauges first; the two columns dissolve (`contents`). */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          {!page.lecture && <RemainingCard lines={page.remaining} otherTasks={page.other_tasks} tasksUrl={page.entete.onglets.find((o) => o.cle === "tasks")?.url} />}
+          <SeancesCard seances={page.seances} addUrl={page.ajouter_seance} programTo={`/academy/sessions/${page.id}/program`} heading={titreSeances} />
         </div>
-        <Fiche page={page} outils={outils} />
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <Gauges page={page} />
+          <Infos page={page} outils={outils} />
+          <EmailsCard emails={page.emails_auto} />
+        </div>
       </div>
     </>
   );
 }
 
 type Outils = { agir: Agir; occupe: boolean; refus: (cle: string) => string | null; oublier: () => void };
-
-const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
-
-function EmailsAuto({ page }: { page: PageApercu }) {
-  const e = page.emails_auto;
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-texte-discret" data-testid="emails-auto">
-      <span className="font-bold text-encre-douce">Partira tout seul :</span>
-      {e.prevus.length ? (
-        e.prevus.map((m) => (
-          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
-            {m.libelle} · {jourCourt(m.date)}
-          </span>
-        ))
-      ) : (
-        <span>Aucun e-mail automatique prévu pour l'instant.</span>
-      )}
-      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-        Voir les e-mails
-      </Lien>
-    </div>
-  );
-}
 
 function Refus({ message }: { message: string | null }) {
   if (!message) return null;
@@ -196,11 +177,11 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
   };
 
   return (
-    <section aria-labelledby="note-titre" data-testid="note">
+    <section aria-labelledby="note-titre" data-testid="note" className="border-t border-encre/7 py-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="note-titre" className={titreSection}>
+        <h3 id="note-titre" className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">
           Note du coordinateur
-        </h2>
+        </h3>
         {!page.lecture && (
           <button
             ref={bascule}
@@ -247,59 +228,68 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
   );
 }
 
-// ── Les séances ─────────────────────────────────────────────────────────────
+// ── Les infos pratiques ─────────────────────────────────────────────────────
 
-// Calendar days in the hub timezone, then the Academy range (« 3 au 7 mars 2025 », or one day).
-function datesSeance(s: SeanceApercu): string {
-  return plageCourte(jourDe(s.debut), s.fin ? jourDe(s.fin) : null) ?? "";
-}
-
-function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadingElement | null> }) {
+function Infos({ page, outils }: { page: PageApercu; outils: Outils }) {
+  const [edition, setEdition] = useState(false);
+  const f = page.fiche;
+  const salons = page.entete.session.salons ?? [];
+  const prix = page.price;
+  const lignes: { libelle: string; valeur: ReactNode; seulementMobile?: boolean }[] = [
+    { libelle: "Activité", valeur: page.entete.session.type ? <Lien url={page.entete.session.type.url} className={`text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-encre ${focus}`}>{page.entete.session.type.nom}</Lien> : (f.type?.nom ?? NON_RENSEIGNE) },
+    { libelle: "Prix", valeur: prix ? `${euros(prix.cents)}${prix.deposit_cents ? `, acompte ${euros(prix.deposit_cents)}` : ""}` : "Pas encore fixé" },
+    { libelle: "Inscriptions", valeur: f.mode_libelle },
+    ...(page.note ? [{ libelle: "Note", valeur: <span className="whitespace-pre-line">{page.note}</span> }] : []),
+    ...salons.map((salon) => ({
+      libelle: "Salon",
+      seulementMobile: true,
+      valeur: (
+        <Lien url={salon.url} className={`text-prune underline underline-offset-2 ${focus}`}>
+          {salon.nom}
+        </Lien>
+      ),
+    })),
+  ];
   return (
-    <section aria-labelledby="seances-titre" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 ref={titre} tabIndex={-1} id="seances-titre" className={`${titreSection} outline-none`}>
-          Séances <span className="text-sm font-bold text-texte-discret">{page.seances.length}</span>
-        </h2>
-        {page.ajouter_seance && (
-          <Lien url={page.ajouter_seance} className={secondaire}>
-            Ajouter une séance
-          </Lien>
+    <Card className={homeCard} aria-labelledby="infos-titre" data-testid="infos">
+      <CardHead id="infos-titre" title="Infos pratiques">
+        {!page.lecture && (
+          <button
+            type="button"
+            aria-expanded={edition}
+            onClick={() => {
+              outils.oublier();
+              setEdition((x) => !x);
+            }}
+            className={`inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-courant font-bold text-prune underline underline-offset-2 hover:text-encre md:min-h-8 ${focus}`}
+          >
+            {edition ? "Terminer" : "Modifier"} <span className="sr-only">les infos pratiques</span>
+          </button>
         )}
-      </div>
-      {page.seances.length === 0 ? (
-        <p className="m-0 text-sm text-texte-discret">Aucune séance pour l'instant. Une séance est une date du Calendrier du projet.</p>
+      </CardHead>
+      {edition ? (
+        <>
+          <Fiche page={page} outils={outils} />
+          <Note page={page} outils={outils} />
+          {page.entete.reglages && (
+            <p className="m-0 text-courant">
+              <Link to={page.entete.reglages.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+                Prix, packs, accès et checklist : dans les Réglages.
+              </Link>
+            </p>
+          )}
+        </>
       ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
-          {page.seances.map((s) => (
-            <li key={s.id}>
-              <LigneSeance s={s} />
-            </li>
+        <dl className="m-0 mb-2 flex flex-col gap-2.5 text-courant">
+          {lignes.map((l) => (
+            <div key={`${l.libelle}-${l.seulementMobile ? "m" : ""}`} className={`grid grid-cols-[6.5rem_minmax(0,1fr)] ${l.seulementMobile ? "md:hidden" : ""}`}>
+              <dt className="text-texte-discret">{l.libelle}</dt>
+              <dd className="m-0 font-bold text-encre [overflow-wrap:anywhere]">{l.valeur}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       )}
-    </section>
-  );
-}
-
-function LigneSeance({ s }: { s: SeanceApercu }) {
-  return (
-    <Lien url={s.url} data-testid="seance" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm text-encre no-underline hover:bg-survol-liste ${focus}`}>
-      <span className="min-w-0">
-        <span className={`block font-bold [overflow-wrap:anywhere] ${s.annulee ? "text-texte-discret line-through" : ""}`}>{s.titre}</span>
-        {s.lieu && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.lieu}</span>}
-        {s.point_rdv && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.point_rdv}</span>}
-        {s.annulee ? (
-          <span className="mt-0.5 inline-block rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Annulée</span>
-        ) : (
-          s.logistique && <span className="mt-0.5 inline-block rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Logistique</span>
-        )}
-      </span>
-      <span className="flex-none text-right">
-        <span className="block text-xs font-bold text-prune">{datesSeance(s)}</span>
-        {!s.journee && <span className="block text-xs text-texte-discret">{heure(s.debut)}</span>}
-      </span>
-    </Lien>
+    </Card>
   );
 }
 
@@ -333,34 +323,22 @@ function Fiche({ page, outils }: { page: PageApercu; outils: Outils }) {
   ];
 
   return (
-    <aside aria-labelledby="fiche-titre" className="min-w-0" data-testid="fiche">
-      <h2 id="fiche-titre" className={titreSection}>
-        La fiche
-      </h2>
-      <dl className={`${carte} m-0 mt-3 px-4`}>
-        {lignes.map((l) => (
-          <LigneFiche
-            key={l.cle}
-            ligne={l}
-            page={page}
-            outils={outils}
-            ouverte={ouverte === l.cle}
-            ouvrir={() => {
-              outils.oublier();
-              setOuverte(l.cle);
-            }}
-            fermer={() => setOuverte(null)}
-          />
-        ))}
-      </dl>
-      {page.entete.reglages && (
-        <p className="m-0 mt-2 text-sm">
-          <Link to={page.entete.reglages.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-            Prix, packs, accès et checklist : dans les Réglages.
-          </Link>
-        </p>
-      )}
-    </aside>
+    <dl className="m-0 border-t border-encre/10" data-testid="fiche">
+      {lignes.map((l) => (
+        <LigneFiche
+          key={l.cle}
+          ligne={l}
+          page={page}
+          outils={outils}
+          ouverte={ouverte === l.cle}
+          ouvrir={() => {
+            outils.oublier();
+            setOuverte(l.cle);
+          }}
+          fermer={() => setOuverte(null)}
+        />
+      ))}
+    </dl>
   );
 }
 

@@ -71,7 +71,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
     corps = JSON.parse(response.body)["session"]
     assert_equal session.id, corps["id"]
     assert_equal session.training_root.id, corps["session_id"]
-    assert_equal "/app/academy/sessions/#{session.training_root.id}", corps["url"]
+    assert_equal "/app/academy/sessions/#{session.training_root.id}/overview", corps["url"]
 
     assert_equal [ @type, @lieu, [ @formatrice.id ], 12, "invite", true ],
                  [ session.training_type, session.training_location, session.facilitator_ids, session.max_participants,

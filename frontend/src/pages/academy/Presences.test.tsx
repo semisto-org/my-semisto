@@ -124,12 +124,14 @@ describe("Academy, présences et Jour J", () => {
     // L'en-tête de la session, comme sur Inscrit·es : le nom, le bouton du jour et l'onglet courant.
     expect(screen.getByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
-    expect(within(onglets).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
-    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/overview");
+    expect(within(onglets).getByRole("link", { name: "Participant·es" })).toHaveAttribute("aria-current", "true");
+    const pages = screen.getByRole("navigation", { name: "Participant·es" });
+    expect(within(pages).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
+    expect(within(pages).getByRole("link", { name: "Inscriptions" })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(onglets).getByRole("link", { name: "Vue d'ensemble" })).toHaveAttribute("href", "/academy/sessions/4/overview");
     expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/day-of?class=70");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
     const legende = screen.getByRole("list", { name: "Légende" });
     expect(within(legende).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["✓Présent·e", "✗Absent·e", "·Non renseigné"]);
     expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Participant·e", "9 janv.09:00", "10 janv."]);
@@ -176,7 +178,7 @@ describe("Academy, présences et Jour J", () => {
     renderPage("/academy/sessions/4/day-of");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Jour J" })).toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("navigation", { name: "Participant·es" })).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
     // Sur le Jour J lui-même, pas de bouton pour s'y rendre.
     expect(screen.queryByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toBeNull();
     expect(screen.getByTestId("seance")).toHaveTextContent("samedi 9 janvier · 09:00 · Les 4 Sources");

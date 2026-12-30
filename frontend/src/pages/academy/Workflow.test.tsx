@@ -102,7 +102,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Workflow" })).toBeInTheDocument();
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
-    expect(within(onglets).getByRole("link", { name: "Workflow" })).toHaveAttribute("aria-current", "page");
+    expect(within(onglets).getByRole("link", { name: "Organisation" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Infos pratiques")).toBeInTheDocument();
     expect(screen.getByText("1 email · 1 tâche")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Modifier le workflow de l'activité" })).toHaveAttribute("href", "/academio/types/5/workflow");

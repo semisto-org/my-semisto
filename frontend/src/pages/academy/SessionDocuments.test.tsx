@@ -133,7 +133,7 @@ describe("Academy, l'onglet Documents d'une session", () => {
     expect(within(support).getByTestId("document-origin")).toHaveTextContent("Formateur");
     expect(support).toHaveTextContent("340 Ko · 3 déc. 2026");
     expect(within(support).getByRole("link", { name: "Télécharger Support WE1" })).toHaveAttribute("href", "/rails/active_storage/blobs/x/203.pdf");
-    expect(screen.getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Programme" })).toHaveAttribute("aria-current", "page");
   });
 
   it("deposits files attached to a session, announces it and gives the focus back to the trigger", async () => {

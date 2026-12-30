@@ -3,8 +3,8 @@ import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useInscrire, usePageSession, type Inscription, type PageSession } from "../../api/academySession";
 import { Breadcrumb as FilReunion } from "../meetings/Common";
-import { Breadcrumb } from "../../ui/Navigation";
-import { EnteteSession, Lien, euros } from "./EnteteSession";
+import { EnteteSession, Lien, euros, registerLook } from "./EnteteSession";
+import { FilSession } from "./Presences";
 import { Icon } from "../../ui/Icon";
 import { RegistrationRow } from "./RegistrationRow";
 import { GestesContexte, bouton, focus, jourCourt, messageErreur, pastille, type Cible, type Gestes } from "./registrationGestures";
@@ -43,7 +43,7 @@ export function Session({ outil = false }: { outil?: boolean }) {
       {outil ? (
         <FilReunion steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projects/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (
-        <Breadcrumb items={[{ libelle: "Academy", to: "/academy" }, ...(nom ? [{ libelle: nom }] : [])]} />
+        <FilSession id={id} nom={nom} page="Inscriptions" />
       )}
 
       {page.isPending && page.fetchStatus !== "idle" ? (
@@ -86,7 +86,6 @@ function trouverCible(c: Cible): HTMLElement | null {
 
 function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHeadingElement | null> }) {
   const [annonce, setAnnonce] = useState("");
-  const [inscrire, setInscrire] = useState(false);
   const [cible, setCible] = useState<{ c: Cible; avant: PageSession | null; depuis: Element | null } | null>(null);
   const minuteur = useRef<number | undefined>(undefined);
   // La région se vide avant chaque annonce : la même phrase deux fois se relit.
@@ -118,12 +117,27 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
     !page.lecture && page.formulaire
       ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant, depuis) => setCible({ c, avant: avant ?? null, depuis: depuis === undefined ? document.activeElement : depuis }) }
       : null;
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const vise = Number(params.get("collect"));
   const filtres = filtrer(page);
-  const [choisi, setChoisi] = useState<CleFiltre>(() => (page.liste_attente.some((l) => l.id === vise) ? "waitlist" : "all"));
+  // `?filter=` : the overview opens the list on what it announced.
+  const asked = params.get("filter");
+  const [choisi, setChoisi] = useState<CleFiltre>(() => (page.liste_attente.some((l) => l.id === vise) ? "waitlist" : (filtres.find((f) => f.cle === asked)?.cle ?? "all")));
+  // `?register=1` (« Inscrire quelqu'un » on the other pages of the session): the form is open on arrival.
+  const [inscrire, setInscrire] = useState(params.has("register"));
+  const register = () => {
+    setInscrire((x) => !x);
+    if (params.has("register")) setParams((p) => (p.delete("register"), p), { replace: true });
+  };
   // Un filtre qui s'est vidé et n'est plus proposé (la liste d'attente) : retour à « Toutes ».
   const filtre = filtres.find((f) => f.cle === choisi) ?? filtres[0]!;
+
+  const registerButton = gestes && (
+    <button id="bouton-inscrire" type="button" aria-expanded={inscrire} aria-controls="formulaire-inscription" onClick={register} className={`inline-flex ${registerLook} max-md:w-full`}>
+      <Icon name="ajouter" size={15} />
+      Inscrire quelqu'un
+    </button>
+  );
 
   return (
     <GestesContexte.Provider value={gestes}>
@@ -141,9 +155,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
           <Jauges page={page} />
         </header>
       ) : (
-        <EnteteSession entete={page} actif="inscrits" titre={titre}>
-          <Jauges page={page} />
-        </EnteteSession>
+        <EnteteSession entete={page} actif="inscrits" titre={titre} register={registerButton} />
       )}
 
       <section aria-labelledby="titre-inscrits" data-help="session-registrants" className={`${carte} flex flex-col gap-3.5 px-4 pb-1.5 pt-[18px] md:gap-5 md:px-6 md:pb-[18px] md:pt-6`}>
@@ -153,21 +165,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
           </h2>
           <div className="flex items-center gap-2 md:row-span-2">
             {page.inscription_publique.lien && <CopierLien lien={page.inscription_publique.lien} />}
-            {gestes && (
-              <button
-                id="bouton-inscrire"
-                type="button"
-                aria-label="Inscrire quelqu'un"
-                aria-expanded={inscrire}
-                aria-controls="formulaire-inscription"
-                onClick={() => setInscrire((x) => !x)}
-                className={`${bouton} whitespace-nowrap bg-encre text-white hover:bg-encre-douce`}
-              >
-                <span>
-                  Inscrire<span className="hidden md:inline"> quelqu'un</span>
-                </span>
-              </button>
-            )}
+            {page.outil && registerButton}
           </div>
           {!page.outil && (
             <div className="col-span-2 md:col-span-1">
@@ -308,8 +306,12 @@ function Prix({ page }: { page: PageSession }) {
     if (p.autres_tarifs > 0) morceaux.push(pluriel(p.autres_tarifs, "autre tarif", "autres tarifs"));
     if (p.packs > 0) morceaux.push(pluriel(p.packs, "pack", "packs"));
   }
+  const { prises, capacite } = page.places;
   return (
     <p className="m-0 text-courant text-texte-discret" data-testid="prix">
+      {pluriel(prises, "place prise", "places prises")}
+      {capacite ? ` sur ${capacite}` : ""}
+      {" · "}
       {p.base_cents === null ? "Pas encore de prix" : morceaux.join(" · ")}
       {p.modifier && (
         <>

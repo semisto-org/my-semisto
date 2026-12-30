@@ -59,7 +59,7 @@ export function Seance() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Aperçu", vers: `/academy/sessions/${id}/overview` }} />
+      <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Vue d'ensemble", vers: `/academy/sessions/${id}/overview` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de la séance…

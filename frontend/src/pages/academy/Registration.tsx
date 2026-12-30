@@ -89,7 +89,7 @@ export function Registration({ outil = false }: { outil?: boolean }) {
           current={page}
         />
       ) : (
-        <FilSession id={id} nom={fiche.data?.session.name} page={page} />
+        <FilSession full id={id} nom={fiche.data?.session.name} page={page} />
       )}
       {fiche.isPending && fiche.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">

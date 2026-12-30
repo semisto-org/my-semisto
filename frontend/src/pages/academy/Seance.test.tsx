@@ -61,6 +61,11 @@ const EXISTANTE: PageSeance = {
 const APERCU: PageApercu = {
   id: 3, projet_id: 11, lecture: false, entete: ENTETE,
   emails_auto: { prevus: [], url: "/participant_lists/3/emails" },
+  remaining: [],
+  other_tasks: 0,
+  seats: { taken: 7, capacity: 16, free: 9 },
+  money: { paid_cents: 300000, expected_cents: 700000 },
+  price: { cents: 90000, deposit_cents: 30000 },
   note: "", seances: [], ajouter_seance: "/app/academy/sessions/3/classes/new",
   fiche: {
     nom: "Concevoir sa forêt comestible", du: null, au: null, type: null, lieu: null, places: 0,
@@ -115,7 +120,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
     renderPage("/academy/sessions/3/classes/new");
     expect(await screen.findByRole("heading", { level: 2, name: "Nouvelle séance" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/3/overview");
+    expect(within(ariane).getByRole("link", { name: "Vue d'ensemble" })).toHaveAttribute("href", "/academy/sessions/3/overview");
     expect(within(ariane).getByText("Nouvelle séance")).toHaveAttribute("aria-current", "page");
     expect(screen.getByLabelText("Début")).toHaveValue("2027-03-15");
     expect(screen.getByLabelText("Heure de début")).toHaveValue("11:00");
@@ -165,7 +170,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
       },
     ]);
     await waitFor(() => expect(screen.getByText("Séance ajoutée.")).toBeInTheDocument());
-    expect(screen.getByRole("heading", { level: 2, name: /Séances/ })).toHaveFocus();
+    expect(screen.getByText("Aucune séance pour l'instant.")).toHaveFocus();
     // Lue une fois, l'annonce quitte l'historique : un rechargement ne la redit pas.
     await waitFor(() => expect(router.state.location.state).toBeNull());
     expect(router.state.location.pathname).toBe("/academy/sessions/3/overview");
