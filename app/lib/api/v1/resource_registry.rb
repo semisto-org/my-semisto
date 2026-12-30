@@ -521,6 +521,7 @@ module Api
         "WorkflowStep"     => "référentiel hub-scopé Academio — étapes du workflow d'un type ; servi par /academio/types/{type_id}/workflow (lecture + écriture)",
         "WorkflowAction"   => "tâche, email ou événement d'une étape — servi par /academio/types/{type_id}/workflow (actions de l'étape)",
         "WorkflowRun"      => "échéance du workflow d'une session (journal de l'automate) — servi par /participant_lists/{participant_list_id}/workflow (lecture + gestes)",
+        "SessionProgramItem" => "a moment of an Academy session's programme: read at /my/academy/sessions/{id}/program, written at /projects/{project_id}/program_items",
         "TrainingHoliday"  => "référentiel hub-scopé — congés scolaires (Paramètres du hub, calendrier global) ; servi par /academio/holidays, en périodes",
         "IdeaNote"         => "référentiel hub-scopé Academio — carnet d'idées ; servi par /academio/ideas (+ promote)",
         "PromoCode"        => "référentiel hub-scopé Academio — codes promo des inscriptions ; servi par /academio/promo_codes (lecture + écriture)",

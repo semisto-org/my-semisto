@@ -51,6 +51,30 @@ const SESSION_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "academy-session-program",
+    title: "Le déroulement d'une session",
+    matches: [session("program")],
+    intro: "Ce qui se passe, jour par jour : l'heure, le contenu et qui anime. Une semaine Focus a cinq jours, une journée en a un.",
+    sections: [
+      section(
+        "Écrire le programme",
+        "Les jours viennent des séances de la session : une séance de plusieurs jours en ouvre un par date.",
+        "« Ajouter et continuer » enchaîne les moments sans refermer la fenêtre : le suivant commence quand le précédent finit.",
+        "Un moment sans heure vaut pour toute la journée : pratique pour noter le thème du jour.",
+      ),
+      section(
+        "Le montrer aux participant·es",
+        "« Montrer aux participant·es » l'affiche sur la page de l'activité, dans My Semisto. Avant cela, seule l'équipe le voit.",
+        "Si les dates changent, un jour peut se retrouver hors de la session : déplace tout son contenu d'un coup.",
+      ),
+    ],
+    tour: [
+      step(['[data-testid="program-add"]'], "Ajouter un moment", "Une heure, un titre, qui anime. Un clic sur un moment le corrige."),
+      step(['[data-testid="program-share"]'], "Partager", "Les participant·es ne voient le déroulement qu'une fois ce réglage activé."),
+      SESSION_TABS,
+    ],
+  },
+  {
     id: "academy-session-budget",
     title: "Le budget d'une session",
     matches: [session("budget")],

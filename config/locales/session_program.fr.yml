@@ -1,0 +1,12 @@
+# Le déroulement d'une session Academy (2026-12-30).
+fr:
+  session_program:
+    tab: "Déroulement"
+    errors:
+      title: "Indique ce qui se passe."
+      title_long: "Raccourcis le titre : 160 caractères au plus."
+      day: "Choisis un jour."
+      time: "Indique une heure, par exemple 09:30."
+      starts_missing: "Indique d'abord l'heure de début."
+      ends: "La fin doit venir après le début."
+      facilitators: "Cette personne n'est pas un contact de ce hub."

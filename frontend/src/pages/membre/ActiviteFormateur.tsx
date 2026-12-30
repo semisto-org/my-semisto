@@ -6,6 +6,7 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { ActivityProgram } from "./ActivityProgram";
 import { AlbumFormateur, DepotDocuments, GestesFormateur } from "./GestesFormateur";
 import { IconeMembre } from "./iconesMembre";
 import { Document } from "./MemberActivity";
@@ -71,6 +72,7 @@ export function ActiviteFormateur() {
         {retour}
         <Entete a={a} titre={titre} />
         <Infos a={a} />
+        <ActivityProgram program={a.program} />
         <Documents a={a} />
       </div>
     </GestesFormateur>

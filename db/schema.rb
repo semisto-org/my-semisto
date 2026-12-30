@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -3712,6 +3712,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
     t.jsonb "workflow_roles", default: {}, null: false
     t.jsonb "price_estimate", default: {}, null: false
     t.boolean "installments_allowed", default: false, null: false
+    t.boolean "program_shared", default: false, null: false
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["demo"], name: "index_projects_on_demo", where: "demo"
     t.index ["design_on_hold_since"], name: "index_projects_on_design_on_hold_since", where: "(design_on_hold_since IS NOT NULL)"
@@ -4365,6 +4366,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
     t.index ["contact_id"], name: "index_session_feedbacks_on_contact_id"
     t.index ["schedule_entry_id", "contact_id"], name: "index_session_feedbacks_on_session_and_contact", unique: true, where: "(contact_id IS NOT NULL)"
     t.index ["schedule_entry_id"], name: "index_session_feedbacks_on_schedule_entry_id"
+  end
+
+  create_table "session_program_items", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.date "day", null: false
+    t.string "starts", limit: 5
+    t.string "ends", limit: 5
+    t.string "title", null: false
+    t.jsonb "facilitator_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "day"], name: "index_session_program_items_on_project_id_and_day"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -5657,6 +5670,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
   add_foreign_key "semos_transfer_requests", "semos_entries"
   add_foreign_key "session_feedbacks", "contacts"
   add_foreign_key "session_feedbacks", "schedule_entries"
+  add_foreign_key "session_program_items", "projects", on_delete: :cascade
   add_foreign_key "sessions", "users"
   add_foreign_key "shop_products", "hubs"
   add_foreign_key "shop_sale_items", "shop_products", on_delete: :nullify

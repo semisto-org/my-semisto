@@ -4293,6 +4293,14 @@ class OpenapiGenerator
                      "Planned costs are the lines of the price calculator: write them through /projects/{project_id}/budget_lines. Nothing here enters the accounting, VAT or the closed report.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/sessions/{id}/program" => { "get" => {
+        "summary" => "The « Déroulement » tab of an Academy session ({id} = the ParticipantList recording), from Academio::SessionProgram: its programme, day by day. Same guard as the « Budget » tab. " \
+                     "id, project_id, entete {session, onglets, reglages (null for a reader)}, writable, shared (participants read it in My Semisto), overview_url, " \
+                     "days [{date, in_session (false: moments left on a day the session no longer covers), seances [{id (recording), title, url, day_program_html (the text written in the séance, on its first day)}], " \
+                     "items [{id, day, starts, ends (HH:MM or null), title, details_html, details_source, facilitator_ids (contacts), facilitators (names)}]}], facilitator_candidates [{id, nom}]. " \
+                     "Written through /projects/{project_id}/program_items and /projects/{project_id}/program.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \

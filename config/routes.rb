@@ -3405,6 +3405,7 @@ end
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
       get "my/academy/sessions/:id/budget", to: "my_academy_sessions#budget"
+      get "my/academy/sessions/:id/program", to: "my_academy_sessions#program"
       # Weekly Academy 2026-12-16 — le parcours d'inscription (Plausible + inscriptions).
       get "my/academy/sessions/:id/funnel", to: "my_academy_sessions#funnel"
       get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"

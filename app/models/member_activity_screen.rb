@@ -50,6 +50,7 @@ class MemberActivityScreen
       registration: registration,
       featured: featured && featured_json,
       sessions: sessions.size > 1 ? sessions.each_with_index.map { |r, i| session_json(r, i + 1) } : [],
+      program: AcademySessionProgramResource.for_member(activity),
       general_documents: (documents_by_session[nil] || []).map { document_json(_1) },
       documents_empty: documents_by_session.values.flatten.empty?,
       carpooling: carpooling,

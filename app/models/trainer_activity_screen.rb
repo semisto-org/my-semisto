@@ -41,6 +41,7 @@ class TrainerActivityScreen
         }
       end,
       places: places,
+      program: AcademySessionProgramResource.for_member(activity),
       seats: {
         confirmed: t("my_semisto.trainer.confirmed", count: seats.taken),
         hint: t("my_semisto.trainer.confirmed_hint"),
