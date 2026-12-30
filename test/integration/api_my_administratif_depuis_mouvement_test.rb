@@ -6,8 +6,8 @@ require "test_helper"
 # mouvement d'un autre hub est ignoré, la lentille administratio est exigée, une pièce déjà
 # enregistrée ou copiée ne se préremplit pas).
 class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
-  DEPENSES = "/api/v1/my/administratif/depenses/formulaire".freeze
-  RECETTES = "/api/v1/my/administratif/recettes/formulaire".freeze
+  DEPENSES = "/api/v1/my/administration/expenses/form".freeze
+  RECETTES = "/api/v1/my/administration/revenues/form".freeze
 
   setup do
     @user = users(:one)
@@ -103,7 +103,7 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI documente from_transaction sur les deux formulaires" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]
-    [ "/my/administratif/depenses/formulaire", "/my/administratif/recettes/formulaire" ].each do |chemin|
+    [ "/my/administration/expenses/form", "/my/administration/revenues/form" ].each do |chemin|
       noms = paths.dig(chemin, "get", "parameters").map { _1["name"] }
       assert_includes noms, "from_transaction", chemin
     end

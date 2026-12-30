@@ -5,17 +5,17 @@ module Api
     #   GET    /my/contacts                 la liste, comme `Contacto::ContactsController#index` (C1)
     #   GET    /my/contacts/export          la même liste en CSV, tout le filtre (C1)
     #   GET    /my/contacts/:id             la fiche, comme `#show` (C2)
-    #   GET    /my/contacts/nouveau         le formulaire de création, comme `#new`
-    #   GET    /my/contacts/:id/modifier    le formulaire de modification, comme `#edit`
+    #   GET    /my/contacts/new         le formulaire de création, comme `#new`
+    #   GET    /my/contacts/:id/edit    le formulaire de modification, comme `#edit`
     #   POST   /my/contacts                 créer, comme `#create`
     #   PATCH  /my/contacts/:id             modifier, comme `#update`
     #   DELETE /my/contacts/:id             supprimer, comme `#destroy`
     #   DELETE /my/contacts/:id/emails/:id  retirer une autre adresse
     #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
-    #   GET    /my/contacts/tva?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
-    #   GET    /my/contacts/doublons        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
-    #   GET    /my/contacts/fusion          le choix et la comparaison (C3, `Contacto::MergesController#new`)
-    #   POST   /my/contacts/fusion          une fiche gardée absorbe une ou plusieurs fiches (C3)
+    #   GET    /my/contacts/vat?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
+    #   GET    /my/contacts/duplicates        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
+    #   GET    /my/contacts/merge          le choix et la comparaison (C3, `Contacto::MergesController#new`)
+    #   POST   /my/contacts/merge          une fiche gardée absorbe une ou plusieurs fiches (C3)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `contacto`, croisé avec le grant
     # Contacto du hub à chaque requête. Tout se lit et s'écrit dans le hub

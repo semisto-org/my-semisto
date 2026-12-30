@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : l'onglet « Réglages » d'une session Academy (`:id` = recording de la
-    # ParticipantList), pour l'écran React `/app/academy/sessions/:id/reglages`,
+    # ParticipantList), pour l'écran React `/app/academy/sessions/:id/settings`,
     # jumeau de `TrainingsController#edit` (« Réglages de la formation »).
     #
     # LA GARDE EST CELLE DE L'ÉCRAN v1 : `accessible_projects` (l'appartenance au

@@ -3,15 +3,15 @@ class DraftsController < ApplicationController
   before_action :require_hub
   before_action :set_draft, only: [ :edit, :update, :destroy, :publish, :unschedule ]
 
-  # La liste vit en React (`/app/brouillons`), et « Nouveau brouillon » sans
-  # destination aussi (`?ancienne=1` y mène, `/app/brouillons/nouveau`). Un
+  # La liste vit en React (`/app/drafts`), et « Nouveau brouillon » sans
+  # destination aussi (`?ancienne=1` y mène, `/app/drafts/new`). Un
   # brouillon d'avant #787 se range dans un projet depuis sa page React. La page
   # v1 ne se rend plus que sous `?v1=1` : aucun lien n'y mène, seuls ses tests
   # (formulaires v1, confirmation de suppression) la gardent en vie.
   def index
     if params[:v1].blank?
       flash.keep
-      return redirect_to(params[:ancienne].present? ? "/app/brouillons/nouveau" : "/app/brouillons")
+      return redirect_to(params[:ancienne].present? ? "/app/drafts/new" : "/app/drafts")
     end
 
     @drafts = Current.user.drafts.where(hub: current_hub).order(updated_at: :desc)

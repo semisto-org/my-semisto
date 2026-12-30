@@ -181,7 +181,7 @@ class MailBinTest < ActionDispatch::IntegrationTest
 
   test "a notification still leads to it" do
     throw_away
-    get "/ouvrir/mail/#{@conversation.id}"
+    get "/open/mail/#{@conversation.id}"
     assert_redirected_to MailNotice.screen_path(@conversation)
   end
 

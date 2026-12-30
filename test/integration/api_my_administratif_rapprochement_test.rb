@@ -1,10 +1,10 @@
 require "test_helper"
 
 # v2 : l'écran Rapprochement d'Administratif. La coquille
-# (`/api/v1/my/administratif/rapprochement`) ; la file et les gestes passent par
+# (`/api/v1/my/administration/reconciliation`) ; la file et les gestes passent par
 # l'API du rapprochement et du grand livre, testées de leur côté.
 class ApiMyAdministratifRapprochementTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/rapprochement".freeze
+  URL = "/api/v1/my/administration/reconciliation".freeze
 
   setup do
     @user = users(:one)
@@ -26,6 +26,6 @@ class ApiMyAdministratifRapprochementTest < ActionDispatch::IntegrationTest
     corps = response.parsed_body["administratif_rapprochement"]
     assert_equal 2026, corps.dig("contexte", "exercice")
     entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "reconciliation" }
-    assert_match %r{\A/app/administratif/rapprochement\?}, entree["url"]
+    assert_match %r{\A/app/administration/reconciliation\?}, entree["url"]
   end
 end

@@ -46,7 +46,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
     if (!params.has("nouvelle")) return;
     const p = new URLSearchParams(params);
     p.delete("nouvelle");
-    naviguer(`/administratif/membres/bareme${p.toString() ? `?${p}` : ""}`, { replace: true });
+    naviguer(`/administration/members/fee-scale${p.toString() ? `?${p}` : ""}`, { replace: true });
     // Une seule fois, à l'ouverture de la page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -136,7 +136,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/administratif/membres" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to="/administration/members" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour aux membres
         </Link>
         {b.admin && (

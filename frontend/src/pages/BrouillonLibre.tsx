@@ -38,7 +38,7 @@ export function BrouillonLibre() {
   const titre = brouillonId === null ? "Nouveau brouillon" : "Reprendre le brouillon";
   const entete = (
     <>
-      <Breadcrumb items={[{ libelle: "Mes brouillons", to: "/brouillons" }, { libelle: titre }]} />
+      <Breadcrumb items={[{ libelle: "Mes brouillons", to: "/drafts" }, { libelle: titre }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.6rem,5vw,2.4rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>
@@ -157,7 +157,7 @@ function Formulaire({
     enregistrer.mutate(
       { id: brouillon?.id ?? null, hubId, title: titre.trim(), body: html },
       {
-        onSuccess: () => navigate("/brouillons", { state: { annonce: "Brouillon enregistré." } }),
+        onSuccess: () => navigate("/drafts", { state: { annonce: "Brouillon enregistré." } }),
         onError: (err) => setAlerte(refusServeur(err, "Le brouillon n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
     );
@@ -204,7 +204,7 @@ function Formulaire({
         <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer le brouillon"}
         </button>
-        <Link to="/brouillons" className={lienDiscret}>
+        <Link to="/drafts" className={lienDiscret}>
           Annuler
         </Link>
         {brouillon && hubId !== null && !confirmer && (
@@ -224,7 +224,7 @@ function Formulaire({
             supprimer.mutate(
               { id: brouillon.id, hubId },
               {
-                onSuccess: () => navigate("/brouillons", { state: { annonce: "Brouillon supprimé." } }),
+                onSuccess: () => navigate("/drafts", { state: { annonce: "Brouillon supprimé." } }),
                 onError: () => {
                   setConfirmer(false);
                   setAlerte("Le brouillon n'a pas pu être supprimé. Réessaie dans un instant.");
@@ -269,7 +269,7 @@ function Destination({ brouillonId, hubId }: { brouillonId: number; hubId: numbe
         <button
           type="button"
           aria-disabled={!projet || undefined}
-          onClick={() => projet && navigate(`/projets/${projet}/messages/nouveau?brouillon=${brouillonId}`)}
+          onClick={() => projet && navigate(`/projects/${projet}/messages/new?brouillon=${brouillonId}`)}
           className={`${boutonSecondaire} ${focus}`}
         >
           Reprendre dans ce projet

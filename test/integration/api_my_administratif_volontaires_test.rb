@@ -1,7 +1,7 @@
 require "test_helper"
 
-# v2 : les Volontaires d'Administratif (`/api/v1/my/administratif/volontaires`),
-# pour l'écran React `/app/administratif/volontaires`. La liste est celle de la
+# v2 : les Volontaires d'Administratif (`/api/v1/my/administration/volunteers`),
+# pour l'écran React `/app/administration/volunteers`. La liste est celle de la
 # v1 (`VolontariatAnnuel`), la visibilité aussi (un membre ne voit que sa
 # ligne), les plafonds légaux sont tenus par le modèle comme en v1, et les
 # forfaits ne s'enregistrent et ne se retirent que par un admin du hub.
@@ -29,25 +29,25 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administratif/volontaires", params: { exercice: @annee }.merge(params)
+    get "/api/v1/my/administration/volunteers", params: { exercice: @annee }.merge(params)
     assert_response :success
     JSON.parse(response.body)["administratif_volontaires"]
   end
 
   def personne(cle)
-    get "/api/v1/my/administratif/volontaires/personne", params: { cle: cle, exercice: @annee }
+    get "/api/v1/my/administration/volunteers/person", params: { cle: cle, exercice: @annee }
     JSON.parse(response.body)
   end
 
   def forfait(attrs)
-    post "/api/v1/my/administratif/volontaires/forfaits", params: { on: "#{@annee}-03-01", days: 1 }.merge(attrs), as: :json, headers: ORIGINE
+    post "/api/v1/my/administration/volunteers/allowances", params: { on: "#{@annee}-03-01", days: 1 }.merge(attrs), as: :json, headers: ORIGINE
     JSON.parse(response.body)
   end
 
   test "sans la lentille administratio, rien" do
     InterfaceGrant.where(user: @membre).destroy_all
     connecter(@membre)
-    get "/api/v1/my/administratif/volontaires"
+    get "/api/v1/my/administration/volunteers"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -106,13 +106,13 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     assert_equal "ready_for_payment", a.expense.status
     assert_equal "Défraiement enregistré, sa dépense est prête au paiement.", r["message"]
 
-    delete "/api/v1/my/administratif/volontaires/forfaits/#{a.id}", headers: ORIGINE
+    delete "/api/v1/my/administration/volunteers/allowances/#{a.id}", headers: ORIGINE
     assert_response :success
     assert_not VolunteerAllowance.exists?(a.id)
 
     b = @hub.volunteer_allowances.create!(user: @membre, on: Date.new(@annee, 4, 1), days: 1, amount_euros: "20", created_by: @admin)
     b.expense.update_columns(status: "paid")
-    delete "/api/v1/my/administratif/volontaires/forfaits/#{b.id}", headers: ORIGINE
+    delete "/api/v1/my/administration/volunteers/allowances/#{b.id}", headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal "allowance_paid", JSON.parse(response.body).dig("error", "code")
     assert VolunteerAllowance.exists?(b.id)
@@ -161,7 +161,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     forfait(user_id: @membre.id, amount_euros: "10")
     assert_response :forbidden
     assert_equal "forbidden", JSON.parse(response.body).dig("error", "code")
-    delete "/api/v1/my/administratif/volontaires/forfaits/#{a.id}", headers: ORIGINE
+    delete "/api/v1/my/administration/volunteers/allowances/#{a.id}", headers: ORIGINE
     assert_response :forbidden
 
     connecter(@admin)
@@ -174,7 +174,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
       assert_response :not_found
     end
     ailleurs = autre_hub.volunteer_allowances.create!(volunteer_name: "Ailleurs", on: Date.new(@annee, 3, 1), days: 1, amount_euros: "10")
-    delete "/api/v1/my/administratif/volontaires/forfaits/#{ailleurs.id}", headers: ORIGINE
+    delete "/api/v1/my/administration/volunteers/allowances/#{ailleurs.id}", headers: ORIGINE
     assert_response :not_found
     assert VolunteerAllowance.exists?(ailleurs.id)
   end
@@ -182,7 +182,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
   test "Volontaires figure dans la barre, en v2" do
     connecter(@admin)
     entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "volunteers" }
-    assert_match %r{\A/app/administratif/volontaires\?}, entree["url"]
+    assert_match %r{\A/app/administration/volunteers\?}, entree["url"]
   end
 
   test "un exercice clôturé : ni forfait enregistré, ni forfait retiré, et le refus le dit" do
@@ -197,7 +197,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
       assert_equal "fiscal_year_closed", r.dig("error", "code")
       assert_match(/clôturé/, r.dig("error", "messages").join)
     end
-    delete "/api/v1/my/administratif/volontaires/forfaits/#{a.id}", headers: ORIGINE
+    delete "/api/v1/my/administration/volunteers/allowances/#{a.id}", headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
     assert VolunteerAllowance.exists?(a.id)

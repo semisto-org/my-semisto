@@ -109,7 +109,7 @@ module Legacy
     # ── Page riche liée (G9) ───────────────────────────────────────────────────
     # Le corps de page Notion devient un `Document` recordable, ENFANT de la
     # Recording de l'événement (parent_id) — commentaires/versions/pièces jointes
-    # /recherche/API hérités du socle. Idempotent : ne crée le Document qu'une fois
+    # /search/API hérités du socle. Idempotent : ne crée le Document qu'une fois
     # (guard `entry.page` avant `compose!`), donc un rejeu ne duplique aucune page
     # (même discipline que `notes`, posé une seule fois à la création).
     #

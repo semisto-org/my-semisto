@@ -5,7 +5,7 @@ require "test_helper"
 # écritures sont celles de l'API existante, et chacune reste bornée au hub :
 # un objet d'un autre hub est un 404, jamais une écriture.
 class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -21,7 +21,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "un membre non admin : 403 sur chaque lecture" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    %w[poles outils categories-messages types-reunion].each do |ecran|
+    %w[poles tools message-categories meeting-types].each do |ecran|
       get "#{BASE}/#{ecran}"
       assert_response :forbidden, ecran
     end
@@ -30,22 +30,22 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "la navigation mène aux écrans v2 de l'organisation" do
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/poles", entrees["poles"]
-    assert_equal "/app/hub/reglages/outils", entrees["outils"]
-    assert_equal "/app/hub/reglages/categories-messages", entrees["categories_messages"]
-    assert_equal "/app/hub/reglages/types-reunion", entrees["types_reunion"]
+    assert_equal "/app/hub/settings/poles", entrees["poles"]
+    assert_equal "/app/hub/settings/tools", entrees["outils"]
+    assert_equal "/app/hub/settings/message-categories", entrees["categories_messages"]
+    assert_equal "/app/hub/settings/meeting-types", entrees["types_reunion"]
   end
 
   test "la tuile des catégories financières : l'écran complet de l'Administratif avec la lentille administratio, l'écran des Réglages sans elle" do
     InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/categories-financieres", entrees["finance_categories"]
+    assert_equal "/app/hub/settings/finance-categories", entrees["finance_categories"]
 
     InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/administratif/categories", entrees["finance_categories"]
+    assert_equal "/app/administration/categories", entrees["finance_categories"]
   end
 
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
@@ -83,7 +83,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "Outils : nom, défaut, bascule et usage, comme la v1" do
     @hub.rename_tool!("message_board", "Annonces")
     @hub.disable_tool!("campfire")
-    get "#{BASE}/outils"
+    get "#{BASE}/tools"
     assert_response :success
     outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
     assert_equal Tool::KINDS, corps["hub_reglages_outils"]["outils"].map { |o| o["cle"] }
@@ -103,7 +103,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     projet.install_tool!(kind: "card_table", creator: @admin)
     @hub.rename_tool!("campfire", "Le feu de camp")
 
-    get "#{BASE}/outils"
+    get "#{BASE}/tools"
     outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
 
     Tool::KINDS.each do |kind|
@@ -139,29 +139,29 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     desactivee.update!(enabled: false)
     @autre_hub.add_finance_category!(label: "Catégorie de l'autre hub", kind: "both")
 
-    get "#{BASE}/categories-financieres"
+    get "#{BASE}/finance-categories"
     assert_response :success
     c = corps["hub_reglages_categories_financieres"]
     assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
     assert_equal [ true, false ], c["categories"].map { |x| x["actif"] }
     assert_equal FinanceCategory::KINDS, c["cotes"]
-    assert_equal "/app/hub/reglages/categories-financieres", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
+    assert_equal "/app/hub/settings/finance-categories", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
   end
 
   test "Catégories financières : un membre non admin a un 403, et les écritures restent celles de /hub_settings" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    get "#{BASE}/categories-financieres"
+    get "#{BASE}/finance-categories"
     assert_response :forbidden
   end
 
   test "Catégories de messages : la liste du hub et les cinq d'origine" do
-    get "#{BASE}/categories-messages"
+    get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
     assert_equal false, c["personnalisees"]
     assert_equal 5, c["origine"].size
     @hub.replace_message_categories!([ { name: "Annonces", emoji: "📣" } ])
-    get "#{BASE}/categories-messages"
+    get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
     assert c["personnalisees"]
     assert_equal [ { "emoji" => "📣", "name" => "Annonces" } ], c["categories"]
@@ -173,7 +173,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     type.links.create!(label: "Visio", url: "https://visio.exemple.org/semisto")
     @autre_hub.meeting_types.create!(name: "Ailleurs")
 
-    get "#{BASE}/types-reunion"
+    get "#{BASE}/meeting-types"
     assert_response :success
     types = corps["hub_reglages_types_reunion"]["types"]
     assert_equal [ "Semisto Day" ], types.map { |t| t["nom"] }

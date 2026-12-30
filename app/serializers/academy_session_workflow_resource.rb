@@ -20,7 +20,7 @@ class AcademySessionWorkflowResource
     {
       session: AcademySessionResource.session(ps),
       onglets: AcademySessionResource.onglets(ps, h[:lecture]),
-      reglages: h[:lecture] ? nil : "/app/academy/sessions/#{h[:list].id}/reglages"
+      reglages: h[:lecture] ? nil : "/app/academy/sessions/#{h[:list].id}/settings"
     }
   end
 

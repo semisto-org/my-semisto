@@ -48,7 +48,7 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     d = lire("")["playbook"]
     chapitre = d["sommaire"]["chapitres"].sole
     assert_equal "Notre gouvernance", chapitre["titre"]
-    assert_equal "/app/playbook/chapitres/#{@chapitre.id}", chapitre["lien"]
+    assert_equal "/app/playbook/chapters/#{@chapitre.id}", chapitre["lien"]
     assert_equal [ "Prise de décision", "Nos valeurs" ], chapitre["pages"].map { _1["titre"] }
     assert_equal [ "Nos valeurs" ], d["a_lire"].map { _1["titre"] }
     assert_equal "Une page clé à lire", d["a_lire_titre"]
@@ -96,7 +96,7 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_equal "Prise de décision", p["titre"]
     assert_includes p["corps_html"], "Nous décidons par consentement."
     assert_equal [ @admin.display_name ], p["auteurs"].map { _1["nom"] }
-    assert_equal({ "id" => @chapitre.id, "titre" => "Notre gouvernance", "lien" => "/app/playbook/chapitres/#{@chapitre.id}" }, p["chapitre"])
+    assert_equal({ "id" => @chapitre.id, "titre" => "Notre gouvernance", "lien" => "/app/playbook/chapters/#{@chapitre.id}" }, p["chapitre"])
     assert_nil p["precedente"]
     assert_equal "Nos valeurs", p["suivante"]["titre"]
     assert_nil p["page_cle"]
@@ -163,7 +163,7 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     connecter @membre
     p = lire("/pages/#{@publiee.id}")["playbook_page"]
     assert_equal "une version précédente", p["historique"]["libelle"]
-    assert_equal "/app/playbook/pages/#{@publiee.id}/historique", p["historique"]["lien"]
+    assert_equal "/app/playbook/pages/#{@publiee.id}/history", p["historique"]["lien"]
 
     h = lire("/pages/#{@publiee.id}/history")["playbook_history"]
     version = h["versions"].sole

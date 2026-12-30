@@ -100,7 +100,7 @@ export function useDocumentsAcademy(enabled = true) {
 export function useDossierFormateurs() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ dossier_formateurs_id: number }>("/my/academy/documents/dossier_formateurs", { method: "POST" }),
+    mutationFn: () => api<{ dossier_formateurs_id: number }>("/my/academy/documents/trainers_folder", { method: "POST" }),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["coffre-dossier"] });
       return client.invalidateQueries({ queryKey: ["academy", "documents"] });

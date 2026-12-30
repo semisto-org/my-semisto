@@ -55,7 +55,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | null
     else p.set(cle, valeur);
   }
   const q = p.toString();
-  return `/administratif/tva${q ? `?${q}` : ""}`;
+  return `/administration/vat${q ? `?${q}` : ""}`;
 }
 
 const clePiece = (p: Piece) => `${p.sorte === "depense" ? "depense" : "recette"}-${p.id}`;

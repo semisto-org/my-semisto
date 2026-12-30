@@ -8,7 +8,7 @@ class AdminlandPolesTest < ActionDispatch::IntegrationTest
 
   test "opening pôles on the React screen's API seeds the canonical defaults" do
     assert_difference -> { hubs(:wallonie).poles.count }, 4 do
-      get "/api/v1/my/hub/reglages/poles"
+      get "/api/v1/my/hub/settings/poles"
     end
     assert_response :success
     libelles = JSON.parse(response.body).dig("hub_reglages_poles", "poles").map { |p| p["libelle"] }
@@ -18,7 +18,7 @@ class AdminlandPolesTest < ActionDispatch::IntegrationTest
 
   test "the v1 pôles page leads to the React screen" do
     get hub_settings_poles_path
-    assert_redirected_to "/app/hub/reglages/poles"
+    assert_redirected_to "/app/hub/settings/poles"
   end
 
   test "rename a pôle and assign a project to it" do

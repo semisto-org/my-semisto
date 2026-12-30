@@ -1,13 +1,13 @@
 module Api
   module V1
     # v2 : les Volontaires d'Administratif (A19), pour l'écran React
-    # `/app/administratif/volontaires`, jumeau de `Administratio::VolunteersController`
+    # `/app/administration/volunteers`, jumeau de `Administratio::VolunteersController`
     # et `Administratio::VolunteerAllowancesController`.
     #
-    #   GET    /my/administratif/volontaires?structure_id=&exercice=      la liste nominative de l'année
-    #   GET    /my/administratif/volontaires/personne?cle=&…               une personne, pour le tiroir
-    #   POST   /my/administratif/volontaires/forfaits                      enregistrer un défraiement forfaitaire
-    #   DELETE /my/administratif/volontaires/forfaits/:id                  le retirer, tant qu'il n'est ni payé ni rapproché
+    #   GET    /my/administration/volunteers?structure_id=&exercice=      la liste nominative de l'année
+    #   GET    /my/administration/volunteers/person?cle=&…               une personne, pour le tiroir
+    #   POST   /my/administration/volunteers/allowances                      enregistrer un défraiement forfaitaire
+    #   DELETE /my/administration/volunteers/allowances/:id                  le retirer, tant qu'il n'est ni payé ni rapproché
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio` croisé avec le
     # grant du hub ; un admin voit toute la liste, un membre sa seule ligne ;

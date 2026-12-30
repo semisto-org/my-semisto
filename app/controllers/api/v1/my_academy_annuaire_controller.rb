@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Annuaire » de l'Academy en React (`/app/academy/annuaire/…`),
+    # v2 : l'onglet « Annuaire » de l'Academy en React (`/app/academy/directory/…`),
     # dans le hub courant : Participant·es, Formateur·rices, Lieux et Réseau Academy.
     #
     # Chaque liste lit EXACTEMENT ce que lit son écran v1, par le même concern
@@ -20,7 +20,7 @@ module Api
       # Comme `Academio::ContactsController#chercher_hors_annuaire`.
       AUTRES_CONTACTS_MAX = 20
 
-      # GET /my/academy/annuaire/participants : `Academio::ParticipantsController#index`.
+      # GET /my/academy/directory/participants : `Academio::ParticipantsController#index`.
       def participants
         types = current_hub.training_types.order(:name).to_a
         type = types.find { |t| t.id == params[:type_id].to_i } if params[:type_id].present?
@@ -50,7 +50,7 @@ module Api
         )
       end
 
-      # GET /my/academy/annuaire/formateurs : `Academio::FacilitatorsController#index`.
+      # GET /my/academy/directory/trainers : `Academio::FacilitatorsController#index`.
       def formateurs
         sessions = people_history.facilitations
         types = current_hub.training_types.order(:name).each_with_object(Hash.new { |h, k| h[k] = [] }) do |type, acc|
@@ -63,7 +63,7 @@ module Api
         render json: AcademyAnnuaireResource.formateurs(contexte, sessions: sessions, types: types)
       end
 
-      # GET /my/academy/annuaire/lieux : `Academio::VenuesController#index`.
+      # GET /my/academy/directory/venues : `Academio::VenuesController#index`.
       def lieux
         lieux = current_hub.training_locations.order(:name).to_a
         sessions = accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived])
@@ -75,7 +75,7 @@ module Api
         render json: AcademyAnnuaireResource.lieux(lieux: lieux, sessions: sessions)
       end
 
-      # GET /my/academy/annuaire/reseau : `Academio::ContactsController#index`.
+      # GET /my/academy/directory/network : `Academio::ContactsController#index`.
       def reseau
         base = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG)
         q = params[:q].to_s.strip
@@ -97,7 +97,7 @@ module Api
         render json: AcademyAnnuaireResource.reseau(contexte, q: q, etiquettes: etiquettes, etiquette: etiquette, ailleurs: ailleurs)
       end
 
-      # POST /my/academy/annuaire/reseau/{id}/ajouter, comme `Academio::ContactsController#add_to_academy` :
+      # POST /my/academy/directory/network/{id}/add, comme `Academio::ContactsController#add_to_academy` :
       # un contact du CRM du hub, trouvé par la recherche, entre dans le Réseau Academy.
       def ajouter_au_reseau
         contact = current_hub.contacts.find(params[:id])

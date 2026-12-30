@@ -28,38 +28,38 @@ module LienV2
   # Les rétrospectives : `Retrospectives` ne cherche que dans `?board=` ou le
   # premier tableau, d'où le tableau dans le chemin.
   CHEMINS = {
-    "Message"            => ->(r) { "/projets/#{r.bucket_id}/messages/#{r.id}" if outil_affiche?(r) },
+    "Message"            => ->(r) { "/projects/#{r.bucket_id}/messages/#{r.id}" if outil_affiche?(r) },
     # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
     # Un message, lui, trouve son tableau tout seul.
-    "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
-    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
-    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
-    "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
-    "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
-    "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
-    "Todolist"           => ->(r) { "/projets/#{r.bucket_id}/todolists/#{r.id}" if todoset_lisible?(r.ancestor_todoset) && !r.recordable.loose? },
-    "Todoset"            => ->(r) { "/projets/#{r.bucket_id}/taches" if todoset_lisible?(r) },
-    "CardTable"          => ->(r) { "/projets/#{r.bucket_id}/tableaux/#{r.id}" if outil_affiche?(r) },
-    "CardColumn"         => ->(r) { "/projets/#{r.bucket_id}/colonnes/#{r.id}" if outil_affiche?(r) },
-    "Card"               => ->(r) { "/projets/#{r.bucket_id}/cartes/#{r.id}" if outil_affiche?(r) },
+    "MessageBoard"       => ->(r) { "/projects/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
+    "Document"           => ->(r) { "/projects/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
+    "Upload"             => ->(r) { "/projects/#{r.bucket_id}/documents/file/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
+    "CloudLink"          => ->(r) { "/projects/#{r.bucket_id}/documents/link/#{r.id}" if outil_affiche?(r) },
+    "Vault"              => ->(r) { "/projects/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
+    "Todo"               => ->(r) { "/projects/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
+    "Todolist"           => ->(r) { "/projects/#{r.bucket_id}/todolists/#{r.id}" if todoset_lisible?(r.ancestor_todoset) && !r.recordable.loose? },
+    "Todoset"            => ->(r) { "/projects/#{r.bucket_id}/tasks" if todoset_lisible?(r) },
+    "CardTable"          => ->(r) { "/projects/#{r.bucket_id}/card-tables/#{r.id}" if outil_affiche?(r) },
+    "CardColumn"         => ->(r) { "/projects/#{r.bucket_id}/columns/#{r.id}" if outil_affiche?(r) },
+    "Card"               => ->(r) { "/projects/#{r.bucket_id}/cards/#{r.id}" if outil_affiche?(r) },
     "ScheduleEntry"      => ->(r) { "/events/#{r.id}" },
-    "Retrospective"      => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.id}?board=#{r.parent_id}" },
-    "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives?board=#{r.id}" },
+    "Retrospective"      => ->(r) { "/projects/#{r.bucket_id}/retrospectives/#{r.id}?board=#{r.parent_id}" },
+    "RetrospectiveBoard" => ->(r) { "/projects/#{r.bucket_id}/retrospectives?board=#{r.id}" },
     # Un post-it vit sur une étape de sa rétro : le lien ouvre cette étape.
-    "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
+    "RetroNote"          => ->(r) { "/projects/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
     # La page de discussion d'un instantané du Hill Chart : il vit sous LE todoset
     # que lisent les pages React (sa racine est son parent).
-    "HillChartSnapshot"  => ->(r) { "/projets/#{r.bucket_id}/taches/hill-chart/instantanes/#{r.id}" if todoset_lisible?(r.parent) },
-    "Campfire"           => ->(r) { "/messagerie/canal/#{r.id}" },
-    "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
-    "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
-    "PlaybookChapter"    => ->(r) { "/playbook/chapitres/#{r.id}" },
+    "HillChartSnapshot"  => ->(r) { "/projects/#{r.bucket_id}/tasks/hill-chart/snapshots/#{r.id}" if todoset_lisible?(r.parent) },
+    "Campfire"           => ->(r) { "/messaging/channel/#{r.id}" },
+    "Inbox"              => ->(r) { "/projects/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
+    "InboxForward"       => ->(r) { "/projects/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
+    "PlaybookChapter"    => ->(r) { "/playbook/chapters/#{r.id}" },
     "PlaybookPage"       => ->(r) { "/playbook/pages/#{r.id}" },
     # Check-ins (outil caché, décision 2026-12-04) : pas d'écran React, la v1
     # redirige vers le projet. Le lien y mène directement.
-    "Questionnaire"      => ->(r) { "/projets/#{r.bucket_id}" },
-    "Question"           => ->(r) { "/projets/#{r.bucket_id}" },
-    "Answer"             => ->(r) { "/projets/#{r.bucket_id}" },
+    "Questionnaire"      => ->(r) { "/projects/#{r.bucket_id}" },
+    "Question"           => ->(r) { "/projects/#{r.bucket_id}" },
+    "Answer"             => ->(r) { "/projects/#{r.bucket_id}" },
     # Un groupe de tâches se lit dans sa liste (la page React de la liste les montre).
     "TodoGroup"          => ->(r) { app_path(r.parent) if r.parent&.recordable_type == "Todolist" },
     # Un commentaire se lit dans le fil de ce qu'il commente : la page de l'élément, à l'ancre
@@ -94,12 +94,12 @@ module LienV2
     "MessageBoard" => ->(_) { "/messages" }
   }.freeze
 
-  # Les dossiers de la Bibliothèque, même seau : leurs pages React sous `/bibliotheque`.
+  # Les dossiers de la Bibliothèque, même seau : leurs pages React sous `/library`.
   CHEMINS_DE_LA_BIBLIOTHEQUE = {
-    "Vault"     => ->(r) { r.id == r.bucket.root_recording_id ? "/bibliotheque" : "/bibliotheque/dossiers/#{r.id}" },
-    "Document"  => ->(r) { "/bibliotheque/documents/#{r.id}" },
-    "Upload"    => ->(r) { "/bibliotheque/fichiers/#{r.id}" },
-    "CloudLink" => ->(r) { "/bibliotheque/liens/#{r.id}" }
+    "Vault"     => ->(r) { r.id == r.bucket.root_recording_id ? "/library" : "/library/folders/#{r.id}" },
+    "Document"  => ->(r) { "/library/documents/#{r.id}" },
+    "Upload"    => ->(r) { "/library/files/#{r.id}" },
+    "CloudLink" => ->(r) { "/library/links/#{r.id}" }
   }.freeze
 
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
@@ -123,14 +123,14 @@ module LienV2
 
   # La page React d'un outil Participants posé sur un projet qui n'est PAS une session Academy (outil que la v2 ne
   # sait plus poser, `Tool::UNINSTALLABLE_KINDS`, mais dont les inscriptions, tarifs et packs d'avant se lisent
-  # encore) : `/projets/:projet/participants/:liste`. Ni gabarit (`app_path` l'écarte) ni projet du Builder (pas de
+  # encore) : `/projects/:projet/participants/:liste`. Ni gabarit (`app_path` l'écarte) ni projet du Builder (pas de
   # page de projet), ni outil éteint ou masqué : l'écran React y répondrait 404 et la page v1 reste servie.
   def self.page_de_participants(recording)
     racine = recording.root_recording
     projet = recording.bucket
     return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.is_template? && outil_affiche?(recording)
 
-    "/projets/#{projet.id}/participants/#{racine.id}"
+    "/projects/#{projet.id}/participants/#{racine.id}"
   end
 
   # La fiche d'un contact range ses commentaires dans un onglet (`?onglet=commentaires`) : sans lui,
@@ -146,8 +146,8 @@ module LienV2
   def self.app_path(recording)
     return nil unless recording.respond_to?(:recordable_type)
     # 2026-12 : le chat d'un projet n'a plus d'écran à lui, sa conversation est
-    # un canal de la Messagerie (`/app/messagerie/canal/:id`, id du recording).
-    return "/messagerie/canal/#{recording.id}" if recording.recordable_type == "Campfire"
+    # un canal de la Messagerie (`/app/messaging/channel/:id`, id du recording).
+    return "/messaging/channel/#{recording.id}" if recording.recordable_type == "Campfire"
 
     return chemin_du_collectif(recording) if recording.bucket.is_a?(Library)
 

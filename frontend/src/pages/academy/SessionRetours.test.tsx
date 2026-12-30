@@ -25,8 +25,8 @@ const AVEC: RetoursSession = {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
-    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("feedbacks", "Retours", "/app/academy/sessions/4/retours")],
-    reglages: "/app/academy/sessions/4/reglages",
+    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("feedbacks", "Retours", "/app/academy/sessions/4/feedback")],
+    reglages: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   notes,
@@ -69,7 +69,7 @@ function stub({ donnees = AVEC, refus }: { donnees?: RetoursSession; refus?: { s
   return { appels };
 }
 
-function renderPage(entree = "/academy/sessions/4/retours") {
+function renderPage(entree = "/academy/sessions/4/feedback") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

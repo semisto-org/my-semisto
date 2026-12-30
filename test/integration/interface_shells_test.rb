@@ -38,9 +38,9 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
     sign_in_wallonie
     get administratio_root_path
     # L'accueil est refait en v2 ; l'écran v1 reste servi le temps du retrait.
-    assert_redirected_to "/app/administratif"
+    assert_redirected_to "/app/administration"
     get administratio_overview_path
-    assert_redirected_to "/app/administratif"
+    assert_redirected_to "/app/administration"
   end
 
   test "planto (global) is read-open: any signed-in user lands on the dashboard" do

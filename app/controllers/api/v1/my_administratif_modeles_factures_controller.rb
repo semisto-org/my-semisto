@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : le message des factures envoyées par e-mail, en React
-    # (`/app/administratif/modeles-factures`), par structure et par pôle. Le
+    # (`/app/administration/invoice-templates`), par structure et par pôle. Le
     # jumeau de `Administratio::InvoiceEmailTemplatesController` (v1) : une ligne
     # par structure (son message général) et par pôle actif (son message propre,
     # sinon celui de la structure). Écrire crée le modèle ; « Revenir au message

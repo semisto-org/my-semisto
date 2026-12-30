@@ -52,20 +52,20 @@ class MySemistoExperienceSuiviTest < ActionDispatch::IntegrationTest
   def receipt = fixture_file_upload("document.pdf", "application/pdf")
 
   test "les présences se cochent à partir du jour de la séance" do
-    get "/my/experience/#{@activity.id}/presences"
+    get "/my/experience/#{@activity.id}/attendance"
     assert_response :success
     assert_select "[data-testid=attendance-row]", 2
     assert_select "[data-testid=attendance-not-yet]"
-    post "/my/experience/#{@activity.id}/presences", params: { present: [ "#{@entry.id}-#{@lou.id}" ] }
+    post "/my/experience/#{@activity.id}/attendance", params: { present: [ "#{@entry.id}-#{@lou.id}" ] }
     assert_equal 0, Attendance.count
 
     travel_to Time.zone.local(2026, 10, 20, 16) do
-      post "/my/experience/#{@activity.id}/presences", params: { present: [ "#{@entry.id}-#{@lou.id}" ] }
-      assert_redirected_to "/my/experience/#{@activity.id}/presences"
+      post "/my/experience/#{@activity.id}/attendance", params: { present: [ "#{@entry.id}-#{@lou.id}" ] }
+      assert_redirected_to "/my/experience/#{@activity.id}/attendance"
       assert Attendance.find_by(schedule_entry: @entry, participant: @lou).present
       assert_not Attendance.find_by(schedule_entry: @entry, participant: @zoe).present
 
-      post "/my/experience/#{@activity.id}/presences", params: { present: [ "#{@entry.id}-#{@zoe.id}" ] }
+      post "/my/experience/#{@activity.id}/attendance", params: { present: [ "#{@entry.id}-#{@zoe.id}" ] }
       assert_not Attendance.find_by(schedule_entry: @entry, participant: @lou).present
       assert Attendance.find_by(schedule_entry: @entry, participant: @zoe).present
     end
@@ -120,7 +120,7 @@ class MySemistoExperienceSuiviTest < ActionDispatch::IntegrationTest
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(anne) }
     get "/my/experience/#{@activity.id}/expenses"
     assert_response :not_found
-    post "/my/experience/#{@activity.id}/presences", params: { present: [] }
+    post "/my/experience/#{@activity.id}/attendance", params: { present: [] }
     assert_response :not_found
   end
 end

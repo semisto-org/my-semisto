@@ -23,7 +23,7 @@ module HubSettings
     # 2026-10-28 (Michael) — la liste se range en trois sections : en haut les
     # projets ouverts à tout le hub, puis ceux sur invitation, en bas les
     # archivés (qui gardent ici une porte pour revenir).
-    # Les projets du hub sont en React (`/app/hub/reglages/projets`) ; les gestes restent ici.
+    # Les projets du hub sont en React (`/app/hub/settings/projects`) ; les gestes restent ici.
     def index
       redirige_vers_react
     end

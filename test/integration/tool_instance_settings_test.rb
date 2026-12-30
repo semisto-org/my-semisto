@@ -55,7 +55,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   # repli et le retrait sont servis par l'API des réglages du projet.
   test "l'adresse v1 des réglages d'un outil mène à son écran React" do
     get edit_project_tool_path(@project, @board)
-    assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{@board.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{@board.id}"
   end
 
   test "les réglages du projet donnent le nom courant et son défaut en repli" do

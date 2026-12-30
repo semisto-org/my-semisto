@@ -31,7 +31,7 @@ export function CarteEcrire() {
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane">
-        <Link to={`/projets/${id}/tableaux/${tableId}`} className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={`/projects/${id}/card-tables/${tableId}`} className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Tableau de cartes"}
         </Link>
@@ -126,7 +126,7 @@ function Formulaire({
             setN((x) => x + 1);
             champTitre.current?.focus();
           } else {
-            navigate(`/projets/${projetId}/tableaux/${tableId}`, { state: { annonce: "Carte ajoutée." } });
+            navigate(`/projects/${projetId}/card-tables/${tableId}`, { state: { annonce: "Carte ajoutée." } });
           }
         },
         onError: (er) => setErreur(refus(er, er instanceof ApiError && er.status === 422 ? "La carte n'a pas pu être enregistrée : vérifie les champs." : "La carte n'a pas pu être enregistrée. Réessaie.")),
@@ -252,7 +252,7 @@ function Formulaire({
         <button type="button" aria-disabled={ajouter.isPending || undefined} onClick={(e) => envoyer(e as unknown as FormEvent, true)} className={secondaire}>
           Enregistrer et nouvelle
         </button>
-        <Link to={`/projets/${projetId}/tableaux/${tableId}`} className={`${bouton} text-encre underline`}>
+        <Link to={`/projects/${projetId}/card-tables/${tableId}`} className={`${bouton} text-encre underline`}>
           Annuler
         </Link>
       </div>

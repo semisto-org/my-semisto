@@ -53,7 +53,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // un mouvement à la main.
 
 const ECRAN: Ecran = {
-  base: "/administratif/mouvements",
+  base: "/administration/transactions",
   singulier: "mouvement",
   pluriel: "mouvements",
   Nom: "Mouvement",
@@ -109,7 +109,7 @@ export function Mouvements() {
       actions={() => (
         <>
           <Link
-            to={avecBase("/administratif/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), exercice: params.get("exercice") })}
+            to={avecBase("/administration/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), exercice: params.get("exercice") })}
             className={`${bouton} border border-encre/10 bg-white text-encre`}
           >
             Importer un extrait

@@ -48,7 +48,7 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     # Sans note vocale, la correction vit dans l'app React ; avec une note, elle
     # reste dans la v1 (voir le test suivant).
     get edit_message_path(message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{message.id}/edit"
   end
 
   test "corriger un message attache une note vocale, puis la case la retire" do
@@ -87,7 +87,7 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     document = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                   recordable: Document.new, title: "Procédure")
     get edit_document_path(document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{document.id}/edit"
   end
 
   test "corriger un document attache une note vocale, puis la case la retire" do

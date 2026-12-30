@@ -46,14 +46,14 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal 2, ExperienceAgreement.current_for(@hub).version # la convention en vigueur et ses versions : api_my_academy_experience_reglages_test
 
     get academio_experience_trainers_path
-    assert_redirected_to "/app/academy/experience/formateurs"
+    assert_redirected_to "/app/academy/experience/trainers"
     assert_difference -> { @hub.experience_trainers.count }, 1 do
       post academio_experience_trainers_path, params: { contact: { first_name: "Julien", last_name: "Greffeur", email: "julien@example.com" } }
     end
     trainer = @hub.experience_trainers.last
     assert_equal "julien@example.com", trainer.email
 
-    get "/api/v1/my/academy/experience/formateurs"
+    get "/api/v1/my/academy/experience/trainers"
     assert_response :success
     assert_match trainer.token, response.body
     assert_match "Pas encore membre", response.body

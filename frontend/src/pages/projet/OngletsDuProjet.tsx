@@ -49,7 +49,7 @@ export function OngletsDuProjet({
   // the same on every screen); until then the screen's own payload stands in.
   const montre = (cle: OngletProjet, kind: string) =>
     cle === courant || (accueil.data ? a(kind) : Boolean(connus?.[cle]));
-  const base = `/projets/${projetId}`;
+  const base = `/projects/${projetId}`;
   const lien = (cle: OngletProjet, to: string, defaut: string) => {
     const nom = connus?.[cle];
     const libelle = typeof nom === "string" && nom.trim() !== "" ? nom : defaut;
@@ -73,7 +73,7 @@ export function OngletsDuProjet({
         (montre("messages", "message_board") &&
           lien("messages", `${base}/messages`, "Messages"))}
       {montre("taches", "todoset") &&
-        lien("taches", `${base}/taches`, "Tâches")}
+        lien("taches", `${base}/tasks`, "Tâches")}
       {montre("documents", "vault") &&
         lien("documents", `${base}/documents`, "Documents")}
       {montre("reporting", "reporting") &&

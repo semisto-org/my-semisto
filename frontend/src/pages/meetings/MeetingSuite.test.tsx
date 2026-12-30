@@ -20,7 +20,7 @@ const BASE: MeetingPage = {
   id: 40,
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  project: { id: 11, name: "Coordination", url: "/app/projects/11" },
   training_location: null,
   when_label: null, location: null, video_url: null, meeting_link_offer: null,
   meet_presence: false, notes_html: null, cancelled: null,
@@ -135,7 +135,7 @@ describe("Meeting page, the rest of v1", () => {
       recurrence_label: "Toutes les semaines",
       ended_times: "Réunion terminée, de 09:30 à 11:05",
       type_links: [
-        { id: 1, label: "Le tableau de bord", url: "/app/projets", internal: true },
+        { id: 1, label: "Le tableau de bord", url: "/app/projects", internal: true },
         { id: 2, label: "Le dossier partagé", url: "https://drive.exemple.org/dossier", internal: false },
       ],
     });

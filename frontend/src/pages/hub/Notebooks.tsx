@@ -43,10 +43,10 @@ export function Notebooks() {
             {announcement}
           </p>
           <nav aria-label="Autour des carnets" className="flex flex-wrap gap-x-4">
-            <Lien url="/app/hub/reglages/notebook-team" className={lienDiscret}>
+            <Lien url="/app/hub/settings/notebook-team" className={lienDiscret}>
               Équipe éditoriale
             </Lien>
-            <Lien url="/app/hub/reglages/notebook-requests" className={lienDiscret}>
+            <Lien url="/app/hub/settings/notebook-requests" className={lienDiscret}>
               Sujets demandés{d.open_requests > 0 ? ` (${d.open_requests})` : ""}
             </Lien>
           </nav>

@@ -11,7 +11,7 @@ module HubSettings
   #   honor         → le bon a été remis au membre.
   #   cancel        → annuler un bon non remis : l'achat est contre-passé.
   class SemosOutletsController < BaseController
-    # Les débouchés et les bons à remettre sont en React (`/app/hub/reglages/semos-outlets`) ;
+    # Les débouchés et les bons à remettre sont en React (`/app/hub/settings/semos-outlets`) ;
     # poser, retoucher, le catalogue ratifié, remettre et annuler un bon (POST, PATCH) restent ici.
     def index
       redirige_vers_react

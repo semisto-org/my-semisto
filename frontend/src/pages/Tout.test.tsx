@@ -23,7 +23,7 @@ const item = (id: number, extra: Partial<EverythingItem> = {}): EverythingItem =
   created_at: "2026-12-02T10:00:00Z",
   completed: false,
   excerpt: null,
-  lien: { app: `/projets/4/todos/${id}` },
+  lien: { app: `/projects/4/todos/${id}` },
   ...extra,
 });
 
@@ -99,7 +99,7 @@ describe("Tout", () => {
     stub({
       "": [
         item(7, { completed: true, assignees: [{ id: 3, name: "Noé Dubois" }], due_on: "2026-12-24", comments_count: 2, subtasks: { total: 3, done: 1 } }),
-        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/ouvrir/recording/8" } }),
+        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/open/recording/8" } }),
       ],
     });
     renderPage("/everything/tasks");
@@ -107,7 +107,7 @@ describe("Tout", () => {
     expect(screen.getByRole("link", { name: "Tout" })).toHaveAttribute("href", "/everything");
     const liste = screen.getByRole("list", { name: "Toutes les tâches" });
     const tache = within(liste).getByRole("link", { name: /Tâche 7/ });
-    expect(tache).toHaveAttribute("href", "/projets/4/todos/7");
+    expect(tache).toHaveAttribute("href", "/projects/4/todos/7");
     expect(tache).toHaveTextContent("Terminée");
     expect(tache).toHaveTextContent("Tâche · Verger des Sources · Préparer le verger · Léa Martin · 2 décembre 2026");
     expect(within(tache).getByTestId("tout-assignes")).toHaveTextContent("Noé Dubois");
@@ -115,13 +115,13 @@ describe("Tout", () => {
     expect(within(tache).getByTestId("tout-sous-taches")).toHaveTextContent("1/3 sous-tâches");
     expect(within(tache).getByTestId("tout-commentaires")).toHaveTextContent("2 commentaires");
     const carte = within(liste).getByRole("link", { name: /Réparer la serre/ });
-    expect(carte).toHaveAttribute("href", "/ouvrir/recording/8");
+    expect(carte).toHaveAttribute("href", "/open/recording/8");
     expect(carte).toHaveTextContent("À faire");
     expect(screen.getByTestId("tout-compte")).toHaveTextContent("2 éléments");
   });
 
   it("un message dit sa catégorie et ses commentaires", async () => {
-    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projets/4/messages/5" } })] });
+    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projects/4/messages/5" } })] });
     renderPage("/everything/messages");
     const lien = await screen.findByRole("link", { name: /Plantation/ });
     expect(lien).toHaveTextContent("Annonce");

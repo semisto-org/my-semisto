@@ -111,7 +111,7 @@ export function ChoixDuHub() {
         </ul>
       )}
       <p className="m-0">
-        <Link to="/projets" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to="/projects" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Voir mes projets
         </Link>
       </p>

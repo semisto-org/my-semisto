@@ -21,7 +21,7 @@ class ParticipantListsController < ApplicationController
     # Un outil Participants posé sur un projet qui n'est pas une formation : la v2 ne sait plus le poser
     # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy). Une liste VIDE
     # n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une liste qui porte des inscriptions, des
-    # tarifs ou des packs (données d'avant) mène à `/app/projets/:projet/participants/:liste`, l'écran React qui en
+    # tarifs ou des packs (données d'avant) mène à `/app/projects/:projet/participants/:liste`, l'écran React qui en
     # porte tous les gestes (`donnees` le dit à la table `RedirectionReact`). Restent servis : `?ancienne=1`, la prise
     # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
     # React y répondrait 404).

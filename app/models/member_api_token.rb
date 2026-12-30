@@ -20,7 +20,7 @@ class MemberApiToken
   # `/app/member/…`, Semos, marketplace and news of the month. Never a team lens.
   ECRANS = %w[member semos marketplace news].freeze
 
-  # `/app`, `/app/member/missions` → true ; `/app/projets` → false.
+  # `/app`, `/app/member/missions` → true ; `/app/projects` → false.
   def self.ecran?(path)
     premier = path.to_s.delete_prefix("/app").split("/").reject(&:blank?).first
     premier.nil? || ECRANS.include?(premier)

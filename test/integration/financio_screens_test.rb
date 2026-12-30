@@ -14,7 +14,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   # L'adresse v1, son écran v2, et la clé de son API.
   SCREENS = {
     financio_root_path: [ "/app/finances", "overview" ], financio_treasury_path: [ "/app/finances/treasury", "treasury" ],
-    financio_ledger_path: [ "/app/finances/ledger", "ledger" ], financio_pieces_path: [ "/app/finances/pieces", "pieces" ],
+    financio_ledger_path: [ "/app/finances/ledger", "ledger" ], financio_pieces_path: [ "/app/finances/records", "pieces" ],
     financio_poles_path: [ "/app/finances/poles", "poles" ], financio_mileage_path: [ "/app/finances/mileage", "mileage" ],
     financio_semos_path: [ "/app/finances/semos", "semos" ], financio_decide_path: [ "/app/finances/decide", "decide" ],
     financio_unit_costs_path: [ "/app/finances/costs-and-budget", "unit_costs" ], financio_method_path: [ "/app/finances/method", "method" ]
@@ -32,7 +32,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   end
 
   def finances(key, **params)
-    get "/api/v1/my/finances/#{key}", params: params, as: :json
+    get "/api/v1/my/finances/#{key == "pieces" ? "records" : key}", params: params, as: :json
     assert_response :success, "#{key} #{params.inspect} : #{response.status}"
     JSON.parse(response.body).fetch(ROOTS.fetch(key, "finances_#{key}"))
   end

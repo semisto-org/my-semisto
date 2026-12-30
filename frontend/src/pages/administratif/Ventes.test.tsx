@@ -27,7 +27,7 @@ const CLOTURE = "L'exercice 2025 de Semisto ASBL est clôturé.";
 
 const LISTE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   colonnes: { table: "sales", ordre: Object.keys(LIBELLES), masquees: ["note"], requises: ["articles"], defaut: true, libelles: LIBELLES },
   lignes: [vente(1, "2 × Pommier Reinette"), vente(2, "1 × Terreau 40 L", { figee: CLOTURE, date: "2025-12-20" })],
   total: 2, plafond: 5000, tronque: false, totaux: { total: 5000 }, aucune: false,
@@ -85,10 +85,10 @@ function stub({ grants = ["administratio"], fiche = FICHE, ecrire }: { grants?: 
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/ventes/formulaire")) return ok({ formulaire: FORMULAIRE });
-      if (/\/my\/administratif\/ventes\/\d+$/.test(url)) return ok({ vente: fiche });
-      if (url.includes("/my/administratif/ventes")) return ok({ administratif_ventes: LISTE });
-      if (url.includes("/my/administratif/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
+      if (url.includes("/my/administration/sales/form")) return ok({ formulaire: FORMULAIRE });
+      if (/\/my\/administration\/sales\/\d+$/.test(url)) return ok({ vente: fiche });
+      if (url.includes("/my/administration/sales")) return ok({ administratif_ventes: LISTE });
+      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
       return ok({});
     }),
   );
@@ -113,9 +113,9 @@ describe("Administratif, Ventes", () => {
 
   it("la liste de l'exercice : l'exercice part à l'API, le total en pied ; une vente d'un exercice clôturé le dit et ne s'ouvre pas en cellule", async () => {
     const appels = stub();
-    renderPage("/administratif/ventes?exercice=2026");
+    renderPage("/administration/sales?exercice=2026");
     const tableau = await screen.findByTestId("tableau");
-    expect(appels.some((a) => a.url.includes("/my/administratif/ventes?exercice=2026"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/sales?exercice=2026"))).toBe(true);
     const [libre, figee] = within(tableau).getAllByTestId("rangee");
     expect(within(libre!).getByRole("button", { name: /modifier paiement/i })).toBeInTheDocument();
     expect(within(figee!).queryByRole("button", { name: /modifier/i })).toBeNull();
@@ -127,19 +127,19 @@ describe("Administratif, Ventes", () => {
 
   it("la fiche : les articles, la TVA par taux, les recettes liées ; Supprimer dit ce qui suit", async () => {
     stub();
-    renderPage("/administratif/ventes?piece=1");
+    renderPage("/administration/sales?piece=1");
     const fiche = await screen.findByTestId("fiche-vente");
     await waitFor(() => expect(document.activeElement).toBe(within(fiche).getByRole("heading", { name: "Vente du 20/11/2026" })));
     const tva = within(fiche).getByRole("table");
     expect(within(tva).getByRole("row", { name: /21 %.*10,33.*2,17.*12,50/ })).toBeInTheDocument();
-    expect(within(fiche).getByRole("link", { name: "R-2026-0042" }).getAttribute("href")).toBe("/administratif/recettes?piece=71");
+    expect(within(fiche).getByRole("link", { name: "R-2026-0042" }).getAttribute("href")).toBe("/administration/revenues?piece=71");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la vente" }));
     expect(within(fiche).getByText(/le stock est rendu/)).toBeInTheDocument();
   });
 
   it("une vente d'un exercice clôturé : pas de Modifier, la suppression refusée en clair", async () => {
     stub({ fiche: { ...FICHE, exercice_cloture: CLOTURE, suppression: { possible: false, motif_requis: false, refus: "exercice_cloture" } } });
-    renderPage("/administratif/ventes?piece=1&mode=modifier");
+    renderPage("/administration/sales?piece=1&mode=modifier");
     const fiche = await screen.findByTestId("fiche-vente");
     expect(within(fiche).getByTestId("exercice-cloture")).toHaveTextContent(CLOTURE);
     expect(within(fiche).queryByRole("button", { name: "Modifier" })).toBeNull();
@@ -151,12 +151,12 @@ describe("Administratif, Ventes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/ventes$/.test(url)) return undefined;
+        if (!/\/my\/administration\/sales$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: FICHE }), { status: 201 }));
       },
     });
-    const router = renderPage("/administratif/ventes");
+    const router = renderPage("/administration/sales");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("link", { name: "Nouvelle vente" }));
     const saisie = await screen.findByTestId("saisie-vente");
@@ -193,12 +193,12 @@ describe("Administratif, Ventes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/\/my\/administratif\/ventes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/\/my\/administration\/sales\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: FICHE })));
       },
     });
-    renderPage("/administratif/ventes?piece=1");
+    renderPage("/administration/sales?piece=1");
     const fiche = await screen.findByTestId("fiche-vente");
     fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
     const form = await screen.findByTestId("correction-vente");
@@ -227,8 +227,8 @@ describe("Administratif, Ventes", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/ventes");
+    renderPage("/administration/sales");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

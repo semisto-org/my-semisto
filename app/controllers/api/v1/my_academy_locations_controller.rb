@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : Réglages › Lieux de l'Academy (`/app/academy/reglages/lieux`), la liste
+    # v2 : Réglages › Lieux de l'Academy (`/app/academy/settings/venues`), la liste
     # de `::Academio::LocationsController#index` : les lieux de formation du hub
     # courant, par nom, et la fiche d'un lieu (`#edit`). Les écritures passent
     # par les portes existantes : `POST`, `PATCH` et `DELETE

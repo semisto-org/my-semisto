@@ -151,7 +151,7 @@ export function NouveauMessage() {
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = tableauDemande ? `/projets/${projetId}/messages?tableau=${encodeURIComponent(tableauDemande)}` : `/projets/${projetId}/messages`;
+  const retour = tableauDemande ? `/projects/${projetId}/messages?tableau=${encodeURIComponent(tableauDemande)}` : `/projects/${projetId}/messages`;
 
   const refus = requete.error instanceof ApiError ? requete.error : null;
   return (
@@ -159,7 +159,7 @@ export function NouveauMessage() {
       {!valide || (!c && refus && [403, 404].includes(refus.status)) ? (
         <Introuvable
           h1={h1}
-          lien={valide ? `/projets/${projetId}/messages` : "/projets"}
+          lien={valide ? `/projects/${projetId}/messages` : "/projects"}
           lienLibelle={valide ? "Voir les messages du projet" : "Voir les projets"}
           texte={
             refus?.code === "read_only_project"
@@ -254,7 +254,7 @@ function FormulaireNouveau({
       {
         onSuccess: (r) => {
           if (action === "publish" && r.message) {
-            navigate(`/projets/${projetId}/messages/${r.message.id}`, { state: { annonce: "Message publié." } });
+            navigate(`/projects/${projetId}/messages/${r.message.id}`, { state: { annonce: "Message publié." } });
           } else {
             navigate(retour, {
               state: { annonce: action === "schedule" ? `Publication programmée pour le ${datePublication(date)}.` : "Brouillon enregistré." },
@@ -369,7 +369,7 @@ export function ModifierMessage() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const d = requete.data;
-  const pageDuMessage = `/projets/${projetId}/messages/${msgId}`;
+  const pageDuMessage = `/projects/${projetId}/messages/${msgId}`;
 
   const introuvable = !valide || (!d && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
   return (
@@ -377,7 +377,7 @@ export function ModifierMessage() {
       {introuvable ? (
         <Introuvable
           h1={h1}
-          lien={valide ? `/projets/${projetId}/messages` : "/projets"}
+          lien={valide ? `/projects/${projetId}/messages` : "/projects"}
           lienLibelle={valide ? "Voir les messages du projet" : "Voir les projets"}
           texte="Ce message est introuvable, ou tu n'y as pas accès."
         />
@@ -433,7 +433,7 @@ function FormulaireModifier({
   const [alerte, setAlerte, nAlerte] = useAlerte();
   const noteVocale = useNoteDuCorps(donnees.projet.hub_id, "message");
   const occupe = modifier.isPending;
-  const pageDuMessage = `/projets/${projetId}/messages/${messageId}`;
+  const pageDuMessage = `/projects/${projetId}/messages/${messageId}`;
 
   const enregistrer = (e: React.FormEvent) => {
     e.preventDefault();

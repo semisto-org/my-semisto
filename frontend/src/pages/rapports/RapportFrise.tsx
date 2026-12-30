@@ -91,7 +91,7 @@ function Ligne({ barre: b, aujourdhui }: { barre: BarreFrise; aujourdhui: number
   return (
     <li className="flex min-w-0 flex-col gap-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-inset ring-encre/10" data-testid="frise-ligne">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
-        <Link to={`/projets/${b.project.id}`} className={`inline-flex min-h-11 items-center font-bold text-encre hover:underline [overflow-wrap:anywhere] ${focus}`}>
+        <Link to={`/projects/${b.project.id}`} className={`inline-flex min-h-11 items-center font-bold text-encre hover:underline [overflow-wrap:anywhere] ${focus}`}>
           {b.project.name}
         </Link>
         <span className="shrink-0 text-xs text-texte-discret">{n === 1 ? "1 jalon" : `${n} jalons`}</span>

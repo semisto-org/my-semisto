@@ -40,7 +40,7 @@ Rails.application.routes.draw do
   # qui pose le hub de l'objet dans la session avant de rediriger. Pas de
   # contrainte de route sur :type : un type inconnu passe d'abord par la porte
   # d'authentification, puis répond 404 (PublicRoutesLintTest).
-  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir
+  get "open/:type/:id", to: "ouvrir#show", as: :ouvrir
 
   # ===== My Semisto — portail membre (ISC-210.1) ====================  # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du
@@ -141,8 +141,8 @@ Rails.application.routes.draw do
     patch  "missions/positioning",     to: "my_semisto/hero_profile#update"
     get    "missions/journey",         to: "my_semisto/hero_journey#show",          as: :missions_journey
     # Étape 8 — ensemble : le Hero du mois, « Ma semaine ».
-    get    "missions/hero-du-mois",    to: "my_semisto/heroes_together#hero_month",      as: :missions_hero_month
-    post   "missions/hero-du-mois",    to: "my_semisto/heroes_together#vote_hero_month"
+    get    "missions/hero-month",    to: "my_semisto/heroes_together#hero_month",      as: :missions_hero_month
+    post   "missions/hero-month",    to: "my_semisto/heroes_together#vote_hero_month"
     patch  "missions/week",            to: "my_semisto/heroes_together#week",            as: :missions_week
     post   "missions/proposals",       to: "my_semisto/mission_proposals#create",   as: :mission_proposals
     # Étape 3 — la quête du Welcome Day, côté admins.
@@ -213,8 +213,8 @@ Rails.application.routes.draw do
     post   "experience/:activity_id/email",   to: "my_semisto/experience#email", as: :experience_session_email
     get    "experience/:activity_id/messages/:relay_id", to: "my_semisto/experience#conversation", as: :experience_conversation
     post   "experience/:activity_id/messages/:relay_id", to: "my_semisto/experience#write",        as: :experience_conversation_write
-    get    "experience/:activity_id/presences", to: "my_semisto/experience#attendance",      as: :experience_attendance
-    post   "experience/:activity_id/presences", to: "my_semisto/experience#save_attendance", as: :experience_attendance_save
+    get    "experience/:activity_id/attendance", to: "my_semisto/experience#attendance",      as: :experience_attendance
+    post   "experience/:activity_id/attendance", to: "my_semisto/experience#save_attendance", as: :experience_attendance_save
     get    "experience/:activity_id/expenses",  to: "my_semisto/experience#expenses",        as: :experience_expenses
     post   "experience/:activity_id/expenses",  to: "my_semisto/experience#create_expense",  as: :experience_expenses_create
     delete "experience/:activity_id/expenses/:expense_id", to: "my_semisto/experience#destroy_expense", as: :experience_expense
@@ -649,24 +649,24 @@ Rails.application.routes.draw do
   # réponses libres, répondus par lien ouvert `/poll/:token`) en sont la
   # première sous-page. Les anciens liens `/polls…` y mènent toujours.
   scope path: "team-tools" do
-    # 2026-12 — la page « Outils d'équipe » est en React (`/app/outils`, API
-    # `/api/v1/my/outils`) : l'écran v1 est retiré, son adresse y mène.
-    get "", to: redirect("/app/outils"), as: :team_tools
-    # 2026-12 — les Sondages sont en React (v2, `/app/outils/sondages`, API
-    # `/api/v1/my/sondages`) : l'écran v1 est retiré, ses adresses y mènent.
-    get "polls", to: redirect("/app/outils/sondages"), as: :polls
-    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/outils/sondages/nouveau?sorte=#{req.params[:kind]}" : "/app/outils/sondages/nouveau" }, as: nil
-    get "polls/:id/edit", to: redirect("/app/outils/sondages/%{id}/modifier"), as: nil, constraints: { id: /\d+/ }
-    get "polls/:id", to: redirect("/app/outils/sondages/%{id}"), as: nil, constraints: { id: /\d+/ }
+    # 2026-12 — la page « Outils d'équipe » est en React (`/app/tools`, API
+    # `/api/v1/my/tools`) : l'écran v1 est retiré, son adresse y mène.
+    get "", to: redirect("/app/tools"), as: :team_tools
+    # 2026-12 — les Sondages sont en React (v2, `/app/tools/polls`, API
+    # `/api/v1/my/polls`) : l'écran v1 est retiré, ses adresses y mènent.
+    get "polls", to: redirect("/app/tools/polls"), as: :polls
+    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/tools/polls/new?sorte=#{req.params[:kind]}" : "/app/tools/polls/new" }, as: nil
+    get "polls/:id/edit", to: redirect("/app/tools/polls/%{id}/edit"), as: nil, constraints: { id: /\d+/ }
+    get "polls/:id", to: redirect("/app/tools/polls/%{id}"), as: nil, constraints: { id: /\d+/ }
   end
   get "polls(/*rest)", to: redirect { |p, _| [ "/team-tools/polls", p[:rest] ].compact.join("/") }, format: false
-  get "playbook/trash", to: redirect("/app/playbook/corbeille"), as: :playbook_corbeille
-  get "playbook/chapters/new", to: redirect("/app/playbook/chapitres/nouveau"), as: :new_playbook_chapter
-  get "playbook/chapters/:id", to: redirect("/app/playbook/chapitres/%{id}"), as: :playbook_chapter, constraints: { id: /\d+/ }
-  get "playbook/chapters/:playbook_chapter_id/pages/new", to: redirect("/app/playbook/chapitres/%{playbook_chapter_id}/pages/nouvelle"),
+  get "playbook/trash", to: redirect("/app/playbook/trash"), as: :playbook_corbeille
+  get "playbook/chapters/new", to: redirect("/app/playbook/chapters/new"), as: :new_playbook_chapter
+  get "playbook/chapters/:id", to: redirect("/app/playbook/chapters/%{id}"), as: :playbook_chapter, constraints: { id: /\d+/ }
+  get "playbook/chapters/:playbook_chapter_id/pages/new", to: redirect("/app/playbook/chapters/%{playbook_chapter_id}/pages/new"),
                                                            as: :new_playbook_chapter_playbook_page, constraints: { playbook_chapter_id: /\d+/ }
   get "playbook/pages/:id", to: redirect("/app/playbook/pages/%{id}"), as: :playbook_page, constraints: { id: /\d+/ }
-  get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/historique"), as: :historique_playbook_page, constraints: { id: /\d+/ }
+  get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/history"), as: :historique_playbook_page, constraints: { id: /\d+/ }
   resources :playbook_chapters, path: "playbook/chapters", only: %i[create edit update] do
     member { patch :deplacer, path: "move" }
     resources :playbook_pages, path: "pages", only: %i[create]
@@ -1108,7 +1108,7 @@ end
   end
 
   # La Messagerie v1 (`/messaging`, la vue « façon Slack » de 2026-10-05) est
-  # RETIRÉE (2026-12) : la Messagerie React (`/app/messagerie`) la remplace.
+  # RETIRÉE (2026-12) : la Messagerie React (`/app/messaging`) la remplace.
   # Chaque ancienne adresse REDIRIGE vers son équivalent React, sans jamais
   # tomber en 404 (lien d'e-mail, favori, notification d'hier) ; le hub
   # demandé (`?hub=`) et le message visé (`?message=` ou `?autour=`) sont gardés,
@@ -1329,9 +1329,9 @@ end
   resources :subscriptions, only: [ :create, :destroy ]
   resources :public_links, only: [ :create, :update ] # ISC-16/156 — Get a public link (spine)
   resources :push_subscriptions, only: [ :create ]
-  # L'historique est en React (`/app/notifications/historique`, API
+  # L'historique est en React (`/app/notifications/history`, API
   # `/api/v1/my/notifications/history`) ; l'adresse redirige, le nom de route reste.
-  get "notifications", to: redirect("/app/notifications/historique"), as: :notifications
+  get "notifications", to: redirect("/app/notifications/history"), as: :notifications
   resources :notifications, only: [ :update ] do
     collection { post :read_all }
     # Vitesse (2026-10-19) — le CORPS du panneau des notifications, chargé à
@@ -1349,7 +1349,7 @@ end
   # barre latérale : la Messagerie les remplace. Toutes ces adresses REDIRIGENT
   # (favori, lien collé dans un message ou un e-mail). `POST /pings` (créer une
   # conversation) reste : les boutons « Écrire à… » s'en servent.
-  get "pings", to: redirect("/app/messagerie"), as: nil
+  get "pings", to: redirect("/app/messaging"), as: nil
   get "pings/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:direct, params[:id], req.params) },
                    as: :ping, constraints: { id: /\d+/ }
   get "pings/:id/files", to: redirect { |params, _req| Messagerie::Liens.direct(params[:id]) },
@@ -1378,21 +1378,21 @@ end
   get "reports/upcoming", to: "reports#upcoming", as: :upcoming_report
   get "reports/overdue", to: "reports#overdue", as: :overdue_report
   get "reports/unassigned", to: "reports#unassigned", as: :unassigned_report
-  # Les deux rapports « par personne » sont en React (`/app/rapports/taches` et
-  # `/app/rapports/activite`) ; les adresses redirigent avec leur `person_id` (et la
+  # Les deux rapports « par personne » sont en React (`/app/reports/tasks` et
+  # `/app/reports/activity`) ; les adresses redirigent avec leur `person_id` (et la
   # période), les noms de route restent (la fiche d'une personne s'en sert).
   get "reports/assignments", as: :person_assignments_report,
-                             to: redirect { |_p, req| [ "/app/rapports/taches", req.params.slice("person_id").to_query.presence ].compact.join("?") }
+                             to: redirect { |_p, req| [ "/app/reports/tasks", req.params.slice("person_id").to_query.presence ].compact.join("?") }
   get "reports/activity", as: :person_activity_report,
-                          to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                          to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/activity/page", as: :person_activity_report_page, # #802
-                               to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                               to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
   # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
   # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
-  get "reports/finance", to: redirect { |_p, req| [ "/app/rapports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
+  get "reports/finance", to: redirect { |_p, req| [ "/app/reports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
   get "reports/timesheets", to: "reports#timesheets", as: :timesheets_report
-  get "reports/lineup", to: redirect { |_p, req| [ "/app/rapports/frise", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
+  get "reports/lineup", to: redirect { |_p, req| [ "/app/reports/timeline", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
   # #772 — « La totale » est un LANCEUR : `/everything` ne montre que quatre
   # cartes, et le contenu vit derrière elles, un écran par carte (relevé du
   # 2026-08-20, VISUAL-SPEC §23 ; décision Michael). Quatre routes nommées plutôt
@@ -1791,7 +1791,7 @@ end
     root to: finances_v2.("/app/finances")
     get "treasury", to: finances_v2.("/app/finances/treasury"), as: :treasury
     get "ledger", to: finances_v2.("/app/finances/ledger"), as: :ledger
-    get "documents", to: finances_v2.("/app/finances/pieces"), as: :pieces
+    get "documents", to: finances_v2.("/app/finances/records"), as: :pieces
     get "poles", to: finances_v2.("/app/finances/poles"), as: :poles
     # 2026-10-28 (Michael) — l'écran Design Lab a déménagé dans le Design Labs
     # Dashboard (onglet « Reporting ») ; les anciens liens y mènent.
@@ -2273,7 +2273,7 @@ end
     # 2026-10-28 — les congés sont devenus les « Congés scolaires » du HUB
     # (`/hub_settings/school_holidays`) : ils s'affichent sur le calendrier global.
     # Leur écran est en React (v2) : l'ancienne adresse y mène.
-    get "holidays", to: redirect("/app/conges-scolaires"), as: nil
+    get "holidays", to: redirect("/app/school-holidays"), as: nil
     resources :promo_codes, only: %i[index create edit update destroy] # 2026-10-07 — codes promo des inscriptions
     # 2026-10-27 — les SONDAGES ont quitté l'Academy pour toute l'équipe
     # (`/team-tools/polls` depuis le 2026-10-28) : les anciens liens y mènent toujours.
@@ -2838,7 +2838,7 @@ end
       get "agenda", to: "agenda#index"
       # v2 « My Bar »: the bottom personal bar (counts, event pill, days of its Agenda panel).
       get "my/bar", to: "my_bar#show"
-      get "agenda/filtres", to: "agenda#filtres"
+      get "agenda/filters", to: "agenda#filtres"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
       # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.
@@ -2966,7 +2966,7 @@ end
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       # v2 : « L'essentiel » d'un projet sur une période (v1 `projects/activity#show`).
-      get "my/projects/:project_id/essentiel", to: "my_project_essentiels#show"
+      get "my/projects/:project_id/essentials", to: "my_project_essentiels#show"
       # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
       get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
       # v2 : le reporting d'un projet de design (l'argent, puis le temps), en lecture.
@@ -2978,7 +2978,7 @@ end
       # v2 : le fil d'activité du hub (v1 `activity#feed`), tranches par curseur, filtres projet, personne, texte.
       get "my/hub/activity", to: "my_hub_activities#show"
       # v2 : « L'essentiel » du hub sur une période (v1 `activity#index`).
-      get "my/hub/essentiel", to: "my_hub_essentiels#show"
+      get "my/hub/essentials", to: "my_hub_essentiels#show"
       # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
       get "my/everything", to: "my_everything#index"
       # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.
@@ -3019,160 +3019,160 @@ end
       # v2 : les Sondages des Outils d'équipe, la règle de l'écran v1 (tout membre lit ;
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
-      get "my/administratif/tva", to: "my_administratif_tva#show"
-      get "my/administratif/registre-tva", to: "my_administratif#registre_tva" # n° de TVA → VIES + Peppol (fiche client d'une facture)
-      get "my/administratif/tva/listing", to: "my_administratif_tva#listing"
+      get "my/administration/vat", to: "my_administratif_tva#show"
+      get "my/administration/vat-registry", to: "my_administratif#registre_tva" # n° de TVA → VIES + Peppol (fiche client d'une facture)
+      get "my/administration/vat/listing", to: "my_administratif_tva#listing"
       # v2 : les Volontaires d'Administratif (A19), lentille administratio.
-      get "my/administratif/volontaires", to: "my_administratif_volontaires#index"
-      get "my/administratif/volontaires/personne", to: "my_administratif_volontaires#personne"
-      post "my/administratif/volontaires/forfaits", to: "my_administratif_volontaires#creer_forfait"
-      delete "my/administratif/volontaires/forfaits/:id", to: "my_administratif_volontaires#retirer_forfait", constraints: { id: /\d+/ }
+      get "my/administration/volunteers", to: "my_administratif_volontaires#index"
+      get "my/administration/volunteers/person", to: "my_administratif_volontaires#personne"
+      post "my/administration/volunteers/allowances", to: "my_administratif_volontaires#creer_forfait"
+      delete "my/administration/volunteers/allowances/:id", to: "my_administratif_volontaires#retirer_forfait", constraints: { id: /\d+/ }
       # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
-      get "my/administratif/echeancier", to: "my_administratif_echeancier#index"
-      post "my/administratif/echeancier", to: "my_administratif_echeancier#create"
-      patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
-      delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
-      patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
-      get "my/outils", to: "my_outils#index"
-      get "my/sondages", to: "my_sondages#index"
-      get "my/sondages/new", to: "my_sondages#new"
-      post "my/sondages", to: "my_sondages#create"
-      get "my/sondages/:id", to: "my_sondages#show", constraints: { id: /\d+/ }
-      get "my/sondages/:id/edit", to: "my_sondages#edit", constraints: { id: /\d+/ }
-      patch "my/sondages/:id", to: "my_sondages#update", constraints: { id: /\d+/ }
-      post "my/sondages/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
-      post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
-      delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
+      get "my/administration/deadlines", to: "my_administratif_echeancier#index"
+      post "my/administration/deadlines", to: "my_administratif_echeancier#create"
+      patch "my/administration/deadlines/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
+      delete "my/administration/deadlines/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
+      patch "my/administration/vat/records/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /expense|revenue/, id: /\d+/ }
+      get "my/tools", to: "my_outils#index"
+      get "my/polls", to: "my_sondages#index"
+      get "my/polls/new", to: "my_sondages#new"
+      post "my/polls", to: "my_sondages#create"
+      get "my/polls/:id", to: "my_sondages#show", constraints: { id: /\d+/ }
+      get "my/polls/:id/edit", to: "my_sondages#edit", constraints: { id: /\d+/ }
+      patch "my/polls/:id", to: "my_sondages#update", constraints: { id: /\d+/ }
+      post "my/polls/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
+      post "my/polls/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
+      delete "my/polls/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil d'Administratif (lentille `administratio`).
       # A24 : les Réglages d'Administratif (structures, catégories, import CODA, journal).
-      get "my/administratif/structures", to: "my_administratif_reglages#structures"
-      post "my/administratif/structures", to: "my_administratif_reglages#creer_structure"
-      patch "my/administratif/structures/:id", to: "my_administratif_reglages#modifier_structure", constraints: { id: /\d+/ }
-      delete "my/administratif/structures/:id", to: "my_administratif_reglages#supprimer_structure", constraints: { id: /\d+/ }
-      get "my/administratif/categories", to: "my_administratif_reglages#categories"
-      post "my/administratif/categories", to: "my_administratif_reglages#creer_categorie"
-      post "my/administratif/categories/rattacher", to: "my_administratif_reglages#rattacher_libelle"
-      patch "my/administratif/categories/:id", to: "my_administratif_reglages#modifier_categorie", constraints: { id: /\d+/ }
-      delete "my/administratif/categories/:id", to: "my_administratif_reglages#supprimer_categorie", constraints: { id: /\d+/ }
-      patch "my/administratif/categories/:id/deplacer", to: "my_administratif_reglages#deplacer_categorie", constraints: { id: /\d+/ }
-      get "my/administratif/coda", to: "my_administratif_reglages#coda"
-      post "my/administratif/coda", to: "my_administratif_reglages#coda_importer"
-      post "my/administratif/coda/apercu", to: "my_administratif_reglages#coda_apercu"
-      get "my/administratif/coda/:id", to: "my_administratif_reglages#coda_import", constraints: { id: /\d+/ }
-      delete "my/administratif/coda/:id", to: "my_administratif_reglages#coda_defaire", constraints: { id: /\d+/ }
-      get "my/administratif/journal", to: "my_administratif_reglages#journal"
-      get "my/administratif/subsides", to: "my_administratif_subsides#index"
-      post "my/administratif/subsides", to: "my_administratif_subsides#create"
-      get "my/administratif/subsides/:id", to: "my_administratif_subsides#show", constraints: { id: /\d+/ }
-      patch "my/administratif/subsides/:id", to: "my_administratif_subsides#update", constraints: { id: /\d+/ }
-      delete "my/administratif/subsides/:id", to: "my_administratif_subsides#destroy", constraints: { id: /\d+/ }
-      patch "my/administratif/subsides/:id/champ", to: "my_administratif_subsides#champ", constraints: { id: /\d+/ }
-      post "my/administratif/subsides/:id/pieces", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
-      delete "my/administratif/subsides/:id/pieces/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
-                                                                       constraints: { id: /\d+/, sorte: /tranches|depenses/, piece_id: /\d+/ }
-      get "my/administratif/filtres/:liste", to: "my_administratif_filtres#show"
-      put "my/administratif/filtres/:liste", to: "my_administratif_filtres#update"
-      get "my/administratif/accueil", to: "my_administratif#accueil"
-      get "my/administratif/depenses", to: "my_administratif#depenses"
-      get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
-      post "my/administratif/depenses", to: "my_administratif#creer_depense"
-      get "my/administratif/depenses/:id", to: "my_administratif#depense"
-      get "my/administratif/frais-km", to: "my_administratif#frais_km"
-      get "my/administratif/fournisseurs", to: "my_administratif#fournisseurs"
-      get "my/administratif/fournisseurs/par-nom", to: "my_administratif#fournisseur_par_nom"
-      get "my/administratif/fournisseurs/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
-      patch "my/administratif/fournisseurs/:id", to: "my_administratif#modifier_fournisseur", constraints: { id: /\d+/ }
-      patch "my/administratif/depenses/:id", to: "my_administratif#modifier_depense"
-      delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
-      patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
-      delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      get "my/administration/structures", to: "my_administratif_reglages#structures"
+      post "my/administration/structures", to: "my_administratif_reglages#creer_structure"
+      patch "my/administration/structures/:id", to: "my_administratif_reglages#modifier_structure", constraints: { id: /\d+/ }
+      delete "my/administration/structures/:id", to: "my_administratif_reglages#supprimer_structure", constraints: { id: /\d+/ }
+      get "my/administration/categories", to: "my_administratif_reglages#categories"
+      post "my/administration/categories", to: "my_administratif_reglages#creer_categorie"
+      post "my/administration/categories/attach", to: "my_administratif_reglages#rattacher_libelle"
+      patch "my/administration/categories/:id", to: "my_administratif_reglages#modifier_categorie", constraints: { id: /\d+/ }
+      delete "my/administration/categories/:id", to: "my_administratif_reglages#supprimer_categorie", constraints: { id: /\d+/ }
+      patch "my/administration/categories/:id/move", to: "my_administratif_reglages#deplacer_categorie", constraints: { id: /\d+/ }
+      get "my/administration/coda", to: "my_administratif_reglages#coda"
+      post "my/administration/coda", to: "my_administratif_reglages#coda_importer"
+      post "my/administration/coda/preview", to: "my_administratif_reglages#coda_apercu"
+      get "my/administration/coda/:id", to: "my_administratif_reglages#coda_import", constraints: { id: /\d+/ }
+      delete "my/administration/coda/:id", to: "my_administratif_reglages#coda_defaire", constraints: { id: /\d+/ }
+      get "my/administration/journal", to: "my_administratif_reglages#journal"
+      get "my/administration/subsidies", to: "my_administratif_subsides#index"
+      post "my/administration/subsidies", to: "my_administratif_subsides#create"
+      get "my/administration/subsidies/:id", to: "my_administratif_subsides#show", constraints: { id: /\d+/ }
+      patch "my/administration/subsidies/:id", to: "my_administratif_subsides#update", constraints: { id: /\d+/ }
+      delete "my/administration/subsidies/:id", to: "my_administratif_subsides#destroy", constraints: { id: /\d+/ }
+      patch "my/administration/subsidies/:id/field", to: "my_administratif_subsides#champ", constraints: { id: /\d+/ }
+      post "my/administration/subsidies/:id/records", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
+      delete "my/administration/subsidies/:id/records/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
+                                                                       constraints: { id: /\d+/, sorte: /installments|expenses/, piece_id: /\d+/ }
+      get "my/administration/filters/:liste", to: "my_administratif_filtres#show"
+      put "my/administration/filters/:liste", to: "my_administratif_filtres#update"
+      get "my/administration/home", to: "my_administratif#accueil"
+      get "my/administration/expenses", to: "my_administratif#depenses"
+      get "my/administration/expenses/form", to: "my_administratif#formulaire_depense"
+      post "my/administration/expenses", to: "my_administratif#creer_depense"
+      get "my/administration/expenses/:id", to: "my_administratif#depense"
+      get "my/administration/mileage", to: "my_administratif#frais_km"
+      get "my/administration/suppliers", to: "my_administratif#fournisseurs"
+      get "my/administration/suppliers/by-name", to: "my_administratif#fournisseur_par_nom"
+      get "my/administration/suppliers/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
+      patch "my/administration/suppliers/:id", to: "my_administratif#modifier_fournisseur", constraints: { id: /\d+/ }
+      patch "my/administration/expenses/:id", to: "my_administratif#modifier_depense"
+      delete "my/administration/expenses/:id", to: "my_administratif#supprimer_depense"
+      patch "my/administration/expenses/:id/field", to: "my_administratif#champ_depense"
+      delete "my/administration/expenses/:id/receipts/:attachment_id", to: "my_administratif#retirer_justificatif"
       # v2 (A11) : les factures d'achat Peppol à traiter.
-      get "my/administratif/peppol", to: "my_administratif_peppol#show"
-      post "my/administratif/peppol/relever", to: "my_administratif_peppol#relever"
-      get "my/administratif/peppol/:id", to: "my_administratif_peppol#fiche", constraints: { id: /\d+/ }
-      post "my/administratif/peppol/:id/creer", to: "my_administratif_peppol#creer", constraints: { id: /\d+/ }
-      post "my/administratif/peppol/:id/rattacher", to: "my_administratif_peppol#rattacher", constraints: { id: /\d+/ }
-      post "my/administratif/peppol/:id/ecarter", to: "my_administratif_peppol#ecarter", constraints: { id: /\d+/ }
-      post "my/administratif/peppol/:id/remettre", to: "my_administratif_peppol#remettre", constraints: { id: /\d+/ }
-      get "my/administratif/recettes", to: "my_administratif_recettes#index"
-      get "my/administratif/recettes/formulaire", to: "my_administratif_recettes#formulaire"
-      post "my/administratif/recettes", to: "my_administratif_recettes#create"
-      get "my/administratif/recettes/:id", to: "my_administratif_recettes#show"
-      patch "my/administratif/recettes/:id", to: "my_administratif_recettes#update"
-      delete "my/administratif/recettes/:id", to: "my_administratif_recettes#destroy"
-      patch "my/administratif/recettes/:id/champ", to: "my_administratif_recettes#champ"
-      delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
-      get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
-      get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
-      get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      get "my/administration/peppol", to: "my_administratif_peppol#show"
+      post "my/administration/peppol/fetch", to: "my_administratif_peppol#relever"
+      get "my/administration/peppol/:id", to: "my_administratif_peppol#fiche", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/create", to: "my_administratif_peppol#creer", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/attach", to: "my_administratif_peppol#rattacher", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/dismiss", to: "my_administratif_peppol#ecarter", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/restore", to: "my_administratif_peppol#remettre", constraints: { id: /\d+/ }
+      get "my/administration/revenues", to: "my_administratif_recettes#index"
+      get "my/administration/revenues/form", to: "my_administratif_recettes#formulaire"
+      post "my/administration/revenues", to: "my_administratif_recettes#create"
+      get "my/administration/revenues/:id", to: "my_administratif_recettes#show"
+      patch "my/administration/revenues/:id", to: "my_administratif_recettes#update"
+      delete "my/administration/revenues/:id", to: "my_administratif_recettes#destroy"
+      patch "my/administration/revenues/:id/field", to: "my_administratif_recettes#champ"
+      delete "my/administration/revenues/:id/receipts/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
+      get "my/administration/transactions", to: "my_administratif_mouvements#index"
+      get "my/administration/reconciliation", to: "my_administratif_rapprochement#show"
+      get "my/administration/transactions/:id", to: "my_administratif_mouvements#show"
       # v2 (A15) : le Comptoir, ses produits et ses ventes.
-      get "my/administratif/produits", to: "my_administratif_produits#index"
-      post "my/administratif/produits", to: "my_administratif_produits#create"
-      patch "my/administratif/produits/:id", to: "my_administratif_produits#update"
-      delete "my/administratif/produits/:id", to: "my_administratif_produits#destroy"
-      patch "my/administratif/produits/:id/champ", to: "my_administratif_produits#champ"
+      get "my/administration/products", to: "my_administratif_produits#index"
+      post "my/administration/products", to: "my_administratif_produits#create"
+      patch "my/administration/products/:id", to: "my_administratif_produits#update"
+      delete "my/administration/products/:id", to: "my_administratif_produits#destroy"
+      patch "my/administration/products/:id/field", to: "my_administratif_produits#champ"
       # v2 : les factures de vente (tableau, fiche, brouillon, gestes d'argent) et le
       # message des factures envoyées par e-mail. Mêmes gestes que l'écran v1.
-      get "my/administratif/factures", to: "my_administratif_factures#index"
-      get "my/administratif/factures/formulaire", to: "my_administratif_factures#formulaire"
-      get "my/administratif/factures/acomptes", to: "my_administratif_factures#advances"
-      get "my/administratif/factures/acheteurs/:id", to: "my_administratif_factures#acheteur", constraints: { id: /\d+/ }
-      post "my/administratif/factures", to: "my_administratif_factures#create"
-      get "my/administratif/factures/:id", to: "my_administratif_factures#show", constraints: { id: /\d+/ }
-      patch "my/administratif/factures/:id", to: "my_administratif_factures#update", constraints: { id: /\d+/ }
-      delete "my/administratif/factures/:id", to: "my_administratif_factures#destroy", constraints: { id: /\d+/ }
-      patch "my/administratif/factures/:id/champ", to: "my_administratif_factures#champ", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/emettre", to: "my_administratif_factures#issue", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/envoyer", to: "my_administratif_factures#deliver", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/marquer-envoyee", to: "my_administratif_factures#mark_sent", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/demarquer-envoyee", to: "my_administratif_factures#unmark_sent", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/actualiser-envoi", to: "my_administratif_factures#refresh_delivery", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/note-de-credit", to: "my_administratif_factures#credit_note", constraints: { id: /\d+/ }
-      post "my/administratif/factures/:id/dupliquer", to: "my_administratif_factures#duplicate", constraints: { id: /\d+/ }
-      get "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#index"
-      get "my/administratif/modeles-factures/modele", to: "my_administratif_modeles_factures#show"
-      post "my/administratif/modeles-factures/apercu", to: "my_administratif_modeles_factures#apercu_texte"
-      put "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#upsert"
-      delete "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#destroy"
-      get "my/administratif/ventes", to: "my_administratif_ventes#index"
-      get "my/administratif/ventes/formulaire", to: "my_administratif_ventes#formulaire"
-      post "my/administratif/ventes", to: "my_administratif_ventes#create"
-      get "my/administratif/ventes/:id", to: "my_administratif_ventes#show"
-      patch "my/administratif/ventes/:id", to: "my_administratif_ventes#update"
-      delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
-      patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
-      get "my/administratif/membres", to: "my_administratif_membres#index"
-      get "my/administratif/membres/contacts", to: "my_administratif_membres_masse#contacts"
-      get "my/administratif/membres/bareme", to: "my_administratif_membres_masse#bareme"
-      get "my/administratif/membres/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
-      patch "my/administratif/membres/:id/champ", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
-      post "my/administratif/membres/:id/adresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }
-      delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
-      post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
-      patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      get "my/administration/invoices", to: "my_administratif_factures#index"
+      get "my/administration/invoices/form", to: "my_administratif_factures#formulaire"
+      get "my/administration/invoices/deposits", to: "my_administratif_factures#advances"
+      get "my/administration/invoices/buyers/:id", to: "my_administratif_factures#acheteur", constraints: { id: /\d+/ }
+      post "my/administration/invoices", to: "my_administratif_factures#create"
+      get "my/administration/invoices/:id", to: "my_administratif_factures#show", constraints: { id: /\d+/ }
+      patch "my/administration/invoices/:id", to: "my_administratif_factures#update", constraints: { id: /\d+/ }
+      delete "my/administration/invoices/:id", to: "my_administratif_factures#destroy", constraints: { id: /\d+/ }
+      patch "my/administration/invoices/:id/field", to: "my_administratif_factures#champ", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/issue", to: "my_administratif_factures#issue", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/send", to: "my_administratif_factures#deliver", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/mark-sent", to: "my_administratif_factures#mark_sent", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/unmark-sent", to: "my_administratif_factures#unmark_sent", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/refresh-delivery", to: "my_administratif_factures#refresh_delivery", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/credit-note", to: "my_administratif_factures#credit_note", constraints: { id: /\d+/ }
+      post "my/administration/invoices/:id/duplicate", to: "my_administratif_factures#duplicate", constraints: { id: /\d+/ }
+      get "my/administration/invoice-templates", to: "my_administratif_modeles_factures#index"
+      get "my/administration/invoice-templates/template", to: "my_administratif_modeles_factures#show"
+      post "my/administration/invoice-templates/preview", to: "my_administratif_modeles_factures#apercu_texte"
+      put "my/administration/invoice-templates", to: "my_administratif_modeles_factures#upsert"
+      delete "my/administration/invoice-templates", to: "my_administratif_modeles_factures#destroy"
+      get "my/administration/sales", to: "my_administratif_ventes#index"
+      get "my/administration/sales/form", to: "my_administratif_ventes#formulaire"
+      post "my/administration/sales", to: "my_administratif_ventes#create"
+      get "my/administration/sales/:id", to: "my_administratif_ventes#show"
+      patch "my/administration/sales/:id", to: "my_administratif_ventes#update"
+      delete "my/administration/sales/:id", to: "my_administratif_ventes#destroy"
+      patch "my/administration/sales/:id/field", to: "my_administratif_ventes#champ"
+      get "my/administration/members", to: "my_administratif_membres#index"
+      get "my/administration/members/contacts", to: "my_administratif_membres_masse#contacts"
+      get "my/administration/members/fee-scale", to: "my_administratif_membres_masse#bareme"
+      get "my/administration/members/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
+      patch "my/administration/members/:id/field", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
+      post "my/administration/members/:id/addresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }
+      delete "my/administration/members/:id/addresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      post "my/administration/members/:id/addresses/:email_id/resend", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      patch "my/administration/members/:id/addresses/:email_id/primary", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
       # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
-      get "my/hub/reglages/personnes", to: "my_hub_reglages#personnes"
-      get "my/hub/reglages/groupes", to: "my_hub_reglages#groupes"
-      get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
-      get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
-      get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
-      get "my/hub/reglages/categories-financieres", to: "my_hub_reglages#categories_financieres"
-      get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
-      get "my/hub/reglages/projets", to: "my_hub_reglages#projets"
-      get "my/hub/reglages/modeles", to: "my_hub_reglages#modeles"
-      get "my/hub/reglages/modeles-listes", to: "my_hub_reglages#modeles_listes"
-      get "my/hub/reglages/semos-outlets", to: "my_hub_reglages#semos_outlets"
-      get "my/hub/reglages/marketplace", to: "my_hub_reglages#marketplace"
-      get "my/hub/reglages/notebooks", to: "my_hub_reglages#notebooks"
-      get "my/hub/reglages/notebook-team", to: "my_hub_reglages#notebook_team"
-      get "my/hub/reglages/notebook-requests", to: "my_hub_reglages#notebook_requests"
-      post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
-      delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
-      put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
-      post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
+      get "my/hub/settings/people", to: "my_hub_reglages#personnes"
+      get "my/hub/settings/groups", to: "my_hub_reglages#groupes"
+      get "my/hub/settings/poles", to: "my_hub_reglages#poles"
+      get "my/hub/settings/tools", to: "my_hub_reglages#outils"
+      get "my/hub/settings/message-categories", to: "my_hub_reglages#categories_messages"
+      get "my/hub/settings/finance-categories", to: "my_hub_reglages#categories_financieres"
+      get "my/hub/settings/meeting-types", to: "my_hub_reglages#types_reunion"
+      get "my/hub/settings/projects", to: "my_hub_reglages#projets"
+      get "my/hub/settings/templates", to: "my_hub_reglages#modeles"
+      get "my/hub/settings/list-templates", to: "my_hub_reglages#modeles_listes"
+      get "my/hub/settings/semos-outlets", to: "my_hub_reglages#semos_outlets"
+      get "my/hub/settings/marketplace", to: "my_hub_reglages#marketplace"
+      get "my/hub/settings/notebooks", to: "my_hub_reglages#notebooks"
+      get "my/hub/settings/notebook-team", to: "my_hub_reglages#notebook_team"
+      get "my/hub/settings/notebook-requests", to: "my_hub_reglages#notebook_requests"
+      post "my/hub/settings/people/:id/lenses", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
+      delete "my/hub/settings/people/:id/lenses/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
+      put "my/hub/settings/people/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
+      post "my/hub/settings/people/:id/login-link", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
       # C0 : le modèle d'accès v2 (niveau Projets d'une personne, rôle dans un projet).
-      patch "my/hub/reglages/personnes/:id/projects_access", to: "my_hub_reglages#update_projects_access", constraints: { id: /\d+/ }
-      patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
+      patch "my/hub/settings/people/:id/projects_access", to: "my_hub_reglages#update_projects_access", constraints: { id: /\d+/ }
+      patch "my/hub/settings/projects/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
                                                                          constraints: { project_id: /\d+/, user_id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       get "my/hub/settings/overview", to: "my_hub_settings#overview"
@@ -3188,36 +3188,36 @@ end
       get "my/hub/settings/reassign", to: "my_hub_settings#reassign"
       post "my/hub/settings/reassign", to: "my_hub_settings#apply_reassignment"
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
-      get "my/hub/reglages/exports", to: "my_hub_data#exports"
-      post "my/hub/reglages/exports", to: "my_hub_data#start_export"
-      get "my/hub/reglages/exports/:id", to: "my_hub_data#show_export", constraints: { id: /\d+/ }
-      post "my/hub/reglages/exports/:id/download_link", to: "my_hub_data#download_link", constraints: { id: /\d+/ }
-      get "my/hub/reglages/exports/:id/archive", to: "my_hub_data#archive", constraints: { id: /\d+/ }
-      get "my/hub/reglages/trash", to: "my_hub_data#trash"
-      get "my/hub/reglages/emails", to: "my_hub_data#emails"
-      get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
-      get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
-      post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
+      get "my/hub/settings/exports", to: "my_hub_data#exports"
+      post "my/hub/settings/exports", to: "my_hub_data#start_export"
+      get "my/hub/settings/exports/:id", to: "my_hub_data#show_export", constraints: { id: /\d+/ }
+      post "my/hub/settings/exports/:id/download_link", to: "my_hub_data#download_link", constraints: { id: /\d+/ }
+      get "my/hub/settings/exports/:id/archive", to: "my_hub_data#archive", constraints: { id: /\d+/ }
+      get "my/hub/settings/trash", to: "my_hub_data#trash"
+      get "my/hub/settings/emails", to: "my_hub_data#emails"
+      get "my/administration/assemblies", to: "my_administratif_gouvernance#assemblees"
+      get "my/administration/governance", to: "my_administratif_gouvernance#gouvernance"
+      post "my/administration/governance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
-      get "my/administratif/contacts", to: "my_administratif_choix#contacts"
-      get "my/administratif/budget_lines", to: "my_administratif_choix#budget_lines"
-      post "my/administratif/contacts", to: "my_administratif_choix#creer_contact"
-      get "my/administratif/projets", to: "my_administratif_choix#projets"
+      get "my/administration/contacts", to: "my_administratif_choix#contacts"
+      get "my/administration/budget_lines", to: "my_administratif_choix#budget_lines"
+      post "my/administration/contacts", to: "my_administratif_choix#creer_contact"
+      get "my/administration/projects", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
-      get "my/administratif/caisse", to: "my_administratif#caisse"
+      get "my/administration/cash", to: "my_administratif#caisse"
       # v2 (A21) : les exercices d'une structure, leur clôture, leurs comptes annuels.
-      get "my/administratif/exercices", to: "my_administratif_exercices#show"
-      get "my/administratif/exercices/:id", to: "my_administratif_exercices#fiche", constraints: { id: /\d+/ }
-      post "my/administratif/exercices/:id/cloturer", to: "my_administratif_exercices#cloturer", constraints: { id: /\d+/ }
-      post "my/administratif/exercices/:id/rouvrir", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
-      patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
-      patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
+      get "my/administration/fiscal-years", to: "my_administratif_exercices#show"
+      get "my/administration/fiscal-years/:id", to: "my_administratif_exercices#fiche", constraints: { id: /\d+/ }
+      post "my/administration/fiscal-years/:id/close", to: "my_administratif_exercices#cloturer", constraints: { id: /\d+/ }
+      post "my/administration/fiscal-years/:id/reopen", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
+      patch "my/administration/fiscal-years/:id/annex", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
+      patch "my/administration/fiscal-years/:id/approval", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
       # v2 (A22) : le budget annuel d'une structure et ses lignes.
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       get "my/finances/overview", to: "my_finances#overview"
       get "my/finances/treasury", to: "my_finances#treasury"
       get "my/finances/ledger", to: "my_finances#ledger"
-      get "my/finances/pieces", to: "my_finances#pieces"
+      get "my/finances/records", to: "my_finances#pieces"
       get "my/finances/poles", to: "my_finances#poles"
       get "my/finances/semos", to: "my_finances#semos"
       get "my/finances/decide", to: "my_finances#decide"
@@ -3225,16 +3225,16 @@ end
       get "my/finances/mileage", to: "my_finances#mileage"
       get "my/finances/method", to: "my_finances#method_page"
       get "my/finances/planned_expense_form", to: "my_finances#planned_expense_form"
-      get "my/administratif/budget", to: "my_administratif_budget#show"
-      post "my/administratif/budget", to: "my_administratif_budget#creer"
-      patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
-      delete "my/administratif/budget/lignes/:id", to: "my_administratif_budget#retirer_ligne", constraints: { id: /\d+/ }
-      patch "my/administratif/budget/:id", to: "my_administratif_budget#notes", constraints: { id: /\d+/ }
-      patch "my/administratif/budget/:id/approbation", to: "my_administratif_budget#approuver", constraints: { id: /\d+/ }
-      delete "my/administratif/budget/:id/approbation", to: "my_administratif_budget#retirer_approbation", constraints: { id: /\d+/ }
-      post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
-      patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
-      delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
+      get "my/administration/budget", to: "my_administratif_budget#show"
+      post "my/administration/budget", to: "my_administratif_budget#creer"
+      patch "my/administration/budget/lines/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
+      delete "my/administration/budget/lines/:id", to: "my_administratif_budget#retirer_ligne", constraints: { id: /\d+/ }
+      patch "my/administration/budget/:id", to: "my_administratif_budget#notes", constraints: { id: /\d+/ }
+      patch "my/administration/budget/:id/approval", to: "my_administratif_budget#approuver", constraints: { id: /\d+/ }
+      delete "my/administration/budget/:id/approval", to: "my_administratif_budget#retirer_approbation", constraints: { id: /\d+/ }
+      post "my/administration/budget/:id/lines", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
+      patch "my/administration/columns/:table", to: "my_administratif#colonnes"
+      delete "my/administration/columns/:table", to: "my_administratif#colonnes"
       # 2026-12-23, the Mail space: the shared mailboxes of the hub (scope `mail`).
       get  "mail", to: "mail#show"
       post "mail/sync", to: "mail#sync"
@@ -3305,11 +3305,11 @@ end
       get "my/contacts", to: "my_contacts#index"
       get "my/contacts/export", to: "my_contacts#export"
       # C2 : la fiche, le formulaire, créer, modifier, supprimer, commenter.
-      get "my/contacts/nouveau", to: "my_contacts#new"
-      get "my/contacts/tva", to: "my_contacts#tva"
+      get "my/contacts/new", to: "my_contacts#new"
+      get "my/contacts/vat", to: "my_contacts#tva"
       post "my/contacts", to: "my_contacts#create"
       get "my/contacts/:id", to: "my_contacts#show", constraints: { id: /\d+/ }
-      get "my/contacts/:id/modifier", to: "my_contacts#edit", constraints: { id: /\d+/ }
+      get "my/contacts/:id/edit", to: "my_contacts#edit", constraints: { id: /\d+/ }
       patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       delete "my/contacts/:id/emails/:email_id", to: "my_contacts#remove_email", constraints: { id: /\d+/, email_id: /\d+/ }
@@ -3324,9 +3324,9 @@ end
       post "my/contacts/suggestions/refresh", to: "my_contact_suggestions#refresh"
       post "my/contacts/suggestions/accept", to: "my_contact_suggestions#accept"
       post "my/contacts/suggestions/dismiss", to: "my_contact_suggestions#dismiss"
-      get "my/contacts/doublons", to: "my_contacts#doublons"
-      get "my/contacts/fusion", to: "my_contacts#comparaison"
-      post "my/contacts/fusion", to: "my_contacts#fusionner"
+      get "my/contacts/duplicates", to: "my_contacts#doublons"
+      get "my/contacts/merge", to: "my_contacts#comparaison"
+      post "my/contacts/merge", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
       get "my/contact-lists", to: "my_contact_lists#index"
       post "my/contact-lists", to: "my_contact_lists#create"
@@ -3359,25 +3359,25 @@ end
       get "my/contacts/task-people", to: "my_contact_relationships#people"
       post "my/contacts/:id/tasks", to: "my_contact_relationships#create_task", constraints: { id: /\d+/ }
       post "my/contacts/:id/tasks/:task_id/done", to: "my_contact_relationships#complete_task", constraints: { id: /\d+/, task_id: /\d+/ }
-      get "my/contacts/:id/acces", to: "my_contact_acces#show", constraints: { id: /\d+/ }
-      post "my/contacts/:id/acces/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }
-      post "my/contacts/:id/acces/projets", to: "my_contact_acces#ajouter_projet", constraints: { id: /\d+/ }
-      delete "my/contacts/:id/acces/projets/:project_id", to: "my_contact_acces#retirer_projet", constraints: { id: /\d+/, project_id: /\d+/ }
-      post "my/contacts/:id/acces/prise-identite", to: "my_contact_acces#prise_identite", constraints: { id: /\d+/ }
+      get "my/contacts/:id/access", to: "my_contact_acces#show", constraints: { id: /\d+/ }
+      post "my/contacts/:id/access/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }
+      post "my/contacts/:id/access/projects", to: "my_contact_acces#ajouter_projet", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/access/projects/:project_id", to: "my_contact_acces#retirer_projet", constraints: { id: /\d+/, project_id: /\d+/ }
+      post "my/contacts/:id/access/impersonation", to: "my_contact_acces#prise_identite", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
-      get "my/academy/idees", to: "my_academy_idees#index"
-      get "my/academy/idees/nouvelle", to: "my_academy_idees#nouvelle"
-      get "my/academy/idees/:id", to: "my_academy_idees#show", constraints: { id: /\d+/ }
-      get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      get "my/academy/ideas", to: "my_academy_idees#index"
+      get "my/academy/ideas/new", to: "my_academy_idees#nouvelle"
+      get "my/academy/ideas/:id", to: "my_academy_idees#show", constraints: { id: /\d+/ }
+      get "my/academy/promo-codes", to: "my_academy_codes_promo#index"
       # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
       get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"
-      get "my/academy/codes-promo/nouveau", to: "my_academy_codes_promo#nouveau"
-      get "my/academy/codes-promo/:id", to: "my_academy_codes_promo#show", constraints: { id: /\d+/ }
+      get "my/academy/promo-codes/new", to: "my_academy_codes_promo#nouveau"
+      get "my/academy/promo-codes/:id", to: "my_academy_codes_promo#show", constraints: { id: /\d+/ }
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
-      get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
-      post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
+      get "my/academy/sessions/new", to: "my_academy_nouvelle#show"
+      post "my/academy/sessions/new", to: "my_academy_nouvelle#create"
       # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
       get "my/academy/types", to: "my_academy_types#index"
       get "my/academy/types/new", to: "my_academy_types#new"
@@ -3385,17 +3385,17 @@ end
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       get "my/academy/types/:id/sessions", to: "my_academy_types#sessions"
       # v2 : le modèle de coûts d'un type (le calculateur de `academio/types/:id/edit`).
-      get "my/academy/types/:id/couts", to: "my_academy_types#couts"
+      get "my/academy/types/:id/costs", to: "my_academy_types#couts"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
-      get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
-      get "my/academy/annuaire/formateurs", to: "my_academy_annuaire#formateurs"
-      get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
-      get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
-      post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      get "my/academy/directory/participants", to: "my_academy_annuaire#participants"
+      get "my/academy/directory/trainers", to: "my_academy_annuaire#formateurs"
+      get "my/academy/directory/venues", to: "my_academy_annuaire#lieux"
+      get "my/academy/directory/network", to: "my_academy_annuaire#reseau"
+      post "my/academy/directory/network/:id/add", to: "my_academy_annuaire#ajouter_au_reseau"
       # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
-      get "my/academy/contacts/tva", to: "my_academy_contacts#tva"
+      get "my/academy/contacts/vat", to: "my_academy_contacts#tva"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
       get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
@@ -3404,12 +3404,12 @@ end
       post "my/academy/contacts/:id/bookmark", to: "my_academy_contacts#bookmark", constraints: { id: /\d+/ }
       delete "my/academy/contacts/:id/bookmark", to: "my_academy_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
-      get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
-      get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
-      get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
+      get "my/academy/sessions/:id/attendance", to: "my_academy_presences#show"
+      get "my/academy/sessions/:id/day-of", to: "my_academy_presences#jour_j"
+      get "my/academy/sessions/:id/settings", to: "my_academy_reglages#show"
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
-      get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
-      get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
+      get "my/academy/sessions/:id/pricing", to: "my_academy_prix#show"
+      get "my/academy/sessions/:id/overview", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
       get "my/academy/sessions/:id/budget", to: "my_academy_sessions#budget"
       get "my/academy/sessions/:id/program", to: "my_academy_sessions#program"
@@ -3449,8 +3449,8 @@ end
       # v2 : la liste d'un outil Participants posé sur un projet qui n'est pas une session Academy, et la fiche d'une inscription.
       get "my/participant_lists/:id", to: "my_participant_lists#show", constraints: { id: /\d+/ }
       get "my/participant_lists/:id/registrations/:registration_id", to: "my_participant_lists#registration", constraints: { id: /\d+/, registration_id: /\d+/ }
-      get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
-      get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
+      get "my/academy/sessions/:id/classes/new", to: "my_academy_sessions#seance_nouvelle"
+      get "my/academy/sessions/:id/classes/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
@@ -3459,7 +3459,7 @@ end
       get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
-      get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
+      get "my/academy/reporting/occupancy", to: "my_academy_reporting#remplissage"
       get "my/academy/reporting/channels", to: "my_academy_reporting#channels"
       get "my/academy/reporting/traffic_sources", to: "my_academy_reporting#traffic_sources"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
@@ -3469,17 +3469,17 @@ end
       post "my/academy/tasks", to: "my_academy_tasks#create"
       post "my/academy/tasks/lists", to: "my_academy_tasks#create_list"
       get "my/academy/documents", to: "my_academy_documents#show"
-      post "my/academy/documents/dossier_formateurs", to: "my_academy_documents#dossier_formateurs"
+      post "my/academy/documents/trainers_folder", to: "my_academy_documents#dossier_formateurs"
       get "my/academy/settings/locations", to: "my_academy_locations#index"
       get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
-      get "my/academy/experience/formateurs", to: "my_academy_experience#formateurs"
+      get "my/academy/experience/trainers", to: "my_academy_experience#formateurs"
       get "my/academy/experience/convention", to: "my_academy_experience#convention"
-      get "my/academy/experience/repartition", to: "my_academy_experience#repartition"
+      get "my/academy/experience/share-rules", to: "my_academy_experience#repartition"
       get "my/academy/experience/messages", to: "my_academy_experience#messages"
       get "my/academy/experience/messages/:id", to: "my_academy_experience#fil", constraints: { id: /\d+/ }
-      post "my/academy/experience/messages/:id/reponses", to: "my_academy_experience#repondre", constraints: { id: /\d+/ }
+      post "my/academy/experience/messages/:id/replies", to: "my_academy_experience#repondre", constraints: { id: /\d+/ }
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"

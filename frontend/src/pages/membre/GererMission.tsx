@@ -248,7 +248,7 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
     <Bloc id="projet" titre="Projet de la mission">
       {projet ? (
         <p className="m-0 text-sm text-encre-douce" data-testid="gerer-projet-lie">
-          <Link to={`/projets/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" data-testid="mission-project-link">
+          <Link to={`/projects/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" data-testid="mission-project-link">
             {projet.name}
           </Link>
           <span className="block text-xs text-texte-discret">

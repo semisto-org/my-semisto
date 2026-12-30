@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 (A11) : les factures d'achat reçues par Peppol, à traiter
-    # (`/app/administratif/peppol`), jumelles de l'écran v1
+    # (`/app/administration/peppol`), jumelles de l'écran v1
     # `Administratio::PeppolInvoicesController` : la file et ses deux vues, la
     # fiche d'une facture (propositions, recherche), et les mêmes gestes :
     # créer la dépense, la rattacher à une dépense existante, l'écarter, la
@@ -25,18 +25,18 @@ module Api
         render_error("invalid", :unprocessable_content, messages: [ e.message ])
       end
 
-      # GET /my/administratif/peppol?vue=a_traiter|traitees
+      # GET /my/administration/peppol?vue=a_traiter|traitees
       def show
         cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande).cadre
         render json: { administratif_peppol: cadre.merge(vue.as_json) }
       end
 
-      # GET /my/administratif/peppol/:id?q= : la fiche du tiroir.
+      # GET /my/administration/peppol/:id?q= : la fiche du tiroir.
       def fiche
         render json: { facture: vue.fiche(@facture, q: params[:q]) }
       end
 
-      # POST /my/administratif/peppol/relever : « Récupérer les factures Peppol ».
+      # POST /my/administration/peppol/fetch : « Récupérer les factures Peppol ».
       def relever
         releve = ::Administratio::RelevePeppol.call(current_hub)
         case releve.etat
@@ -48,7 +48,7 @@ module Api
         end
       end
 
-      # POST /my/administratif/peppol/:id/creer : la dépense, aux montants et
+      # POST /my/administration/peppol/:id/create : la dépense, aux montants et
       # aux taux de la facture, avec son PDF ; puis la fiche à compléter.
       def creer
         expense = @facture.convert!(Current.user)
@@ -56,7 +56,7 @@ module Api
                        message: I18n.t("flash.administratio_peppol_invoices.converted") }, status: :created
       end
 
-      # POST /my/administratif/peppol/:id/rattacher {expense_id} : une dépense du hub.
+      # POST /my/administration/peppol/:id/attach {expense_id} : une dépense du hub.
       def rattacher
         expense = current_hub.expenses.find(params.require(:expense_id))
         @facture.attach_to!(expense, Current.user)
@@ -64,13 +64,13 @@ module Api
                        message: I18n.t("flash.administratio_peppol_invoices.attached", expense: expense.name) }
       end
 
-      # POST /my/administratif/peppol/:id/ecarter : déjà en compta autrement.
+      # POST /my/administration/peppol/:id/dismiss : déjà en compta autrement.
       def ecarter
         @facture.ignore!(Current.user)
         render json: { facture: vue.fiche(@facture.reload), message: I18n.t("flash.administratio_peppol_invoices.ignored") }
       end
 
-      # POST /my/administratif/peppol/:id/remettre : une facture écartée revient dans la file.
+      # POST /my/administration/peppol/:id/restore : une facture écartée revient dans la file.
       def remettre
         @facture.restore!
         render json: { facture: vue.fiche(@facture.reload), message: I18n.t("flash.administratio_peppol_invoices.restored") }
@@ -85,7 +85,7 @@ module Api
       end
 
       def depense(expense)
-        { id: expense.id, nom: expense.name, url: "/app/administratif/depenses?#{{ exercice: expense.invoice_date&.year, piece: expense.id }.compact.to_query}" }
+        { id: expense.id, nom: expense.name, url: "/app/administration/expenses?#{{ exercice: expense.invoice_date&.year, piece: expense.id }.compact.to_query}" }
       end
     end
   end

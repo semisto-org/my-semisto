@@ -191,7 +191,7 @@ function RetroActionLine({
       </label>
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
-          to={`/projets/${projectId}/todos/${a.id}`}
+          to={`/projects/${projectId}/todos/${a.id}`}
           className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${done ? "text-texte-discret line-through" : "text-encre"} hover:underline ${flourish.title}`}
         >
           {a.title}

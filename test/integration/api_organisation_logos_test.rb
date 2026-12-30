@@ -71,7 +71,7 @@ class ApiOrganisationLogosTest < ActionDispatch::IntegrationTest
   test "the form writes the website, the public API reads and writes it" do
     patch "/api/v1/my/contacts/#{@contact.id}", params: { contact: { website_url: "atelier.exemple.org" } }, headers: SAME_ORIGIN
     assert_response :success
-    get "/api/v1/my/contacts/#{@contact.id}/modifier"
+    get "/api/v1/my/contacts/#{@contact.id}/edit"
     assert_equal "https://atelier.exemple.org", json["contacts_formulaire"]["valeurs"]["website_url"]
     get "/api/v1/my/contacts/#{@contact.id}"
     assert_equal [ "https://atelier.exemple.org", true, nil ], json["contacts_fiche"]["contact"].values_at("site", "logo_cherchable", "logo_url")

@@ -1,4 +1,4 @@
-# v2 : le carnet d'idées de l'Academy (`GET /api/v1/my/academy/idees`), comme
+# v2 : le carnet d'idées de l'Academy (`GET /api/v1/my/academy/ideas`), comme
 # l'écran v1 `/academio/ideas` le montre : titre, catégorie, tags et le texte
 # des notes (l'aperçu), les mots cherchés (que l'écran surligne), et les
 # filtres. Noter et modifier une idée (éditeur riche) ont leurs écrans React.

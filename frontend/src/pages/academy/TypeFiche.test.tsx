@@ -23,7 +23,7 @@ const FICHE: FicheType = {
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }],
   modele_couts: { renseigne: false, participants: null, cout_total_cents: null, cout_par_place_cents: null, prix_conseille_cents: null, prix_pratique_cents: null, seuil_participants: null, marge_pourcent: 20 },
   sessions_rattachees: 0, etapes: 0,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/costs" },
 };
 
 function stub(fiche: FicheType = FICHE) {

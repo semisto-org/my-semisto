@@ -1,11 +1,11 @@
 require "test_helper"
 
 # v2 (C3) : les doublons et la fusion de contacts, pour les écrans React
-# `/app/contacts/doublons` et `/app/contacts/fusion`.
+# `/app/contacts/duplicates` et `/app/contacts/merge`.
 #
-#   GET  /api/v1/my/contacts/doublons   les groupes (`ContactDoublons`)
-#   GET  /api/v1/my/contacts/fusion     le choix, puis la comparaison
-#   POST /api/v1/my/contacts/fusion     une fiche gardée absorbe les autres
+#   GET  /api/v1/my/contacts/duplicates   les groupes (`ContactDoublons`)
+#   GET  /api/v1/my/contacts/merge     le choix, puis la comparaison
+#   POST /api/v1/my/contacts/merge     une fiche gardée absorbe les autres
 #
 # La garde est celle de la v1 (la lentille Contacto du hub), une fiche d'un
 # autre hub est introuvable (404), et la fusion ne perd rien : ce que portait
@@ -31,7 +31,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
   end
 
   def fusionner(garder, absorber)
-    post "/api/v1/my/contacts/fusion", params: { garder_id: garder, absorber_ids: Array(absorber) }, as: :json, headers: ORIGINE
+    post "/api/v1/my/contacts/merge", params: { garder_id: garder, absorber_ids: Array(absorber) }, as: :json, headers: ORIGINE
     JSON.parse(response.body) if response.body.present?
   end
 
@@ -39,9 +39,9 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     a = personne!("Alice", "Exemple", email: "alice@exemple.org")
     b = personne!("Alice", "Exemple")
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "contacto").destroy_all
-    get "/api/v1/my/contacts/doublons"
+    get "/api/v1/my/contacts/duplicates"
     assert_response :forbidden
-    get "/api/v1/my/contacts/fusion"
+    get "/api/v1/my/contacts/merge"
     assert_response :forbidden
     fusionner(a.id, b.id)
     assert_response :forbidden
@@ -50,7 +50,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans la portée contacto est refusé" do
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[academio])
-    get "/api/v1/my/contacts/doublons", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/contacts/duplicates", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
@@ -61,7 +61,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     personne!("Alice", "Exemple", hub: hubs(:catalunya))
     personne!("Bruno", "Seul")
 
-    get "/api/v1/my/contacts/doublons"
+    get "/api/v1/my/contacts/duplicates"
     assert_response :success
     d = JSON.parse(response.body).fetch("contacts_doublons")
     assert_equal 1, d["total"]
@@ -93,7 +93,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     o = @hub.contacts.create!(kind: "organisation", organisation_name: "Coopérative Exemple")
     Participant.create!(contact: b)
 
-    get "/api/v1/my/contacts/fusion", params: { contact_id: b.id }
+    get "/api/v1/my/contacts/merge", params: { contact_id: b.id }
     assert_response :success
     d = JSON.parse(response.body).fetch("contacts_fusion")
     assert_equal b.id, d.dig("perdant", "id")
@@ -105,10 +105,10 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, a.id
     assert_equal 1, d["groupes_doublons"]
 
-    get "/api/v1/my/contacts/fusion", params: { contact_id: b.id, q: "Chloé" }
+    get "/api/v1/my/contacts/merge", params: { contact_id: b.id, q: "Chloé" }
     assert_equal [ c.id ], JSON.parse(response.body).dig("contacts_fusion", "candidats").map { |f| f["id"] }
 
-    get "/api/v1/my/contacts/fusion", params: { q: "Coopérative" }
+    get "/api/v1/my/contacts/merge", params: { q: "Coopérative" }
     d = JSON.parse(response.body).fetch("contacts_fusion")
     assert_nil d["perdant"]
     assert_equal [ o.id ], d["candidats"].map { |f| f["id"] }
@@ -118,7 +118,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     a = personne!("Alice", "Exemple")
     ailleurs = personne!("Alice", "Exemple", hub: hubs(:catalunya))
 
-    get "/api/v1/my/contacts/fusion", params: { contact_id: ailleurs.id }
+    get "/api/v1/my/contacts/merge", params: { contact_id: ailleurs.id }
     assert_response :not_found
     fusionner(a.id, ailleurs.id)
     assert_response :not_found
@@ -150,7 +150,7 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
   test "une écriture d'une autre origine est refusée" do
     a = personne!("Alice", "Exemple")
     b = personne!("Alice", "Exemple")
-    post "/api/v1/my/contacts/fusion", params: { garder_id: a.id, absorber_ids: [ b.id ] }, as: :json, headers: { "Origin" => "https://ailleurs.example" }
+    post "/api/v1/my/contacts/merge", params: { garder_id: a.id, absorber_ids: [ b.id ] }, as: :json, headers: { "Origin" => "https://ailleurs.example" }
     assert_response :forbidden
     assert Contact.exists?(b.id)
   end

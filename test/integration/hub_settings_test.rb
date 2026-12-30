@@ -62,7 +62,7 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     # La seule implémentation est celle de l'écran React des Réglages du hub.
     get hub_settings_people_path
-    assert_redirected_to "/app/hub/reglages/personnes"
+    assert_redirected_to "/app/hub/settings/people"
   end
 
   # --- Gestion des InterfaceGrants dans « Personnes et rôles » ----------------

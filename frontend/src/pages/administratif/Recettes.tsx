@@ -55,8 +55,8 @@ import { Empty } from "../../ui/Empty";
 // interne), Modifier, Dupliquer (ou Dupliquer la facture) et Nouvelle recette.
 
 const ECRAN: Ecran = {
-  base: "/administratif/recettes",
-  memoire: "recettes",
+  base: "/administration/revenues",
+  memoire: "revenues",
   singulier: "recette",
   pluriel: "recettes",
   ventiles: "recettes",
@@ -77,7 +77,7 @@ export function Recettes() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const pret = useFiltresMemorises("recettes", lentille === true);
+  const pret = useFiltresMemorises("revenues", lentille === true);
   const requete = useRecettes(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;

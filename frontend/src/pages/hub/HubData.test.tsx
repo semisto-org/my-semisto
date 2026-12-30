@@ -29,9 +29,9 @@ const FRAME = {
       cle: "data",
       libelle: "Données",
       entrees: [
-        { cle: "exports", libelle: "Exports", url: "/app/hub/reglages/exports" },
-        { cle: "trash", libelle: "Corbeille", url: "/app/hub/reglages/trash" },
-        { cle: "emails", libelle: "E-mails envoyés", url: "/app/hub/reglages/emails" },
+        { cle: "exports", libelle: "Exports", url: "/app/hub/settings/exports" },
+        { cle: "trash", libelle: "Corbeille", url: "/app/hub/settings/trash" },
+        { cle: "emails", libelle: "E-mails envoyés", url: "/app/hub/settings/emails" },
       ],
     },
   ],
@@ -118,14 +118,14 @@ function stub({ role = "admin", exports = EXPORTS, trash = TRASH }: { role?: str
       if (url.endsWith("/me")) return ok(me(role));
       const summary = repondreSommaireVide(url);
       if (summary) return summary;
-      if (url.endsWith("/my/hub/reglages/exports") && method === "POST") return ok({ export: { ...EXPORTS.exports[0], id: 31, status: "pending" } }, 202);
-      if (url.endsWith("/download_link")) return ok({ url: "http://localhost/api/v1/my/hub/reglages/exports/30/archive?token=abc", expires_in: 300 }, 201);
-      if (url.endsWith("/my/hub/reglages/exports")) return ok({ hub_settings_exports: exports });
+      if (url.endsWith("/my/hub/settings/exports") && method === "POST") return ok({ export: { ...EXPORTS.exports[0], id: 31, status: "pending" } }, 202);
+      if (url.endsWith("/download_link")) return ok({ url: "http://localhost/api/v1/my/hub/settings/exports/30/archive?token=abc", expires_in: 300 }, 201);
+      if (url.endsWith("/my/hub/settings/exports")) return ok({ hub_settings_exports: exports });
       const restoredProject = url.match(/\/hub_settings\/trash\/projects\/(\d+)\/restore$/);
       if (restoredProject && method === "POST") restored.add(`project-${restoredProject[1]}`);
       const restoredItem = url.match(/\/recordings\/(\d+)\/restore$/);
       if (restoredItem && method === "POST") restored.add(`item-${restoredItem[1]}`);
-      if (url.endsWith("/my/hub/reglages/trash"))
+      if (url.endsWith("/my/hub/settings/trash"))
         return ok({
           hub_settings_trash: {
             ...trash,
@@ -133,7 +133,7 @@ function stub({ role = "admin", exports = EXPORTS, trash = TRASH }: { role?: str
             items: trash.items.filter((r) => !restored.has(`item-${r.id}`)),
           },
         });
-      if (url.includes("/my/hub/reglages/emails")) return ok({ hub_settings_emails: EMAILS });
+      if (url.includes("/my/hub/settings/emails")) return ok({ hub_settings_emails: EMAILS });
       return ok({});
     }),
   );
@@ -159,14 +159,14 @@ describe("Réglages du hub : Données", () => {
 
   it("un membre non admin voit l'accès réservé, sans requête", async () => {
     const calls = stub({ role: "member" });
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(calls.some((c) => c.url.includes("/my/hub/reglages/"))).toBe(false);
+    expect(calls.some((c) => c.url.includes("/my/hub/settings/"))).toBe(false);
   });
 
   it("exports : la liste, lancer, puis le focus va à la liste", async () => {
     const calls = stub();
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     const rows = await screen.findAllByTestId("export");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("12 éléments · 3 fichiers");
@@ -175,14 +175,14 @@ describe("Réglages du hub : Données", () => {
     expect(screen.getByTestId("entree-exports")).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(screen.getByTestId("export-start"));
-    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/my/hub/reglages/exports"))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/my/hub/settings/exports"))).toBe(true));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Derniers exports"));
     expect(screen.getByText(/Export lancé/)).toBeInTheDocument();
   });
 
   it("exports : un export en vol bloque le bouton et le dit, sans requête", async () => {
     const calls = stub({ exports: { ...EXPORTS, running: true } });
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     const button = await screen.findByTestId("export-start");
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription("Un export est en cours : un seul à la fois.");
@@ -194,15 +194,15 @@ describe("Réglages du hub : Données", () => {
   it("exports : télécharger demande un lien signé puis l'ouvre", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const calls = stub();
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     fireEvent.click(await screen.findByTestId("export-download"));
-    await waitFor(() => expect(open).toHaveBeenCalledWith("http://localhost/api/v1/my/hub/reglages/exports/30/archive?token=abc", "_self"));
-    expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/my/hub/reglages/exports/30/download_link"))).toBe(true);
+    await waitFor(() => expect(open).toHaveBeenCalledWith("http://localhost/api/v1/my/hub/settings/exports/30/archive?token=abc", "_self"));
+    expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/my/hub/settings/exports/30/download_link"))).toBe(true);
   });
 
   it("corbeille : restaurer un projet et un élément par les gestes de l'API", async () => {
     const calls = stub();
-    renderPage("/hub/reglages/trash");
+    renderPage("/hub/settings/trash");
     expect(await screen.findByTestId("trash-project")).toHaveTextContent("Gardé : la purge ne le prendra pas");
     fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/hub_settings/trash/projects/40/restore"))).toBe(true));
@@ -220,7 +220,7 @@ describe("Réglages du hub : Données", () => {
 
   it("corbeille : un projet restauré quand d'autres restent, le focus va à « Projets entiers » avec le compte à jour", async () => {
     stub({ trash: { ...TRASH, projects: [...TRASH.projects, { id: 42, name: "Verger Exemple", trashed_at: null, kept: false }] } });
-    renderPage("/hub/reglages/trash");
+    renderPage("/hub/settings/trash");
     expect(await screen.findAllByTestId("trash-project")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Projets entiers (1)"));
@@ -228,13 +228,13 @@ describe("Réglages du hub : Données", () => {
 
   it("e-mails : filtrer met les filtres dans l'adresse ; un clic sur l'adresse filtre sur elle ; page suivante", async () => {
     const calls = stub();
-    const router = renderPage("/hub/reglages/emails");
+    const router = renderPage("/hub/settings/emails");
     expect(await screen.findByTestId("email")).toHaveTextContent("554 refus");
     fireEvent.change(screen.getByLabelText("Statut"), { target: { value: "failed" } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "sign_in" } });
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?kind=sign_in&status=failed"));
-    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/my/hub/reglages/emails?kind=sign_in&status=failed"))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/my/hub/settings/emails?kind=sign_in&status=failed"))).toBe(true));
 
     fireEvent.click(screen.getByRole("button", { name: "Voir tous les e-mails envoyés à zoe@exemple.org" }));
     await waitFor(() => expect(router.state.location.search).toBe("?q=zoe%40exemple.org"));

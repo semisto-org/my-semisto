@@ -50,7 +50,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // modifie (`mode=modifier`) et s'y supprime. `?piece=nouveau` en crée un.
 
 const ECRAN: Ecran = {
-  base: "/administratif/subsides",
+  base: "/administration/subsidies",
   singulier: "subside",
   pluriel: "subsides",
   Nom: "Subside",
@@ -75,21 +75,21 @@ const RAPPORTS: Record<string, string> = {
   later: "text-encre-douce",
 };
 const SORTES: Record<SorteSubside, { titre: string; aide: string; vide: string; relier: string; legende: string; ecran: string }> = {
-  tranches: {
+  installments: {
     titre: "Tranches reçues",
     aide: "Les recettes qui versent le subside. Une recette confirmée mais pas encore encaissée compte comme annoncée.",
     vide: "Aucune tranche reliée.",
     relier: "Relier des recettes",
     legende: "Recettes de la structure, sans subside",
-    ecran: "/administratif/recettes",
+    ecran: "/administration/revenues",
   },
-  depenses: {
+  expenses: {
     titre: "Dépenses justifiées",
     aide: "Les dépenses présentées au pouvoir subsidiant (HTVA). Sont proposées celles de la période couverte, celles du projet ou du pôle du subside d'abord.",
     vide: "Aucune dépense reliée.",
     relier: "Relier des dépenses",
     legende: "Dépenses de la structure, sans subside",
-    ecran: "/administratif/depenses",
+    ecran: "/administration/expenses",
   },
 };
 
@@ -350,7 +350,7 @@ function Fiche({
   onSupprime: () => void;
 }) {
   const titre = useTitreFiche();
-  const nb = fiche.tranches.length + fiche.depenses.length;
+  const nb = fiche.installments.length + fiche.expenses.length;
   const confirmation =
     nb === 0
       ? "Supprimer ce subside ? Aucune pièce n'y est reliée."
@@ -362,7 +362,7 @@ function Fiche({
     ["Décision", jour(fiche.decided_on)],
     ["Période couverte", fiche.period_starts_on && fiche.period_ends_on ? `du ${jour(fiche.period_starts_on)} au ${jour(fiche.period_ends_on)}` : null],
     // Le projet financé s'ouvre, comme le lien de la fiche v1.
-    ["Projet", fiche.project ? <Link to={`/projets/${fiche.project.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>{fiche.project.name}</Link> : null],
+    ["Projet", fiche.project ? <Link to={`/projects/${fiche.project.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>{fiche.project.name}</Link> : null],
     ["Pôle", fiche.pole],
     ["Structure", fiche.structure.nom],
   ];
@@ -421,8 +421,8 @@ function Fiche({
           </div>
         </dl>
         {fiche.notes && <p className="m-0 whitespace-pre-line text-sm text-encre-douce">{fiche.notes}</p>}
-        <PiecesReliees fiche={fiche} sorte="tranches" annoncer={annoncer} />
-        <PiecesReliees fiche={fiche} sorte="depenses" annoncer={annoncer} />
+        <PiecesReliees fiche={fiche} sorte="installments" annoncer={annoncer} />
+        <PiecesReliees fiche={fiche} sorte="expenses" annoncer={annoncer} />
         <Suppression
           ecran={ECRAN}
           fiche={{ id: fiche.id, libelle: fiche.title, suppression: { possible: true, motif_requis: false, refus: null } }}
@@ -496,7 +496,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
       const r = await action();
       client.setQueryData(["administratif", "subside", fiche.id], r.subside);
       void client.invalidateQueries({ queryKey: ["administratif", "subsides"] });
-      void client.invalidateQueries({ queryKey: ["administratif", sorte === "tranches" ? "recettes" : "depenses"] });
+      void client.invalidateQueries({ queryKey: ["administratif", sorte === "installments" ? "recettes" : "depenses"] });
       annoncer(r.message);
       refermer(g);
       // En partie relié : l'alerte (qui prend le focus) redit ce qui a abouti

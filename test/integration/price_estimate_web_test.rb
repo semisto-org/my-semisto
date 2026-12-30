@@ -47,7 +47,7 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
 
     # L'écran des réglages est en React ; la lecture du calcul se teste côté API (plus bas).
     get edit_project_training_path(@activity)
-    assert_redirected_to "/app/academy/sessions/#{@activity.training_root.id}/reglages"
+    assert_redirected_to "/app/academy/sessions/#{@activity.training_root.id}/settings"
     assert @activity.reload.price_estimate.blank?
 
     patch project_training_price_estimate_path(@activity),

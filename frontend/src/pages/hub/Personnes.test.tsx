@@ -23,8 +23,8 @@ const personne = (x: Partial<Personne> & Pick<Personne, "membership_id" | "user_
 const BASE: ReglagesPersonnes = {
   hub: { id: 1, nom: "Semisto Wallonie" },
   navigation: [
-    { cle: "hub", libelle: "Le hub", entrees: [{ cle: "general", libelle: "Général", url: "/hub_settings" }, { cle: "conges", libelle: "Congés scolaires", url: "/app/conges-scolaires" }] },
-    { cle: "personnes", libelle: "Personnes", entrees: [{ cle: "personnes", libelle: "Personnes et rôles", url: "/app/hub/reglages/personnes" }, { cle: "groupes", libelle: "Groupes", url: "/app/hub/reglages/groupes" }] },
+    { cle: "hub", libelle: "Le hub", entrees: [{ cle: "general", libelle: "Général", url: "/hub_settings" }, { cle: "conges", libelle: "Congés scolaires", url: "/app/school-holidays" }] },
+    { cle: "personnes", libelle: "Personnes", entrees: [{ cle: "personnes", libelle: "Personnes et rôles", url: "/app/hub/settings/people" }, { cle: "groupes", libelle: "Groupes", url: "/app/hub/settings/groups" }] },
   ],
   personnes: [
     personne({ membership_id: 11, user_id: 1, nom: "Léa Martin", email: "lea@exemple.org", role: "admin", seul_admin: true, moi: true, lentilles: ["administratio"] }),
@@ -61,14 +61,14 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
         if (r[1] < 300) r[2]?.(etat);
         return ok(r[0], r[1]);
       }
-      if (url === "/api/v1/my/hub/reglages/personnes") return ok({ hub_reglages_personnes: etat });
+      if (url === "/api/v1/my/hub/settings/people") return ok({ hub_reglages_personnes: etat });
       return ok({});
     }),
   );
   return appels;
 }
 
-function renderPage(chemin = "/hub/reglages/personnes") {
+function renderPage(chemin = "/hub/settings/people") {
   const router = createMemoryRouter(routes, { initialEntries: [chemin] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -91,18 +91,18 @@ describe("Réglages du hub : Personnes et rôles", () => {
     const appels = stub({ role: "member" });
     renderPage();
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/hub/reglages"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/hub/settings"))).toBe(false);
   });
 
-  it("/hub/reglages mène aux Personnes ; la navigation, le fil d'Ariane, les personnes et leurs lentilles", async () => {
+  it("/hub/settings/people mène aux Personnes ; la navigation, le fil d'Ariane, les personnes et leurs lentilles", async () => {
     stub();
-    const router = renderPage("/hub/reglages");
+    const router = renderPage("/hub/settings/people");
     await screen.findByText("Tom Dupont");
-    expect(router.state.location.pathname).toBe("/hub/reglages/personnes");
+    expect(router.state.location.pathname).toBe("/hub/settings/people");
     expect(screen.getByRole("heading", { level: 1, name: "Personnes et rôles" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Sections des réglages" });
     expect(within(nav).getByRole("link", { name: "Personnes et rôles" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Groupes" })).toHaveAttribute("href", "/hub/reglages/groupes");
+    expect(within(nav).getByRole("link", { name: "Groupes" })).toHaveAttribute("href", "/hub/settings/groups");
     expect(within(nav).getByRole("link", { name: "Général" })).toHaveAttribute("href", "/hub_settings");
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByText("Semisto Wallonie")).toBeInTheDocument();
 
@@ -132,8 +132,8 @@ describe("Réglages du hub : Personnes et rôles", () => {
   it("cocher une lentille l'accorde, la décocher la retire, et l'écran l'annonce", async () => {
     const appels = stub({
       reponses: {
-        "POST /api/v1/my/hub/reglages/personnes/12/lentilles": [{}, 201, (e) => (e.personnes[1]!.lentilles = ["contacto"])],
-        "DELETE /api/v1/my/hub/reglages/personnes/12/lentilles/contacto": [{}, 200, (e) => (e.personnes[1]!.lentilles = [])],
+        "POST /api/v1/my/hub/settings/people/12/lenses": [{}, 201, (e) => (e.personnes[1]!.lentilles = ["contacto"])],
+        "DELETE /api/v1/my/hub/settings/people/12/lenses/contacto": [{}, 200, (e) => (e.personnes[1]!.lentilles = [])],
       },
     });
     renderPage();
@@ -149,7 +149,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("le niveau Projets : « Ses projets » ou « Tous les projets », envoyé puis annoncé", async () => {
     const appels = stub({
-      reponses: { "PATCH /api/v1/my/hub/reglages/personnes/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
+      reponses: { "PATCH /api/v1/my/hub/settings/people/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
     });
     renderPage();
     await screen.findByText("Tom Dupont");
@@ -200,13 +200,13 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("envoyer un lien de connexion l'annonce et rend le focus au menu", async () => {
-    const appels = stub({ reponses: { "POST /api/v1/my/hub/reglages/personnes/13/lien-connexion": [{ envoye_a: "Zoé Leroy" }, 202] } });
+    const appels = stub({ reponses: { "POST /api/v1/my/hub/settings/people/13/login-link": [{ envoye_a: "Zoé Leroy" }, 202] } });
     renderPage();
     await screen.findByText("Zoé Leroy");
     fireEvent.click(within(ligne("Zoé Leroy")).getByRole("button", { name: "Actions pour Zoé Leroy" }));
     fireEvent.click(within(ligne("Zoé Leroy")).getByRole("button", { name: "Envoyer un lien de connexion" }));
     await waitFor(() => expect(annonce()).toHaveTextContent("Lien de connexion envoyé à Zoé Leroy."));
-    expect(appels.some((a) => a.url.endsWith("/13/lien-connexion"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/13/login-link"))).toBe(true);
   });
 
   it("la note du droit « Design Labs Dashboard » dit ce qu'il donne, là où on l'attribue (v1 ISC-951)", async () => {
@@ -326,7 +326,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'étape nomme chaque personne (comme la v1) et pose la pastille du pôle devant chaque projet", async () => {
     stub();
-    renderPage("/hub/reglages/personnes?affecter=2,3");
+    renderPage("/hub/settings/people?affecter=2,3");
     const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
     expect(screen.getByText("2 personnes du hub.")).toBeInTheDocument();
     expect(screen.getByText("Coche les projets où mettre Tom Dupont et Zoé Leroy. Tu peux aussi passer cette étape.")).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {
     stub();
-    renderPage("/hub/reglages/personnes?affecter=999");
+    renderPage("/hub/settings/people?affecter=999");
     await screen.findByText("Tom Dupont");
     expect(screen.queryByRole("heading", { name: "Et maintenant, dans quels projets ?" })).toBeNull();
   });

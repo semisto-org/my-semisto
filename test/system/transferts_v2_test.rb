@@ -49,13 +49,13 @@ class TransfertsV2Test < ApplicationSystemTestCase
   test "de l'accueil du projet à la boîte, puis au lecteur ; la réponse part à l'expéditeur" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    visit "/app/projets/#{@projet.id}"
-    js_click("a[href='/app/projets/#{@projet.id}/inboxes/#{@inbox.id}']")
+    visit "/app/projects/#{@projet.id}"
+    js_click("a[href='/app/projects/#{@projet.id}/inboxes/#{@inbox.id}']")
     assert_selector "h1", text: "Transferts d'e-mails", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=inbox-address]"
     assert_equal @inbox.recordable.inbound_address, find("[data-testid=inbox-address]").value
 
-    js_click("a[href='/app/projets/#{@projet.id}/forwards/#{@forward.id}']")
+    js_click("a[href='/app/projects/#{@projet.id}/forwards/#{@forward.id}']")
     assert_selector "h1", text: "Devis de la haie fruitière", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=forward-body]", text: "voici le devis"
     attendre_en_base!("l'e-mail n'a pas été marqué lu") { @forward.reads.where(user: @moi).exists? }
@@ -75,11 +75,11 @@ class TransfertsV2Test < ApplicationSystemTestCase
     bascule_sur_le_hub!
     [ 1280, 390, 320 ].each do |largeur|
       en_mobile(largeur: largeur, hauteur: 900) do
-        visit "/app/projets/#{@projet.id}/inboxes/#{@inbox.id}"
+        visit "/app/projects/#{@projet.id}/inboxes/#{@inbox.id}"
         assert_selector "h1", text: "Transferts d'e-mails", wait: ATTENTE_SERVEUR
         assert_not deborde?, "la boîte déborde à #{largeur} px"
         screenshot_fullpage "transferts-boite-#{largeur}"
-        visit "/app/projets/#{@projet.id}/forwards/#{@forward.id}"
+        visit "/app/projects/#{@projet.id}/forwards/#{@forward.id}"
         assert_selector "h1", text: "Devis de la haie fruitière", wait: ATTENTE_SERVEUR
         assert_not deborde?, "le lecteur déborde à #{largeur} px"
         screenshot_fullpage "transferts-lecteur-#{largeur}"

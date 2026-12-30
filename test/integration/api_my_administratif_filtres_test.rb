@@ -5,7 +5,7 @@ require "test_helper"
 class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
-  def chemin(liste) = "/api/v1/my/administratif/filtres/#{liste}"
+  def chemin(liste) = "/api/v1/my/administration/filters/#{liste}"
 
   setup do
     @user = users(:one)
@@ -17,14 +17,14 @@ class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
 
   test "sans le grant administratio : 403, en lecture comme en écriture" do
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
-    get chemin("depenses")
+    get chemin("expenses")
     assert_response :forbidden
-    put chemin("depenses"), params: { filtres: { q: "x" } }, as: :json, headers: MEME_ORIGINE
+    put chemin("expenses"), params: { filtres: { q: "x" } }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
   end
 
   test "rien de retenu : des filtres vides" do
-    get chemin("recettes")
+    get chemin("revenues")
     assert_response :success
     assert_equal({}, response.parsed_body["filtres"])
   end
@@ -37,44 +37,44 @@ class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
   end
 
   test "ce que l'écran retient se relit, par liste, sans valeur vide ni clé inconnue" do
-    put chemin("depenses"), params: { filtres: { q: "terreau", status: "paid", pole_id: "", structure_id: "3", inconnue: "x" } }, as: :json, headers: MEME_ORIGINE
+    put chemin("expenses"), params: { filtres: { q: "terreau", status: "paid", pole_id: "", structure_id: "3", inconnue: "x" } }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal({ "q" => "terreau", "status" => "paid" }, response.parsed_body["filtres"])
 
-    get chemin("depenses")
+    get chemin("expenses")
     assert_equal({ "q" => "terreau", "status" => "paid" }, response.parsed_body["filtres"])
-    get chemin("recettes")
+    get chemin("revenues")
     assert_equal({}, response.parsed_body["filtres"])
   end
 
   test "une valeur trop longue est plafonnée : la session ne déborde pas" do
-    put chemin("depenses"), params: { filtres: { q: "x" * 5_000 } }, as: :json, headers: MEME_ORIGINE
+    put chemin("expenses"), params: { filtres: { q: "x" * 5_000 } }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal Administratio::MemoireFiltres::LONGUEUR_MAX, response.parsed_body.dig("filtres", "q").length
-    get chemin("depenses")
+    get chemin("expenses")
     assert_equal Administratio::MemoireFiltres::LONGUEUR_MAX, response.parsed_body.dig("filtres", "q").length
   end
 
   test "retenir sans filtre oublie la liste" do
-    put chemin("depenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
-    put chemin("depenses"), params: { filtres: {} }, as: :json, headers: MEME_ORIGINE
-    get chemin("depenses")
+    put chemin("expenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
+    put chemin("expenses"), params: { filtres: {} }, as: :json, headers: MEME_ORIGINE
+    get chemin("expenses")
     assert_equal({}, response.parsed_body["filtres"])
   end
 
   test "la mémoire est celle du hub courant : un autre hub ne la voit pas" do
-    put chemin("depenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
+    put chemin("expenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
     autre = hubs(:catalunya)
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: autre)
     post switch_hub_path(autre)
-    get chemin("depenses")
+    get chemin("expenses")
     assert_equal({}, response.parsed_body["filtres"])
   end
 
   test "un navigateur d'un autre site ne retient rien (même origine exigée pour écrire)" do
-    put chemin("depenses"), params: { filtres: { q: "x" } }, as: :json, headers: { "Origin" => "https://autre.exemple.org" }
+    put chemin("expenses"), params: { filtres: { q: "x" } }, as: :json, headers: { "Origin" => "https://autre.exemple.org" }
     assert_response :forbidden
-    get chemin("depenses")
+    get chemin("expenses")
     assert_equal({}, response.parsed_body["filtres"])
   end
 end

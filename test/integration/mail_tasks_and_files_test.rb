@@ -52,9 +52,9 @@ class MailTasksAndFilesTest < ActionDispatch::IntegrationTest
     assert_response :created
     todo = Todo.last
     assert_equal [ [ @colleague ], Date.new(2027, 1, 15), @garden ], [ todo.assignees.to_a, todo.due_on, todo.recording.bucket ]
-    assert_includes todo.notes.body.to_html, "/ouvrir/mail/#{@conversation.id}"
+    assert_includes todo.notes.body.to_html, "/open/mail/#{@conversation.id}"
     assert_includes todo.notes.body.to_html, "Une &lt;b&gt;cour&lt;/b&gt; à planter"
-    assert_equal [ [ "Rappeler l'école", false, "Jardin des Tilleuls", "/app/projets/#{@garden.id}/todos/#{todo.recording.id}" ] ], tasks.map { |t| t.values_at("title", "done", "place", "url") }
+    assert_equal [ [ "Rappeler l'école", false, "Jardin des Tilleuls", "/app/projects/#{@garden.id}/todos/#{todo.recording.id}" ] ], tasks.map { |t| t.values_at("title", "done", "place", "url") }
     todo.update!(completed: true)
     assert_equal [ true ], tasks.pluck("done")
   end

@@ -102,7 +102,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
 
     # La page des adresses est la section « Adresses e-mail » du tiroir de la fiche (écran React).
     get edit_emails_administratio_member_path(enrollment)
-    assert_redirected_to "/app/administratif/membres?geste=adresses&piece=#{enrollment.id}"
+    assert_redirected_to "/app/administration/members?geste=adresses&piece=#{enrollment.id}"
     perform_enqueued_jobs do
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
     end
@@ -118,7 +118,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     assert_equal "sans.compte.perso@exemple.org", membre.reload.email
 
     # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
-    get "/api/v1/my/administratif/membres"
+    get "/api/v1/my/administration/members"
     assert_equal 1, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }["autres_adresses"]
   end
 

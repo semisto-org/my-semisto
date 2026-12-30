@@ -37,7 +37,7 @@ export function Doublons() {
         titreRef={titre}
         sousTitre={d && !refuse ? (d.total === 0 ? "Aucun doublon repéré" : pluriel(d.total, "groupe de fiches qui se ressemblent", "groupes de fiches qui se ressemblent")) : undefined}
         actions={
-          <Lien url="/app/contacts/fusion" className={`${bouton} border border-encre/20 text-encre`}>
+          <Lien url="/app/contacts/merge" className={`${bouton} border border-encre/20 text-encre`}>
             Fusionner deux fiches
           </Lien>
         }

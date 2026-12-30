@@ -17,11 +17,11 @@
 #
 # v2 : les trois premières portes (la liste, la confirmation, le mot de passe)
 # sont des pages publiques et restent rendues ici. Ce qui suit le mot de passe,
-# ses projets, les trois découvertes et la fête, est l'écran React `/app/bienvenue`
+# ses projets, les trois découvertes et la fête, est l'écran React `/app/welcome`
 # (`GET /api/v1/my/welcome`) : les anciennes adresses y renvoient.
 class WelcomeController < ApplicationController
   # L'écran React de la visite d'accueil.
-  VISITE = "/app/bienvenue".freeze
+  VISITE = "/app/welcome".freeze
 
   # Les trois premières portes sont publiques : on n'a pas encore de mot de
   # passe, donc pas de session. Le reste du parcours suppose la session ouverte

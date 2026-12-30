@@ -2,7 +2,7 @@ require "test_helper"
 
 class CheminInterneTest < ActiveSupport::TestCase
   test "un chemin de l'application passe tel quel" do
-    [ "/administratio/tva", "/administratio/tva?quarter=2026-Q3&structure_id=4", "/app/administratif/depenses#piece" ].each do |chemin|
+    [ "/administratio/vat", "/administratio/vat?quarter=2026-Q3&structure_id=4", "/app/administration/expenses#piece" ].each do |chemin|
       assert_equal chemin, CheminInterne.sur(chemin)
     end
   end

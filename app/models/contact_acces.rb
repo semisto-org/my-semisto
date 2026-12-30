@@ -1,4 +1,4 @@
-# v2 (C4) : l'onglet Accès de la fiche d'un contact (`GET /api/v1/my/contacts/:id/acces`),
+# v2 (C4) : l'onglet Accès de la fiche d'un contact (`GET /api/v1/my/contacts/:id/access`),
 # d'après la maquette « Fiche contact et accès » et les gestes v1 de la fiche
 # (`contacts/_detail` : promotion en membre adhérent, prise d'identité).
 #
@@ -115,7 +115,7 @@ class ContactAcces
     roles = ProjectMembership.where(user_id: compte.id, project_id: ses_projets.map(&:id)).pluck(:project_id, :role).to_h
     ses_projets.map do |p|
       porteurs = p.groupes_porteurs(compte).pluck(:name)
-      { id: p.id, nom: p.name, url: "/app/projets/#{p.id}", archive: p.status == "archived",
+      { id: p.id, nom: p.name, url: "/app/projects/#{p.id}", archive: p.status == "archived",
         role: roles[p.id], dernier_humain: p.last_human_member?(compte), groupes: porteurs }
     end
   end

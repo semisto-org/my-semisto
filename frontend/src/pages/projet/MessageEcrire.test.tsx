@@ -153,9 +153,9 @@ describe("Nouveau message", () => {
 
   it("publie avec catégorie et personnes précises, puis ouvre le message et l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages/nouveau");
+    const router = renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
-    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projects/7/messages");
     expect(screen.getByRole("radio", { name: /Les 2 personnes abonnées à ce projet/ })).toBeChecked();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "  Plantation samedi " } });
@@ -167,7 +167,7 @@ describe("Nouveau message", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Tom Exemple" }));
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/101"));
     const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
     expect(envoi.body).toMatchObject({
       board_id: 72,
@@ -187,7 +187,7 @@ describe("Nouveau message", () => {
   it("reprendre un brouillon : le formulaire en repart, et la publication le désigne", async () => {
     const draft = { id: 9, title: "Compte rendu", body: "<p>Premier jet</p>", publish_at: null, message_category_id: 10, notify_mode: "selected" as const, notify_user_ids: [3] };
     const appels = stub({ composeur: { ...COMPOSEUR, draft } });
-    const router = renderPage("/projets/7/messages/nouveau?tableau=72&brouillon=9");
+    const router = renderPage("/projects/7/messages/new?tableau=72&brouillon=9");
     await screen.findByRole("heading", { level: 1, name: "Reprendre le brouillon" });
     expect(appels.find((a) => a.url.includes("/messages/new"))?.url).toContain("draft_id=9");
     expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Compte rendu");
@@ -196,20 +196,20 @@ describe("Nouveau message", () => {
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveTextContent("Premier jet");
 
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/101"));
     const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
     expect(envoi.body).toMatchObject({ draft_id: 9, title: "Compte rendu", category_id: 10, notify: "selected", notify_user_ids: [3], commit_action: "publish" });
   });
 
   it("un brouillon introuvable se dit tel quel", async () => {
     stub({ refus: { "GET /my/projects/7/messages/new?board_id=72&draft_id=99": { status: 404, code: "not_found" } } });
-    renderPage("/projets/7/messages/nouveau?tableau=72&brouillon=99");
+    renderPage("/projects/7/messages/new?tableau=72&brouillon=99");
     expect(await screen.findByText(/Ce brouillon est introuvable/)).toBeInTheDocument();
   });
 
   it("sans titre : rien ne part, le champ le dit et prend le focus", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
     const titre = screen.getByRole("textbox", { name: "Titre" });
@@ -228,7 +228,7 @@ describe("Nouveau message", () => {
 
   it("le titre de l'écran prend le focus à l'arrivée ; les choix de notification font 44 px", async () => {
     stub();
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("heading", { level: 1, name: "Nouveau message" })).toHaveFocus();
     for (const nom of [/Les 2 personnes abonnées/, "Des personnes précises", "Ne prévenir personne"]) {
@@ -238,7 +238,7 @@ describe("Nouveau message", () => {
 
   it("une date passée, refusée par le serveur, se dit sur le champ", async () => {
     stub({ refus: { "POST /my/projects/7/messages": { status: 422, code: "publish_at_past" } } });
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     ecrire("<p>Hier</p>");
     const date = screen.getByLabelText("Date et heure de publication");
@@ -251,7 +251,7 @@ describe("Nouveau message", () => {
 
   it("enregistrer le brouillon : un corps est exigé, puis retour au tableau avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages/nouveau");
+    const router = renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     await attendreFocus("textbox", { name: "Message" });
@@ -259,7 +259,7 @@ describe("Nouveau message", () => {
 
     ecrire("<p>Premier jet</p>");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages"));
     expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ commit_action: "draft", notify: "subscribers", notify_user_ids: [] });
     await waitFor(() => expect(statut()).toHaveTextContent("Brouillon enregistré."));
     await attendreFocus("heading", { level: 1 });
@@ -267,7 +267,7 @@ describe("Nouveau message", () => {
 
   it("programmer : la date est exigée, puis l'heure est dite à l'arrivée", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages/nouveau");
+    const router = renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     ecrire("<p>Demain</p>");
     fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
@@ -279,14 +279,14 @@ describe("Nouveau message", () => {
 
     fireEvent.change(date, { target: { value: "2026-12-04T09:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages"));
     expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ commit_action: "schedule", publish_at: "2026-12-04T09:00" });
     await waitFor(() => expect(statut()).toHaveTextContent("Publication programmée pour le 4 déc. 2026 à 09:00."));
   });
 
   it("« Nouvelles du mois » : le bandeau prévient ; un refus répété se redit", async () => {
     stub({ refus: { "POST /my/projects/7/messages": { status: 403, code: "category_reserved" } } });
-    renderPage("/projets/7/messages/nouveau?tableau=72");
+    renderPage("/projects/7/messages/new?tableau=72");
     await screen.findByRole("textbox", { name: "Titre" });
     const select = screen.getByRole("combobox", { name: "Catégorie" });
     fireEvent.change(select, { target: { value: "11" } });
@@ -310,7 +310,7 @@ describe("Nouveau message", () => {
 
   it("projet en lecture seule : pas de composeur", async () => {
     stub({ composeur: 403 });
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("heading", { level: 1, name: "Écriture impossible" });
     expect(screen.getByText(/Tu lis ce projet sans pouvoir y écrire/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publier" })).not.toBeInTheDocument();
@@ -325,7 +325,7 @@ describe("Modifier un message", () => {
 
   it("reprend titre, catégorie et corps, enregistre et revient au message", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages/101/modifier");
+    const router = renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Plantation samedi");
     expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue("10");
@@ -334,7 +334,7 @@ describe("Modifier un message", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Plantation dimanche" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Catégorie" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/101"));
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.url).toMatch(/\/api\/v1\/my\/projects\/7\/messages\/101$/);
     expect(patch.body).toMatchObject({ title: "Plantation dimanche", category_id: null });
@@ -350,7 +350,7 @@ describe("Modifier un message", () => {
       categories: COMPOSEUR.categories,
     };
     const appels = stub({ message });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retirer le fichier plan.png" }));
@@ -369,7 +369,7 @@ describe("Modifier un message", () => {
       categories: COMPOSEUR.categories,
     };
     const appels = stub({ message });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
@@ -380,7 +380,7 @@ describe("Modifier un message", () => {
     const message = structuredClone(MESSAGE);
     message.edit = { body_editable: false, body_source_html: null, categories: COMPOSEUR.categories };
     const appels = stub({ message });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /ancienne version/ })).not.toBeInTheDocument();
@@ -392,7 +392,7 @@ describe("Modifier un message", () => {
 
   it("titre vidé : alerte redite à chaque tentative ; le titre de l'écran a le focus à l'arrivée", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     const titre = await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("heading", { level: 1, name: "Modifier le message" })).toHaveFocus();
     fireEvent.change(titre, { target: { value: " " } });
@@ -408,7 +408,7 @@ describe("Modifier un message", () => {
 
   it("sans droit de modifier : le dit, sans formulaire", async () => {
     stub({ message: { ...structuredClone(MESSAGE), edit: null } });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByText(/Seul·e l'auteur·rice du message/);
     expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
   });
@@ -422,10 +422,10 @@ describe("Gestes sur un message", () => {
 
   it("épingler puis désépingler, archiver puis restaurer, chacun annoncé", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const gestes = screen.getByRole("list", { name: "Gestes sur le message" });
-    expect(within(gestes).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/7/messages/101/modifier");
+    expect(within(gestes).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projects/7/messages/101/edit");
 
     fireEvent.click(within(gestes).getByRole("button", { name: "Épingler" }));
     await within(gestes).findByRole("button", { name: "Désépingler" });
@@ -447,7 +447,7 @@ describe("Gestes sur un message", () => {
 
   it("dix épinglés : le plafond est dit", async () => {
     stub({ refus: { "POST /my/projects/7/messages/101/pin": { status: 422, code: "pin_cap" } } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     fireEvent.click(screen.getByRole("button", { name: "Épingler" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Dix messages épinglés au maximum par tableau : désépingle d'abord.");
@@ -455,7 +455,7 @@ describe("Gestes sur un message", () => {
 
   it("corbeille : confirmer, puis retour au tableau avec l'annonce ; Annuler rend le focus", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages/101");
+    const router = renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const declencheur = screen.getByRole("button", { name: "Mettre à la corbeille" });
     fireEvent.click(declencheur);
@@ -467,7 +467,7 @@ describe("Gestes sur un message", () => {
 
     fireEvent.click(declencheur);
     fireEvent.click(within(screen.getByRole("group", { name: "Mettre ce message à la corbeille ?" })).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages"));
     expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
     await waitFor(() => expect(statut()).toHaveTextContent("Message mis à la corbeille."));
   });
@@ -477,7 +477,7 @@ describe("Gestes sur un message", () => {
     message.projet.writable = false;
     message.edit = null;
     stub({ message });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByRole("list", { name: "Gestes sur le message" })).not.toBeInTheDocument();
   });
@@ -492,7 +492,7 @@ describe("La note vocale du message", () => {
   it("nouveau message : enregistrer, réécouter, publier avec la note ; un brouillon ne la garde pas", async () => {
     simulerMicro();
     const appels = stub();
-    const router = renderPage("/projets/7/messages/nouveau");
+    const router = renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Parlé" } });
     ecrire("<p>Écoute la note.</p>");
@@ -512,7 +512,7 @@ describe("La note vocale du message", () => {
     expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/101"));
     const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
     expect(post.body).toMatchObject({ title: "Parlé", voice_note: "signe-voice-note.webm" });
   });
@@ -524,7 +524,7 @@ describe("La note vocale du message", () => {
   ])("un refus %s sur la note : dit sur le champ de la note, qui prend le focus, pas dans l'alerte du formulaire", async (code, field, phrase) => {
     simulerMicro();
     const appels = stub({ refus: { "POST /my/projects/7/messages": { status: 422, code, field: field ?? "voice_note" } } });
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
     fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
@@ -562,7 +562,7 @@ describe("La note vocale du message", () => {
   it("nouveau message : retirer la note la jette, et le micro revient", async () => {
     simulerMicro();
     const appels = stub();
-    renderPage("/projets/7/messages/nouveau");
+    renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
     fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
@@ -582,7 +582,7 @@ describe("La note vocale du message", () => {
     const message = structuredClone(MESSAGE);
     message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const appels = stub({ message });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByLabelText("Note vocale", { selector: "audio" }).tagName).toBe("AUDIO");
     // Retirer, changer d'avis, retirer.
@@ -606,7 +606,7 @@ describe("La note vocale du message", () => {
     const message = structuredClone(MESSAGE);
     message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const appels = stub({ message });
-    renderPage("/projets/7/messages/101/modifier");
+    renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une nouvelle note vocale" }));
     fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));

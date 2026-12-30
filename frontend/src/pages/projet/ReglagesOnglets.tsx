@@ -188,7 +188,7 @@ export function Onglets({ r, annoncer }: Section) {
                 </div>
                 {o.url && <p className="m-0 break-all text-xs text-texte-discret">{o.url}</p>}
                 <div>
-                  <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
+                  <Link to={`/projects/${r.projet.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
                     {`Réglages de ${o.name}`}
                   </Link>
                 </div>
@@ -252,7 +252,7 @@ function OutilsHorsOnglets({ r }: { r: Donnees }) {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {r.outils_hors_onglets.map((o) => (
           <li key={o.id}>
-            <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
+            <Link to={`/projects/${r.projet.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
               {`Réglages de ${o.name}`}
             </Link>
           </li>

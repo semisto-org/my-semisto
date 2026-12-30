@@ -15,7 +15,7 @@ import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel }
 // v1 (`_my_bar.html.erb`, `messagerie_panneau_controller.js`) : l'entrée
 // Messagerie l'ouvre depuis n'importe quel écran, sans quitter la page, et la
 // même entrée le referme. Il contient la colonne et une conversation compacte
-// avec son champ d'envoi, et « Ouvrir en grand » mène à /messagerie.
+// avec son champ d'envoi, et « Ouvrir en grand » mène à /messaging.
 //
 // Au bureau, il se pose sur le côté et la page reste vivante (le mode « sur le
 // côté » de la v1) : pas de focus piégé, Échap le referme quand le focus est
@@ -24,7 +24,7 @@ import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel }
 //
 // L'entrée garde le compte des messages non lus (la boule de la v1, sans les
 // conversations en sourdine) et le point « … écrit » quand quelqu'un écrit dans
-// une conversation où l'on est. Sur /messagerie, elle reste un simple lien :
+// une conversation où l'on est. Sur /messaging, elle reste un simple lien :
 // le panneau ferait doublon avec la pleine page.
 
 export const ID_PANNEAU = "panneau-messagerie";
@@ -73,7 +73,7 @@ function useLarge() {
 // `actif` false: a member session, which has no messaging (nothing is fetched).
 export function useBarreMessagerie(actif = true) {
   const location = useLocation();
-  const surLaMessagerie = location.pathname === "/messagerie" || location.pathname.startsWith("/messagerie/");
+  const surLaMessagerie = location.pathname === "/messaging" || location.pathname.startsWith("/messaging/");
   const me = useMe();
   const sommaire = useSommaire(null, actif && Boolean(me.data));
   const { total: ours, lignes } = compterNonLus(sommaire.data);
@@ -90,7 +90,7 @@ export function useBarreMessagerie(actif = true) {
   const visible = ouvert && !surLaMessagerie;
 
   // Le temps réel suit la colonne partout (la boule, le point « écrit ») et la
-  // conversation du panneau quand elle est sous les yeux. Sur /messagerie,
+  // conversation du panneau quand elle est sous les yeux. Sur /messaging,
   // c'est la page qui s'abonne.
   useTempsReel(surLaMessagerie ? null : sommaire.data?.hub.id, null, visible && ouverte && isOurs(ouverte) ? ouverte : null);
 
@@ -134,7 +134,7 @@ export function useBarreMessagerie(actif = true) {
 
 export type Barre = ReturnType<typeof useBarreMessagerie>;
 
-// L'entrée Messagerie de la barre de navigation. Un lien vers /messagerie dont
+// L'entrée Messagerie de la barre de navigation. Un lien vers /messaging dont
 // le clic simple ouvre le panneau : ⌘-clic et clic molette gardent l'onglet.
 // `label`: the visible caption under the icon (white mobile tab bar); `onLight`: badge ring for a light background;
 // `dense`: the small badge of the mockups (14 px); on the rail (dark) it sits in the corner of the entry, on the mobile bar (light) next to the icon.
@@ -152,7 +152,7 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
   };
   return (
     <NavLink
-      to="/messagerie"
+      to="/messaging"
       onClick={surClic}
       data-entree-messagerie=""
       aria-label={etiquette}

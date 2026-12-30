@@ -245,7 +245,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
                     annoncer(`Copie faite dans le projet ${projetNom}.`);
                     window.setTimeout(() => declencheurs.current.copier?.focus());
                   } else {
-                    navigate(apresDeplacement ? apresDeplacement(projetId) : `/projets/${projetId}`, { state: { annonce: `Déplacé dans le projet ${projetNom}.` } });
+                    navigate(apresDeplacement ? apresDeplacement(projetId) : `/projects/${projetId}`, { state: { annonce: `Déplacé dans le projet ${projetNom}.` } });
                   }
                 },
                 onError: (e) => refus(e, copie ? "La copie n'a pas pu être faite." : "Le déplacement n'a pas pu être fait."),

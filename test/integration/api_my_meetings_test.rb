@@ -51,7 +51,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     m = lire
     assert_equal "Réunion d'équipe : novembre", m["title"]
     assert_equal "/schedule_entries/#{@rec.id}", m["url_v1"]
-    assert_equal({ "id" => @project.id, "name" => "Coordination", "url" => "/app/projets/#{@project.id}" }, m["project"])
+    assert_equal({ "id" => @project.id, "name" => "Coordination", "url" => "/app/projects/#{@project.id}" }, m["project"])
     assert_equal "Salle du verger", m["location"]
     assert_nil m["video_url"], "an ended meeting is no longer joinable"
     assert_equal "ended", m["status"]
@@ -151,7 +151,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     action = lire["actions"].sole
     assert_equal "todo_open", action["state"]
     todo = @entry.meeting_actions.sole.todo_recording
-    assert_equal({ "location" => "Bureau · Suivis", "list_id" => todo.parent_id, "url" => "/app/projets/#{@bureau.id}/todos/#{todo.id}",
+    assert_equal({ "location" => "Bureau · Suivis", "list_id" => todo.parent_id, "url" => "/app/projects/#{@bureau.id}/todos/#{todo.id}",
                   "in_meeting_list" => false }, action["todo"], "rangée hors de la liste de la réunion")
     assert_nil action["no_access"]
   end
@@ -260,7 +260,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
       @avant.recordable.meeting_actions.create!(body: "Relire le budget", created_by: @orga, owner: @orga).settle!
       @ouverte = @avant.recordable.meeting_actions.create!(body: "Écrire le protocole d'accueil", created_by: @orga, owner: @membre)
       @avant.recordable.update!(minutes: "<div>Le cursus est lancé.</div>")
-      @type.links.create!(label: "Le tableau de bord", url: "/app/projets")
+      @type.links.create!(label: "Le tableau de bord", url: "/app/projects")
       @type.links.create!(label: "Le dossier partagé", url: "https://drive.exemple.org/dossier")
       @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9, min: 30), meeting_ended_at: 2.days.ago.change(hour: 11, min: 5))
       @entry.update_columns(recurrence: "weekly")
@@ -312,7 +312,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_nil m["transcript"], "an upcoming meeting without a transcript has no transcript section"
     assert_equal @orga.display_name, m["creator"]
 
-    Current.set(user: @orga) { @type.links.create!(label: "Lien", url: "/app/projets"); @avant.recordable.update!(meeting_type: nil) }
+    Current.set(user: @orga) { @type.links.create!(label: "Lien", url: "/app/projects"); @avant.recordable.update!(meeting_type: nil) }
     assert_equal [], lire(@avant.id)["type_links"]
   end
 
@@ -613,7 +613,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     form.registrations.create!(first_name: "Alex", last_name: "Exemple", email: "alex@exemple.org")
     page = Current.set(user: @orga) { @entry.create_page!(by: @orga) }
     m = lire
-    assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projets/#{@project.id}/documents/document/#{page.id}", "excerpt" => nil }, m.dig("event", "page"))
+    assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projects/#{@project.id}/documents/document/#{page.id}", "excerpt" => nil }, m.dig("event", "page"))
     Current.set(user: @orga) { page.recordable.update!(body: "<div>#{"Programme du chantier participatif. " * 8}</div>") }
     extrait = lire.dig("event", "page", "excerpt")
     assert_equal 140, extrait.length

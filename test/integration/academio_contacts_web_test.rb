@@ -53,12 +53,12 @@ class AcademioContactsWebTest < ActionDispatch::IntegrationTest
   # déjà dans le CRM sans l'étiquette.
   test "la recherche continue dans tous les contacts du hub, et range un contact trouvé dans l'annuaire" do
     get academio_contacts_path(q: "paul ailleurs")
-    assert_redirected_to "/app/academy/annuaire/reseau?q=paul+ailleurs" # la recherche hors annuaire : api_my_academy_annuaire_test
+    assert_redirected_to "/app/academy/directory/network?q=paul+ailleurs" # la recherche hors annuaire : api_my_academy_annuaire_test
 
     post add_to_academy_academio_contact_path(@hors)
     assert_redirected_to academio_contact_path(@hors)
     assert_includes @hors.reload.tags.map(&:name), "academy"
-    get "/api/v1/my/academy/annuaire/reseau", params: { q: "paul" }
+    get "/api/v1/my/academy/directory/network", params: { q: "paul" }
     assert_match "Paul", response.body
   end
 end

@@ -69,7 +69,7 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
     js_click("[data-testid=activite-personne-taches]")
     assert_selector "h1", text: "Les tâches de #{nom}", wait: ATTENTE_SERVEUR
     within("[data-testid=taches-personne-item]") do
-      assert_selector "a[href='/app/projets/#{@projet.id}/todos/#{@todo.id}']", text: "Tailler les groseilliers"
+      assert_selector "a[href='/app/projects/#{@projet.id}/todos/#{@todo.id}']", text: "Tailler les groseilliers"
       assert_selector "[data-testid=taches-personne-echeance]", text: "En retard"
     end
 

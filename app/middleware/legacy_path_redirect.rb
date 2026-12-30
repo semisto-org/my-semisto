@@ -16,7 +16,21 @@
 #
 # Quand plusieurs motifs conviennent (`/carnets/:id` et `/carnets/proposer`),
 # le plus précis gagne : celui qui a le plus de segments fixes.
+#
+# The React screens have their own table, shared with the React router
+# (frontend/src/app/legacyPaths.ts): config/legacy_screen_paths.json, whose
+# paths are relative to `/app` (Michael, 2026-12-30). It is just as closed.
+require "json"
+
 class LegacyPathRedirect
+  SCREEN_PATHS = JSON.parse(File.read(File.expand_path("../../config/legacy_screen_paths.json", __dir__)))
+                     .map { |old, new| [ "/app#{old}", "/app#{new}" ] }.freeze
+
+  # The API paths of the screens, relative to `/api/v1`: a tab opened before the
+  # deploy still calls them. Closed as well.
+  API_PATHS = JSON.parse(File.read(File.expand_path("../../config/legacy_api_paths.json", __dir__)))
+                  .map { |old, new| [ "/api/v1#{old}", "/api/v1#{new}" ] }.freeze
+
   PATHS = [
     [ "/academio/experience/deuxiemes-samedis", "/academio/experience/second-saturdays" ],
     [ "/academio/experience/formateurs", "/academio/experience/trainers" ],
@@ -154,7 +168,7 @@ class LegacyPathRedirect
     [ "/financio/depenses-prevues/new", "/app/finances/planned-expenses/new" ],
     [ "/financio/deplacements", "/app/finances/mileage" ],
     [ "/financio/methode", "/app/finances/method" ],
-    [ "/financio/pieces", "/app/finances/pieces" ],
+    [ "/financio/pieces", "/app/finances/records" ],
     [ "/financio/recettes-depenses", "/app/finances/ledger" ],
     [ "/financio/semos/signalements/:id/ecarter", "/financio/semos/flags/:id/reject" ],
     [ "/financio/semos/signalements/:id/valider", "/financio/semos/flags/:id/clear" ],
@@ -258,7 +272,17 @@ class LegacyPathRedirect
     [ "/semos/guide/decouvert", "/semos/guide/overdraft" ],
     [ "/semos/guide/charte", "/semos/guide/charter" ],
     [ "/semos/guide/registre", "/semos/guide/ledger" ],
-    [ "/semos/guide/pilotage", "/semos/guide/governance" ]
+    [ "/semos/guide/pilotage", "/semos/guide/governance" ],
+    [ "/ouvrir/brouillon/:id", "/open/draft/:id" ],
+    [ "/ouvrir/message_garde/:id", "/open/saved_message/:id" ],
+    [ "/ouvrir/nouveau_message/:id", "/open/new_message/:id" ],
+    [ "/ouvrir/projet/:id", "/open/project/:id" ],
+    [ "/ouvrir/:type/:id", "/open/:type/:id" ],
+    [ "/my/missions/hero-du-mois", "/my/missions/hero-month" ],
+    [ "/missions/hero-du-mois", "/missions/hero-month" ],
+    [ "/my/experience/:activity_id/presences", "/my/experience/:activity_id/attendance" ],
+    [ "/experience/:activity_id/presences", "/experience/:activity_id/attendance" ],
+    *SCREEN_PATHS, *API_PATHS
   ].freeze
 
   Rule = Struct.new(:regexp, :target, :static_segments)

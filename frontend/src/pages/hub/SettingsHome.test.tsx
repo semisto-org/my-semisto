@@ -15,15 +15,15 @@ const overview: SettingsOverview = {
       entrees: [
         { cle: "general", libelle: "Général", url: "/app/hub/settings" },
         { cle: "language", libelle: "Langue", url: "/app/hub/settings/language" },
-        { cle: "conges", libelle: "Congés scolaires", url: "/app/conges-scolaires" },
+        { cle: "conges", libelle: "Congés scolaires", url: "/app/school-holidays" },
       ],
     },
     {
       cle: "semos",
       libelle: "Semos et Marketplace",
       entrees: [
-        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/reglages/semos-outlets" },
-        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/reglages/marketplace" },
+        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
+        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/settings/marketplace" },
       ],
     },
     { cle: "vide", libelle: "Vide", entrees: [{ cle: "general", libelle: "Général", url: "/app/hub/settings" }] },

@@ -16,7 +16,7 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
 
   test "créer un code au prix final, activé pour une activité" do
     get academio_promo_codes_path
-    assert_redirected_to "/app/academy/reglages/codes-promo"
+    assert_redirected_to "/app/academy/settings/promo-codes"
 
     assert_difference -> { @hub.promo_codes.count }, 1 do
       post academio_promo_codes_path, params: { promo_code: {
@@ -30,7 +30,7 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
     assert_equal 79_000, code.amount_cents
     assert_equal [ @activity.id ], code.activity_ids
 
-    get "/api/v1/my/academy/codes-promo"
+    get "/api/v1/my/academy/promo-codes"
     assert_match "FOCUS790", response.body
   end
 

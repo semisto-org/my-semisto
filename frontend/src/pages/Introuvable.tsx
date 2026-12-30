@@ -22,7 +22,7 @@ export function Introuvable() {
         <Link to="/" className={`${classesBouton("primary")} min-h-11 md:min-h-0`}>
           <ContenuBouton variante="primary">Retour à l'accueil</ContenuBouton>
         </Link>
-        <Link to="/recherche" className={`${classesBouton("secondary")} min-h-11 md:min-h-0`}>
+        <Link to="/search" className={`${classesBouton("secondary")} min-h-11 md:min-h-0`}>
           <ContenuBouton variante="secondary">Rechercher</ContenuBouton>
         </Link>
       </div>

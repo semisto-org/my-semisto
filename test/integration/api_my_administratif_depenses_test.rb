@@ -1,11 +1,11 @@
 require "test_helper"
 
-# v2 : la liste des Dépenses d'Administratif (`GET /api/v1/my/administratif/depenses`),
+# v2 : la liste des Dépenses d'Administratif (`GET /api/v1/my/administration/expenses`),
 # sa fiche pour le tiroir et les colonnes choisies par personne. Les mêmes
 # filtres, comptes et totaux que l'écran v1 `/administratio/expenses`, la même
 # garde (grant `administratio` du hub courant), rien d'un autre hub.
 class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/depenses".freeze
+  URL = "/api/v1/my/administration/expenses".freeze
 
   setup do
     @user = users(:one)
@@ -39,7 +39,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{piece.id}"
     assert_response :forbidden
-    patch "/api/v1/my/administratif/colonnes/expenses", params: { order: [ "name" ], hidden: [] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/expenses", params: { order: [ "name" ], hidden: [] }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
   end
 
@@ -58,7 +58,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_equal "Pépinière Exemple", plants.dig("supplier", "nom")
     assert_equal "Virement", plants["payment_type"]
     assert_equal "manquant", plants.dig("piece", "etat"), "à payer, donc numérotée : il faut un justificatif"
-    assert_equal "/app/administratif", l.dig("barre", "accueil", "url")
+    assert_equal "/app/administration", l.dig("barre", "accueil", "url")
     assert_includes l.dig("colonnes", "ordre"), "supplier"
     assert_includes l.dig("colonnes", "masquees"), "amount_excl_vat"
     assert_equal "Fournisseur", l.dig("colonnes", "libelles", "supplier")
@@ -123,8 +123,8 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body)["depense"]
     assert_equal [ "Plants de haie", 10_000, "Payée" ], [ f["libelle"], f["ttc_cents"], f.dig("statut", "libelle") ]
     assert_equal [ "facture.pdf" ], f["justificatifs"].map { |j| j["nom"] }
-    assert_equal "/app/administratif/depenses?mode=modifier&piece=#{piece.id}", f.dig("liens", "modifier")
-    assert_equal "/app/administratif/depenses?piece=#{piece.id}", f.dig("liens", "page")
+    assert_equal "/app/administration/expenses?mode=modifier&piece=#{piece.id}", f.dig("liens", "modifier")
+    assert_equal "/app/administration/expenses?piece=#{piece.id}", f.dig("liens", "page")
     assert_equal @asbl.name, f["structure"]
 
     ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "5", vat_rate: "0", status: "planned",
@@ -136,7 +136,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
   test "les colonnes : retenues par personne, inconnues ignorées, retour au défaut" do
     # L'écran envoie toujours l'ordre complet.
     ordre = %w[name] + (Administratio::TableColumns::TABLES.dig("expenses", :columns) - %w[name]) + %w[bidon]
-    patch "/api/v1/my/administratif/colonnes/expenses", params: { order: ordre, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/expenses", params: { order: ordre, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     c = JSON.parse(response.body)["colonnes"]
     assert_equal %w[name date], c["ordre"].first(2)
@@ -144,10 +144,10 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_not c["defaut"]
     assert_equal %w[name date], lire.dig("colonnes", "ordre").first(2)
 
-    delete "/api/v1/my/administratif/colonnes/expenses", as: :json, headers: MEME_ORIGINE
+    delete "/api/v1/my/administration/columns/expenses", as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert JSON.parse(response.body).dig("colonnes", "defaut")
-    patch "/api/v1/my/administratif/colonnes/inconnue", params: { order: [] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/inconnue", params: { order: [] }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
   end
 

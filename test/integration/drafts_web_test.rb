@@ -186,13 +186,13 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     message = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                             title: "À reprendre", body: "<div>corps</div>")
     get edit_draft_path(message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/nouveau?tableau=#{@board.id}&brouillon=#{message.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/new?tableau=#{@board.id}&brouillon=#{message.id}"
 
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     document = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
                              title: "Note", body: "<div>début</div>")
     get edit_draft_path(document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/nouveau?dossier=#{vault.id}&brouillon=#{document.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/new?dossier=#{vault.id}&brouillon=#{document.id}"
   end
 
   test "un brouillon avec un fichier joint se reprend aussi en React" do
@@ -200,21 +200,21 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           title: "Avec plan", body: %(<p>Voici</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     get edit_draft_path(draft)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/nouveau?tableau=#{@board.id}&brouillon=#{draft.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/new?tableau=#{@board.id}&brouillon=#{draft.id}"
   end
 
-  test "un brouillon sans destination se reprend sur sa page React, hub dit ; /ouvrir/brouillon suit" do
+  test "un brouillon sans destination se reprend sur sa page React, hub dit ; /open/draft suit" do
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", title: "Orphelin", body: "<div>x</div>")
     get edit_draft_path(draft)
-    assert_redirected_to "/app/brouillons/#{draft.id}?hub=#{@hub.id}"
+    assert_redirected_to "/app/drafts/#{draft.id}?hub=#{@hub.id}"
 
-    get "/ouvrir/brouillon/#{draft.id}"
+    get "/open/draft/#{draft.id}"
     assert_redirected_to edit_draft_path(draft)
   end
 
   test "« Nouveau brouillon » (?ancienne=1) mène à la page React" do
     get drafts_path(ancienne: 1)
-    assert_redirected_to "/app/brouillons/nouveau"
+    assert_redirected_to "/app/drafts/new"
   end
 
   test "éditer un brouillon enregistre sans publier" do
@@ -376,12 +376,12 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get shared_draft_path(draft.share_token)
-    assert_redirected_to "/app/brouillons/partage/#{draft.share_token}?hub=#{@hub.id}"
+    assert_redirected_to "/app/drafts/shared/#{draft.share_token}?hub=#{@hub.id}"
   end
 
   test "la liste v1 renvoie vers la liste React, et garde le message du geste" do
     get drafts_path
-    assert_redirected_to "/app/brouillons"
+    assert_redirected_to "/app/drafts"
   end
 
   test "un refus d'enregistrement garde son alerte jusqu'à l'écran affiché" do
@@ -465,6 +465,6 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft.share!
 
     get shared_draft_path(draft.share_token)
-    assert_redirected_to "/app/brouillons/partage/#{draft.share_token}?hub=#{@hub.id}"
+    assert_redirected_to "/app/drafts/shared/#{draft.share_token}?hub=#{@hub.id}"
   end
 end

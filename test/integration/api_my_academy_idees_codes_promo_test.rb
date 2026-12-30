@@ -1,8 +1,8 @@
 require "test_helper"
 
-# v2 : « Idées » (`GET /api/v1/my/academy/idees`) et « Réglages › Codes promo »
-# (`GET /api/v1/my/academy/codes-promo`) de l'Academy, pour les écrans React
-# `/app/academy/idees` et `/app/academy/reglages/codes-promo`. Les mêmes
+# v2 : « Idées » (`GET /api/v1/my/academy/ideas`) et « Réglages › Codes promo »
+# (`GET /api/v1/my/academy/promo-codes`) de l'Academy, pour les écrans React
+# `/app/academy/ideas` et `/app/academy/settings/promo-codes`. Les mêmes
 # lectures que les écrans v1, la même garde (le grant `academio` dans le hub
 # courant), et rien d'un autre hub.
 class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
@@ -17,7 +17,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
   def lire(chemin, params = {})
     get "/api/v1/my/academy/#{chemin}", params: params
     assert_response :success
-    JSON.parse(response.body).fetch(chemin == "idees" ? "academy_idees" : "academy_codes_promo")
+    JSON.parse(response.body).fetch(chemin == "ideas" ? "academy_idees" : "academy_codes_promo")
   end
 
   def activite!(nom, hub: @hub)
@@ -29,31 +29,31 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     vieille.update_column(:updated_at, 2.days.ago)
     neuve = @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
 
-    a = lire("idees")
+    a = lire("ideas")
     assert_equal [ neuve.id, vieille.id ], a["idees"].map { |i| i["id"] }
     assert_equal 2, a["total"]
     visite = a["idees"].last
     assert_equal({ "id" => vieille.id, "titre" => "Visite d'une forêt comestible", "categorie" => "Visite", "tags" => %w[printemps],
-                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/idees/#{vieille.id}" }, visite)
+                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/ideas/#{vieille.id}" }, visite)
     assert_equal %w[Atelier Visite], a["filtres"]["categories"]
     assert_equal %w[arbres hiver printemps], a["filtres"]["tags"]
-    assert_equal "/app/academy/idees/nouvelle", a["actions"]["nouvelle"]
+    assert_equal "/app/academy/ideas/new", a["actions"]["nouvelle"]
     assert_equal "/app/academy/types/{id}/sessions", a["actions"]["activite"]
-    assert_equal "/app/academy/idees", a["onglets"].find { |o| o["cle"] == "ideas" }["url"]
+    assert_equal "/app/academy/ideas", a["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
 
   test "idées : recherche sans accents, filtres catégorie (sans la casse) et tag, comme la v1" do
     @hub.idea_notes.create!(title: "Visite d'une forêt comestible", category: "Visite", tags: %w[printemps])
     @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver])
 
-    cherche = lire("idees", q: "foret")
+    cherche = lire("ideas", q: "foret")
     assert_equal [ "Visite d'une forêt comestible" ], cherche["idees"].map { |i| i["titre"] }
     assert_equal [ "foret" ], cherche["mots"]
     assert_equal 2, cherche["total"], "le total reste celui du carnet"
-    assert_equal [ "Atelier greffe" ], lire("idees", category: "atelier")["idees"].map { |i| i["titre"] }
-    assert_equal "Atelier", lire("idees", category: "atelier")["filtres"]["categorie"]
-    assert_equal [ "Visite d'une forêt comestible" ], lire("idees", tag: "printemps")["idees"].map { |i| i["titre"] }
-    assert_nil lire("idees", tag: "inconnu")["filtres"]["tag"], "un tag qui n'existe pas n'est pas un filtre"
+    assert_equal [ "Atelier greffe" ], lire("ideas", category: "atelier")["idees"].map { |i| i["titre"] }
+    assert_equal "Atelier", lire("ideas", category: "atelier")["filtres"]["categorie"]
+    assert_equal [ "Visite d'une forêt comestible" ], lire("ideas", tag: "printemps")["idees"].map { |i| i["titre"] }
+    assert_nil lire("ideas", tag: "inconnu")["filtres"]["tag"], "un tag qui n'existe pas n'est pas un filtre"
   end
 
   test "codes promo : actifs d'abord, réduction, état, activités, validité, utilisations" do
@@ -68,7 +68,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
                          recordable: Participant.new(contact: contact, status: statut, source: "manual", promo_code: actif), title: "Alice")
     end
 
-    a = lire("codes-promo")
+    a = lire("promo-codes")
     assert_equal [ actif.id, inactif.id ], a["codes"].map { |c| c["id"] }
     c = a["codes"].first
     assert_equal "FOCUS790", c["code"]
@@ -79,14 +79,14 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_match(/jusqu'au/, c["validite"])
     assert_equal 1, c["utilisations"], "une inscription annulée ne compte pas"
     assert_equal "1 / 10 utilisations", c["utilisations_libelle"]
-    assert_equal "/app/academy/reglages/codes-promo/#{actif.id}", c["modifier"]
+    assert_equal "/app/academy/settings/promo-codes/#{actif.id}", c["modifier"]
     v = a["codes"].last
     assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "etat_libelle")
     assert_nil v["validite"]
     assert_equal "Jamais utilisé", v["utilisations_libelle"]
     assert_equal %w[promo_codes gift_vouchers], a["sous_onglets"].map { |o| o["cle"] }
-    assert_equal "/app/academy/reglages/codes-promo", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
-    assert_equal "/app/academy/reglages/codes-promo/nouveau", a["actions"]["nouveau"]
+    assert_equal "/app/academy/settings/promo-codes", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
+    assert_equal "/app/academy/settings/promo-codes/new", a["actions"]["nouveau"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do
@@ -94,7 +94,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     @hub.promo_codes.create!(code: "SECRET", discount_kind: "percent", percent_off: 10)
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    %w[idees codes-promo].each do |chemin|
+    %w[ideas promo-codes].each do |chemin|
       get "/api/v1/my/academy/#{chemin}"
       assert_response :forbidden
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -105,7 +105,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
-    %w[idees codes-promo].each do |chemin|
+    %w[ideas promo-codes].each do |chemin|
       get "/api/v1/my/academy/#{chemin}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
       assert_response :forbidden
     end
@@ -116,31 +116,31 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     catalunya.idea_notes.create!(title: "Taller de poda", category: "Taller", tags: %w[poda])
     catalunya.promo_codes.create!(code: "PODA", discount_kind: "percent", percent_off: 10)
 
-    a = lire("idees")
+    a = lire("ideas")
     assert_empty a["idees"]
     assert_equal 0, a["total"]
     assert_empty a["filtres"]["categories"]
     assert_empty a["filtres"]["tags"]
-    assert_empty lire("idees", q: "poda")["idees"]
-    assert_empty lire("codes-promo")["codes"]
+    assert_empty lire("ideas", q: "poda")["idees"]
+    assert_empty lire("promo-codes")["codes"]
   end
 
   # ── Le formulaire d'une idée (noter, modifier) ──────────────────────────
 
   def idee_json(chemin)
-    get "/api/v1/my/academy/idees/#{chemin}"
+    get "/api/v1/my/academy/ideas/#{chemin}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_idee")
   end
 
   test "formulaire d'idée : une idée neuve est vide, avec ce que le carnet emploie déjà" do
     @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
-    f = idee_json("nouvelle")
+    f = idee_json("new")
     assert_nil f["idee"]
     assert_equal [ "Atelier" ], f["categories"]
     assert_equal %w[arbres hiver], f["tags_du_carnet"]
-    assert_equal "/app/academy/idees", f["retour"]
-    assert_equal "/app/academy/idees", f["onglets"].find { |o| o["cle"] == "ideas" }["url"]
+    assert_equal "/app/academy/ideas", f["retour"]
+    assert_equal "/app/academy/ideas", f["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
 
   test "formulaire d'idée : une idée d'avant l'éditeur riche reprend son texte brut en paragraphes, échappé" do
@@ -153,11 +153,11 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
 
   test "formulaire d'idée : l'idée d'un autre hub n'existe pas, et sans le grant academio c'est 403" do
     ailleurs = hubs(:catalunya).idea_notes.create!(title: "Ailleurs")
-    get "/api/v1/my/academy/idees/#{ailleurs.id}"
+    get "/api/v1/my/academy/ideas/#{ailleurs.id}"
     assert_response :not_found
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[nouvelle 1].each do |fin|
-      get "/api/v1/my/academy/idees/#{fin}"
+    %w[new 1].each do |fin|
+      get "/api/v1/my/academy/ideas/#{fin}"
       assert_response :forbidden
     end
   end
@@ -165,7 +165,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
   # ── Le formulaire d'un code promo (créer, modifier) ──────────────────────
 
   def code_json(chemin)
-    get "/api/v1/my/academy/codes-promo/#{chemin}"
+    get "/api/v1/my/academy/promo-codes/#{chemin}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_code_promo")
   end
@@ -174,10 +174,10 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     seance = activite!("Focus sur ton jardin-forêt")
     activite!("Ailleurs", hub: hubs(:catalunya))
     activite!("Modèle").update_column(:is_template, true)
-    f = code_json("nouveau")
+    f = code_json("new")
     assert_nil f["code"]
     assert_equal [ { "id" => seance.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
-    assert_equal "/app/academy/reglages/codes-promo", f["retour"]
+    assert_equal "/app/academy/settings/promo-codes", f["retour"]
     assert_equal %w[promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
   end
 
@@ -209,12 +209,12 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_equal [ false, 1 ], [ f["code"]["supprimable"], f["utilisations"] ]
 
     ailleurs = hubs(:catalunya).promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
-    get "/api/v1/my/academy/codes-promo/#{ailleurs.id}"
+    get "/api/v1/my/academy/promo-codes/#{ailleurs.id}"
     assert_response :not_found
 
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[nouveau 1].each do |fin|
-      get "/api/v1/my/academy/codes-promo/#{fin}"
+    %w[new 1].each do |fin|
+      get "/api/v1/my/academy/promo-codes/#{fin}"
       assert_response :forbidden
     end
   end

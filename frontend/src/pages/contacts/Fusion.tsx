@@ -57,7 +57,7 @@ export function Fusion() {
           r={fait}
           onAutre={() => {
             setFait(null);
-            naviguer("/contacts/fusion");
+            naviguer("/contacts/merge");
             window.setTimeout(() => titre.current?.focus(), 0);
           }}
         />
@@ -67,7 +67,7 @@ export function Fusion() {
             Fiche introuvable
           </h2>
           <p className="mb-3 mt-2 text-encre-douce">Cette fiche n'existe pas, ou plus, dans ce hub.</p>
-          <Link to="/contacts/fusion" className={`${bouton} border border-encre/20 text-encre`}>
+          <Link to="/contacts/merge" className={`${bouton} border border-encre/20 text-encre`}>
             Choisir une autre fiche
           </Link>
         </div>
@@ -86,7 +86,7 @@ export function Fusion() {
         <>
           {d.groupes_doublons > 0 && !d.perdant && (
             <Link
-              to="/contacts/doublons"
+              to="/contacts/duplicates"
               className={`flex min-h-11 items-center gap-3 rounded-2xl border border-prune/20 px-4 py-3 text-sm font-semibold text-encre no-underline hover:border-prune/40 ${focus}`}
               data-testid="fusion-vers-doublons"
             >
@@ -243,7 +243,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
         <p className="mb-0 mt-2 text-sm text-encre-douce">
           Ses recettes, dépenses, ventes, factures, subsides, designs, rôles Academy et commentaires suivent aussi. Une adresse, un téléphone ou un membre différents passent aux notes de la fiche gardée.
         </p>
-        <Link to="/contacts/fusion" className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune underline underline-offset-2 ${focus}`}>
+        <Link to="/contacts/merge" className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune underline underline-offset-2 ${focus}`}>
           Choisir une autre fiche à fusionner
         </Link>
       </section>

@@ -3,8 +3,8 @@ import { api } from "./client";
 import { lireMontant } from "../lib/montantSaisi";
 import type { AccueilAdministratif, Colonnes, Option } from "./administratif";
 
-// Le Comptoir d'Administratif (A15) : les produits (GET /my/administratif/produits)
-// et les ventes (GET /my/administratif/ventes, /ventes/:id, /ventes/formulaire),
+// Le Comptoir d'Administratif (A15) : les produits (GET /my/administration/products)
+// et les ventes (GET /my/administration/sales, /ventes/:id, /ventes/formulaire),
 // réservés à la lentille `administratio`. Les types suivent les entrées OpenAPI
 // des mêmes routes. Les montants sont en cents, TVA comprise.
 
@@ -61,7 +61,7 @@ export type ListeProduits = Coquille & {
 };
 
 export function useProduits(params: URLSearchParams, actif: boolean) {
-  const chemin = cadre("/my/administratif/produits", params);
+  const chemin = cadre("/my/administration/products", params);
   return useQuery<ListeProduits>({
     queryKey: ["administratif", "produits", chemin],
     queryFn: ({ signal }) => api<{ administratif_produits: ListeProduits }>(chemin, { signal }).then((r) => r.administratif_produits),
@@ -71,18 +71,18 @@ export function useProduits(params: URLSearchParams, actif: boolean) {
 }
 
 export function enregistrerChampProduit(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneProduit }>(`/my/administratif/produits/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneProduit }>(`/my/administration/products/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 export function enregistrerProduit(id: number | null, corps: Partial<ValeursProduit>) {
-  return api<{ produit: LigneProduit }>(id ? `/my/administratif/produits/${id}` : "/my/administratif/produits", {
+  return api<{ produit: LigneProduit }>(id ? `/my/administration/products/${id}` : "/my/administration/products", {
     method: id ? "PATCH" : "POST",
     body: corps,
   }).then((r) => r.produit);
 }
 
 export function supprimerProduit(id: number) {
-  return api<void>(`/my/administratif/produits/${id}`, { method: "DELETE" });
+  return api<void>(`/my/administration/products/${id}`, { method: "DELETE" });
 }
 
 // ── Les ventes ───────────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ export type ProduitEnVente = { id: number; nom: string; prix_cents: number; prix
 export type FormulaireVente = { produits: ProduitEnVente[]; taux: Option[]; taux_defaut: string; paiements: Option[]; date: string };
 
 export function useVentes(params: URLSearchParams, actif: boolean) {
-  const chemin = cadre("/my/administratif/ventes", params);
+  const chemin = cadre("/my/administration/sales", params);
   return useQuery<ListeVentes>({
     queryKey: ["administratif", "ventes", chemin],
     queryFn: ({ signal }) => api<{ administratif_ventes: ListeVentes }>(chemin, { signal }).then((r) => r.administratif_ventes),
@@ -166,7 +166,7 @@ export function useVentes(params: URLSearchParams, actif: boolean) {
 export function useVente(id: number | null) {
   return useQuery<FicheVente>({
     queryKey: ["administratif", "vente", id],
-    queryFn: ({ signal }) => api<{ vente: FicheVente }>(`/my/administratif/ventes/${id}`, { signal }).then((r) => r.vente),
+    queryFn: ({ signal }) => api<{ vente: FicheVente }>(`/my/administration/sales/${id}`, { signal }).then((r) => r.vente),
     enabled: id !== null,
   });
 }
@@ -174,24 +174,24 @@ export function useVente(id: number | null) {
 export function useFormulaireVente(actif: boolean) {
   return useQuery<FormulaireVente>({
     queryKey: ["administratif", "vente-formulaire"],
-    queryFn: ({ signal }) => api<{ formulaire: FormulaireVente }>("/my/administratif/ventes/formulaire", { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireVente }>("/my/administration/sales/form", { signal }).then((r) => r.formulaire),
     enabled: actif,
   });
 }
 
 export function enregistrerChampVente(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneVente }>(`/my/administratif/ventes/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneVente }>(`/my/administration/sales/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 export function enregistrerVente(id: number | null, corps: Record<string, unknown>) {
-  return api<{ vente: FicheVente }>(id ? `/my/administratif/ventes/${id}` : "/my/administratif/ventes", {
+  return api<{ vente: FicheVente }>(id ? `/my/administration/sales/${id}` : "/my/administration/sales", {
     method: id ? "PATCH" : "POST",
     body: corps,
   }).then((r) => r.vente);
 }
 
 export function supprimerVente(id: number) {
-  return api<void>(`/my/administratif/ventes/${id}`, { method: "DELETE" });
+  return api<void>(`/my/administration/sales/${id}`, { method: "DELETE" });
 }
 
 // Un montant en cents, tel qu'on le lit à l'écran pendant la saisie (« 1 234,56 »,

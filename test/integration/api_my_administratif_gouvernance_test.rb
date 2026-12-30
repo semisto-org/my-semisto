@@ -1,13 +1,13 @@
 require "test_helper"
 
-# v2 : les Assemblées générales (`/api/v1/my/administratif/assemblees`) et la
+# v2 : les Assemblées générales (`/api/v1/my/administration/assemblies`) et la
 # Gouvernance (`…/gouvernance`, `…/gouvernance/ubo`) d'Administratif en React.
 # Les registres légaux de l'ASBL gardent la sémantique de la v1 : un mandat
 # terminé reste dans l'historique du conseil, une AG qui a approuvé des
 # comptes ne se supprime pas, la confirmation UBO est datée.
 class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
-  AG = "/api/v1/my/administratif/assemblees".freeze
-  GOUV = "/api/v1/my/administratif/gouvernance".freeze
+  AG = "/api/v1/my/administration/assemblies".freeze
+  GOUV = "/api/v1/my/administration/governance".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -50,8 +50,8 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, prochaine.id
     assert_equal "AG ordinaire de printemps", corps["lignes"].find { _1["id"] == passee.id }["title"]
     entrees = corps.dig("barre", "groupes").flat_map { _1["entrees"] }
-    assert_match %r{\A/app/administratif/assemblees\?}, entrees.find { _1["cle"] == "general_assemblies" }["url"]
-    assert_match %r{\A/app/administratif/gouvernance\?}, entrees.find { _1["cle"] == "governance" }["url"]
+    assert_match %r{\A/app/administration/assemblies\?}, entrees.find { _1["cle"] == "general_assemblies" }["url"]
+    assert_match %r{\A/app/administration/governance\?}, entrees.find { _1["cle"] == "governance" }["url"]
   end
 
   test "les AG : la structure choisie filtre la liste et la prochaine, une structure d'un autre hub ne filtre rien, l'état vide le dit" do
@@ -185,7 +185,7 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_operator registre["effectifs"], :>=, 1
     manque = registre["sans_domicile"].find { _1["id"] == e.id }
     assert_equal "Zoé Exemple", manque["nom"]
-    assert_equal "/app/administratif/membres?piece=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
+    assert_equal "/app/administration/members?piece=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
   end
 
   test "le membre lié et les notes d'un mandat ne vont qu'aux admins, ici comme à /administratio/mandates" do

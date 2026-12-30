@@ -64,7 +64,7 @@ class TerranovaAlertsTest < ActionDispatch::IntegrationTest
     device!
     said = rung { tell person(mentioned: true) }.sole
     assert_equal [ @user, "Le verger", "Zoé · La mare déborde" ], said.values_at(:user, :title, :body)
-    assert_equal "/app/messagerie/maps/12/thread/38?hub=#{@hub.id}&message=40", said[:path]
+    assert_equal "/app/messaging/maps/12/thread/38?hub=#{@hub.id}&message=40", said[:path]
     assert_enqueued_emails 0
   end
 
@@ -83,18 +83,18 @@ class TerranovaAlertsTest < ActionDispatch::IntegrationTest
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ @user.email_address ], mail.to
     assert_equal "Zoé t'a cité·e sur « Le verger »", mail.subject
-    assert_includes mail.text_part.decoded, "/app/messagerie/maps/12/thread/38"
+    assert_includes mail.text_part.decoded, "/app/messaging/maps/12/thread/38"
   end
 
   test "says that it was said with the client, and opens that side" do
     device!
     said = rung { tell person(mentioned: true), side: "client" }.sole
     assert_equal "Le verger · avec le client", said[:title]
-    assert_equal "/app/messagerie/maps/12/client/thread/38?hub=#{@hub.id}&message=40", said[:path]
+    assert_equal "/app/messaging/maps/12/client/thread/38?hub=#{@hub.id}&message=40", said[:path]
     @user.push_subscriptions.destroy_all
     perform_enqueued_jobs { tell person(mentioned: true), side: "client" }
     text = ActionMailer::Base.deliveries.last.text_part.decoded
     assert_includes text, "Le client lit cette conversation"
-    assert_includes text, "/app/messagerie/maps/12/client/thread/38"
+    assert_includes text, "/app/messaging/maps/12/client/thread/38"
   end
 end

@@ -8,7 +8,7 @@ class Administratio::ExpensesController < Administratio::BaseController
   before_action :set_expense, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
-  # La liste est en React (`/app/administratif/depenses`, API `my/administratif/depenses`) :
+  # La liste est en React (`/app/administration/expenses`, API `my/administration/expenses`) :
   # mêmes filtres, mêmes noms de paramètres. La structure et la pièce ouverte sont
   # celles que le HUB connaît : une structure ou une pièce d'ailleurs ne s'emporte pas.
   def index

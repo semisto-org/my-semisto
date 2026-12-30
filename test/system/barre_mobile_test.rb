@@ -45,11 +45,11 @@ class BarreMobileTest < ApplicationSystemTestCase
 
     [ 320, 390 ].each do |largeur|
       en_mobile(largeur: largeur, hauteur: 700) do
-        %w[/app /app/finances /app/finances/treasury /app/administratif /app/administratif/depenses /app/administratif/recettes /app/academy /app/contacts /app/projets /app/account].each do |chemin|
+        %w[/app /app/finances /app/finances/treasury /app/administration /app/administration/expenses /app/administration/revenues /app/academy /app/contacts /app/projects /app/account].each do |chemin|
           visit chemin
           assert_selector "h1", wait: ATTENTE_SERVEUR
           # Le tableau lu (pas seulement le titre) : c'est lui qui pourrait élargir la page.
-          assert_selector "[data-testid=tableau] tr[data-testid=rangee]", minimum: 1, wait: ATTENTE_SERVEUR if chemin.start_with?("/app/administratif/")
+          assert_selector "[data-testid=tableau] tr[data-testid=rangee]", minimum: 1, wait: ATTENTE_SERVEUR if chemin.start_with?("/app/administration/")
           assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: ATTENTE_SERVEUR if chemin == "/app/finances/treasury"
           m = page.evaluate_script(MESURE)
           assert_equal [ largeur, largeur, largeur ], m.values_at("client", "scroll", "inner"), "#{chemin} à #{largeur} px : #{m.inspect}"

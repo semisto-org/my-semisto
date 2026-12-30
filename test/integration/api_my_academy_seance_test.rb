@@ -1,8 +1,8 @@
 require "test_helper"
 
 # v2 : ajouter ou modifier une séance d'une session Academy
-# (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
-# pour l'écran React `/app/academy/sessions/:id/seances/…`. La garde est celle
+# (`GET /api/v1/my/academy/sessions/:id/classes/new` et `…/seances/:seance_id`),
+# pour l'écran React `/app/academy/sessions/:id/classes/…`. La garde est celle
 # de l'onglet « Aperçu » ; les écritures passent par les portes existantes du
 # composer (`/recordings/:id/schedule_entries`, `/recordings/:id/schedule_entry`)
 # et de l'annulation (`/recordings/:id/cancel`).
@@ -36,7 +36,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
   end
 
   def lire(chemin, headers: {})
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{chemin}", headers: headers
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{chemin}", headers: headers
     assert_response :success
     JSON.parse(response.body).fetch("academy_seance")
   end
@@ -52,7 +52,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
       assert_equal [ "", true ], s["champs"].values_at("deroule", "deroule_editable")
       assert_nil s["annulation"]
-      assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
+      assert_equal "/app/academy/sessions/#{@liste.id}/overview", s["retour"]
       assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
       assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
@@ -60,7 +60,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
   end
 
   test "sans Calendrier : rien à ajouter, 404" do
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/new"
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/new"
     assert_response :not_found
   end
 
@@ -171,17 +171,17 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
   test "une séance d'une autre session, à la corbeille, ou d'un autre hub : 404" do
     ailleurs = session!("Greffe")
     autre = seance!("Ailleurs", 2.days.from_now, projet: ailleurs)
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{autre.id}"
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{autre.id}"
     assert_response :not_found
 
     jetee = seance!("Jetée", 2.days.from_now)
     jetee.trash!
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{jetee.id}"
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{jetee.id}"
     assert_response :not_found
 
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
     loin = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{loin.training_root.id}/seances/new"
+    get "/api/v1/my/academy/sessions/#{loin.training_root.id}/classes/new"
     assert_response :not_found
   end
 
@@ -189,7 +189,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     fermee = session!("Session secrète", membre: @autre)
     rec = seance!("Séance secrète", 2.days.from_now, projet: fermee)
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/seances/#{rec.id}"
+    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/classes/#{rec.id}"
     assert_response :not_found
     assert_not_includes response.body, "secrète"
   end
@@ -198,7 +198,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     calendrier
     delete session_path
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[academio])
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/new", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/new", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
@@ -227,7 +227,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
 
     delete "/api/v1/recordings/#{id}/schedule_entry", headers: ORIGINE
     assert_response :no_content
-    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{id}"
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{id}"
     assert_response :not_found
   end
 end

@@ -46,7 +46,7 @@ function renderPanel() {
   const router = createMemoryRouter(
     [
       { path: "/", element: <TasksPanel onDone={() => undefined} /> },
-      { path: "/projets/:id/todos/:todoId", element: <p>Détail tâche</p> },
+      { path: "/projects/:id/todos/:todoId", element: <p>Détail tâche</p> },
     ],
     { initialEntries: ["/"] },
   );
@@ -63,17 +63,17 @@ describe("Tasks panel of the My Bar", () => {
     vi.unstubAllGlobals();
   });
 
-  it("the title of a React to-do links to /projets/:id/todos/:todoId (same as Mes tâches)", async () => {
+  it("the title of a React to-do links to /projects/:id/todos/:todoId (same as Mes tâches)", async () => {
     serve([
-      task(21, "Confirmer les outils", { lien: "/projets/7/todos/21", in_todoset: true }),
+      task(21, "Confirmer les outils", { lien: "/projects/7/todos/21", in_todoset: true }),
       task(22, "Préparer le terrain", { in_todoset: true, project_id: 7 }),
       task(23, "Action de rétro", { project_id: 7, in_todoset: false }),
     ]);
     renderPanel();
     const list = await screen.findByRole("list", { name: "Pour aujourd'hui" });
-    expect(within(list).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projets/7/todos/21");
-    expect(within(list).getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projets/7/todos/22");
-    expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/ouvrir/recording/23");
+    expect(within(list).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projects/7/todos/21");
+    expect(within(list).getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projects/7/todos/22");
+    expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/open/recording/23");
   });
 
   it("« Toutes » lists every open task, dated first by due date, undated last", async () => {

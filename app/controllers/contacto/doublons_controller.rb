@@ -8,7 +8,7 @@ module Contacto
     self.interface_key = "contacto"
 
     def index
-      redirige_vers_react # les doublons sont en React (`/app/contacts/doublons`)
+      redirige_vers_react # les doublons sont en React (`/app/contacts/duplicates`)
     end
 
     # La fiche cochée « à garder » absorbe les fiches cochées « fusionner ».

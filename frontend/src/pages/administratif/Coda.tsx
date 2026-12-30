@@ -41,7 +41,7 @@ import { Empty } from "../../ui/Empty";
 // fichier est lu ici et son texte part vers My Semisto seulement : aucun
 // autre appel.
 
-const BASE = "/administratif/coda";
+const BASE = "/administration/coda";
 
 export function Coda() {
   const lentille = useLentilleAdministratif();

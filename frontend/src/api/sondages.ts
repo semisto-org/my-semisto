@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// Les Sondages des Outils d'équipe (GET /my/sondages, GET /my/sondages/{id}),
+// Les Sondages des Outils d'équipe (GET /my/polls, GET /my/polls/{id}),
 // dans le hub courant, avec la règle de l'écran v1 : tout membre lit ;
 // clôturer, rouvrir et supprimer restent à qui le sondage dit `gerable`
 // (l'auteur, un admin du hub, la coordination Academy), 403
@@ -58,14 +58,14 @@ export type Sondage = {
 export function useSondages() {
   return useQuery<ListeSondages>({
     queryKey: ["sondages"],
-    queryFn: ({ signal }) => api<{ sondages: ListeSondages }>("/my/sondages", { signal }).then((r) => r.sondages),
+    queryFn: ({ signal }) => api<{ sondages: ListeSondages }>("/my/polls", { signal }).then((r) => r.sondages),
   });
 }
 
 export function useSondage(id: string | undefined) {
   return useQuery<Sondage>({
     queryKey: ["sondages", id],
-    queryFn: ({ signal }) => api<{ sondage: Sondage }>(`/my/sondages/${id}`, { signal }).then((r) => r.sondage),
+    queryFn: ({ signal }) => api<{ sondage: Sondage }>(`/my/polls/${id}`, { signal }).then((r) => r.sondage),
     enabled: Boolean(id && /^\d+$/.test(id)),
   });
 }
@@ -75,7 +75,7 @@ export function useBasculerSondage(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (geste: "close" | "reopen") =>
-      api<{ sondage: Sondage; message: string }>(`/my/sondages/${id}/${geste}`, { method: "POST" }),
+      api<{ sondage: Sondage; message: string }>(`/my/polls/${id}/${geste}`, { method: "POST" }),
     onSuccess: (r) => {
       client.setQueryData(["sondages", String(id)], r.sondage);
       void client.invalidateQueries({ queryKey: ["sondages"], exact: true });
@@ -86,7 +86,7 @@ export function useBasculerSondage(id: number) {
 export function useSupprimerSondage(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ message: string }>(`/my/sondages/${id}`, { method: "DELETE" }),
+    mutationFn: () => api<{ message: string }>(`/my/polls/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       client.removeQueries({ queryKey: ["sondages", String(id)] });
       void client.invalidateQueries({ queryKey: ["sondages"], exact: true });
@@ -94,7 +94,7 @@ export function useSupprimerSondage(id: number) {
   });
 }
 
-// Le formulaire (GET /my/sondages/new?kind=, GET /my/sondages/{id}/edit).
+// Le formulaire (GET /my/polls/new?kind=, GET /my/polls/{id}/edit).
 export type Ligne = { id: number | null; date: string | null; debut: string; fin: string; libelle: string };
 
 export type Formulaire = {
@@ -114,7 +114,7 @@ export type Formulaire = {
 };
 
 export function useFormulaireSondage(cle: { sorte: string | null } | { id: string | undefined }) {
-  const chemin = "id" in cle ? `/my/sondages/${cle.id}/edit` : `/my/sondages/new${cle.sorte ? `?kind=${encodeURIComponent(cle.sorte)}` : ""}`;
+  const chemin = "id" in cle ? `/my/polls/${cle.id}/edit` : `/my/polls/new${cle.sorte ? `?kind=${encodeURIComponent(cle.sorte)}` : ""}`;
   return useQuery<Formulaire>({
     queryKey: ["sondages", "formulaire", chemin],
     queryFn: ({ signal }) => api<{ formulaire: Formulaire }>(chemin, { signal }).then((r) => r.formulaire),
@@ -137,7 +137,7 @@ export function useEnregistrerSondage(id: number | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (corps: Envoi) =>
-      api<{ sondage: Sondage; message: string }>(id ? `/my/sondages/${id}` : "/my/sondages", { method: id ? "PATCH" : "POST", body: corps }),
+      api<{ sondage: Sondage; message: string }>(id ? `/my/polls/${id}` : "/my/polls", { method: id ? "PATCH" : "POST", body: corps }),
     onSuccess: (r) => {
       client.setQueryData(["sondages", String(r.sondage.id)], r.sondage);
       void client.invalidateQueries({ queryKey: ["sondages"], exact: true });

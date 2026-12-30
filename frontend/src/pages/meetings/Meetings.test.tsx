@@ -25,7 +25,7 @@ const MEETING: MeetingPage = {
   id: 40,
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  project: { id: 11, name: "Coordination", url: "/app/projects/11" },
   when_label: "mardi 1 décembre 2026, 9 h 00 à 11 h 00",
   location: "Salle du verger",
   training_location: null,
@@ -55,7 +55,7 @@ const MEETING: MeetingPage = {
   meeting_notes: [{ id: 5, author: "Tom Exemple", mine: false, html: "<div>Mes notes</div>", updated_label: "1 décembre 2026 à 10:12" }],
   actions: [
     { id: 8, body: "Demander un second devis", assignees: [], assignee_ids: [], added_by: null, state: "outstanding", carried: true, todo: null, no_access: null },
-    { id: 9, body: "Relancer la commune", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: null, state: "todo_open", carried: false, todo: { location: "Bureau · Suivis", list_id: 30, url: "/app/projets/12/todos/31" }, no_access: null },
+    { id: 9, body: "Relancer la commune", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: null, state: "todo_open", carried: false, todo: { location: "Bureau · Suivis", list_id: 30, url: "/app/projects/12/todos/31" }, no_access: null },
   ],
   my_note: null,
   task_targets: null,
@@ -175,7 +175,7 @@ describe("Meetings", () => {
     expect(tasksCard).toContainElement(screen.getByTestId("meeting-tasks"));
     expect(tasks.getByText("porteur à définir")).toBeInTheDocument();
     expect(tasks.getByText("Reprise de la dernière fois")).toBeInTheDocument();
-    expect(tasks.getByRole("link", { name: "Tâche créée dans Bureau · Suivis" })).toHaveAttribute("href", "/projets/12/todos/31");
+    expect(tasks.getByRole("link", { name: "Tâche créée dans Bureau · Suivis" })).toHaveAttribute("href", "/projects/12/todos/31");
     // The minutes come once the meeting has ended (v1); a reader gets no gesture.
     expect(screen.queryByRole("heading", { name: "Compte rendu" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Terminer la réunion|Ajouter un point|Marquer|Ajouter une tâche|Réglé|Ranger/ })).not.toBeInTheDocument();

@@ -23,9 +23,9 @@ class ContactTask < ApplicationRecord
   end
 
   def path
-    return "/app/taches" unless recording
+    return "/app/my/tasks" unless recording
 
-    recording.bucket.is_a?(Library) ? "/app/tasks/todos/#{recording.id}" : "/app/projets/#{recording.bucket_id}/todos/#{recording.id}"
+    recording.bucket.is_a?(Library) ? "/app/tasks/todos/#{recording.id}" : "/app/projects/#{recording.bucket_id}/todos/#{recording.id}"
   end
 
   def place = recording && (recording.bucket.is_a?(Library) ? recording.parent.title : recording.bucket.name)

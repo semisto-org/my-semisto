@@ -2,14 +2,14 @@
 // tasks, messages, documents, card tables, retrospectives, reporting.
 import { BREADCRUMB, COMMENTS, ITEM_GESTURES, PAGE_ACTIONS, PAGE_TITLE, PROJECT_TABS, step, type HelpArticle } from "../types";
 
-const P = String.raw`^\/projets\/\d+`;
+const P = String.raw`^\/projects\/\d+`;
 const path = (rest: string) => new RegExp(`${P}${rest}$`);
 
 export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "projects",
     title: "Les projets",
-    matches: [/^\/projets$/, /^\/projets\/dossiers\/\d+$/],
+    matches: [/^\/projects$/, /^\/projects\/folders\/\d+$/],
     intro: "Tous les projets du hub auxquels tu as accès : un chantier de forêt comestible, une formation, un cercle, une équipe.",
     sections: [
       {
@@ -37,7 +37,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-new",
     title: "Nouveau projet",
-    matches: [/^\/projets\/nouveau$/],
+    matches: [/^\/projects\/new$/],
     intro: "Un projet rassemble des personnes et des outils autour d'un même travail.",
     sections: [
       {
@@ -57,7 +57,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "projects-archived",
     title: "Les projets archivés",
-    matches: [/^\/projets\/archives$/],
+    matches: [/^\/projects\/archives$/],
     intro: "Les projets terminés. Rien n'est perdu : tout reste lisible, et un projet se désarchive en un clic.",
     sections: [
       {
@@ -101,7 +101,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-people",
     title: "Les personnes du projet",
-    matches: [path("/personnes")],
+    matches: [path("/people")],
     intro: "Qui fait partie du projet, comment ils et elles y sont arrivé·es, et ce qui te notifie, toi.",
     sections: [
       {
@@ -123,7 +123,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-settings",
     title: "Les réglages du projet",
-    matches: [path("/reglages"), path("/reglages/outils/\\d+")],
+    matches: [path("/settings"), path("/settings/tools/\\d+")],
     intro: "Le nom, l'image, l'accès et les outils du projet, et de quoi l'archiver ou le jeter.",
     sections: [
       {
@@ -144,7 +144,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-trash",
     title: "La corbeille et les archives du projet",
-    matches: [path("/corbeille"), path("/elements-archives")],
+    matches: [path("/trash"), path("/archived-items")],
     intro: "Ce qui a été jeté ou archivé dans le projet. Un élément jeté y reste 30 jours avant de disparaître.",
     sections: [
       {
@@ -157,7 +157,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-tasks",
     title: "Les tâches du projet",
-    matches: [path("/taches")],
+    matches: [path("/tasks")],
     intro: "Les listes de tâches du projet. Chaque liste rassemble les tâches d'un même sujet.",
     sections: [
       {
@@ -240,7 +240,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-task-templates",
     title: "Les modèles de listes",
-    matches: [path("/taches/modeles")],
+    matches: [path("/tasks/templates")],
     intro: "Un modèle de liste garde des tâches que tu refais souvent, pour les recréer en un clic dans n'importe quel projet.",
     sections: [
       {
@@ -301,7 +301,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-document-new",
     title: "Ajouter aux documents",
-    matches: [path("/documents/nouveau"), path("/documents/document/\\d+/modifier"), path("/documents/fichiers/nouveau"), path("/documents/liens/nouveau"), path("/documents/dossiers/nouveau"), path("/documents/dossier/\\d+/modifier")],
+    matches: [path("/documents/new"), path("/documents/document/\\d+/edit"), path("/documents/files/new"), path("/documents/links/new"), path("/documents/folders/new"), path("/documents/folder/\\d+/edit")],
     intro: "Un document s'écrit ici ; un fichier s'envoie depuis ton ordinateur ; un lien pointe vers un service en ligne ; un dossier range le reste.",
     sections: [
       {
@@ -322,7 +322,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-document",
     title: "Un document, un fichier ou un lien",
-    matches: [path("/documents/document/\\d+"), path("/documents/fichier/\\d+"), path("/documents/lien/\\d+"), path("/inboxes/\\d+"), path("/forwards/\\d+")],
+    matches: [path("/documents/document/\\d+"), path("/documents/file/\\d+"), path("/documents/link/\\d+"), path("/inboxes/\\d+"), path("/forwards/\\d+")],
     intro: "Un élément des documents du projet, avec sa discussion.",
     sections: [
       {
@@ -344,7 +344,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-card-table",
     title: "Le tableau de cartes",
-    matches: [path("/tableaux/\\d+"), path("/colonnes/\\d+")],
+    matches: [path("/card-tables/\\d+"), path("/columns/\\d+")],
     intro: "Un tableau en colonnes, comme un kanban : chaque carte avance d'une colonne à l'autre au fil du travail.",
     sections: [
       {
@@ -370,7 +370,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
   {
     id: "project-card",
     title: "Une carte",
-    matches: [path("/cartes/\\d+"), path("/tableaux/\\d+/cartes/nouvelle")],
+    matches: [path("/cards/\\d+"), path("/card-tables/\\d+/cards/new")],
     intro: "Une carte du tableau : son contenu, qui s'en charge, son échéance et ses étapes.",
     sections: [
       {

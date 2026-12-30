@@ -1,8 +1,8 @@
 require "test_helper"
 
 # v2 : l'onglet « Aperçu » d'une session Academy
-# (`GET /api/v1/my/academy/sessions/:id/apercu`), pour l'écran React
-# `/app/academy/sessions/:id/apercu`. Les lectures de l'écran v1
+# (`GET /api/v1/my/academy/sessions/:id/overview`), pour l'écran React
+# `/app/academy/sessions/:id/overview`. Les lectures de l'écran v1
 # `/participant_lists/:id/overview`, la même garde que l'onglet « Inscrit·es »
 # (l'outil Formation : membre du projet, sans grant `academio`), et les
 # écritures de la fiche par les portes existantes.
@@ -38,7 +38,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   end
 
   def lire(id = @liste.id, headers: {})
-    get "/api/v1/my/academy/sessions/#{id}/apercu", headers: headers
+    get "/api/v1/my/academy/sessions/#{id}/overview", headers: headers
     assert_response :success
     JSON.parse(response.body).fetch("academy_session_apercu")
   end
@@ -53,8 +53,8 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_equal [ @liste.id, @session.id, false ], a.values_at("id", "projet_id", "lecture")
     assert_equal "Taille d'hiver", a.dig("entete", "session", "nom")
     apercu = a.dig("entete", "onglets").find { |o| o["cle"] == "overview" }
-    assert_equal [ "Aperçu", "/app/academy/sessions/#{@liste.id}/apercu" ], apercu.values_at("libelle", "url")
-    assert_equal "/app/academy/sessions/#{@liste.id}/reglages", a.dig("entete", "reglages")
+    assert_equal [ "Aperçu", "/app/academy/sessions/#{@liste.id}/overview" ], apercu.values_at("libelle", "url")
+    assert_equal "/app/academy/sessions/#{@liste.id}/settings", a.dig("entete", "reglages")
     assert_equal "/app/academy/sessions/#{@liste.id}/emails", a.dig("emails_auto", "url"), "the e-mails tab is in v2"
   end
 
@@ -69,11 +69,11 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_equal [ true, false ], [ s[0]["annulee"], s[0]["logistique"] ], "une séance annulée ne porte pas le badge Logistique (v1)"
     assert_equal [ "Jour 1", "8h30 au parking", true, true ], s[1].values_at("titre", "point_rdv", "logistique", "journee")
     assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistique", "journee")
-    assert_equal "/app/academy/sessions/#{@liste.id}/seances/#{tard.id}", s[2]["url"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/classes/#{tard.id}", s[2]["url"]
     assert_equal tard.recordable.starts_at.iso8601, s[2]["debut"]
     assert_equal tard.recordable.ends_at.iso8601, s[2]["fin"]
     assert_nil s[1]["fin"]
-    assert_equal "/app/academy/sessions/#{@liste.id}/seances/new", lire["ajouter_seance"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/classes/new", lire["ajouter_seance"]
   end
 
   test "sans Calendrier : pas de séance, ni « Ajouter une séance »" do
@@ -133,7 +133,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     fermee = session!("Session secrète", membre: @autre)
     fermee.update!(coordinator_note: "Note secrète")
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/apercu"
+    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/overview"
     assert_response :not_found
     assert_not_includes response.body, "secrète"
   end
@@ -141,13 +141,13 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   test "isolation : la session d'un autre hub sort en 404" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
     ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}/apercu"
+    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}/overview"
     assert_response :not_found
   end
 
   test "un jeton sans le scope projecto : 403" do
     delete session_path
-    get "/api/v1/my/academy/sessions/#{@liste.id}/apercu", headers: auth_for(@moi, %w[academio])
+    get "/api/v1/my/academy/sessions/#{@liste.id}/overview", headers: auth_for(@moi, %w[academio])
     assert_response :forbidden
     assert_equal "Taille d'hiver", lire(headers: auth_for(@moi, %w[projecto])).dig("fiche", "nom")
   end

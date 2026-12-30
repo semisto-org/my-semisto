@@ -96,7 +96,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
     connecte @admin, @hub
     # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
-    get "/api/v1/my/hub/reglages/projets"
+    get "/api/v1/my/hub/settings/projects"
     assert_response :success
     p = JSON.parse(response.body)["hub_reglages_projets"]
     noms = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
@@ -120,15 +120,15 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
 
-    { "hub-settings-projects-link" => "/app/hub/reglages/projets",
-      "hub-settings-templates-link" => "/app/hub/reglages/modeles",
-      "hub-settings-todolist-templates-link" => "/app/hub/reglages/modeles-listes",
-      "hub-settings-trash-link" => "/app/hub/reglages/trash",
-      "hub-settings-message-categories-link" => "/app/hub/reglages/categories-messages",
-      "hub-settings-tools-link" => "/app/hub/reglages/outils",
+    { "hub-settings-projects-link" => "/app/hub/settings/projects",
+      "hub-settings-templates-link" => "/app/hub/settings/templates",
+      "hub-settings-todolist-templates-link" => "/app/hub/settings/list-templates",
+      "hub-settings-trash-link" => "/app/hub/settings/trash",
+      "hub-settings-message-categories-link" => "/app/hub/settings/message-categories",
+      "hub-settings-tools-link" => "/app/hub/settings/tools",
       "hub-settings-reassign-link" => "/app/hub/settings/reassign",
-      "hub-settings-exports-link" => "/app/hub/reglages/exports",
-      "hub-settings-groups-link" => "/app/hub/reglages/groupes" }.each do |repere, chemin|
+      "hub-settings-exports-link" => "/app/hub/settings/exports",
+      "hub-settings-groups-link" => "/app/hub/settings/groups" }.each do |repere, chemin|
       assert_select "[data-testid=#{repere}][href=?]", chemin, 1, repere
     end
     # …et plus vers la conso Nova, qui est montée.

@@ -58,7 +58,7 @@ class Administratio::TransactionsController < Administratio::BaseController
     redirect_back fallback_location: administratio_reconciliation_path, alert: e.record.errors.full_messages.to_sentence
   end
 
-  # La liste, la fiche, « nouveau » et « modifier » sont l'écran React `/app/administratif/mouvements` (la fiche
+  # La liste, la fiche, « nouveau » et « modifier » sont l'écran React `/app/administration/transactions` (la fiche
   # EST son formulaire). Compte et mouvement ouvert sont ceux du hub. Le panneau (Turbo Frame) reste servi.
   def index
     redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),

@@ -44,7 +44,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # La liste est en React : la page v1 y redirige, et c'est l'API qui dit ce que l'écran affiche
   # (mêmes projets, même rangement en trois sections).
   def projets_api
-    get "/api/v1/my/hub/reglages/projets"
+    get "/api/v1/my/hub/settings/projects"
     assert_response :success
     JSON.parse(response.body)["hub_reglages_projets"]
   end
@@ -54,7 +54,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   test "un admin du hub est redirigé vers l'écran React des projets" do
     connecte @admin
     get hub_settings_projects_path
-    assert_redirected_to "/app/hub/reglages/projets"
+    assert_redirected_to "/app/hub/settings/projects"
   end
 
   test "un membre non-admin est refoulé, comme partout dans l'Adminland" do
@@ -179,7 +179,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   test "le nom du projet mène au projet" do
     connecte @admin
     ligne = projets_api["ouverts"].find { |x| x["id"] == @ouvert.id }
-    assert_equal "/app/projets/#{@ouvert.id}", ligne["page"]
+    assert_equal "/app/projects/#{@ouvert.id}", ligne["page"]
   end
 
   # v2 (C6, partie B) : la carte mène à l'écran React ; la page v1 reste en place.
@@ -187,7 +187,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     connecte @admin
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/reglages/projets"
+    assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/settings/projects"
   end
   # Régression du 500 de prod : la lecture doit tenir, et nommer le pôle avec le libellé que
   # le modèle porte réellement (`label`, pas `name`).
@@ -203,7 +203,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     refute @ferme.members.exists?(@admin.id)
     connecte @admin
     ligne = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
-    assert_equal "/app/projets/#{@ferme.id}/reglages", ligne["reglages_url"]
+    assert_equal "/app/projects/#{@ferme.id}/settings", ligne["reglages_url"]
     assert_equal false, ligne["nova_watch"]
 
     patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "true" } }

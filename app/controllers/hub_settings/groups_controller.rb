@@ -12,7 +12,7 @@ module HubSettings
   #     donc de perdre ses membres ;
   #   • l'ajout était unitaire là où Michael veut un lot.
   class GroupsController < BaseController
-    # Les groupes sont en React (`/app/hub/reglages/groupes`) ; les gestes (POST, PATCH, DELETE) restent ici.
+    # Les groupes sont en React (`/app/hub/settings/groups`) ; les gestes (POST, PATCH, DELETE) restent ici.
     def index
       redirige_vers_react
     end

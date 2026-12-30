@@ -45,7 +45,7 @@ const GRAND_LIVRE = {
 
 const COQUILLE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   colonnes: { table: "transactions", ordre: Object.keys(LIBELLES), masquees: ["source"], requises: ["counterpart"], defaut: true, libelles: LIBELLES },
 };
 
@@ -71,7 +71,7 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/")) ecrit = true;
       const gl = ecrit && grandLivreApres ? grandLivreApres : grandLivre;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
@@ -80,8 +80,8 @@ function stub({
       const id = url.match(/\/administratio\/transactions\/(\d+)$/)?.[1];
       if (id) return ok({ transaction: gl.transactions.find((t) => t.id === Number(id)) });
       if (url.includes("/administratio/transactions?")) return ok(gl);
-      if (/\/my\/administratif\/mouvements\/\d+/.test(url)) return ok({ mouvement });
-      if (url.includes("/my/administratif/mouvements")) return ok({ administratif_mouvements: COQUILLE });
+      if (/\/my\/administration\/transactions\/\d+/.test(url)) return ok({ mouvement });
+      if (url.includes("/my/administration/transactions")) return ok({ administratif_mouvements: COQUILLE });
       return ok({});
     }),
   );
@@ -106,7 +106,7 @@ describe("Administratif, Mouvements", () => {
 
   it("le tableau : l'entrée et la sortie en deux colonnes, leurs totaux, l'exercice demandé au grand livre", async () => {
     const appels = stub();
-    renderPage("/administratif/mouvements");
+    renderPage("/administration/transactions");
     const tableau = await screen.findByTestId("tableau");
     const entetes = within(tableau)
       .getAllByRole("columnheader")
@@ -127,7 +127,7 @@ describe("Administratif, Mouvements", () => {
 
   it("un mouvement venu de la banque garde sa date, son compte et son montant, et le dit ; le tiers se modifie", async () => {
     stub();
-    renderPage("/administratif/mouvements");
+    renderPage("/administration/transactions");
     await screen.findByTestId("tableau");
     const banque = screen.getAllByTestId("rangee")[1]!;
     expect(within(banque).queryByRole("button", { name: /modifier entrée/ })).toBeNull();
@@ -138,7 +138,7 @@ describe("Administratif, Mouvements", () => {
 
   it("les onglets de la v1 passent au grand livre ; le compte se filtre au bouton", async () => {
     const appels = stub();
-    const router = renderPage("/administratif/mouvements?status=ignored");
+    const router = renderPage("/administration/transactions?status=ignored");
     await screen.findByTestId("tableau");
     expect(appels.some((a) => a.url.includes("/administratio/transactions?") && a.url.includes("tab=ignored"))).toBe(true);
     const onglets = screen.getByRole("navigation", { name: /onglets|statut/i });
@@ -158,7 +158,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { ...LIGNES[0]!, amount_cents: -123450 } })));
       },
     });
-    renderPage("/administratif/mouvements");
+    renderPage("/administration/transactions");
     await screen.findByTestId("tableau");
     const cellule = within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier sortie/ });
     fireEvent.click(cellule);
@@ -183,7 +183,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } }), { status: 201 }));
       },
     });
-    const router = renderPage("/administratif/mouvements");
+    const router = renderPage("/administration/transactions");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("link", { name: "Nouveau mouvement" }));
     const formulaire = await screen.findByTestId("formulaire-mouvement");
@@ -212,7 +212,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
       },
     });
-    renderPage("/administratif/mouvements?piece=1");
+    renderPage("/administration/transactions?piece=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     const bouton = within(fiche).getByRole("button", { name: "Écarter" });
     bouton.focus();
@@ -234,7 +234,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
       },
     });
-    renderPage("/administratif/mouvements?piece=1");
+    renderPage("/administration/transactions?piece=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     expect(within(fiche).getByText(/seul le libellé se corrige encore/)).toBeInTheDocument();
     expect(within(fiche).getByRole("textbox", { name: "Montant, en euros" })).toBeDisabled();
@@ -250,7 +250,7 @@ describe("Administratif, Mouvements", () => {
 
   it("« Réinitialiser les filtres » de la liste vide vide aussi le formulaire", async () => {
     stub({ grandLivre: { ...GRAND_LIVRE, transactions: [], count_all: 0, totals: { count: 0, credit_cents: 0, debit_cents: 0 } } });
-    const router = renderPage("/administratif/mouvements?q=zzz&cash_account_id=6");
+    const router = renderPage("/administration/transactions?q=zzz&cash_account_id=6");
     expect(await screen.findByRole("searchbox", { name: "Recherche" })).toHaveValue("zzz");
     const lien = (await screen.findAllByRole("link", { name: "Réinitialiser les filtres" })).at(-1)!;
     fireEvent.click(lien);
@@ -268,7 +268,7 @@ describe("Administratif, Mouvements", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administratif/mouvements?piece=1");
+    renderPage("/administration/transactions?piece=1");
     const fiche = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer le mouvement" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });
@@ -283,8 +283,8 @@ describe("Administratif, Mouvements", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/mouvements");
+    renderPage("/administration/transactions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif") || a.url.includes("/administratio/"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration") || a.url.includes("/administratio/"))).toBe(false);
   });
 });

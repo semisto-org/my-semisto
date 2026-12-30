@@ -24,15 +24,15 @@ class OuvrirMessagerieTest < ActionDispatch::IntegrationTest
   end
 
   test "les portes d'un salon et d'un ping sont retirées : la v2 a tous leurs gestes" do
-    get "/ouvrir/salon/#{salon(@ailleurs).id}"
+    get "/open/salon/#{salon(@ailleurs).id}"
     assert_response :not_found
     mien = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    get "/ouvrir/ping/#{mien.id}?fil=12"
+    get "/open/ping/#{mien.id}?fil=12"
     assert_response :not_found
   end
 
   test "la porte des vues de la Messagerie est retirée : la v2 les a" do
-    get "/ouvrir/messagerie/#{@hub.id}?vue=saved"
+    get "/open/messagerie/#{@hub.id}?vue=saved"
     assert_response :not_found
   end
 end

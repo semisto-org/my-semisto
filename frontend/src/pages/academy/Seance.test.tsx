@@ -24,8 +24,8 @@ const ENTETE = {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
     du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, jour_j: null,
   },
-  onglets: [onglet("overview", "Aperçu", "/app/academy/sessions/3/apercu"), onglet("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
-  reglages: "/app/academy/sessions/3/reglages",
+  onglets: [onglet("overview", "Aperçu", "/app/academy/sessions/3/overview"), onglet("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
+  reglages: "/app/academy/sessions/3/settings",
 };
 
 const NOUVELLE: PageSeance = {
@@ -35,7 +35,7 @@ const NOUVELLE: PageSeance = {
   lecture: false,
   calendrier_id: 9,
   entete: ENTETE,
-  retour: "/app/academy/sessions/3/apercu",
+  retour: "/app/academy/sessions/3/overview",
   liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null },
   champs: {
     titre: "", debut_date: "2027-03-15", debut_heure: "11:00", fin_date: "2027-03-15", fin_heure: "12:00", journee: false,
@@ -61,7 +61,7 @@ const EXISTANTE: PageSeance = {
 const APERCU: PageApercu = {
   id: 3, projet_id: 11, lecture: false, entete: ENTETE,
   emails_auto: { prevus: [], url: "/participant_lists/3/emails" },
-  note: "", seances: [], ajouter_seance: "/app/academy/sessions/3/seances/new",
+  note: "", seances: [], ajouter_seance: "/app/academy/sessions/3/classes/new",
   fiche: {
     nom: "Concevoir sa forêt comestible", du: null, au: null, type: null, lieu: null, places: 0,
     mode: "closed", mode_libelle: "Fermée", statut: "planned", statut_libelle: "Planifiée", formateurs: [],
@@ -85,16 +85,16 @@ function stub({ seance = EXISTANTE, reponse = [{}, 200] as [unknown, number], ap
         if (apres && reponse[1] < 300) seance = apres;
         return reponse[1] === 204 ? Promise.resolve(new Response(null, { status: 204 })) : ok(reponse[0], reponse[1]);
       }
-      if (url.includes("/my/academy/sessions/3/seances/new")) return ok({ academy_seance: NOUVELLE });
-      if (url.includes("/my/academy/sessions/3/seances/42")) return ok({ academy_seance: seance });
-      if (url.includes("/my/academy/sessions/3/apercu")) return ok({ academy_session_apercu: APERCU });
+      if (url.includes("/my/academy/sessions/3/classes/new")) return ok({ academy_seance: NOUVELLE });
+      if (url.includes("/my/academy/sessions/3/classes/42")) return ok({ academy_seance: seance });
+      if (url.includes("/my/academy/sessions/3/overview")) return ok({ academy_session_apercu: APERCU });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
   return { ecritures };
 }
 
-function renderPage(entree = "/academy/sessions/3/seances/42") {
+function renderPage(entree = "/academy/sessions/3/classes/42") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -112,10 +112,10 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
   it("une nouvelle séance : le fil passe par l'Aperçu, les défauts du composer, « Plus d'options » en v1", async () => {
     stub();
-    renderPage("/academy/sessions/3/seances/new");
+    renderPage("/academy/sessions/3/classes/new");
     expect(await screen.findByRole("heading", { level: 2, name: "Nouvelle séance" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
+    expect(within(ariane).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/3/overview");
     expect(within(ariane).getByText("Nouvelle séance")).toHaveAttribute("aria-current", "page");
     expect(screen.getByLabelText("Début")).toHaveValue("2027-03-15");
     expect(screen.getByLabelText("Heure de début")).toHaveValue("11:00");
@@ -131,7 +131,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
   it("sans titre : rien ne part, le champ le dit et garde le focus", async () => {
     const { ecritures } = stub();
-    renderPage("/academy/sessions/3/seances/new");
+    renderPage("/academy/sessions/3/classes/new");
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter la séance" }));
     const titre = screen.getByLabelText("Titre");
     expect(titre).toHaveAttribute("aria-invalid", "true");
@@ -142,7 +142,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
   it("ajouter : la fin suit le début, la séance part au Calendrier, et l'Aperçu l'annonce", async () => {
     const { ecritures } = stub({ reponse: [{ recording: { id: 50 } }, 201] });
-    const router = renderPage("/academy/sessions/3/seances/new");
+    const router = renderPage("/academy/sessions/3/classes/new");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Jour 1" } });
     fireEvent.change(screen.getByLabelText("Début"), { target: { value: "2027-03-20" } });
     fireEvent.change(screen.getByLabelText("Heure de début"), { target: { value: "09:30" } });
@@ -151,7 +151,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
     fireEvent.change(screen.getByLabelText("À emporter"), { target: { value: "Bottes\nGants" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter la séance" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/apercu"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/overview"));
     expect(ecritures).toEqual([
       {
         methode: "POST",
@@ -168,13 +168,13 @@ describe("Academy, ajouter ou modifier une séance", () => {
     expect(screen.getByRole("heading", { level: 2, name: /Séances/ })).toHaveFocus();
     // Lue une fois, l'annonce quitte l'historique : un rechargement ne la redit pas.
     await waitFor(() => expect(router.state.location.state).toBeNull());
-    expect(router.state.location.pathname).toBe("/academy/sessions/3/apercu");
+    expect(router.state.location.pathname).toBe("/academy/sessions/3/overview");
     expect(screen.getByText("Séance ajoutée.")).toBeInTheDocument();
   });
 
   it("toute la journée sur plusieurs jours : ni heure, la date de fin apparaît", async () => {
     const { ecritures } = stub({ reponse: [{ recording: { id: 50 } }, 201] });
-    renderPage("/academy/sessions/3/seances/new");
+    renderPage("/academy/sessions/3/classes/new");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Stage" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Toute la journée" }));
     expect(screen.queryByLabelText("Heure de début")).not.toBeInTheDocument();
@@ -189,7 +189,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
   it("sur plusieurs jours, un début vidé puis retapé déplace encore la fin", async () => {
     const { ecritures } = stub({ reponse: [{ recording: { id: 50 } }, 201] });
-    renderPage("/academy/sessions/3/seances/new");
+    renderPage("/academy/sessions/3/classes/new");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Stage" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Sur plusieurs jours" }));
     fireEvent.change(screen.getByLabelText("Fin"), { target: { value: "2027-03-16" } });
@@ -230,7 +230,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Jour un" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/apercu"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/overview"));
     expect(ecritures).toHaveLength(1);
     expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/recordings/42/schedule_entry" });
     const corps = (ecritures[0]!.corps as { schedule_entry: Record<string, unknown>; recurring_scope?: string });
@@ -335,7 +335,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
     const panneau = screen.getByRole("group", { name: "Supprimer toute la série ?" });
     expect(within(panneau).getByRole("radio", { name: "Toute la série" })).toBeChecked();
     fireEvent.click(within(panneau).getByRole("button", { name: "Oui, supprimer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/apercu"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/3/overview"));
     expect(ecritures).toEqual([{ methode: "DELETE", url: "/recordings/42/schedule_entry?recurring_scope=all", corps: null }]);
     expect(await screen.findByText("Séance supprimée.")).toBeInTheDocument();
   });
@@ -350,8 +350,8 @@ describe("Academy, ajouter ou modifier une séance", () => {
 
   it("une séance introuvable le dit, avec le chemin du retour", async () => {
     stub();
-    renderPage("/academy/sessions/3/seances/99");
+    renderPage("/academy/sessions/3/classes/99");
     expect(await screen.findByText(/Cette séance est introuvable/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revenir à l'aperçu" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
+    expect(screen.getByRole("link", { name: "Revenir à l'aperçu" })).toHaveAttribute("href", "/academy/sessions/3/overview");
   });
 });

@@ -1,5 +1,5 @@
 # v2 : l'onglet Reporting › Remplissage de l'Academy
-# (`GET /api/v1/my/academy/reporting/remplissage`), sérialisé depuis
+# (`GET /api/v1/my/academy/reporting/occupancy`), sérialisé depuis
 # `Academio::Remplissage`, le service que lit l'écran v1 `/academio/reporting`.
 # « Est-ce que ça se remplit ? » : inscrits, places et présence, par type
 # d'activité puis par date. Les taux sont des fractions (0.5 = 50 %) ou null

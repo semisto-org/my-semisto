@@ -97,7 +97,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_nil t["projets"].first["du"], "le projet du pôle n'a pas de dates de session"
     assert_equal({ "miennes" => false, "session_id" => nil }, t["filtre"])
     assert_includes t["personnes"].map { |p| p["id"] }, @autre.id
-    assert_equal "/app/academy/taches", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
+    assert_equal "/app/academy/tasks", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
   end
 
   test "tâches : le filtre de session met à venir / en cours avant les passées (date décroissante)" do
@@ -117,7 +117,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal %w[a_venir a_venir a_venir passees passees passees], sessions.map { |s| s["groupe"] }
     assert_equal (Date.current - 10).iso8601, sessions.find { |s| s["id"] == recente.id }["du"]
     assert_equal "Ouvrir la session", t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "libelle")
-    assert_match %r{/app/academy/sessions/\d+/taches}, t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "url")
+    assert_match %r{/app/academy/sessions/\d+/tasks}, t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "url")
     assert_nil t["projets"].find { |p| p["id"] == maison.id }&.dig("ouvrir")
   end
 
@@ -356,7 +356,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     sans_lentille!
     get "/api/v1/my/academy/documents"
     assert_response :forbidden
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :forbidden
   end
 
@@ -385,7 +385,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_nil MySemisto::TrainerResources.folder_for(@hub)
 
     assert_difference -> { coffre.children.where(recordable_type: "Vault").count }, 1 do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :created
     dossier = MySemisto::TrainerResources.folder_for(@hub)
@@ -395,7 +395,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal @moi.id, dossier.creator_id
 
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :ok
     assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
@@ -404,12 +404,12 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
 
   test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
     maison = maison!(membre: false)
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :not_found, "sans outil Docs et fichiers"
 
     coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
@@ -422,7 +422,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     post "/api/v1/network/impersonations", params: { user_id: @autre.id, hub_id: @hub.id }, as: :json, headers: ORIGINE
     assert_response :created
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
@@ -438,7 +438,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
       projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording
     end
 
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :not_found
     assert_empty coffre.children.where(recordable_type: "Vault")
   end
@@ -458,10 +458,10 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal 24, verger["capacite"]
     assert verger["hebergement"]
     assert_equal "Ferme", verger["type"]
-    assert_equal "/app/academy/reglages/lieux/#{verger["id"]}", verger["url"]
+    assert_equal "/app/academy/settings/venues/#{verger["id"]}", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
-    assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
+    assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/settings/promo-codes" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
                  l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
   end
 

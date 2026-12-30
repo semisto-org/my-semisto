@@ -24,8 +24,8 @@ const AVEC: ReponsesSession = {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
-    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("answers", "Réponses", "/app/academy/sessions/4/reponses")],
-    reglages: "/app/academy/sessions/4/reglages",
+    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("answers", "Réponses", "/app/academy/sessions/4/answers")],
+    reglages: "/app/academy/sessions/4/settings",
   },
   question: "Quel est ton profil professionnel ?",
   referral_question: "Comment as-tu connu cette formation ?",
@@ -51,7 +51,7 @@ function stub(donnees: ReponsesSession) {
   );
 }
 
-function renderPage(entree = "/academy/sessions/4/reponses") {
+function renderPage(entree = "/academy/sessions/4/answers") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

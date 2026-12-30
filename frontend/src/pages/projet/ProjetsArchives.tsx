@@ -55,7 +55,7 @@ export function ProjetsArchives() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to="/projects" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           Projets
         </Link>
@@ -63,7 +63,7 @@ export function ProjetsArchives() {
           <>
             <span aria-hidden="true" className="text-texte-discret">›</span>
             <Link
-              to={`/projets/dossiers/${d.dossier.id}?hub=${d.hub.id}`}
+              to={`/projects/folders/${d.dossier.id}?hub=${d.hub.id}`}
               className={`inline-flex min-h-11 items-center font-bold text-prune no-underline hover:underline ${focus}`}
               data-testid="archives-dossier"
             >
@@ -88,7 +88,7 @@ export function ProjetsArchives() {
       {err && [403, 404].includes(err.status) ? (
         <p className="m-0 text-encre-douce">
           Ce dossier est introuvable.{" "}
-          <Link to="/projets/archives" className={`font-bold text-prune underline ${focus}`}>
+          <Link to="/projects/archives" className={`font-bold text-prune underline ${focus}`}>
             Voir tous les projets archivés
           </Link>
         </p>
@@ -115,7 +115,7 @@ export function ProjetsArchives() {
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="archived-project-row">
                   <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole_color }} />
                   <div className="min-w-0 flex-1">
-                    <Link to={`/projets/${p.id}`} className={`inline-flex min-h-11 items-center font-bold text-encre hover:text-encre ${focus}`}>
+                    <Link to={`/projects/${p.id}`} className={`inline-flex min-h-11 items-center font-bold text-encre hover:text-encre ${focus}`}>
                       {p.name}
                     </Link>
                     {p.dossier && <span className="ml-2 text-xs text-texte-discret">{p.dossier}</span>}
@@ -156,7 +156,7 @@ export function ProjetsArchives() {
                       )}
                     </div>
                     {!me.data || me.data.current_hub?.id === d.hub.id ? (
-                      <Link to="/hub/reglages/trash" className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
+                      <Link to="/hub/settings/trash" className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
                         Restaurer depuis la corbeille du hub
                       </Link>
                     ) : (

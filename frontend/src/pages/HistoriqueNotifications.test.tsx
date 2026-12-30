@@ -73,7 +73,7 @@ function stub(initial: Historique | null = DONNEES, geste500 = false) {
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/notifications/historique"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/notifications/history"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -99,7 +99,7 @@ describe("Historique des notifications", () => {
     expect(within(groupes[0]!).getByRole("heading", { level: 3, name: "Verger" })).toBeInTheDocument();
     expect(within(groupes[2]!).getByRole("heading", { level: 3, name: "Sans projet" })).toBeInTheDocument();
     // La ligne mène à la cible par la porte qui la marque lue ; sans élément, pas de lien.
-    expect(within(groupes[0]!).getByRole("link", { name: /Julie a commenté «\sTailler les pommiers\s»/ })).toHaveAttribute("href", "/ouvrir/notification/1");
+    expect(within(groupes[0]!).getByRole("link", { name: /Julie a commenté «\sTailler les pommiers\s»/ })).toHaveAttribute("href", "/open/notification/1");
     expect(within(groupes[2]!).queryByRole("link")).not.toBeInTheDocument();
     expect(within(groupes[2]!).getByText(/Ton export est prêt/)).toBeInTheDocument();
     expect(within(groupes[2]!).queryByRole("button", { name: /Arrêter les notifications/ })).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe("Historique des notifications", () => {
     expect(within(precedentes).getByRole("link", { name: /Déjà vu/ })).toBeInTheDocument();
     expect(within(precedentes).getByText("Verger")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Retour à « Pour toi »" })).toHaveAttribute("href", "/notifications");
-    expect(screen.getByRole("link", { name: "Tes conversations (Messagerie)" })).toHaveAttribute("href", "/messagerie");
+    expect(screen.getByRole("link", { name: "Tes conversations (Messagerie)" })).toHaveAttribute("href", "/messaging");
   });
 
   it("l'en-tête d'un groupe mène au projet et compte ses lignes ; la ligne garde son indice et son brief hors du lien", async () => {
@@ -121,7 +121,7 @@ describe("Historique des notifications", () => {
     stub(donnees);
     renderPage();
     const groupe = (await screen.findAllByTestId("historique-groupe"))[0]!;
-    expect(within(groupe).getByRole("link", { name: "Verger" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(within(groupe).getByRole("link", { name: "Verger" })).toHaveAttribute("href", "/open/project/7");
     expect(within(groupe).getByTestId("historique-groupe-compte")).toHaveTextContent("2 notifications");
     expect(within(groupe).getByText("3 voix à attribuer")).toBeInTheDocument();
     const lien = within(groupe).getByRole("link", { name: "Préparer l'ordre du jour" });
@@ -212,6 +212,6 @@ describe("Historique des notifications", () => {
     );
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     const panneau = await screen.findByRole("dialog", { name: "Pour toi" });
-    expect(within(panneau).getByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/historique");
+    expect(within(panneau).getByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/history");
   });
 });

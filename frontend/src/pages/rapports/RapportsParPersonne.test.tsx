@@ -56,13 +56,13 @@ describe("Rapports par personne", () => {
 
   it("tâches : toi par défaut, puis une autre personne choisie dans la liste, gardée dans l'adresse", async () => {
     const { urls } = stub();
-    const router = renderPage("/rapports/taches");
+    const router = renderPage("/reports/tasks");
     await attendreFocus("heading", { level: 1, name: "Tâches d'une personne" });
     expect(await screen.findByText("Semer les engrais verts")).toBeInTheDocument();
     expect(urls[0]).toBe("/api/v1/reports/assignments");
     const nav = screen.getByTestId("rapports-nav");
-    expect(within(nav).getByRole("link", { name: "Tâches d'une personne" })).toHaveAttribute("href", "/rapports/taches");
-    expect(within(nav).getByRole("link", { name: "Activité d'une personne" })).toHaveAttribute("href", "/rapports/activite");
+    expect(within(nav).getByRole("link", { name: "Tâches d'une personne" })).toHaveAttribute("href", "/reports/tasks");
+    expect(within(nav).getByRole("link", { name: "Activité d'une personne" })).toHaveAttribute("href", "/reports/activity");
 
     const champ = await screen.findByRole("combobox", { name: "Personne" });
     expect(champ).toHaveValue("Léa M. (moi)");
@@ -78,13 +78,13 @@ describe("Rapports par personne", () => {
 
   it("tâches d'une personne sans rien d'assigné : l'état vide la nomme ; toi : « Rien ne t'est assigné »", async () => {
     stub();
-    renderPage("/rapports/taches?person_id=9");
+    renderPage("/reports/tasks?person_id=9");
     expect(await screen.findByTestId("rapport-vide")).toHaveTextContent(/Rien n'est assigné à .+ en ce moment\./);
   });
 
   it("une personne qui n'est plus dans le hub : on retombe sur toi et on le dit, sans écran vide", async () => {
     const { urls } = stub();
-    renderPage("/rapports/taches?person_id=999");
+    renderPage("/reports/tasks?person_id=999");
     expect(await screen.findByTestId("rapport-personne-absente")).toHaveTextContent("Cette personne n'est plus dans le hub");
     expect(await screen.findByText("Semer les engrais verts")).toBeInTheDocument();
     expect(urls).toEqual(["/api/v1/reports/assignments"]);
@@ -93,7 +93,7 @@ describe("Rapports par personne", () => {
 
   it("activité d'une personne qui n'est plus dans le hub : ton activité, et le message", async () => {
     const { urls } = stub();
-    renderPage("/rapports/activite?person_id=999");
+    renderPage("/reports/activity?person_id=999");
     expect(await screen.findByTestId("rapport-personne-absente")).toBeInTheDocument();
     expect(await screen.findByText("as créé « Plan »")).toBeInTheDocument();
     expect(urls.every((u) => u.startsWith("/api/v1/people/1/activity"))).toBe(true);
@@ -101,7 +101,7 @@ describe("Rapports par personne", () => {
 
   it("tâches : le chargement d'une autre personne se dit", async () => {
     stub();
-    renderPage("/rapports/taches");
+    renderPage("/reports/tasks");
     await screen.findByText("Semer les engrais verts");
     const champ = await screen.findByRole("combobox", { name: "Personne" });
     fireEvent.focus(champ);
@@ -113,7 +113,7 @@ describe("Rapports par personne", () => {
 
   it("activité : changer de période au clavier garde le focus sur le radio choisi", async () => {
     stub();
-    renderPage("/rapports/activite");
+    renderPage("/reports/activity");
     await screen.findByText("as créé « Plan »");
     const periode = screen.getByRole("group", { name: "Période" });
     const sept = within(periode).getByRole("radio", { name: "7 jours" });
@@ -126,7 +126,7 @@ describe("Rapports par personne", () => {
 
   it("activité : toi par défaut, la période et la personne gardées dans l'adresse", async () => {
     const { urls } = stub();
-    const router = renderPage("/rapports/activite?days=7");
+    const router = renderPage("/reports/activity?days=7");
     await attendreFocus("heading", { level: 1, name: "Activité d'une personne" });
     expect(await screen.findByText("as créé « Plan »")).toBeInTheDocument();
     expect(urls[0]).toBe("/api/v1/people/1/activity?days=7");
@@ -146,13 +146,13 @@ describe("Rapports par personne", () => {
 
   it("activité sans rien : l'état vide dit la période", async () => {
     stub({ activiteVide: true });
-    renderPage("/rapports/activite?person_id=7");
+    renderPage("/reports/activity?person_id=7");
     expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Camille D. n'a rien fait ces 30 derniers jours");
   });
 
   it("la liste des personnes qui ne charge pas se dit", async () => {
     stub({ personnes: null });
-    renderPage("/rapports/taches");
+    renderPage("/reports/tasks");
     expect(await screen.findByTestId("rapports-personnes-echec")).toBeInTheDocument();
   });
 });

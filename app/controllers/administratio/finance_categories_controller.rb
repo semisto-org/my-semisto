@@ -11,7 +11,7 @@
 class Administratio::FinanceCategoriesController < Administratio::BaseController
   before_action :set_category, only: %i[update destroy move]
 
-  # Le référentiel est en React (`/app/administratif/categories`) ; ajouter, renommer,
+  # Le référentiel est en React (`/app/administration/categories`) ; ajouter, renommer,
   # ordonner, archiver, supprimer et rattacher (POST, PATCH, DELETE) restent ici.
   def index = redirige_vers_react
 

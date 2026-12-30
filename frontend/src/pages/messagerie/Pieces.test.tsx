@@ -138,7 +138,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("Joindre : l'envoi direct (checksum, PUT), la progression, puis le message part avec ses fichiers seuls", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
     joindre([new File(["abc"], "devis.pdf", { type: "application/pdf" })]);
@@ -164,7 +164,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("annuler un envoi en cours l'interrompt ; un fichier de plus de 100 Mo est refusé sans partir", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     joindre([new File(["abc"], "film.mp4", { type: "video/mp4" })]);
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
@@ -181,7 +181,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("glisser-déposer sur la conversation et coller une image dans le champ les joignent au message", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     const section = region.closest("section")!;
     const transfert = { types: ["Files"], files: [new File(["a"], "photo.jpg", { type: "image/jpeg" })], dropEffect: "" };
@@ -221,7 +221,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
     vi.stubGlobal("MediaRecorder", FauxEnregistreur);
     const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [pistes] });
     Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     // À chaque étape, le bouton qui disparaît passe le focus au suivant.
     const micro = screen.getByRole("button", { name: "Enregistrer une note vocale" });
@@ -266,7 +266,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
   it("une note dont l'envoi échoue se renvoie telle quelle avec « Réessayer », puis part", async () => {
     simulerMicro();
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
     fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
@@ -289,7 +289,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
   it("sans MediaRecorder, le 🎙 ne s'affiche pas ; la durée d'une note WebM se sonde avant lecture", async () => {
     stub();
     vi.stubGlobal("MediaRecorder", undefined);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enregistrer une note vocale" })).toBeNull();
@@ -310,7 +310,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("l'affichage : la note vocale se lit, le PDF et les fichiers se téléchargent avec leur taille", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     expect(screen.getByLabelText("Note vocale")).toHaveAttribute("src", "/rails/active_storage/blobs/9/voice-note.webm");
     const telecharger = screen.getByRole("link", { name: /plan\.pdf.*télécharger/ });
@@ -320,7 +320,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("la visionneuse : flèches entre les images de la conversation, focus piégé, Échap rend le focus à la vignette", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const vignette = await screen.findByRole("button", { name: "Agrandir pommier.jpg" });
     vignette.focus();
     fireEvent.click(vignette);
@@ -354,7 +354,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("le sélecteur d'emoji insère dans le message ; Échap le ferme et rend le focus", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     const bouton = screen.getByRole("button", { name: "Emoji" });
     fireEvent.click(bouton);
@@ -385,7 +385,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("retirer un fichier : le focus va au suivant, au précédent, puis à Joindre ; et c'est annoncé", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     joindre([new File(["a"], "a.txt"), new File(["b"], "b.txt"), new File(["c"], "c.txt")]);
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(3));
@@ -408,7 +408,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("un fichier en échec bloque l'envoi et le dit ; le message ne dépasse pas 200 Mo", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("Les photos du verger");
     joindre([new File(["a"], "a.png", { type: "image/png" })]);
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
@@ -432,7 +432,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
   it("dans le panneau d'un fil : joindre un fichier, et la réponse part dans le fil avec lui", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40/fil/11");
+    renderPage("/messaging/channel/40/thread/11");
     const panneau = await screen.findByRole("complementary", { name: "Fil" });
     const champ = await within(panneau).findByRole("textbox", { name: "Répondre dans le fil" });
     const input = panneau.querySelector<HTMLInputElement>("input[type=file]")!;

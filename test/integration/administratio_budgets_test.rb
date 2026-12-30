@@ -24,9 +24,9 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
   # montants figés) est prouvé par `api_my_administratif_budget_test.rb`.
   test "la page du budget redirige vers React, avec la structure et l'année retenues" do
     get administratio_budget_path(structure_id: @structure.id, year: @year)
-    assert_redirected_to "/app/administratif/budget?annee=#{@year}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/budget?annee=#{@year}&structure_id=#{@structure.id}"
     get administratio_budget_path # sans paramètre : structure par défaut du hub, exercice en cours
-    assert_redirected_to "/app/administratif/budget?annee=#{@year}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/budget?annee=#{@year}&structure_id=#{@structure.id}"
   end
 
   test "pré-remplir, corriger, budgéter le hors-budget, approuver puis retirer" do

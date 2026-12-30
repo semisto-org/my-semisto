@@ -1,4 +1,4 @@
-# v2 : les PRODUITS du comptoir en React (`/app/administratif/produits`), tels
+# v2 : les PRODUITS du comptoir en React (`/app/administration/products`), tels
 # que l'écran v1 `Administratio::ProductsController#index` les compose : tout le
 # catalogue du hub (un produit n'a pas d'exercice), trié par nom, le stock et sa
 # valeur au prix TTC en pied, et les colonnes choisies par la personne

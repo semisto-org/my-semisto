@@ -10,7 +10,7 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   before_action :require_hub_admin!, only: %i[new create destroy]
 
   def index
-    # Le barème est en React (`/app/administratif/membres/bareme`) : lisible par la
+    # Le barème est en React (`/app/administration/members/fee-scale`) : lisible par la
     # lentille, ses gestes (ajouter, retirer) sont ceux de l'API.
     redirige_vers_react
   end

@@ -1,9 +1,9 @@
 module Api
   module V1
     # v2 : les présences d'une session Academy (`:id` = recording de la
-    # ParticipantList), pour les écrans React `/app/academy/sessions/:id/presences`
+    # ParticipantList), pour les écrans React `/app/academy/sessions/:id/attendance`
     # (la matrice, v1 `participant_lists/attendances#show`) et
-    # `/app/academy/sessions/:id/jour-j` (l'accueil du jour, v1
+    # `/app/academy/sessions/:id/day-of` (l'accueil du jour, v1
     # `participant_lists/day_of#show`).
     #
     # LA GARDE EST CELLE DE L'ÉCRAN v1 (`visible_recording!`) : scope `projecto`

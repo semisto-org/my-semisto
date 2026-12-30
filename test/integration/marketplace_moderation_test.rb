@@ -176,8 +176,8 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
     get "/hub_settings?ancienne=1"
     assert_select "[data-testid=hub-settings-marketplace-link]"
     get "/hub_settings/marketplace"
-    assert_redirected_to "/app/hub/reglages/marketplace"
-    get "/api/v1/my/hub/reglages/marketplace"
+    assert_redirected_to "/app/hub/settings/marketplace"
+    get "/api/v1/my/hub/settings/marketplace"
     assert_equal 5, response.parsed_body["hub_reglages_marketplace"]["monthly_reward_cap"], "le plafond par défaut"
 
     patch "/hub_settings/marketplace", params: { moderator_ids: [ @moderator.id, "" ], monthly_reward_cap: "3" }

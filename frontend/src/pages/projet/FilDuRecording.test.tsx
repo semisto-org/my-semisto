@@ -83,7 +83,7 @@ function stub(etat: MessageDuProjet, refus: Record<string, { status: number; cod
 }
 
 function renderPage(hash = "") {
-  const router = createMemoryRouter(routes, { initialEntries: [`/projets/7/messages/101${hash}`] });
+  const router = createMemoryRouter(routes, { initialEntries: [`/projects/7/messages/101${hash}`] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

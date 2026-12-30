@@ -1,7 +1,7 @@
 # L'écriture d'UN champ d'une pièce (dépense, recette) depuis sa cellule, « façon
 # Airtable » (2026-10-21). Le même geste sert l'écran v1
 # (`Administratio::EditionEnLigne`) et l'écran v2 (`PATCH
-# /api/v1/my/administratif/depenses/:id/champ`) : mêmes validations, même
+# /api/v1/my/administration/expenses/:id/field`) : mêmes validations, même
 # journal des pièces, même verrou d'exercice clôturé que la fiche.
 #
 # Tout refus lève `ActiveRecord::RecordInvalid`, l'erreur portée par le champ.

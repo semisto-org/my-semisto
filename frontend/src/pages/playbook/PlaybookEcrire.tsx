@@ -118,7 +118,7 @@ export function PlaybookChapitreNouveau() {
 
   if (!accueil.data)
     return (
-      <Cadre courant="/app/playbook/chapitres/nouveau">
+      <Cadre courant="/app/playbook/chapters/new">
         <Attente requete={accueil} quoi="le Playbook" titre="Nouveau chapitre" introuvable="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
       </Cadre>
     );
@@ -137,14 +137,14 @@ export function PlaybookChapitreNouveau() {
     creer.mutate(
       { title: titre.trim(), description: htmlDe(editeur, "") },
       {
-        onSuccess: (r) => navigate(`/playbook/chapitres/${r.playbook_chapter.id}`, { state: { annonce: r.notice } }),
+        onSuccess: (r) => navigate(`/playbook/chapters/${r.playbook_chapter.id}`, { state: { annonce: r.notice } }),
         onError: (err) => setAlerte(message(err)?.message ?? "Le chapitre n'a pas pu être créé. Ton texte est gardé."),
       },
     );
   };
 
   return (
-    <Cadre courant="/app/playbook/chapitres/nouveau">
+    <Cadre courant="/app/playbook/chapters/new">
       <EnTete retour="/playbook" retourLibelle="Playbook" titre="Nouveau chapitre" h1={h1} />
       {!accueil.data.gestion ? (
         <p className="m-0 text-encre-douce">{ADMINS}</p>
@@ -177,12 +177,12 @@ export function PlaybookChapitreModifier() {
   const [annonce, annoncer] = useAnnouncer();
   const interdit = !d && requete.error instanceof ApiError && requete.error.status === 403;
   useFocusALArrivee(d ? `modifier-chapitre-${d.id}` : interdit ? "interdit" : null, h1);
-  const courant = `/app/playbook/chapitres/${id}`;
+  const courant = `/app/playbook/chapters/${id}`;
 
   if (interdit)
     return (
       <Cadre courant={courant}>
-        <EnTete retour={`/playbook/chapitres/${id}`} retourLibelle="Le chapitre" titre="Modifier le chapitre" h1={h1} />
+        <EnTete retour={`/playbook/chapters/${id}`} retourLibelle="Le chapitre" titre="Modifier le chapitre" h1={h1} />
         <p className="m-0 text-encre-douce">{ADMINS}</p>
       </Cadre>
     );
@@ -200,7 +200,7 @@ export function PlaybookChapitreModifier() {
     );
   return (
     <Cadre courant={courant}>
-      <EnTete retour={`/playbook/chapitres/${d.id}`} retourLibelle={d.titre} titre="Modifier le chapitre" h1={h1} />
+      <EnTete retour={`/playbook/chapters/${d.id}`} retourLibelle={d.titre} titre="Modifier le chapitre" h1={h1} />
       <p role="status" className="sr-only">
         {annonce}
       </p>
@@ -238,7 +238,7 @@ function FormulaireChapitre({ d }: { d: EditionChapitre }) {
     modifier.mutate(
       { title: titre.trim(), ...(d.description.editable ? { description: htmlDe(editeur, initial) } : {}) },
       {
-        onSuccess: (r) => navigate(`/playbook/chapitres/${d.id}`, { state: { annonce: r.notice } }),
+        onSuccess: (r) => navigate(`/playbook/chapters/${d.id}`, { state: { annonce: r.notice } }),
         onError: (err) => setAlerte(message(err)?.message ?? "Le chapitre n'a pas pu être enregistré. Ton texte est gardé."),
       },
     );
@@ -251,7 +251,7 @@ function FormulaireChapitre({ d }: { d: EditionChapitre }) {
         <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <Link to={`/playbook/chapitres/${d.id}`} className={lienDiscret}>
+        <Link to={`/playbook/chapters/${d.id}`} className={lienDiscret}>
           Annuler
         </Link>
       </div>
@@ -477,7 +477,7 @@ export function PlaybookPageNouvelle() {
   const d = requete.data;
   const creer = useCreerPage(chapitreId);
   useFocusALArrivee(d ? `nouvelle-page-${chapitreId}` : null, h1);
-  const courant = `/app/playbook/chapitres/${chapitreId}`;
+  const courant = `/app/playbook/chapters/${chapitreId}`;
   if (!chapitreId || !d)
     return (
       <Cadre courant={courant}>
@@ -492,13 +492,13 @@ export function PlaybookPageNouvelle() {
     );
   return (
     <Cadre courant={courant}>
-      <EnTete retour={`/playbook/chapitres/${d.chapitre.id}`} retourLibelle={d.chapitre.titre} titre="Nouvelle page" h1={h1} sur={d.chapitre.titre} />
+      <EnTete retour={`/playbook/chapters/${d.chapitre.id}`} retourLibelle={d.chapitre.titre} titre="Nouvelle page" h1={h1} sur={d.chapitre.titre} />
       <FormulairePage
         depart={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.auteurs }}
         corps={{ editable: true, source_html: "" }}
         statuts={d.statuts}
         membres={d.membres}
-        annuler={`/playbook/chapitres/${d.chapitre.id}`}
+        annuler={`/playbook/chapters/${d.chapitre.id}`}
         envoi={creer.isPending}
         envoyer={(p, faits) => creer.mutate(p, faits)}
       />
@@ -782,12 +782,12 @@ export function PlaybookCorbeille() {
 
   if (!d && !interdit)
     return (
-      <Cadre courant="/app/playbook/corbeille">
+      <Cadre courant="/app/playbook/trash">
         <Attente requete={requete} quoi="la corbeille" titre="Corbeille du Playbook" introuvable="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
       </Cadre>
     );
   return (
-    <Cadre courant="/app/playbook/corbeille">
+    <Cadre courant="/app/playbook/trash">
       <EnTete retour="/playbook" retourLibelle="Playbook" titre="Corbeille du Playbook" h1={h1} />
       <p role="status" className="sr-only">
         {annonce}

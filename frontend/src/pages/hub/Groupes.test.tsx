@@ -22,7 +22,7 @@ const zoe = { user_id: 3, nom: "Zoé Leroy", email: "zoe@exemple.org" };
 
 const BASE: ReglagesGroupes = {
   hub: { id: 1, nom: "Semisto Wallonie" },
-  navigation: [{ cle: "personnes", libelle: "Personnes", entrees: [{ cle: "groupes", libelle: "Groupes", url: "/app/hub/reglages/groupes" }] }],
+  navigation: [{ cle: "personnes", libelle: "Personnes", entrees: [{ cle: "groupes", libelle: "Groupes", url: "/app/hub/settings/groups" }] }],
   groupes: [
     { id: 5, nom: "Équipe design", handle: "equipe-design", membres: [lea, tom], projets: [{ id: 100, nom: "Forêt comestible de Namur" }] },
     { id: 6, nom: "Pépinière", handle: "pepiniere", membres: [], projets: [] },
@@ -49,7 +49,7 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
         if (r[1] < 300) r[2]?.(etat);
         return ok(r[0], r[1]);
       }
-      if (url === "/api/v1/my/hub/reglages/groupes") return ok({ hub_reglages_groupes: etat });
+      if (url === "/api/v1/my/hub/settings/groups") return ok({ hub_reglages_groupes: etat });
       return ok({});
     }),
   );
@@ -57,7 +57,7 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/hub/reglages/groupes"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/hub/settings/groups"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

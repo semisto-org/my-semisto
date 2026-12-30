@@ -1,4 +1,4 @@
-# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/reglages`),
+# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/settings`),
 # lu comme l'écran v1 `trainings#edit` : la session (nom, dates), le type et le
 # lieu, les détails (statut, inscription, places, drapeaux, animateur·rices,
 # accès My Semisto, checklist, note, album, bilan), un résumé du prix (réglé sur
@@ -15,7 +15,7 @@ class AcademySessionReglagesResource
   attribute(:entete) do |r|
     ps = r[:page_session]
     { session: AcademySessionResource.session(ps), onglets: AcademySessionResource.onglets(ps, false),
-      reglages: "/app/academy/sessions/#{ps.list.id}/reglages" }
+      reglages: "/app/academy/sessions/#{ps.list.id}/settings" }
   end
 
   attribute :champs do |r|
@@ -69,11 +69,11 @@ class AcademySessionReglagesResource
       tva: tva.positive? ? tva.to_f : nil,
       autres_tarifs: [ ps.categories.size - 1, 0 ].max,
       packs: ps.packs,
-      modifier: "/app/academy/sessions/#{ps.list.id}/prix"
+      modifier: "/app/academy/sessions/#{ps.list.id}/pricing"
     }
   end
 
-  attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/apercu" }
+  attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/overview" }
 
   attribute :suppression do |r|
     inscrits = r[:activity].academy_participants_count

@@ -37,7 +37,7 @@ export function DocumentsEnTete({
 
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(nom ? [{ libelle: nom, to: `/projets/${id}` }] : [])]} />
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(nom ? [{ libelle: nom, to: `/projects/${id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1
           ref={titre}

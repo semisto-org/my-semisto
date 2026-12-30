@@ -63,7 +63,7 @@ const CAISSE: Caisse = {
     admin: true,
   },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
     groupes: [
       {
         cle: "argent",
@@ -72,7 +72,7 @@ const CAISSE: Caisse = {
           {
             cle: "caisse",
             libelle: "Caisse",
-            url: "/app/administratif/caisse?exercice=2026",
+            url: "/app/administration/cash?exercice=2026",
             badge: null,
           },
         ],
@@ -109,7 +109,7 @@ const CAISSE: Caisse = {
         type: "Expense",
         id: 41,
         name: "Facture papeterie",
-        url: "/app/administratif/depenses?piece=41",
+        url: "/app/administration/expenses?piece=41",
       },
       frozen: "reconciled",
     }),
@@ -118,7 +118,7 @@ const CAISSE: Caisse = {
   tronque: false,
   clotures: [{ du: "2025-01-01", au: "2025-12-31", libelle: "2025" }],
   categories: ["Fournitures", "Ventes"],
-  grand_livre_url: "/app/administratif/mouvements?cash_account_id=7",
+  grand_livre_url: "/app/administration/transactions?cash_account_id=7",
 };
 
 type Appel = { url: string; method: string; body?: string };
@@ -146,13 +146,13 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: caisse.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: caisse.colonnes });
       if (url.includes("/administratio/transactions") && method !== "GET") {
         if (refus) return ok({ error: refus }, 422);
         if (method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
         return ok({ transaction: caisse.lignes[0] }, method === "POST" ? 201 : 200);
       }
-      if (url.includes("/my/administratif/caisse")) return ok({ administratif_caisse: caisse });
+      if (url.includes("/my/administration/cash")) return ok({ administratif_caisse: caisse });
       return ok({});
     }),
   );
@@ -183,10 +183,10 @@ describe("Administratif, Caisse", () => {
 
   it("la carte de solde, les mouvements de l'exercice en entrée et sortie, leurs totaux", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse?structure_id=1");
+    renderPage("/administration/cash?structure_id=1");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Caisse" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.endsWith("/my/administratif/caisse?structure_id=1"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/administration/cash?structure_id=1"))).toBe(true);
     const solde = screen.getByTestId("solde");
     expect(solde.textContent).toMatch(/87,50\s?€/);
     expect(solde.textContent).toMatch(/200,00\s?€/);
@@ -203,8 +203,8 @@ describe("Administratif, Caisse", () => {
       within(ancienne!).getByRole("link", {
         name: "Rapproché · Facture papeterie",
       }),
-    ).toHaveAttribute("href", "/administratif/depenses?piece=41");
-    expect(screen.getByRole("link", { name: "Voir dans le grand livre" })).toHaveAttribute("href", "/administratif/mouvements?cash_account_id=7");
+    ).toHaveAttribute("href", "/administration/expenses?piece=41");
+    expect(screen.getByRole("link", { name: "Voir dans le grand livre" })).toHaveAttribute("href", "/administration/transactions?cash_account_id=7");
     // La structure est requise : pas de « Toutes les structures ».
     expect(screen.queryByRole("option", { name: /Toutes/ })).toBeNull();
   });
@@ -216,14 +216,14 @@ describe("Administratif, Caisse", () => {
         solde: { cents: -500, entrees: 0, sorties: 500, negatif: true },
       },
     });
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     const solde = await screen.findByTestId("solde");
     expect(within(solde).getByText(/Le solde de la caisse est négatif/)).toBeInTheDocument();
   });
 
   it("la saisie : un montant illisible est signalé avant l'envoi ; « 1 234,56 » part tel quel, et c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     const saisie = await screen.findByTestId("saisie");
     const montant = within(saisie).getByRole("textbox", {
       name: "Montant (€)",
@@ -276,7 +276,7 @@ describe("Administratif, Caisse", () => {
 
   it("le verrou d'exercice : une date dans un exercice clôturé est refusée avant l'envoi", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     const saisie = await screen.findByTestId("saisie");
     fireEvent.change(within(saisie).getByRole("textbox", { name: "Montant (€)" }), { target: { value: "5" } });
     const date = within(saisie).getByLabelText("Date");
@@ -293,7 +293,7 @@ describe("Administratif, Caisse", () => {
     stub({
       refus: { code: "fiscal_year_closed", messages: ["Exercice clôturé"] },
     });
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     const saisie = await screen.findByTestId("saisie");
     fireEvent.change(within(saisie).getByRole("textbox", { name: "Montant (€)" }), { target: { value: "5" } });
     fireEvent.click(within(saisie).getByRole("button", { name: "Ajouter le mouvement" }));
@@ -306,7 +306,7 @@ describe("Administratif, Caisse", () => {
 
   it("une cellule Sortie se corrige sur place ; une ligne d'un exercice clôturé ne propose que son libellé", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     await screen.findByTestId("tableau");
     const [premiere, , ancienne] = screen.getAllByTestId("rangee");
     fireEvent.click(within(premiere!).getByRole("button", { name: /modifier sortie/ }));
@@ -330,7 +330,7 @@ describe("Administratif, Caisse", () => {
 
   it("le tiroir d'un mouvement verrouillé : il le dit, ne propose ni la suppression ni le montant", async () => {
     stub();
-    renderPage("/administratif/caisse?mouvement=3");
+    renderPage("/administration/cash?mouvement=3");
     const f = await screen.findByTestId("fiche-mouvement");
     expect(screen.getByRole("dialog", { name: "Tiers 3" })).toBeInTheDocument();
     expect(within(f).getByText(/exercice clôturé : seul son libellé se modifie encore/)).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe("Administratif, Caisse", () => {
 
   it("modifier : seuls les champs changés partent ; un montant garde son sens", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse?mouvement=1");
+    renderPage("/administration/cash?mouvement=1");
     const f = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(f).getByRole("button", { name: "Modifier" }));
     const form = within(f).getByRole("form", { name: "Modifier le mouvement" });
@@ -368,7 +368,7 @@ describe("Administratif, Caisse", () => {
 
   it("supprimer : le motif est exigé, puis le focus va à la rangée voisine et c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/administratif/caisse?mouvement=1");
+    renderPage("/administration/cash?mouvement=1");
     const f = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
     const form = within(f).getByRole("form", {
@@ -402,7 +402,7 @@ describe("Administratif, Caisse", () => {
         messages: ["Ce mouvement ne se supprime pas."],
       },
     });
-    renderPage("/administratif/caisse?mouvement=1");
+    renderPage("/administration/cash?mouvement=1");
     const f = await screen.findByTestId("fiche-mouvement");
     const modifier = within(f).getByRole("button", { name: "Modifier" });
     fireEvent.click(modifier);
@@ -423,8 +423,8 @@ describe("Administratif, Caisse", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/caisse");
+    renderPage("/administration/cash");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

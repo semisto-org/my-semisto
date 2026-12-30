@@ -72,7 +72,7 @@ export function TodolistPage({ enModale = false }: { enModale?: boolean } = {}) 
       {!enModale && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
-          to={valide || depuisAcademy ? retour : "/projets"}
+          to={valide || depuisAcademy ? retour : "/projects"}
           className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune"
         >
           <span aria-hidden="true">←</span>
@@ -94,7 +94,7 @@ export function TodolistPage({ enModale = false }: { enModale?: boolean } = {}) 
           <p className="m-0 text-encre-douce">
             Cette liste est introuvable, ou tu n'y as pas accès.{" "}
             <Link
-              to={valide || depuisAcademy ? retour : "/projets"}
+              to={valide || depuisAcademy ? retour : "/projects"}
               className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               {depuisAcademy ? "Voir les tâches d'Academy" : valide ? (estCollectif(id) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}

@@ -6,7 +6,7 @@ export function LienCorbeille({ projetId, classe }: { projetId: number; classe: 
   return (
     <p className="m-0 text-encre-douce">
       Un élément supprimé se retrouve dans{" "}
-      <Link to={`/projets/${projetId}/corbeille`} className={classe}>
+      <Link to={`/projects/${projetId}/trash`} className={classe}>
         la corbeille du projet
       </Link>
       .

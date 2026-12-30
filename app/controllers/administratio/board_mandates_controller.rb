@@ -3,7 +3,7 @@
 # de saisie. Admins du hub ; tout revient à l'écran Gouvernance.
 #
 # v2 : le formulaire est le tiroir de l'écran React Gouvernance
-# (`/app/administratif/gouvernance?piece=nouveau|:id`, API
+# (`/app/administration/governance?piece=nouveau|:id`, API
 # `/api/v1/administratio/mandates`) : `new` et `edit` y mènent. Les écritures
 # restent là pour les formulaires déjà ouverts ; un refus se lit sur l'écran React.
 class Administratio::BoardMandatesController < Administratio::BaseController

@@ -26,8 +26,8 @@ const CADRE = {
       cle: "hub",
       libelle: "Le hub",
       entrees: [
-        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/hub/reglages/categories-financieres" },
-        { cle: "poles", libelle: "Pôles", url: "/app/hub/reglages/poles" },
+        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/hub/settings/finance-categories" },
+        { cle: "poles", libelle: "Pôles", url: "/app/hub/settings/poles" },
       ],
     },
   ],
@@ -71,7 +71,7 @@ function stub(etat: ReglagesCategoriesFinancieres, { role = "admin", refus = {} 
         etat.categories.push({ id: 9, libelle: corps.label, cote: corps.kind as "both", actif: true });
         return ok({ finance_category: {} }, 201);
       }
-      if (url === "/api/v1/my/hub/reglages/categories-financieres") return ok({ hub_reglages_categories_financieres: etat });
+      if (url === "/api/v1/my/hub/settings/finance-categories") return ok({ hub_reglages_categories_financieres: etat });
       return ok({});
     }),
   );
@@ -79,7 +79,7 @@ function stub(etat: ReglagesCategoriesFinancieres, { role = "admin", refus = {} 
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/hub/reglages/categories-financieres"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/hub/settings/finance-categories"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

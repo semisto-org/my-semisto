@@ -45,7 +45,7 @@ const FICHE = {
     liees: { titre: "Organisations liées", contacts: [] },
     notes_html: null,
   },
-  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5" },
+  liens: { modifier: "/app/contacts/5/edit", fusion: "/contacto/merges/new?contact_id=5" },
   onglet_acces: true,
   academy: null,
   bookmarked: false,
@@ -77,8 +77,8 @@ const ACTIVE: ContactAcces = {
   },
   lentilles: LENTILLES,
   projets: [
-    { id: 70, nom: "Verger Exemple", url: "/app/projets/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
-    { id: 71, nom: "Mare Exemple", url: "/app/projets/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
+    { id: 70, nom: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
+    { id: 71, nom: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
   ],
   projets_ajoutables: [{ id: 72, nom: "Haie Exemple" }],
   activer: { possible: true, nouveau_compte: false },
@@ -112,7 +112,7 @@ function stub({ acces = ACTIVE, prise = 201, apres = acces }: { acces?: ContactA
       if (url.endsWith("/me")) return ok(me);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.endsWith("/acces/prise-identite"))
+      if (url.endsWith("/access/impersonation"))
         return prise === 201
           ? ok(
               etat.prise_identite.mode === "team"
@@ -122,12 +122,12 @@ function stub({ acces = ACTIVE, prise = 201, apres = acces }: { acces?: ContactA
             )
           : ok({ error: { code: "impersonation_unavailable" } }, prise);
       if (method !== "GET") etat = apres;
-      if (url.endsWith("/acces/hub")) return ok({ contact_acces: apres, invite: true }, 201);
-      if (url.endsWith("/acces/projets") && method === "POST") return ok({ contact_acces: apres }, 201);
-      if (url.includes("/acces/projets/") && method === "DELETE") return ok({ contact_acces: apres });
-      if (url.endsWith("/my/contacts/5/acces")) return ok({ contact_acces: etat });
+      if (url.endsWith("/access/hub")) return ok({ contact_acces: apres, invite: true }, 201);
+      if (url.endsWith("/access/projects") && method === "POST") return ok({ contact_acces: apres }, 201);
+      if (url.includes("/access/projects/") && method === "DELETE") return ok({ contact_acces: apres });
+      if (url.endsWith("/my/contacts/5/access")) return ok({ contact_acces: etat });
       if (url.endsWith("/my/contacts/5")) return ok({ contacts_fiche: FICHE });
-      if (url.includes("/lentilles") || url.includes("/hub_settings/") || url.includes("/lien-connexion"))
+      if (url.includes("/lenses") || url.includes("/hub_settings/") || url.includes("/login-link"))
         return ok({ envoye_a: "alice@exemple.org" }, method === "POST" ? 201 : 200);
       return ok({});
     }),
@@ -161,7 +161,7 @@ describe("Contacts, l'onglet Accès", () => {
     expect(within(hub).getByRole("checkbox", { name: /Academy/ })).toBeChecked();
     expect(within(hub).getByRole("checkbox", { name: /Contacts/ })).not.toBeChecked();
     expect(screen.getByTestId("acces-my-semisto")).toHaveTextContent("Membre de l'ASBL.");
-    expect(screen.getByRole("link", { name: "Verger Exemple" })).toHaveAttribute("href", "/projets/70");
+    expect(screen.getByRole("link", { name: "Verger Exemple" })).toHaveAttribute("href", "/projects/70");
     const voit = screen.getByTestId("acces-voit");
     expect(within(voit).getByRole("heading", { name: "Ce que Alice voit" })).toBeInTheDocument();
     expect(voit).toHaveTextContent("2 projets comme membre");
@@ -177,7 +177,7 @@ describe("Contacts, l'onglet Accès", () => {
     await waitFor(() =>
       expect(
         appels.some(
-          (a) => a.method === "POST" && a.url.endsWith("/my/hub/reglages/personnes/40/lentilles") && (a.body as { lentille: string }).lentille === "contacto",
+          (a) => a.method === "POST" && a.url.endsWith("/my/hub/settings/people/40/lenses") && (a.body as { lentille: string }).lentille === "contacto",
         ),
       ).toBe(true),
     );
@@ -188,7 +188,7 @@ describe("Contacts, l'onglet Accès", () => {
       ),
     );
     fireEvent.click(screen.getByTestId("lien-connexion"));
-    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/hub/reglages/personnes/40/lien-connexion"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/hub/settings/people/40/login-link"))).toBe(true));
     expect(await screen.findByText("Lien de connexion envoyé à Alice EXEMPLE.")).toBeInTheDocument();
   });
 
@@ -209,7 +209,7 @@ describe("Contacts, l'onglet Accès", () => {
         appels.some(
           (a) =>
             a.method === "PATCH" &&
-            a.url.endsWith("/my/hub/reglages/personnes/40/projects_access") &&
+            a.url.endsWith("/my/hub/settings/people/40/projects_access") &&
             (a.body as { projects_access: string }).projects_access === "own",
         ),
       ).toBe(true),
@@ -229,7 +229,7 @@ describe("Contacts, l'onglet Accès", () => {
     await waitFor(() =>
       expect(
         appels.some(
-          (a) => a.method === "PATCH" && a.url.endsWith("/my/hub/reglages/projets/70/members/9/role") && (a.body as { role: string }).role === "member",
+          (a) => a.method === "PATCH" && a.url.endsWith("/my/hub/settings/projects/70/members/9/role") && (a.body as { role: string }).role === "member",
         ),
       ).toBe(true),
     );
@@ -267,18 +267,18 @@ describe("Contacts, l'onglet Accès", () => {
     fireEvent.click(within(bloc).getByTestId("ajouter-projet"));
     await waitFor(() =>
       expect(
-        appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/acces/projets") && (a.body as { project_id: number }).project_id === 72),
+        appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/access/projects") && (a.body as { project_id: number }).project_id === 72),
       ).toBe(true),
     );
 
     fireEvent.click(within(bloc).getByRole("button", { name: "Retirer du projet Verger Exemple" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/contacts/5/acces/projets/70"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/contacts/5/access/projects/70"))).toBe(true));
 
     const dernier = within(bloc).getByRole("button", { name: "Retirer du projet Mare Exemple" });
     expect(dernier).toHaveAttribute("aria-disabled", "true");
     expect(dernier).toHaveAccessibleDescription("Dernière personne du projet.");
     fireEvent.click(dernier);
-    expect(appels.some((a) => a.url.endsWith("/acces/projets/71"))).toBe(false);
+    expect(appels.some((a) => a.url.endsWith("/access/projects/71"))).toBe(false);
     await waitFor(() => expect(document.activeElement).toHaveAttribute("role", "alert"));
   });
 
@@ -301,9 +301,9 @@ describe("Contacts, l'onglet Accès", () => {
     expect(screen.getByTestId("acces-projets")).toHaveTextContent("Active la personne dans le hub");
     expect(screen.queryByTestId("prise-identite")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("activer"));
-    expect(appels.some((a) => a.url.endsWith("/acces/hub"))).toBe(false);
+    expect(appels.some((a) => a.url.endsWith("/access/hub"))).toBe(false);
     fireEvent.click(within(screen.getByTestId("confirmer-activation")).getByRole("button", { name: "Créer et inviter" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/acces/hub"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/access/hub"))).toBe(true));
     expect(await screen.findByText("Actif·ve dans le hub.", { exact: false })).toBeInTheDocument();
     expect(document.activeElement).toHaveTextContent("Hub Semisto Wallonie");
   });
@@ -317,7 +317,7 @@ describe("Contacts, l'onglet Accès", () => {
     expect(open).toHaveBeenCalledWith("about:blank", "_blank");
     expect(onglet.opener).toBeNull();
     await waitFor(() => expect(onglet.location.href).toBe("https://membres.exemple.org/verify?token=abc"));
-    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/acces/prise-identite"))).toBe(true);
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/access/impersonation"))).toBe(true);
 
     cleanup();
     vi.unstubAllGlobals();
@@ -338,7 +338,7 @@ describe("Contacts, l'onglet Accès", () => {
     fireEvent.click(screen.getByTestId("prise-identite"));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/app"));
     expect(open).not.toHaveBeenCalled();
-    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/acces/prise-identite"))).toBe(true);
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/contacts/5/access/impersonation"))).toBe(true);
   });
 
   it("une personne active, pour un admin non superadmin : l'écran dit que seul son espace membre s'ouvre", async () => {

@@ -72,8 +72,8 @@ export function ReglagesDuProjet() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Projets", to: "/projets" },
-          ...(valide ? [{ libelle: r?.projet.name ?? "Le projet", to: `/projets/${projetId}` }] : []),
+          { libelle: "Projets", to: "/projects" },
+          ...(valide ? [{ libelle: r?.projet.name ?? "Le projet", to: `/projects/${projetId}` }] : []),
           { libelle: "Réglages" },
         ]}
       />
@@ -85,7 +85,7 @@ export function ReglagesDuProjet() {
           {erreur?.code === "project_admins_only"
             ? "Seuls les admins du projet, ou du hub, ouvrent ses réglages."
             : "Ce projet est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={valide && erreur?.status === 403 ? `/projets/${projetId}` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+          <Link to={valide && erreur?.status === 403 ? `/projects/${projetId}` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
             {valide && erreur?.status === 403 ? "Revenir au projet" : "Voir les projets"}
           </Link>
         </p>
@@ -425,7 +425,7 @@ function NomEtDescription({ r, annoncer }: Section) {
           <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Enregistrement…" : "Enregistrer"}
           </button>
-          <Link to={`/projets/${r.projet.id}`} className={lienDiscret}>
+          <Link to={`/projects/${r.projet.id}`} className={lienDiscret}>
             Revenir au projet
           </Link>
         </div>
@@ -527,7 +527,7 @@ function FinDeVie({ r, annoncer }: Section) {
     if (jeter.isPending) return;
     setAlerte(null);
     jeter.mutate(undefined, {
-      onSuccess: () => navigate("/projets", { state: { annonce: `« ${r.projet.name} » est à la corbeille.` } }),
+      onSuccess: () => navigate("/projects", { state: { annonce: `« ${r.projet.name} » est à la corbeille.` } }),
       onError: (e) => setAlerte(refus(e, "Le projet n'a pas pu être mis à la corbeille.")),
     });
   };

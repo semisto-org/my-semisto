@@ -31,7 +31,7 @@ export function Rapports() {
             <ul className={`m-0 list-none p-0 ${carte} divide-y divide-encre/10`} aria-label="Heures par projet">
               {d.projects.map((p) => (
                 <li key={p.id} className="flex min-w-0 items-center justify-between gap-3 px-4" data-testid="rapports-projet">
-                  <Link to={`/projets/${p.id}/reporting`} className="inline-flex min-h-11 items-center font-bold text-encre hover:underline focus-visible:outline-2 focus-visible:outline-prune [overflow-wrap:anywhere]">
+                  <Link to={`/projects/${p.id}/reporting`} className="inline-flex min-h-11 items-center font-bold text-encre hover:underline focus-visible:outline-2 focus-visible:outline-prune [overflow-wrap:anywhere]">
                     {p.name}
                   </Link>
                   <span className="text-encre-douce">{heures(p.hours)}</span>

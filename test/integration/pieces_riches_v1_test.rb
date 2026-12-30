@@ -26,22 +26,22 @@ class PiecesRichesV1Test < ActionDispatch::IntegrationTest
   test "un message au filet horizontal se modifie dans l'app React : l'éditeur garde le filet" do
     assert Message.find(@message.recordable.id).body.body.attachments.any?
     get edit_message_path(@message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{@message.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{@message.id}/edit"
   end
 
   test "un document au filet horizontal se modifie dans l'app React : l'éditeur garde le filet" do
     assert Document.find(@document.recordable.id).body.body.attachments.any?
     get edit_document_path(@document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{@document.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{@document.id}/edit"
   end
 
   test "sans pièce non-fichier, la modification d'un message ou d'un document reste dans l'app" do
     @message.recordable.update!(body: "<p>Simple</p>")
     get edit_message_path(@message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{@message.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{@message.id}/edit"
     @document.recordable.update!(body: "<p>Simple</p>")
     get edit_document_path(@document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{@document.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{@document.id}/edit"
   end
 
   test "messages#update et documents#update trient aussi les pièces douteuses" do

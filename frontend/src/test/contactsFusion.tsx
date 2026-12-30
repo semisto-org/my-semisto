@@ -76,7 +76,7 @@ export function stub({
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (!grants.includes("contacto") && url.includes("/my/contacts")) return ok({ error: { code: "insufficient_scope" } }, 403);
-      if (url.includes("/my/contacts/fusion") && method === "POST") {
+      if (url.includes("/my/contacts/merge") && method === "POST") {
         if (fusion === 422) return ok({ error: { code: "merge_refused", message: "les deux contacts doivent être du même type" } }, 422);
         if (fusion !== 200) return ok({ error: { code: "unknown" } }, fusion);
         fusionne = true;
@@ -88,8 +88,8 @@ export function stub({
           gardee: fiche(corps.garder_id, "Alice EXEMPLE", { porte: ["3 inscriptions"] }),
         });
       }
-      if (url.includes("/my/contacts/doublons")) return ok({ contacts_doublons: fusionne ? { total: 0, groupes: [] } : groupes() });
-      if (url.includes("/my/contacts/fusion") && comparaison) {
+      if (url.includes("/my/contacts/duplicates")) return ok({ contacts_doublons: fusionne ? { total: 0, groupes: [] } : groupes() });
+      if (url.includes("/my/contacts/merge") && comparaison) {
         const r = comparaison(new URL(url, "http://x").searchParams);
         return typeof r === "number" ? ok({ error: { code: "not_found" } }, r) : ok({ contacts_fusion: r });
       }

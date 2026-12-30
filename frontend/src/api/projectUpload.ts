@@ -42,8 +42,8 @@ export type FichierDuProjet = FilDuRecording & {
   edit: { notes_editable: boolean; notes_source_html: string | null } | null;
 };
 
-export const lienDuFichier = (projetId: number, uploadId: number) => `/projets/${projetId}/documents/fichier/${uploadId}`;
-export const lienEnvoyerFichiers = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/fichiers/nouveau?dossier=${dossierId}`;
+export const lienDuFichier = (projetId: number, uploadId: number) => `/projects/${projetId}/documents/file/${uploadId}`;
+export const lienEnvoyerFichiers = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/files/new?dossier=${dossierId}`;
 export const projectUploadKey = (projetId: number, uploadId: number) => ["project-upload", projetId, uploadId] as const;
 
 // Le plafond de la v1 (5 Go), par l'envoi direct `project_upload` réservé à l'équipe.

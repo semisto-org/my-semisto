@@ -10,7 +10,7 @@ module HubSettings
   class TrashController < BaseController
     PER_PAGE = 200
 
-    # La corbeille du hub est en React (`/app/hub/reglages/trash`) : projets entiers et éléments, restauration,
+    # La corbeille du hub est en React (`/app/hub/settings/trash`) : projets entiers et éléments, restauration,
     # limite des 200 plus récents. La page v1 y redirige après la garde admin ; « Restaurer » un projet (PATCH) reste servi.
     def index
       redirige_vers_react

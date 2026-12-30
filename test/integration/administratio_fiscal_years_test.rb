@@ -26,11 +26,11 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   test "la liste v1 mène à l'écran React, structure emportée ; un autre hub reste introuvable" do
     expense!
     get administratio_fiscal_years_path(structure_id: @structure.id)
-    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?structure_id=#{@structure.id}"
     other_hub = Hub.where.not(id: @hub.id).first
     other = other_hub.structures.first || other_hub.structures.create!(name: "Autre")
     get administratio_fiscal_years_path(structure_id: other.id)
-    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}", "la structure d'un autre hub n'est jamais emportée"
+    assert_redirected_to "/app/administration/fiscal-years?structure_id=#{@structure.id}", "la structure d'un autre hub n'est jamais emportée"
   end
 
   # La page d'un exercice est celle de l'écran React (tiroir `?fiche=`) : ce que ces tests y lisaient (contrôles,
@@ -90,9 +90,9 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     expense!
     FiscalYear.ensure_for(@structure)
     get administratio_fiscal_year_path(y2025)
-    assert_redirected_to "/app/administratif/exercices?fiche=#{y2025.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?fiche=#{y2025.id}&structure_id=#{@structure.id}"
     get annexe_administratio_fiscal_year_path(y2025)
-    assert_redirected_to "/app/administratif/exercices?fiche=#{y2025.id}&mode=annexe&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?fiche=#{y2025.id}&mode=annexe&structure_id=#{@structure.id}"
   end
 
   # ── Priorité 3 — comptes annuels ─────────────────────────────────────
@@ -148,7 +148,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")
     assert_equal [ assembly.id, true ], [ y2025.approved_by_assembly_id, y2025.discharge_granted ]
 
-    get "/api/v1/my/administratif/gouvernance", params: { structure_id: @structure.id }
+    get "/api/v1/my/administration/governance", params: { structure_id: @structure.id }
     assert_response :success
     comptes = response.parsed_body.dig("administratif_gouvernance", "comptes")
     assert comptes.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"

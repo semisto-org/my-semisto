@@ -12,44 +12,44 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  # 2026-12 — la page est en React (`/app/outils`) : l'adresse v1 y mène, et
-  # l'API rend ses tuiles (`GET /api/v1/my/outils`).
+  # 2026-12 — la page est en React (`/app/tools`) : l'adresse v1 y mène, et
+  # l'API rend ses tuiles (`GET /api/v1/my/tools`).
   test "« Outils d'équipe » mène à l'écran React ; l'API rend la tuile des Sondages" do
     get team_tools_path
     assert_equal "/team-tools", team_tools_path
-    assert_redirected_to "/app/outils"
+    assert_redirected_to "/app/tools"
 
-    get "/api/v1/my/outils"
+    get "/api/v1/my/tools"
     assert_response :success
     o = JSON.parse(response.body)["outils"]
     assert_equal "Outils d'équipe", o["title"]
     tuile = o["tools"].sole
-    assert_equal [ "polls", "Sondages", "/app/outils/sondages", nil ], tuile.values_at("key", "title", "href", "badge")
+    assert_equal [ "polls", "Sondages", "/app/tools/polls", nil ], tuile.values_at("key", "title", "href", "badge")
   end
 
   # 2026-12 — les écrans des Sondages sont en React : les adresses v1 y mènent.
   test "les adresses v1 des sondages mènent à l'écran React" do
     get "/team-tools/polls"
-    assert_redirected_to "/app/outils/sondages"
+    assert_redirected_to "/app/tools/polls"
     get "/team-tools/polls/new"
-    assert_redirected_to "/app/outils/sondages/nouveau"
+    assert_redirected_to "/app/tools/polls/new"
     get "/team-tools/polls/new?kind=questions"
-    assert_redirected_to "/app/outils/sondages/nouveau?sorte=questions"
+    assert_redirected_to "/app/tools/polls/new?sorte=questions"
     get "/team-tools/polls/42"
-    assert_redirected_to "/app/outils/sondages/42"
+    assert_redirected_to "/app/tools/polls/42"
     get "/team-tools/polls/42/edit"
-    assert_redirected_to "/app/outils/sondages/42/modifier"
+    assert_redirected_to "/app/tools/polls/42/edit"
   end
 
   test "les sondages ouverts se comptent sur la tuile" do
     @hub.polls.create!(kind: "questions", title: "Ton avis", created_by: @user, status: "open")
-    get "/api/v1/my/outils"
+    get "/api/v1/my/tools"
     assert_equal "1 ouvert", JSON.parse(response.body).dig("outils", "tools", 0, "badge")
   end
 
   test "un jeton sans le scope projecto ne lit pas les outils" do
     token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[financio])
-    get "/api/v1/my/outils", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/tools", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 

@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : l'onglet Reporting de l'Academy (`GET /api/v1/my/academy/reporting/finances`
-# et `/remplissage`), pour les écrans React `/app/academy/reporting/…`. Les mêmes
+# et `/occupancy`), pour les écrans React `/app/academy/reporting/…`. Les mêmes
 # services que les écrans v1 `/academio/finances` et `/academio/reporting`, la
 # même garde (le grant `academio` dans le hub courant), rien d'un autre hub.
 class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
@@ -49,7 +49,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   end
 
   def lire(quoi)
-    get "/api/v1/my/academy/reporting/#{quoi}"
+    get "/api/v1/my/academy/reporting/#{quoi == "remplissage" ? "occupancy" : quoi}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_#{quoi}")
   end
@@ -113,7 +113,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_not f["argent_a_circule"]
     assert_empty f["par_activite"]
     assert_empty f["par_type"]
-    assert_equal "/app/administratif/depenses", f.dig("liens", "administratif_depenses")
+    assert_equal "/app/administration/expenses", f.dig("liens", "administratif_depenses")
   end
 
   test "finances : le reste à encaisser, quand rien n'est encore payé" do
@@ -238,7 +238,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     f = lire("finances")
     reporting = f["onglets"].find { |o| o["cle"] == "reporting" }
     assert_equal [ "Reporting", "/app/academy/reporting/finances" ], reporting.values_at("libelle", "url")
-    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/remplissage" ],
+    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/occupancy" ],
                    [ "channels", "Canaux", "/app/academy/reporting/channels" ] ],
                  f["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
     assert_equal "/app/academy", f["onglets"].first["url"]
@@ -373,7 +373,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     activite!("Taille d'hiver")
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    %w[finances remplissage].each do |quoi|
+    %w[finances occupancy].each do |quoi|
       get "/api/v1/my/academy/reporting/#{quoi}"
       assert_response :forbidden
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -383,7 +383,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     delete session_path
-    %w[finances remplissage].each do |quoi|
+    %w[finances occupancy].each do |quoi|
       get "/api/v1/my/academy/reporting/#{quoi}", headers: auth_for(@moi, %w[projecto])
       assert_response :forbidden
       get "/api/v1/my/academy/reporting/#{quoi}", headers: auth_for(@moi, %w[projecto academio])

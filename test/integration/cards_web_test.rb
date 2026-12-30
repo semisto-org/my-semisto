@@ -208,9 +208,9 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     post card_column_cards_path(colonne), params: { card: { title: "Bug", due_on: "2026-07-02" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     get edit_card_path(card)
-    assert_redirected_to "/app/projets/#{card.bucket_id}/cartes/#{card.id}"
+    assert_redirected_to "/app/projects/#{card.bucket_id}/cards/#{card.id}"
     get card_path(card)
-    assert_redirected_to "/app/projets/#{card.bucket_id}/cartes/#{card.id}"
+    assert_redirected_to "/app/projects/#{card.bucket_id}/cards/#{card.id}"
   end
 
   test "the edit form renders with the card's current values (ISC-124), for notes holding a non-file attachment" do

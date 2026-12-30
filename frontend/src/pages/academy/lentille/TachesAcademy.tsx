@@ -37,7 +37,7 @@ export function TachesAcademy() {
     if (s) p.set("session_id", String(s));
     if (m) p.set("filtre", "miennes");
     const q = p.toString();
-    return `/academy/taches${q ? `?${q}` : ""}`;
+    return `/academy/tasks${q ? `?${q}` : ""}`;
   };
 
   const fermer = (rendreFocus: boolean) => {

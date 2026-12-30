@@ -42,7 +42,7 @@ export function ModelesDeListe() {
       { hubId: donnees.projet.hub_id, templateId: m.id, anchor: ancrage },
       {
         onSuccess: (r) =>
-          navigate(`/projets/${id}/taches`, {
+          navigate(`/projects/${id}/tasks`, {
             state: { annonce: `Le modèle « ${m.name} » est déposé : une liste de ${r.liste.tasks} tâche${r.liste.tasks > 1 ? "s" : ""}.` },
           }),
         onError: (e) => setErreur(e instanceof ApiError && e.code === "read_only_project" ? READ_ONLY : "Le modèle n'a pas pu être déposé. Réessaie."),
@@ -53,7 +53,7 @@ export function ModelesDeListe() {
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? `/projets/${id}/taches` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={valide ? `/projects/${id}/tasks` : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.todoset.title : "Tâches"}
         </Link>
@@ -65,7 +65,7 @@ export function ModelesDeListe() {
       {introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
+          <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
             Voir mes projets
           </Link>
         </p>
@@ -91,7 +91,7 @@ export function ModelesDeListe() {
           </p>
           {donnees.can_manage &&
             (me.data?.current_hub?.id === donnees.projet.hub_id ? (
-              <Link to="/hub/reglages/modeles-listes" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
+              <Link to="/hub/settings/list-templates" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
                 Créer un modèle dans les réglages du hub
               </Link>
             ) : (

@@ -19,10 +19,10 @@ module AdministratioBarreHelper
     id ? { structure_id: id } : {}
   end
 
-  # v2 : l'accueil est refait en React (`/app/administratif`) ; la structure suit.
+  # v2 : l'accueil est refait en React (`/app/administration`) ; la structure suit.
   def administratio_barre_accueil
     query = administratio_barre_params.to_query.presence
-    entree(:overview, [ "/app/administratif", query ].compact.join("?"), "bar-chart", %w[overview home])
+    entree(:overview, [ "/app/administration", query ].compact.join("?"), "bar-chart", %w[overview home])
   end
 
   def administratio_barre_groupes
@@ -48,7 +48,7 @@ module AdministratioBarreHelper
       Groupe.new(:association, [
         entree(:members,            administratio_members_path(p),            "users",   %w[members effectif_requests]),
         entree(:general_assemblies, administratio_general_assemblies_path(p), "id-card", %w[general_assemblies]),
-        entree(:governance,         [ "/app/administratif/gouvernance", p.to_query.presence ].compact.join("?"), "building", %w[governance board_mandates]),
+        entree(:governance,         [ "/app/administration/governance", p.to_query.presence ].compact.join("?"), "building", %w[governance board_mandates]),
         entree(:volunteers,         administratio_volunteers_path(p),         "sprout",  %w[volunteers])
       ]),
       Groupe.new(:rapports, [

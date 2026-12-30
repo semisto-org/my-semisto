@@ -26,7 +26,7 @@ export function IdeeFiche() {
     <ChromeLentille<FicheIdee>
       onglet="ideas"
       fil={[
-        { libelle: "Idées", to: "/academy/idees" },
+        { libelle: "Idées", to: "/academy/ideas" },
         { libelle: id === null ? "Noter une idée" : "Modifier l'idée" },
       ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -183,7 +183,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
         <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <Link to="/academy/idees" className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
+        <Link to="/academy/ideas" className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </Link>
         <p role="status" className="sr-only">

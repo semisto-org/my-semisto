@@ -87,7 +87,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   test "Adminland mène à l'écran" do
     get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-tools-link]", 1 do |noeuds|
-      assert_equal "/app/hub/reglages/outils", noeuds.first["href"]
+      assert_equal "/app/hub/settings/tools", noeuds.first["href"]
     end
   end
 
@@ -121,15 +121,15 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   # L'écran des outils est en React : la page v1 redirige, la lecture est celle de l'API
-  # (`/api/v1/my/hub/reglages/outils`), que l'écran affiche tel quel.
+  # (`/api/v1/my/hub/settings/tools`), que l'écran affiche tel quel.
   test "la page v1 redirige vers l'écran React des outils" do
     get hub_settings_tools_path
-    assert_redirected_to "/app/hub/reglages/outils"
+    assert_redirected_to "/app/hub/settings/tools"
   end
 
   test "la bascule posée par la v1 change l'état que l'écran lit, et le retour le rétablit" do
     etat = lambda do
-      get "/api/v1/my/hub/reglages/outils"
+      get "/api/v1/my/hub/settings/tools"
       JSON.parse(response.body)["hub_reglages_outils"]["outils"].find { |o| o["cle"] == "card_table" }["actif"]
     end
     assert etat.call, "card_table est actif par défaut"

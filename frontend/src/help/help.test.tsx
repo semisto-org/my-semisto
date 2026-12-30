@@ -51,12 +51,12 @@ describe("les articles d'aide", () => {
     expect(findArticle("/meetings/12").id).toBe("meeting");
     expect(findArticle("/events/12").id).toBe("meeting");
     expect(findArticle("/academy/sessions/7").id).toBe("academy-session");
-    expect(findArticle("/academy/sessions/7/taches").id).toBe("academy-session-tasks");
+    expect(findArticle("/academy/sessions/7/tasks").id).toBe("academy-session-tasks");
     expect(findArticle("/tasks").id).toBe("collective-tasks");
     expect(findArticle("/tasks/todolists/3").id).toBe("collective-tasks");
-    expect(findArticle("/bibliotheque").id).toBe("library");
-    expect(findArticle("/bibliotheque/dossiers/9/").id).toBe("library");
-    expect(findArticle("/bibliotheque/corbeille").id).toBe("library-trash");
+    expect(findArticle("/library").id).toBe("library");
+    expect(findArticle("/library/folders/9/").id).toBe("library");
+    expect(findArticle("/library/trash").id).toBe("library-trash");
     expect(findArticle("/design-system")).toBe(GENERAL_ARTICLE);
   });
 
@@ -167,7 +167,7 @@ describe("la visite guidée", () => {
     layOut();
     wide(true);
     render(
-      <MemoryRouter initialEntries={["/bibliotheque"]}>
+      <MemoryRouter initialEntries={["/library"]}>
         <Harness />
       </MemoryRouter>,
     );

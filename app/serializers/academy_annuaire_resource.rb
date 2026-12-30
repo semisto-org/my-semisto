@@ -1,4 +1,4 @@
-# v2 : l'onglet « Annuaire » de l'Academy (`GET /api/v1/my/academy/annuaire/…`),
+# v2 : l'onglet « Annuaire » de l'Academy (`GET /api/v1/my/academy/directory/…`),
 # sérialisé depuis ce que lit `Api::V1::MyAcademyAnnuaireController` (les mêmes
 # lectures que les écrans v1 `/academio/participants`, `/people/trainers`,
 # `/people/venues` et `/academio/contacts`).
@@ -13,7 +13,7 @@
 #
 # La fiche d'un contact et sa création mènent aux écrans React
 # (`/app/academy/contacts/…`) ; la fiche d'un lieu et son ajout aussi
-# (`/app/academy/reglages/lieux/…`).
+# (`/app/academy/settings/venues/…`).
 class AcademyAnnuaireResource
   # Ce que `Academio::ContactsDirectory` a posé pour une page de contacts.
   Contexte = Data.define(:contacts, :total, :page, :pages, :membres_par_email, :membres_asbl, :commentaires)
@@ -71,7 +71,7 @@ class AcademyAnnuaireResource
         academy_annuaire: {
           onglets: AcademyActivitiesResource.onglets,
           sous_onglets: sous_onglets,
-          actions: { ajouter: "/app/academy/reglages/lieux?new=1" },
+          actions: { ajouter: "/app/academy/settings/venues?new=1" },
           lieux: lieux.map do |lieu|
             liste = (sessions[lieu.id] || []).sort_by { |pr| [ pr.academy_first_day || Date.new(9999), pr.name ] }
             a_venir, passees = liste.partition { |pr| a_venir?(pr) }
@@ -81,7 +81,7 @@ class AcademyAnnuaireResource
               prochaine: session_courte(a_venir.first),
               a_venir: a_venir.size,
               passees: passees.size,
-              fiche_url: "/app/academy/reglages/lieux/#{lieu.id}"
+              fiche_url: "/app/academy/settings/venues/#{lieu.id}"
             }
           end
         }

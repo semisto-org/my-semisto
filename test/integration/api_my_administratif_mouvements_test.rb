@@ -1,12 +1,12 @@
 require "test_helper"
 
 # v2 : l'écran Mouvements d'Administratif. La coquille et les colonnes
-# (`/api/v1/my/administratif/mouvements`), le journal et la suppression du
+# (`/api/v1/my/administration/transactions`), le journal et la suppression du
 # tiroir (`…/mouvements/:id`) ; les rangées passent par l'API du grand livre
 # (#76). Et la saisie d'un montant de mouvement : lue par `MontantSaisi`,
 # jamais arrondie, jamais 0.
 class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/mouvements".freeze
+  URL = "/api/v1/my/administration/transactions".freeze
   GRAND_LIVRE = "/api/v1/administratio/transactions".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
@@ -39,7 +39,7 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
     corps = response.parsed_body["administratif_mouvements"]
     assert_equal 2026, corps.dig("contexte", "exercice")
     entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
-    assert_match %r{\A/app/administratif/mouvements\?}, entree["url"]
+    assert_match %r{\A/app/administration/transactions\?}, entree["url"]
     assert_equal "transactions", corps.dig("colonnes", "table")
     assert_includes corps.dig("colonnes", "ordre"), "credit"
     assert_includes corps.dig("colonnes", "requises"), "counterpart"
@@ -47,13 +47,13 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
 
   test "les colonnes : retenues par personne, la contrepartie ne se masque pas, retour au défaut" do
     ordre = %w[counterpart date] + (Administratio::TableColumns::TABLES["transactions"][:columns] - %w[counterpart date])
-    patch "/api/v1/my/administratif/colonnes/transactions", params: { order: ordre, hidden: %w[memo counterpart] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/transactions", params: { order: ordre, hidden: %w[memo counterpart] }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
     get URL
     assert_equal %w[counterpart date], response.parsed_body.dig("administratif_mouvements", "colonnes", "ordre").first(2)
 
-    delete "/api/v1/my/administratif/colonnes/transactions", as: :json, headers: MEME_ORIGINE
+    delete "/api/v1/my/administration/columns/transactions", as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert response.parsed_body.dig("colonnes", "defaut")
   end

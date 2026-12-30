@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : « Ajouter une activité » (la nouvelle session) de l'Academy en React,
-    # `/app/academy/nouvelle`, dans le hub courant.
+    # `/app/academy/sessions/new`, dans le hub courant.
     #
     # La garde est celle de l'écran v1 (`Academio::ActivitiesController#new` et
     # `#create`, `InterfaceController` → grant `academio`) : le scope `academio`

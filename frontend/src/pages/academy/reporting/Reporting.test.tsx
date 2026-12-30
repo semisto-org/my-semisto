@@ -22,7 +22,7 @@ const ONGLETS = [
   onglet("tasks", "Tâches", "/academio/tasks"),
   onglet("reporting", "Reporting", "/app/academy/reporting/finances"),
 ];
-const SOUS = [onglet("finances", "Finances", "/app/academy/reporting/finances"), onglet("filling", "Remplissage", "/app/academy/reporting/remplissage")];
+const SOUS = [onglet("finances", "Finances", "/app/academy/reporting/finances"), onglet("filling", "Remplissage", "/app/academy/reporting/occupancy")];
 
 const FINANCES: FinancesAcademy = {
   onglets: ONGLETS,
@@ -111,7 +111,7 @@ function stub({ grants = ["academio"], finances = FINANCES, remplissage = REMPLI
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/reporting/")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "oops" } }, statut);
       if (url.includes("/my/academy/reporting/finances")) return ok({ academy_finances: finances });
-      if (url.includes("/my/academy/reporting/remplissage")) return ok({ academy_remplissage: remplissage });
+      if (url.includes("/my/academy/reporting/occupancy")) return ok({ academy_remplissage: remplissage });
       return ok({});
     }),
   );
@@ -157,7 +157,7 @@ describe("Academy, Reporting › Finances", () => {
     expect(within(sections).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/academio/tasks");
     const sous = screen.getByRole("navigation", { name: "Reporting" });
     expect(within(sous).getByRole("link", { name: "Finances" })).toHaveAttribute("aria-current", "page");
-    expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("href", "/academy/reporting/remplissage");
+    expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("href", "/academy/reporting/occupancy");
   });
 
   it("encaissé, attendu, en retard ; recettes, dépenses, solde ; pot commun et codes promo", async () => {
@@ -257,7 +257,7 @@ describe("Academy, Reporting › Remplissage", () => {
 
   it("les totaux du hub et le sous-onglet courant", async () => {
     stub();
-    renderPage("/academy/reporting/remplissage");
+    renderPage("/academy/reporting/occupancy");
     const totaux = await screen.findByTestId("totaux");
     expect(within(totaux).getByText("Activités actives").nextSibling).toHaveTextContent("3");
     expect(within(totaux).getByText("Total inscrits").nextSibling).toHaveTextContent("16");
@@ -270,7 +270,7 @@ describe("Academy, Reporting › Remplissage", () => {
 
   it("par type puis par date : inscrits / places, attente d'acompte en clair, annulée barrée", async () => {
     stub();
-    renderPage("/academy/reporting/remplissage");
+    renderPage("/academy/reporting/occupancy");
     const groupes = await screen.findAllByTestId("groupe");
     expect(groupes.map((g) => within(g).getByRole("heading", { level: 2 }).textContent)).toEqual(["Taille2 activités", "Sans type1 activité"]);
     expect(within(groupes[0]!).getByTestId("groupe-inscrits")).toHaveTextContent("16 / sur 26");
@@ -295,7 +295,7 @@ describe("Academy, Reporting › Remplissage", () => {
 
   it("le lien vers Finances reste dans la v2", async () => {
     stub();
-    const router = renderPage("/academy/reporting/remplissage");
+    const router = renderPage("/academy/reporting/occupancy");
     const lien = await screen.findByRole("link", { name: "L'argent attendu et encaissé est dans Finances." });
     expect(lien).toHaveAttribute("href", "/academy/reporting/finances");
     fireEvent.click(lien);
@@ -305,7 +305,7 @@ describe("Academy, Reporting › Remplissage", () => {
 
   it("aucune activité : l'état vide", async () => {
     stub({ remplissage: { ...REMPLISSAGE, totaux: { activites: 0, inscrits: 0, remplissage: null, presence: null }, groupes: [] } });
-    renderPage("/academy/reporting/remplissage");
+    renderPage("/academy/reporting/occupancy");
     expect(await screen.findByTestId("vide")).toHaveTextContent("Rien à agréger pour l'instant");
     expect(screen.queryByTestId("totaux")).toBeNull();
   });

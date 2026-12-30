@@ -154,10 +154,10 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # Les deux onglets (modèles de projet, modèles de liste) sont en React : les deux pages v1 y redirigent.
   test "les pages v1 des deux onglets mènent à leur écran React" do
     get hub_settings_templates_path
-    assert_redirected_to "/app/hub/reglages/modeles"
+    assert_redirected_to "/app/hub/settings/templates"
 
     get hub_settings_todolist_templates_path
-    assert_redirected_to "/app/hub/reglages/modeles-listes"
+    assert_redirected_to "/app/hub/settings/list-templates"
   end
 
   test "Adminland mène à la bibliothèque de modèles de liste" do

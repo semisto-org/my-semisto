@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : « Outils d'équipe » en React (`/app/outils`), ce que rendait
+    # v2 : « Outils d'équipe » en React (`/app/tools`), ce que rendait
     # `TeamToolsController#index` (retiré) : une tuile par outil dont toute
     # l'équipe se sert, sans droit d'app à porter. Le premier : les Sondages,
     # avec le nombre de sondages ouverts du hub courant. Même porte que les
@@ -14,7 +14,7 @@ module Api
           title: I18n.t("team_tools.title"),
           subtitle: I18n.t("team_tools.subtitle"),
           tools: [
-            { key: "polls", title: I18n.t("polls.title"), description: I18n.t("team_tools.polls.description"), href: "/app/outils/sondages",
+            { key: "polls", title: I18n.t("polls.title"), description: I18n.t("team_tools.polls.description"), href: "/app/tools/polls",
               badge: open_polls.positive? ? I18n.t("team_tools.polls.open", count: open_polls) : nil }
           ]
         } }

@@ -89,7 +89,7 @@ module Financio
       { title: t("#{S}.common.title"), hint: t("#{S}.common.hint"), total: eur(@poles.common_expenses_cents),
         items: @poles.common_lines.map do |category, cents|
           { label: financio_category_label(category), value: eur(cents), share: t("#{S}.common.share", percent: (cents * 100.0 / total).round),
-            url: "/app/finances/pieces?#{{ structure_id: structure_param, kind: "expenses", period: period, pole: "none",
+            url: "/app/finances/records?#{{ structure_id: structure_param, kind: "expenses", period: period, pole: "none",
                                            category: category == Financio::Ledger::UNCLASSIFIED ? "none" : category }.to_query}" }
         end }
     end

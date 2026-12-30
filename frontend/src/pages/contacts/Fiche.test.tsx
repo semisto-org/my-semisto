@@ -57,8 +57,8 @@ const FICHE: FicheContactCrm = {
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
   liens: {
-    modifier: "/app/contacts/5/modifier",
-    fusion: "/app/contacts/fusion?contact_id=5",
+    modifier: "/app/contacts/5/edit",
+    fusion: "/app/contacts/merge?contact_id=5",
   },
   onglet_acces: true,
   academy: null,
@@ -169,7 +169,7 @@ const RELATION = {
       title: "Rappeler Alice pour fixer une visite",
       done: false,
       due_on: "2027-01-08",
-      url: "/app/taches",
+      url: "/app/my/tasks",
       place: null,
       assignee: { id: 1, name: "Léa Martin", short_name: "Léa", handle: "lea" },
       created_at: "2026-12-20T10:00:00Z",
@@ -247,9 +247,9 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/contacts/nouveau"))
+      if (url.includes("/my/contacts/new"))
         return ok({ contacts_formulaire: NOUVEAU });
-      if (url.endsWith("/my/contacts/5/modifier"))
+      if (url.endsWith("/my/contacts/5/edit"))
         return ok({ contacts_formulaire: EDITION });
       if (url.endsWith("/my/contacts/5") && method === "DELETE")
         return deleteStatus === 200
@@ -274,7 +274,7 @@ function stub({
         return logo === 200
           ? ok({ logo_url: "/logo-trouve.png" })
           : ok({ error: { code: "logo_not_found" } }, logo);
-      if (url.endsWith("/my/contacts/5/acces"))
+      if (url.endsWith("/my/contacts/5/access"))
         return ok({ contact_acces: ACCES });
       if (url.endsWith("/my/contacts/5/relationship"))
         return ok({ contact_relationship: RELATION });
@@ -360,11 +360,11 @@ describe("Contacts, la fiche et son formulaire", () => {
     );
     expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute(
       "href",
-      "/contacts/5/modifier",
+      "/contacts/5/edit",
     );
     expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute(
       "href",
-      "/contacts/fusion?contact_id=5",
+      "/contacts/merge?contact_id=5",
     );
     expect(document.body.textContent).toContain("Préfère le matin");
 
@@ -655,13 +655,13 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("nouveau contact : ?kind=organisation, l'API de la lentille Contacts, puis la fiche", async () => {
     const appels = stub();
-    const router = renderPage("/contacts/nouveau?kind=organisation");
+    const router = renderPage("/contacts/new?kind=organisation");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Nouveau contact" }),
     ).toBeInTheDocument();
     expect(
       appels.some((a) =>
-        a.url.endsWith("/api/v1/my/contacts/nouveau?kind=organisation"),
+        a.url.endsWith("/api/v1/my/contacts/new?kind=organisation"),
       ),
     ).toBe(true);
     expect(
@@ -700,7 +700,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("modifier : le fil passe par la fiche, l'enregistrement part en PATCH avec les organisations liées", async () => {
     const appels = stub();
-    const router = renderPage("/contacts/5/modifier");
+    const router = renderPage("/contacts/5/edit");
     expect(
       await screen.findByRole("heading", {
         level: 1,

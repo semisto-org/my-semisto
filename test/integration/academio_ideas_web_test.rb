@@ -70,7 +70,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_includes idea.notes.body.to_html, "<em>riches</em>"
     assert_equal "", idea.content, "le texte brut est repris par les notes, puis vidé"
 
-    get "/api/v1/my/academy/idees"
+    get "/api/v1/my/academy/ideas"
     assert_match "riches", response.body
   end
 
@@ -86,9 +86,9 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
 
   test "liste + création d'une idée (titre, catégorie, tags, contenu)" do
     get academio_ideas_path
-    assert_redirected_to "/app/academy/idees"
+    assert_redirected_to "/app/academy/ideas"
     get academio_ideas_path(nouveau: 1) # « Noter une idée » ouvre le formulaire React
-    assert_redirected_to "/app/academy/idees/nouvelle"
+    assert_redirected_to "/app/academy/ideas/new"
 
     assert_difference -> { IdeaNote.count }, 1 do
       post academio_ideas_path, params: { idea_note: {
@@ -100,14 +100,14 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_equal %w[vannerie automne débutant], idea.tags
     assert_equal "2 jours en automne", idea.notes.to_plain_text
 
-    get "/api/v1/my/academy/idees"
+    get "/api/v1/my/academy/ideas"
     assert_match "Stage vannerie sauvage", response.body
   end
 
   test "édition d'une idée" do
     idea = @hub.idea_notes.create!(title: "Idée", tags: [ "a" ])
     get edit_academio_idea_path(idea)
-    assert_redirected_to "/app/academy/idees/#{idea.id}" # le formulaire est en React
+    assert_redirected_to "/app/academy/ideas/#{idea.id}" # le formulaire est en React
 
     patch academio_idea_path(idea), params: { idea_note: { title: "Idée affinée", tags: "b, c" } }
     assert_response :redirect

@@ -67,7 +67,7 @@ function stub(options: { formulaire?: Partial<FormulaireNouveauProjet>; creation
   return appels;
 }
 
-function renderPage(entree = "/projets/nouveau") {
+function renderPage(entree = "/projects/new") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -102,7 +102,7 @@ describe("NouveauProjet", () => {
     expect(post.url).toMatch(/\/api\/v1\/projects$/);
     expect(post.hub).toBe("1");
     expect(post.body).toEqual({ name: "Forêt comestible d'Erpent", kind: "circle", time_tracking_enabled: false, tools: ["todoset", "vault", "schedule"] });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/99"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/99"));
     await waitFor(() => expect(screen.getByText("Projet créé.")).toBeInTheDocument());
     await attendreFocus("heading", { name: "Forêt comestible d'Erpent" });
   });
@@ -172,7 +172,7 @@ describe("NouveauProjet", () => {
     expect(post.url).toMatch(/\/projects\/from_template$/);
     expect(post.hub).toBe("1");
     expect(post.body).toEqual({ template_id: 21, name: "Haie de Ciney" });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/99"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/99"));
     await waitFor(() => expect(screen.getByText("Projet créé depuis le modèle « Haie fruitière ».")).toBeInTheDocument());
   });
 
@@ -202,7 +202,7 @@ describe("NouveauProjet", () => {
 
   it("?type= : le formulaire s'ouvre sur ce type, et la case des timesheets le suit (un design naît pointable)", async () => {
     const appels = stub();
-    renderPage("/projets/nouveau?type=design");
+    renderPage("/projects/new?type=design");
     const type = await screen.findByRole("combobox", { name: "Type" });
     expect(type).toHaveValue("design");
     expect(screen.getByRole("checkbox", { name: "Ce projet doit avoir des timesheets" })).toBeChecked();
@@ -214,29 +214,29 @@ describe("NouveauProjet", () => {
 
   it("?type= inconnu ou « academy » (une formation se crée depuis Academy) : le type par défaut", async () => {
     stub();
-    renderPage("/projets/nouveau?type=academy");
+    renderPage("/projects/new?type=academy");
     expect(await screen.findByRole("combobox", { name: "Type" })).toHaveValue("circle");
     cleanup();
-    renderPage("/projets/nouveau?type=nimportequoi");
+    renderPage("/projects/new?type=nimportequoi");
     expect(await screen.findByRole("combobox", { name: "Type" })).toHaveValue("circle");
   });
 
   it("?hub= : le formulaire se lit et crée dans ce hub", async () => {
     const appels = stub();
-    renderPage("/projets/nouveau?hub=2");
+    renderPage("/projects/new?hub=2");
     await screen.findByRole("textbox", { name: "Nom" });
     expect(appels.find((a) => a.url.endsWith("/my/projects/new"))!.hub).toBe("2");
   });
 
   it("?modele= : « Un modèle du hub » est choisi d'office, avec ce modèle ; un modèle inconnu laisse le projet vierge", async () => {
     stub();
-    renderPage("/projets/nouveau?modele=21");
+    renderPage("/projects/new?modele=21");
     const choisi = await screen.findByRole("radio", { name: "Haie fruitière" });
     expect(choisi).toBeChecked();
     expect(screen.getByRole("radio", { name: "Un modèle du hub" })).toBeChecked();
     expect(screen.getByText("Laissé vide, il s'appellera « Haie fruitière (copie) ».")).toBeInTheDocument();
     cleanup();
-    renderPage("/projets/nouveau?modele=999");
+    renderPage("/projects/new?modele=999");
     expect(await screen.findByRole("radio", { name: "Un projet vierge" })).toBeChecked();
   });
 });

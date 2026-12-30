@@ -142,7 +142,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("Timeline: the green and red notes, sticking one keeps the focus in its field, taking one off sends it to the trash", async () => {
     const calls = serve();
-    renderPage("/projets/7/retrospectives/61?step=timeline");
+    renderPage("/projects/7/retrospectives/61?step=timeline");
     const high = await screen.findByRole("region", { name: "Moments forts" });
     const low = screen.getByRole("region", { name: "Moments difficiles" });
     expect(within(high).getByText("La visite de terrain")).toBeInTheDocument();
@@ -180,7 +180,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("AAR: four axes, four questions each, a field saves itself into its cell", async () => {
     const calls = serve();
-    renderPage("/projets/7/retrospectives/61?step=aar");
+    renderPage("/projects/7/retrospectives/61?step=aar");
     await screen.findByRole("heading", { level: 2, name: "2. After Action Review" });
     expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual([
       "Temps et budget",
@@ -200,7 +200,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("KISS: the most voted first, voting and withdrawing a token, the focus stays on the button", async () => {
     const calls = serve();
-    renderPage("/projets/7/retrospectives/61?step=kiss");
+    renderPage("/projects/7/retrospectives/61?step=kiss");
     const keep = await screen.findByRole("region", { name: "Keep : on garde" });
     expect(within(keep).getAllByTestId("retro-note").map((n) => n.firstChild?.textContent)).toEqual(["Le carnet de terrain partagé", "La visite à deux"]);
     expect(screen.getByTestId("retro-votes-left")).toHaveTextContent("Il te reste 2 gommettes.");
@@ -224,7 +224,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("KISS: with no token left, a vote is refused before reaching the server, and the refusal takes the focus", async () => {
     const calls = serve({ ...PAGE, retrospective: { ...PAGE.retrospective, votes_left: 0 } });
-    renderPage("/projets/7/retrospectives/61?step=kiss");
+    renderPage("/projects/7/retrospectives/61?step=kiss");
     const stop = await screen.findByRole("region", { name: "Stop : on arrête" });
     expect(screen.getByTestId("retro-votes-left")).toHaveTextContent("Tes gommettes sont toutes posées.");
     const b = within(stop).getByRole("button", { name: "0 vote pour « Les réunions sans ordre du jour »" });
@@ -238,7 +238,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("a server refusal of a note says why and takes the focus; the text stays", async () => {
     serve(PAGE, { "POST /recordings": [403, "read_only_project"] });
-    renderPage("/projets/7/retrospectives/61?step=kiss");
+    renderPage("/projects/7/retrospectives/61?step=kiss");
     const start = await screen.findByRole("region", { name: "Start : on commence" });
     const field = within(start).getByRole("textbox", { name: "Nouveau post-it : Start : on commence" });
     fireEvent.change(field, { target: { value: "Faire valider la palette" } });
@@ -252,7 +252,7 @@ describe("Rétrospective, étapes 1 à 3", () => {
 
   it("a reader reads the notes and their votes, without a field, a vote or a trash button", async () => {
     serve({ ...PAGE, project: { ...PAGE.project, writable: false }, members: [] });
-    renderPage("/projets/7/retrospectives/61?step=kiss");
+    renderPage("/projects/7/retrospectives/61?step=kiss");
     const keep = await screen.findByRole("region", { name: "Keep : on garde" });
     expect(within(keep).getByText("2 votes")).toBeInTheDocument();
     expect(within(keep).queryByRole("button")).not.toBeInTheDocument();

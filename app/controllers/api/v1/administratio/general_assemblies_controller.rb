@@ -8,7 +8,7 @@ module Api
       # hub par le modèle (`BelongsToStructure`, ISC-204). Les documents arrivent
       # en multipart (`documents[]`) ou par `signed_id` (POST /direct_uploads) et
       # s'AJOUTENT à ceux déjà attachés, comme le formulaire v1 ; le retrait
-      # passe par `purge_document`. La liste vit à `GET /my/administratif/assemblees`.
+      # passe par `purge_document`. La liste vit à `GET /my/administration/assemblies`.
       class GeneralAssembliesController < BaseController
         before_action :set_assembly, only: %i[update destroy purge_document]
 

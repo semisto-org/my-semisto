@@ -77,7 +77,7 @@ afterEach(() => {
 describe("Les présences d'une session", () => {
   it("une case par inscrit et par séance, nommée des deux ; la séance à venir ne se coche pas encore", async () => {
     stubFetch(PRESENCES);
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Présences"));
     expect(screen.getByRole("link", { name: "Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
     const zone = screen.getByRole("region", { name: "Tableau des présences, défilable" });
@@ -104,7 +104,7 @@ describe("Les présences d'une session", () => {
       count: "1 présence cochée sur 2.",
     };
     const appels = stubFetch(PRESENCES, { status: 200, json: { experience_attendance: relu, notice: "Présences enregistrées." } });
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     fireEvent.click(await screen.findByRole("checkbox", { name: "Lou Inscrite, samedi 13 mars" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Zoé Inscrite, samedi 13 mars" }));
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer les présences" }));
@@ -115,7 +115,7 @@ describe("Les présences d'une session", () => {
     vi.unstubAllGlobals();
 
     stubFetch(PRESENCES, { status: 500, json: {} });
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     const bouton = await screen.findByRole("button", { name: "Enregistrer les présences" });
     fireEvent.click(bouton);
     expect((await screen.findByRole("alert")).textContent).toBe("Les présences ne sont pas enregistrées : réessaie dans un instant.");
@@ -125,7 +125,7 @@ describe("Les présences d'une session", () => {
 
     const refus = "Tu regardes My Semisto à la place d'un membre : agis en ton nom propre.";
     stubFetch(PRESENCES, { status: 403, json: { error: { code: "impersonation_refused", message: refus } } });
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     const bouton2 = await screen.findByRole("button", { name: "Enregistrer les présences" });
     fireEvent.click(bouton2);
     expect((await screen.findByRole("alert")).textContent).toBe(refus);
@@ -140,21 +140,21 @@ describe("Les présences d'une session", () => {
       entries: [{ id: 12, label: "14 mars", long_label: "dimanche 14 mars", open: false }],
     };
     stubFetch(avant);
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     expect((await screen.findByTestId("presences-pas-encore")).textContent).toBe("Les présences se cochent à partir du jour de l'activité.");
     expect(screen.queryByRole("button", { name: "Enregistrer les présences" })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
 
     stubFetch({ ...PRESENCES, empty: "Pas encore d'inscrit ou de séance.", participants: [] });
-    renderAt("/member/experience/7/presences");
+    renderAt("/member/experience/7/attendance");
     expect(await screen.findByText("Pas encore d'inscrit ou de séance.")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
 
     stubFetch(404);
-    renderAt("/member/experience/99/presences");
+    renderAt("/member/experience/99/attendance");
     expect(await screen.findByRole("heading", { level: 1, name: /introuvable/i })).toBeTruthy();
   });
 });

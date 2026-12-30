@@ -155,7 +155,7 @@ export function TodoDetail({ enModale = false }: { enModale?: boolean } = {}) {
       {!enModale && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
-          to={valid || depuisAcademy ? back : "/projets"}
+          to={valid || depuisAcademy ? back : "/projects"}
           className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
@@ -189,7 +189,7 @@ export function TodoDetail({ enModale = false }: { enModale?: boolean } = {}) {
           </h1>
           <p className="m-0 text-encre-douce">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+            <Link to={valid || depuisAcademy ? back : "/projects"} className={`font-bold text-prune underline ${focus}`}>
               {depuisAcademy ? "Voir les tâches d'Academy" : valid ? (estCollectif(projectId) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>

@@ -117,21 +117,21 @@ describe("Messagerie : le temps réel", () => {
 
   it("s'abonne à la colonne du hub et à la conversation ouverte ; changer de conversation change d'abonnement", async () => {
     stub();
-    const { router } = renderPage("/messagerie/canal/40");
+    const { router } = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     await waitFor(() => expect(faux.courant.identifiant).toEqual({ channel: "MessagerieChannel", hub_id: 1, lieu: "canal", id: 40 }));
 
-    await act(() => router.navigate("/messagerie/direct/9"));
+    await act(() => router.navigate("/messaging/direct/9"));
     await waitFor(() => expect(faux.courant.identifiant).toEqual({ channel: "MessagerieChannel", hub_id: 1, lieu: "direct", id: 9 }));
     expect(faux.abonnements[0]!.ferme).toBe(true);
 
-    await act(() => router.navigate("/messagerie"));
+    await act(() => router.navigate("/messaging"));
     await waitFor(() => expect(faux.courant.identifiant).toEqual({ channel: "MessagerieChannel", hub_id: 1 }));
   });
 
   it("le relevé toutes les 10 s s'arrête à la connexion, repart à la coupure, s'arrête de nouveau à la reconnexion", async () => {
     stub();
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     const fil = ["messagerie", "session", "fil", "canal", 40];
     const sommaire = ["messagerie", "session", "sommaire"];
@@ -153,7 +153,7 @@ describe("Messagerie : le temps réel", () => {
 
   it("un refus du serveur laisse le relevé périodique en place", async () => {
     stub();
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     await waitFor(() => expect(faux.ouverts).toHaveLength(1));
     act(() => faux.courant.rappels.refuse?.());
@@ -162,7 +162,7 @@ describe("Messagerie : le temps réel", () => {
 
   it("un signal « message » relit la conversation ; un signal « colonne » relit la colonne ; la reconnexion rattrape tout", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     await waitFor(() => expect(faux.ouverts).toHaveLength(1));
     act(() => faux.courant.rappels.connecte?.());
@@ -180,7 +180,7 @@ describe("Messagerie : le temps réel", () => {
 
   it("« … écrit » : affiché à l'écran, annoncé une fois par personne, pas à chaque signal", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     await waitFor(() => expect(faux.ouverts).toHaveLength(1));
     const recu = (qui: { id: number; name: string }, id = 40) => act(() => faux.courant.rappels.recu({ type: "ecrit", lieu: "canal", id, qui }));
@@ -206,7 +206,7 @@ describe("Messagerie : le temps réel", () => {
 
   it("taper dans le champ signale « écrit » au serveur, au plus une fois toutes les 3 s", async () => {
     const appels = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     champ.innerHTML = "<p>On</p>";
     fireEvent.input(champ);
@@ -220,7 +220,7 @@ describe("Messagerie : le temps réel", () => {
     let visibilite: DocumentVisibilityState = "visible";
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibilite });
     try {
-      const { client } = renderPage("/messagerie/canal/40");
+      const { client } = renderPage("/messaging/channel/40");
       await screen.findByText("On plante samedi ?");
       await waitFor(() => expect(faux.ouverts).toHaveLength(1));
       act(() => faux.courant.rappels.connecte?.());
@@ -250,14 +250,14 @@ describe("Messagerie : le temps réel", () => {
 
   it("une conversation introuvable (404) : l'abonnement ne suit plus que la colonne", async () => {
     stub(FIL, 404);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await waitFor(() => expect(faux.ouverts.length).toBeGreaterThanOrEqual(1));
     await waitFor(() => expect(faux.courant.identifiant).toEqual({ channel: "MessagerieChannel", hub_id: 1 }));
   });
 
   it("la colonne : un point « écrit » sur la ligne de la conversation où l'on écrit", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     await waitFor(() => expect(faux.ouverts).toHaveLength(1));
     const nav = screen.getByRole("navigation", { name: "Conversations" });

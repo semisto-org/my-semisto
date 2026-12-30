@@ -14,7 +14,7 @@ class LegacyPathRedirectTest < ActiveSupport::TestCase
     build_app.call(Rack::MockRequest.env_for(url, method: method))
   end
 
-  def sample(spec) = spec.gsub(%r{:\w+}, "1")
+  def sample(spec) = spec.gsub(":sorte", spec.include?("subsidies") ? "expenses" : "expense").gsub(%r{:\w+}, "1")
 
   # Le portail My Semisto est monté sous /my ET à la racine de son hôte : un
   # chemin de la racine se vérifie par son jumeau sous /my.

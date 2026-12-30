@@ -61,13 +61,13 @@ describe("Les tâches de X", () => {
     const items = screen.getAllByTestId("taches-personne-item");
     expect(items).toHaveLength(3);
     const [premier, carte, sansTitre] = items as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(premier).getByRole("link", { name: "Tailler les groseilliers" })).toHaveAttribute("href", "/projets/4/todos/11");
+    expect(within(premier).getByRole("link", { name: "Tailler les groseilliers" })).toHaveAttribute("href", "/projects/4/todos/11");
     expect(within(premier).getByText("To-do")).toBeInTheDocument();
-    expect(within(premier).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projets/4");
+    expect(within(premier).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projects/4");
     expect(within(premier).getByTestId("taches-personne-echeance")).toHaveTextContent(/^En retard, pour le 15 janvier 2020$/);
 
     // Une carte s'ouvre encore dans la v1, par la porte /ouvrir.
-    expect(within(carte).getByRole("link", { name: "Commander le BRF" })).toHaveAttribute("href", "/ouvrir/recording/12");
+    expect(within(carte).getByRole("link", { name: "Commander le BRF" })).toHaveAttribute("href", "/open/recording/12");
     expect(within(carte).getByText("Carte")).toBeInTheDocument();
     expect(within(carte).getByTestId("taches-personne-echeance")).toHaveTextContent(/^Pour le 2 mars 2099$/);
     expect(within(carte).getByText("Avec Noé L.")).toBeInTheDocument();

@@ -900,7 +900,7 @@ class OpenapiGenerator
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders (rappels [{id, title, due_on, hub_id, completed_at, saved_message_id, notes_excerpt (the start of its details as plain text, or null)}]). Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
-      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /brouillons/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
+      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /drafts/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /open/draft/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
@@ -912,7 +912,7 @@ class OpenapiGenerator
                                              "{id, title, starts_at, ends_at, location, video_url, openable, hub_id, state soon|ongoing}, or null) and " \
                                              "hours_today (my hours logged today in the current hub; null without the projecto scope). " \
                                              "The portal session is refused (member_session_only)." } },
-      "/agenda/filtres" => { "get" => { "summary" => "The choices of the agenda filters: personnes (members of my hubs) and projets (the projects I can read, with hub, pole key, archived, favori)." } },
+      "/agenda/filters" => { "get" => { "summary" => "The choices of the agenda filters: personnes (members of my hubs) and projets (the projects I can read, with hub, pole key, archived, favori)." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles, recents} (the v1 home bands, hub by hub, on the accessible_to rule; recents = up to ten projects I opened, newest first, not pinned, not the HQ nor featured: {id, name, hub_id})." } },
       "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
                                                    "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
@@ -1534,7 +1534,7 @@ class OpenapiGenerator
                      "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
                      "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
                      "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ). Gestures: POST /projects/{id}/people, " \
-                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), DELETE /hub_settings/groups/{id}/members/{user_id} (take a person out of a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/settings/projects/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), DELETE /hub_settings/groups/{id}/members/{user_id} (take a person out of a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/people/access" => { "patch" => {
@@ -1602,7 +1602,7 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
-      "/my/projects/{project_id}/essentiel" => { "get" => {
+      "/my/projects/{project_id}/essentials" => { "get" => {
         "summary" => "The essentials of a period for one project (« L'essentiel », default content of the v1 project Activity tab). Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, trash, template). Requires projecto, checked before the lookup. Read only. "\
                      "project_essentiel: projet {id, name, hub_id, kind, pole, archived}, onglets {messages, taches, documents} and essentiel shape: periode (7|14|30), periodes, du, au (dates), vide, compteurs {messages, evenements, taches, heures, heures_label, personnes_heures}, taches_par_projet_max, messages [{recording_id, titre, auteur, date, extrait, commentaires, projet {id, name, pole}, lien {app|v1}}], evenements [{recording_id, titre, date, toute_la_journee, debut, fin, lieu, projet, personnes, presents (true: who attended, false: who was invited), lien}], taches [{projet, taches [{recording_id, titre, terminee_le, par, lien}]}], heures [{personne, heures, heures_label, projets [{id, name, heures, heures_label}]}].",
         "parameters" => [
@@ -1816,7 +1816,7 @@ class OpenapiGenerator
         } } } }
       } },
       "/my/playbook/pages/{id}/history" => { "get" => {
-        "summary" => "The version history of a page (v1 /playbook/pages/{id}/historique): playbook_history {sommaire, id, titre, lien, intro, vide, " \
+        "summary" => "The version history of a page (v1 /playbook/pages/{id}/history): playbook_history {sommaire, id, titre, lien, intro, vide, " \
                      "versions [{auteur, libelle, titre {avant, apres} or null, morceaux [{genre: egal|retire|ajoute, texte}]}]}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -2437,7 +2437,7 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
-      "/my/hub/essentiel" => { "get" => {
+      "/my/hub/essentials" => { "get" => {
         "summary" => "The essentials of a period for the hub (« L'essentiel », v1 activity#index): published messages, events held, completed tasks by project, hours by person. Same calculation as the screen (Reports::ActivityDigest, current hub, project access honoured by Recording.visible_to). Filters: period (7, 14 or 30 days, 7 otherwise), project_id (a project I can read, anything else is ignored), person_id (a member of the hub, anyone else is ignored). Requires projecto. Read only. "\
                      "hub_essentiel: essentiel shape: periode (7|14|30), periodes, du, au (dates), vide, compteurs {messages, evenements, taches, heures, heures_label, personnes_heures}, taches_par_projet_max, messages [{recording_id, titre, auteur, date, extrait, commentaires, projet {id, name, pole}, lien {app|v1}}], evenements [{recording_id, titre, date, toute_la_journee, debut, fin, lieu, projet, personnes, presents (true: who attended, false: who was invited), lien}], taches [{projet, taches [{recording_id, titre, terminee_le, par, lien}]}], heures [{personne, heures, heures_label, projets [{id, name, heures, heures_label}]}]. Plus filtres {project_id, person_id} (as applied), projets [{id, name, pole}] and personnes [{id, name}] (the choices of the filters).",
         "parameters" => [
@@ -2568,7 +2568,7 @@ class OpenapiGenerator
           "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
                        "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
                        "autres_emails [{id, email}], telephone, tva, linkedin (people only, http(s) only), site, logo_url, logo_cherchable (organisations only: its website, its logo, and whether there is a website or an own e-mail domain to search it on), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
-                       "etiquettes, liees {titre, contacts [{id, nom, url, logo_url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
+                       "etiquettes, liees {titre, contacts [{id, nom, url, logo_url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/access), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
                        "bookmarked (by the caller), commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -2584,7 +2584,7 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/contacts/{id}/modifier" => { "get" => {
+      "/my/contacts/{id}/edit" => { "get" => {
         "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
                      "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
                      "linkedin_url, website_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
@@ -2592,7 +2592,7 @@ class OpenapiGenerator
                      "etiquettes_du_hub, edition_v1}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/nouveau" => { "get" => {
+      "/my/contacts/new" => { "get" => {
         "summary" => "What the « Nouveau contact » form opens with (v1 /contacto/contacts/new). Requires contacto. contacts_formulaire {titre, retour, " \
                      "valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list}, etiquettes_du_hub, notes_html}.",
         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } } ]
@@ -2613,36 +2613,36 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
       } },
-      "/my/contacts/{id}/acces" => { "get" => {
+      "/my/contacts/{id}/access" => { "get" => {
         "summary" => "The Accès tab of a contact's card: who this PERSON is in this hub. Hub ADMINS only (403 forbidden), requires contacto; 404 for a " \
                      "contact of another hub, 422 person_only for an organisation. contact_acces {contact {id, nom, prenom}, my_semisto {etat: membre, " \
                      "promouvoir or sans_email; promote with POST /contacto/contacts/{id}/portal_access}, compte (an account found through the linked " \
                      "member or the e-mail), hub {id, nom, actif, and when active membership_id, user_id, role, projects_access (own|all: " \
-                     "/my/hub/reglages/personnes/{membership_id}/projects_access), seul_admin, moi, lentilles (governed by this hub)}, " \
-                     "lentilles [{cle, libelle}] (the ones a hub admin manages: /my/hub/reglages/personnes/{membership_id}/lentilles), projets [{id, nom, url, " \
-                     "archive, role (admin|member: /my/hub/reglages/projets/{id}/members/{user_id}/role), dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
+                     "/my/hub/settings/people/{membership_id}/projects_access), seul_admin, moi, lentilles (governed by this hub)}, " \
+                     "lentilles [{cle, libelle}] (the ones a hub admin manages: /my/hub/settings/people/{membership_id}/lenses), projets [{id, nom, url, " \
+                     "archive, role (admin|member: /my/hub/settings/projects/{id}/members/{user_id}/role), dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
                      "prise_identite {possible, mode (team|member), partielle}, voit {espace_membre, application, admin, projets, projets_lisibles, lentilles}}. Role and leaving the hub: " \
-                     "/hub_settings/people/{membership_id}; login link: /my/hub/reglages/personnes/{membership_id}/lien-connexion.",
+                     "/hub_settings/people/{membership_id}; login link: /my/hub/settings/people/{membership_id}/login-link.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/{id}/acces/hub" => { "post" => {
+      "/my/contacts/{id}/access/hub" => { "post" => {
         "summary" => "Make the person active in the hub (a membership), by the Réglages invite gesture: an existing account joins without an e-mail; " \
                      "without one, an account is created and invited. 422 email_required. 201 {contact_acces, invite}. Hub ADMINS only, requires contacto.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/{id}/acces/projets" => { "post" => {
+      "/my/contacts/{id}/access/projects" => { "post" => {
         "summary" => "Add the person to an active project of the hub, even one the admin is not a member of. 422 not_in_hub when the person is not " \
                      "active in the hub; 404 for a project of another hub. 201 {contact_acces}. Hub ADMINS only, requires contacto.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "project_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/{id}/acces/projets/{project_id}" => { "delete" => {
+      "/my/contacts/{id}/access/projects/{project_id}" => { "delete" => {
         "summary" => "Remove the person from a project of the hub, with the guards of DELETE /projects/{id}/people: 422 last_member (a project never " \
                      "stays without a human), 422 carried_by_groups {groups}, 404 not_a_member. 200 {contact_acces}. Hub ADMINS only, requires contacto.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/{id}/acces/prise-identite" => { "post" => {
+      "/my/contacts/{id}/access/impersonation" => { "post" => {
         "summary" => "Open My Semisto as this person. A person ACTIVE in the hub, for a superadmin: the team impersonation (same as POST " \
                      "/network/impersonations, switches this browser's session) → 201 {mode: team, redirect, message}, 409 already_impersonating. " \
                      "Otherwise the member space (v1 impersonate): a 5-minute impersonation token for the LINKED member → 201 {mode: member, url, " \
@@ -2650,19 +2650,19 @@ class OpenapiGenerator
                      "403 screen_only for a Bearer token; 422 impersonation_unavailable without an e-mail or a linked member. Hub ADMINS only, requires contacto.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/contacts/tva" => { "get" => {
+      "/my/contacts/vat" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill the contact form while typing (v1 /vat_lookup). Requires contacto. vat_lookup as " \
-                     "GET /my/academy/contacts/tva. 422 invalid_vat_number; 429 rate_limited beyond 30 lookups a minute per person.",
+                     "GET /my/academy/contacts/vat. 422 invalid_vat_number; 429 rate_limited beyond 30 lookups a minute per person.",
         "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       # v2 (C3) : les doublons et la fusion de contacts (lentille contacto).
-      "/my/contacts/doublons" => { "get" => {
+      "/my/contacts/duplicates" => { "get" => {
         "summary" => "The probable duplicate groups of the current hub (ContactDoublons: same e-mail, same name ignoring case, accents and order, " \
                      "same phone digits, same VAT number, same company name without its legal form; same kind only; demo records excluded). " \
                      "Requires contacto (403 insufficient_scope otherwise). contacts_doublons {total, groupes [{cle, type (person|organisation), " \
                      "raisons [{cle, libelle}], proposee_id (the record the v1 screen proposes to keep), fiches [{id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}]}]}."
       } },
-      "/my/contacts/fusion" => {
+      "/my/contacts/merge" => {
         "get" => {
           "summary" => "Choose and compare records to merge, as the v1 /contacto/merges/new screen. Without contact_id: the hub records " \
                        "(search q, first 60 by name, demo excluded). With contact_id (a record of this hub, 404 otherwise): perdant (the record " \
@@ -2713,7 +2713,7 @@ class OpenapiGenerator
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
       # v2 : l'accueil d'Administratif (lentille administratio).
-      "/my/administratif/accueil" => { "get" => {
+      "/my/administration/home" => { "get" => {
         "summary" => "The Administratif home in the current hub, with the numbers of the v1 /administratio/overview screen. Requires administratio " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). administratif_accueil {contexte {structures [{id, nom}], " \
                      "structure (the chosen one or null), exercice (year, or null for all), exercices [{annee, cloture}], admin}, " \
@@ -2735,11 +2735,11 @@ class OpenapiGenerator
         ]
       } },
       # v2 : les Dépenses d'Administratif (lentille administratio).
-      "/my/administratif/depenses" => { "get" => {
+      "/my/administration/expenses" => { "get" => {
         "summary" => "The Administratif expenses list in the current hub, filtered like the v1 /administratio/expenses screen (same parameter names). " \
-                     "Requires administratio (403 insufficient_scope otherwise). administratif_depenses {contexte, barre (as /my/administratif/accueil), " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_depenses {contexte, barre (as /my/administration/home), " \
                      "filtres {status, q, quarter, pole_id, project_id, projet {cle, libelle} or null, montant_min, montant_max (cents), justificatif, sans_justificatif (count), actifs, " \
-                     "options {trimestres, poles (with « aucun »), projets_ventiles (boolean; the list is searched at /my/administratif/projets)}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
+                     "options {trimestres, poles (with « aucun »), projets_ventiles (boolean; the list is searched at /my/administration/projects)}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
                      "colonnes {table, ordre, masquees, requises, defaut, libelles} (the person's choice), " \
                      "lignes [{id, date, number, allocation, supplier {nom, url} or null, especes, name, category, poles [{id, nom, couleur}], project [names], " \
                      "amount_excl_vat, vat_rate (label), multi_taux, status {cle, libelle}, payment_date, payment_type, piece {etat (present|manquant|interne|attendu), nombre, url}, " \
@@ -2750,12 +2750,12 @@ class OpenapiGenerator
         end
       },
         "post" => {
-          "summary" => "Create an expense from the drawer form (Nouvelle dépense, or Dupliquer once saved): the fields of /my/administratif/depenses/formulaire, " \
+          "summary" => "Create an expense from the drawer form (Nouvelle dépense, or Dupliquer once saved): the fields of /my/administration/expenses/form, " \
                        "amount_euros typed HT, or TTC with vat_included (« 12.345,67 » reads; an unreadable amount is a 422, never 0), documents[] added. " \
                        "Requires administratio. 201 depense (the fiche); 422 {error {code invalid|fiscal_year_closed, messages, champs}}."
         } },
       # Les listes cherchées des champs Client, Fournisseur et Projet (Dépenses, Recettes).
-      "/my/administratif/contacts" => { "get" => {
+      "/my/administration/contacts" => { "get" => {
         "summary" => "Search the contacts of the current hub for a Client or Fournisseur field (v1 contact typeahead: names and e-mail, display-name order). " \
                      "Requires administratio. contacts [{cle, libelle}], at most 20; an empty q gives the first 20.",
         "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
@@ -2764,42 +2764,42 @@ class OpenapiGenerator
           "summary" => "Create an organisation contact on the fly from a Client or Fournisseur field (v1 « créer un fournisseur à la volée »): body {label}. " \
                        "Requires administratio, creates in the current hub only. 201 contact {cle, libelle}; 422 {error {code invalid, messages}} for a blank label."
         } },
-      "/my/administratif/budget_lines" => { "get" => {
+      "/my/administration/budget_lines" => { "get" => {
         "summary" => "« Cette dépense était-elle prévue ? »: the planned costs still open of an Academy session (Academio::SessionBudget), for an expense put on it. Requires administratio. " \
                      "budget_lines [{id (to send as allocations_attributes[].budget_line_id), label, planned_cents, real_cents, remaining_cents, supplier, supplier_contact_id}], excluding VAT; [] for any other project.",
         "parameters" => [ { "name" => "project_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "expense_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" }, "description" => "The expense being edited: its own share does not count." } ]
       } },
-      "/my/administratif/filtres/{liste}" => { "get" => {
-        "summary" => "The filters REMEMBERED for the expenses or revenues list (liste = depenses|recettes) in the current hub: the same memory as the v1 lists " \
+      "/my/administration/filters/{liste}" => { "get" => {
+        "summary" => "The filters REMEMBERED for the expenses or revenues list (liste = expenses|revenues) in the current hub: the same memory as the v1 lists " \
                      "(browser session, per hub and per list). Requires administratio. filtres {q, quarter, pole_id, project_id, justificatif, montant_min, montant_max, status} " \
                      "(only those set; {} when nothing is remembered). 404 for another list name.",
-        "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ]
+        "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[expenses revenues] } } ]
       },
         "put" => {
           "summary" => "Remember the filters of the expenses or revenues list (replaces the memory of that list; an empty filtres forgets it). Requires administratio. " \
                        "Only the known keys and non-empty strings are kept. Returns filtres as stored.",
-          "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ],
+          "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[expenses revenues] } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                              "properties" => { "filtres" => { "type" => "object", "additionalProperties" => { "type" => "string" } } } } } } }
         } },
-      "/my/administratif/projets" => { "get" => {
+      "/my/administration/projects" => { "get" => {
         "summary" => "Search the projects of the current hub for a Projet field, grouped by project type then sorted by name, accents folded (v1 shared/_project_field " \
                      "group_by: :kind). Requires administratio. groupes [{libelle, options [{cle, libelle}]}]. Active non-template projects; ventiles=depenses|recettes: " \
                      "the projects already allocated on that side (the « Projet ventilé » filter).",
         "parameters" => %w[q ventiles].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/depenses/formulaire" => { "get" => {
+      "/my/administration/expenses/form" => { "get" => {
         "summary" => "The expense form of the drawer (v1 administratio/expenses/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, supplier, supplier_contact_id, supplier_contact (its name or null), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
                      "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
-                     "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
+                     "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administration/contacts and /projects)}. id: that expense; dupliquer: its copy " \
                      "(amounts empty, today's date); neither: a new expense with the v1 defaults; from_transaction: a new expense prefilled from a movement of this hub (label, supplier, dates, " \
                      "bank transfer, paid, its amount including VAT; another hub's movement is ignored). 404 for another hub.",
         "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/depenses/{id}/champ" => { "patch" => {
+      "/my/administration/expenses/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the expenses table (v1 PATCH /administratio/expenses/:id/champ, same whitelist and gestures): field in category, status, " \
                      "payment_date, pole_ids, supplier_contact_id, invoice_date, name, amount_excl_vat, total_incl_vat, vat_rate, project_id, payment_type; value as typed " \
                      "(amounts read « 1 234,56 » and « 12.345,67 »). Requires administratio. ligne (the row as in the list). 422 {error {code invalid|fiscal_year_closed, " \
@@ -2808,12 +2808,12 @@ class OpenapiGenerator
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
-      "/my/administratif/depenses/{id}/justificatifs/{attachment_id}" => { "delete" => {
+      "/my/administration/expenses/{id}/receipts/{attachment_id}" => { "delete" => {
         "summary" => "Remove ONE supporting document of an expense (kept, and logged in the piece journal). Requires administratio. depense (the drawer fiche); " \
                      "422 fiscal_year_closed in a closed fiscal year.",
         "parameters" => %w[id attachment_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/depenses/{id}" => { "get" => {
+      "/my/administration/expenses/{id}" => { "get" => {
         "summary" => "One expense of the current hub for the list drawer (v1 administratio/expenses/_detail). Requires administratio; 404 for another hub. " \
                      "depense {id, numero, statut, fournisseur, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, lignes, date_facture, date_paiement, categorie, " \
                      "poles, structure, ventilation [{projet, montant_cents}], justificatifs [{id, nom, url}], justificatif_requis, " \
@@ -2823,7 +2823,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       },
         "patch" => {
-          "summary" => "Update an expense from the drawer form: the fields of /my/administratif/depenses/formulaire (amount_euros typed HT, or TTC with vat_included), " \
+          "summary" => "Update an expense from the drawer form: the fields of /my/administration/expenses/form (amount_euros typed HT, or TTC with vat_included), " \
                        "lines_attributes and allocations_attributes, documents[] (multipart files or direct-upload signed_ids, added). Requires administratio. " \
                        "depense (the fiche); 422 {error {code invalid|fiscal_year_closed, messages, champs}}; 404 for an id (expense, contact, structure) of another hub.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -2835,11 +2835,11 @@ class OpenapiGenerator
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
       # v2 : les Fournisseurs d'Administratif (lentille administratio).
-      "/my/administratif/fournisseurs" => { "get" => {
+      "/my/administration/suppliers" => { "get" => {
         "summary" => "The Administratif suppliers directory in the current hub (one row per counterpart: a contact of the hub, or a name typed on expenses), " \
                      "filtered like the v1 /administratio/fournisseurs screen (same parameter names: q, roles[], tri, sens). The period is the chosen exercice " \
                      "(the structure's own fiscal year when it has one, else the calendar year; none for « tous »). Requires administratio (403 insufficient_scope otherwise). " \
-                     "administratif_fournisseurs {contexte, barre (as /my/administratif/accueil), filtres {q, roles, tri, sens, actifs, options {roles, tris}}, " \
+                     "administratif_fournisseurs {contexte, barre (as /my/administration/home), filtres {q, roles, tri, sens, actifs, options {roles, tris}}, " \
                      "colonnes {table: suppliers, ordre, masquees, requises, defaut, libelles}, lignes [{cle, contact_id, name, role {cle, libelle}, pieces, " \
                      "depenses, depenses_nb, recettes, recettes_nb (excl. VAT, cents), a_payer (incl. VAT), derniere, membre {etat (en_ordre|echue), jusquau} or null, " \
                      "semos (cents) or null, vat_number, email, city, page}] (at most plafond; a few queries for the whole list, none per row), total, plafond (5000), " \
@@ -2848,7 +2848,7 @@ class OpenapiGenerator
           { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         end
       } },
-      "/my/administratif/fournisseurs/{id}" => { "get" => {
+      "/my/administration/suppliers/{id}" => { "get" => {
         "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
                      "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_ht, depenses_nb, recettes_ttc, " \
                      "recettes_ht, recettes_nb (the period), a_payer, a_payer_nb, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, phone, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
@@ -2870,9 +2870,9 @@ class OpenapiGenerator
             "contact" => { "type" => "object", "properties" => ::Administratio::SuppliersController::CHAMPS_CONTACT.to_h { |k| [ k.to_s, { "type" => "string" } ] } }
           } } } } }
         } },
-      "/my/administratif/fournisseurs/par-nom" => { "get" => {
+      "/my/administration/suppliers/by-name" => { "get" => {
         "summary" => "A supplier known only by a name typed on expenses (v1 fournisseurs/par-nom): a name that designates a single contact of the hub returns " \
-                     "that contact's record. Same body as /my/administratif/fournisseurs/{id} (facturation null for a typed name). 422 name_required without nom.",
+                     "that contact's record. Same body as /my/administration/suppliers/{id} (facturation null for a typed name). 422 name_required without nom.",
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
         } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
@@ -2880,67 +2880,67 @@ class OpenapiGenerator
       # /administratio/general_assemblies et /administratio/mandates.
       # v2 (C5) : les Réglages du hub, Personnes et Groupes. Les autres gestes
       # passent par /hub_settings (role, people, invitation_assignments, groups).
-      "/my/hub/reglages/personnes" => { "get" => {
-        "summary" => "Hub settings, People and roles (v2 /app/hub/reglages/personnes, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
+      "/my/hub/settings/people" => { "get" => {
+        "summary" => "Hub settings, People and roles (v2 /app/hub/settings/people, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
                      "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
                      "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
                      "projets [{id, nom, couleur}] (active, non-template: the « in which projects? » step; couleur = the hex of the project's pole, the dot before its name), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
-      "/my/hub/reglages/groupes" => { "get" => {
-        "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
+      "/my/hub/settings/groups" => { "get" => {
+        "summary" => "Hub settings, Groups (v2 /app/hub/settings/groups, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
                      "handle, membres [{user_id, nom, email}], projets [{id, nom}]}], personnes [{user_id, nom, email}] (the hub's members)}. Write with " \
                      "/hub_settings/groups. Hub ADMINS only (403 forbidden), scope projecto."
       } },
       # C6 : l'organisation du hub, en lecture ; les gestes passent par
       # /hub_settings/poles, /hub_settings/tools, /hub_settings/message_categories et /meeting_types.
-      "/my/hub/reglages/poles" => { "get" => {
+      "/my/hub/settings/poles" => { "get" => {
         "summary" => "Hub settings, Poles (v1 /hub_settings/poles): hub_reglages_poles {hub, navigation, poles [{id, cle (canonical key or null), libelle, actif, " \
                      "regles [{id, taux, taux_pole, a_partir_du, retirable (false once a closed balance used it)}] (newest first)}]}. The default poles are created " \
                      "on first read, as in v1. Write with /hub_settings/poles and /hub_settings/poles/{pole_id}/contribution_rules. Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/outils" => { "get" => {
+      "/my/hub/settings/tools" => { "get" => {
         "summary" => "Hub settings, Tools (v1 /hub_settings/tools): hub_reglages_outils {hub, navigation, outils [{cle, nom, nom_defaut, nom_personnalise or null, " \
                      "basculable, actif, projets (live projects using it, null when not togglable), consequence or null}]}. Write with /hub_settings/tools/{kind} " \
                      "and /hub_settings/tools/{kind}/toggle. Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/categories-messages" => { "get" => {
+      "/my/hub/settings/message-categories" => { "get" => {
         "summary" => "Hub settings, Message categories for FUTURE projects (v1 /hub_settings/message_categories): hub_reglages_categories {hub, navigation, " \
                      "categories [{emoji, name}], personnalisees, origine [{emoji, name}] (the five defaults)}. Write with PUT/DELETE /hub_settings/message_categories. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/categories-financieres" => { "get" => {
-        "summary" => "Hub settings, Finance categories (v2 /app/hub/reglages/categories-financieres, v1 /hub_settings/finance_categories): " \
+      "/my/hub/settings/finance-categories" => { "get" => {
+        "summary" => "Hub settings, Finance categories (v2 /app/hub/settings/finance-categories, v1 /hub_settings/finance_categories): " \
                      "hub_reglages_categories_financieres {hub, navigation, categories [{id, libelle, cote (expense|revenue|both), actif}] (in order), cotes}. " \
                      "Write with /hub_settings/finance_categories (create, update: a rename moves the pieces). Hub ADMINS only (403 forbidden), scope projecto, " \
                      "no `administratio` lens needed (that lens opens /administratio/categories, which also orders, deletes and merges)."
       } },
-      "/my/hub/reglages/types-reunion" => { "get" => {
+      "/my/hub/settings/meeting-types" => { "get" => {
         "summary" => "Hub settings, Meeting types (v1 /hub_settings/meeting_types): hub_reglages_types_reunion {hub, navigation, types [{id, nom, description, " \
                      "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
                      "/meeting_types and /meeting_types/{id}/links (move: direction up|down). Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/projets" => { "get" => {
+      "/my/hub/settings/projects" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
                      "[{id, nom, page, reglages_url (the React project settings page), pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
                      "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/modeles" => { "get" => {
+      "/my/hub/settings/templates" => { "get" => {
         "summary" => "Hub settings, Project templates (v1 /hub_settings/templates): hub_reglages_modeles {hub, navigation, modeles and archives " \
                      "[{id, nom, page, outils [name]}]}. Write with /hub_settings/templates; create a project from one with POST /projects/from_template. " \
-                     "`page` is the React page of the template (/app/hub/reglages/modeles/{id}), read with GET /hub_settings/templates/{id} " \
+                     "`page` is the React page of the template (/app/hub/settings/templates/{id}), read with GET /hub_settings/templates/{id} " \
                      "(template {id, name, status, tools, description_html, description_editable, description_source_html, todoset_id, listes [{id, title, todos [{id, title}]}]}; " \
                      "a project that is not a template, or a template of another hub, is a 404). PATCH /hub_settings/templates/{id} takes name and/or description; " \
                      "lists and tasks of a template are written with POST /todosets/{todoset_id}/todolists and POST /todolists/{id}/todos. " \
                      "A template never appears among the projects (lists, search, my tasks). Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/modeles-listes" => { "get" => {
+      "/my/hub/settings/list-templates" => { "get" => {
         "summary" => "Hub settings, To-do list templates (v1 /hub_settings/todolist_templates): hub_reglages_modeles_listes {hub, navigation, " \
                      "modeles [{id, nom, description, taches, lignes (one task per line, optional \"| J+7\")}]}. Write with /hub_settings/todolist_templates. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/semos-outlets" => { "get" => {
+      "/my/hub/settings/semos-outlets" => { "get" => {
         "summary" => "Hub settings, Semos outlets and vouchers (v1 /hub_settings/semos_outlets): hub_reglages_semos_outlets {hub, navigation, " \
                      "open (Semos opened in the hub), poles [{id, label}], training_types [{id, name}], catalogue [{pole {id, label}, outlets " \
                      "[{id, pole_id, title, description, price_cents, price_label, price_text, promo_amount_cents, promo_amount_text, member_yearly_cap, " \
@@ -2950,72 +2950,72 @@ class OpenapiGenerator
                      "as on v1 (Semos.amount). Write with /hub_settings/semos_outlets and /hub_settings/semos_redemptions/{id}/honor|cancel. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/marketplace" => { "get" => {
+      "/my/hub/settings/marketplace" => { "get" => {
         "summary" => "Hub settings, Marketplace (v1 /hub_settings/marketplace): hub_reglages_marketplace {hub, navigation, candidates " \
                      "[{id, name, email}] (Members enrolled in the hub), moderator_ids, monthly_reward_cap, pending_rewards, pending_rewards_label " \
                      "(null when none)}. Write with PATCH /hub_settings/marketplace. Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/notebooks" => { "get" => {
+      "/my/hub/settings/notebooks" => { "get" => {
         "summary" => "Hub settings, Carnets (v1 /hub_settings/carnets): hub_reglages_notebooks {hub, navigation, candidates [{id, name, email}] " \
                      "(possible authors, Members enrolled in the hub), open_requests, proposals (members' proposals in the editorial circuit, with " \
                      "stage_label and workshop_url), carnets (drafts then online, with stats_label) and declined (with decline_note); each " \
                      "{id, title, description (HTML), description_text, published, state_label, author_ids (ordered), authors_label, proposed_label, " \
                      "pdf {filename, byte_size, size_label, download_url…} or null}}. Write with /hub_settings/notebooks. Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/notebook-team" => { "get" => {
+      "/my/hub/settings/notebook-team" => { "get" => {
         "summary" => "Hub settings, Carnets editorial team (v1 /hub_settings/carnet_team): hub_reglages_notebook_team {hub, navigation, " \
                      "candidates [{id, name, email}], reviewer_ids, designer_ids}. Write with PATCH /hub_settings/notebook_team. Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/notebook-requests" => { "get" => {
+      "/my/hub/settings/notebook-requests" => { "get" => {
         "summary" => "Hub settings, Carnet topic requests (v1 /hub_settings/carnet_requests): hub_reglages_notebook_requests {hub, navigation, " \
                      "open [{id, title, votes, votes_label, asked_label, description_text}] (most voted first), resolved [{id, title, state_label}], " \
                      "published_carnets [{id, title}]}. Write with /hub_settings/notebook_requests/{id}/fulfill|close|reopen and DELETE. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
-      "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
+      "/my/hub/settings/people/{id}/lenses" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \
-                     "interface_grant_granted Event. Returns personne (as in /my/hub/reglages/personnes), 201. Hub ADMINS only.",
+                     "interface_grant_granted Event. Returns personne (as in /my/hub/settings/people), 201. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "lentille", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/hub/reglages/personnes/{id}/lentilles/{lentille}" => { "delete" => {
+      "/my/hub/settings/people/{id}/lenses/{lentille}" => { "delete" => {
         "summary" => "Revoke a lens governed by this hub (v1 revoke_grant): 404 not_granted when there is none, 422 unknown_lens. Records an " \
                      "interface_grant_revoked Event. Returns personne. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "lentille", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/hub/reglages/personnes/{id}/avatar" => { "put" => {
+      "/my/hub/settings/people/{id}/avatar" => { "put" => {
         "summary" => "Set a member's avatar (v1 update_avatar): {avatar: signed_id} from POST /direct_uploads, reserved by the caller for this hub " \
                      "(422 invalid_signed_id, upload_incomplete); PNG, JPEG, WebP or GIF up to 5 MB (422 invalid_avatar with messages). Remove it with " \
                      "DELETE /hub_settings/people/{id}/avatar. Returns personne. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "avatar", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/hub/reglages/personnes/{id}/lien-connexion" => { "post" => {
+      "/my/hub/settings/people/{id}/login-link" => { "post" => {
         "summary" => "E-mail a login link to a member (v1 login_link, the password reset e-mail sent by an admin). An authentication door: only from " \
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/hub/reglages/personnes/{id}/projects_access" => { "patch" => {
+      "/my/hub/settings/people/{id}/projects_access" => { "patch" => {
         "summary" => "Set a person's projects level in the current hub ({id} = membership_id, 404 for another hub's): {projects_access} own " \
                      "(« Ses projets »: reads only the projects they can write) or all (« Tous les projets »: also reads, read-only, every other " \
                      "project of the hub; the default). 422 unknown_projects_access. Returns personne. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "projects_access", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[own all] } } ]
       } },
-      "/my/hub/reglages/projets/{project_id}/members/{user_id}/role" => { "patch" => {
+      "/my/hub/settings/projects/{project_id}/members/{user_id}/role" => { "patch" => {
         "summary" => "Set a member's role in a project of the current hub (any project, member or not; 404 for another hub's, a template or a trashed " \
                      "project, or a person who is not a member): {role} admin (« Admin du projet »: content and settings) or member (« Membre »: content " \
                      "only; PATCH /projects/{id} answers 403 project_admins_only). 422 unknown_role; 422 last_project_admin when it would leave the " \
-                     "project without a human admin. Returns projet (as in /my/hub/reglages/projets). Hub ADMINS only.",
+                     "project without a human admin. Returns projet (as in /my/hub/settings/projects). Hub ADMINS only.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
       # v2 : « Général », l'accueil des réglages du hub (admins du hub).
       "/my/hub/settings/overview" => { "get" => {
-        "summary" => "The home of the v2 hub settings (as v1 /hub_settings): hub_settings_overview {hub, navigation (as /my/hub/reglages/personnes), " \
+        "summary" => "The home of the v2 hub settings (as v1 /hub_settings): hub_settings_overview {hub, navigation (as /my/hub/settings/people), " \
                      "states {<navigation entry key> => {text, attention}}}: the state each tile shows (people count, language, welcome screen and " \
                      "Google Agenda on or off, Semos vouchers to hand over, listings to review, notebook proposals or drafts); attention is true when it " \
                      "waits for a gesture. Hub ADMINS only (403 forbidden)."
@@ -3023,7 +3023,7 @@ class OpenapiGenerator
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
         "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
-                     "hub_simple_settings {hub, navigation (as /my/hub/reglages/personnes), language {current, choices [{key, label}]}, " \
+                     "hub_simple_settings {hub, navigation (as /my/hub/settings/people), language {current, choices [{key, label}]}, " \
                      "finances {safety_months, hourly_rate (\"85,00\" or null)}, taxes {vat_rates (\"0, 6, 12, 21\"), mileage_rate (\"0,42\"), mileage_ceiling (the legal " \
                      "ceiling in force, or null), above_ceiling}, google_calendar {enabled, configured, missing [missing settings], account}, welcome_screen {enabled, address " \
                      "(the public address, when on), waiting [{id, name}] (members who never joined)}}. Write with PATCH /hub_settings/locale, finances, " \
@@ -3079,7 +3079,7 @@ class OpenapiGenerator
                        "(another hub, archived, a template): never all projects. Hub ADMINS only."
         }
       },
-      "/my/hub/reglages/exports" => {
+      "/my/hub/settings/exports" => {
         "get" => {
           "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \
                        "[{id, status (pending, running, ready, failed), label, created_at, requested_by, recordings, files, expires_at, expired, downloadable}], " \
@@ -3087,35 +3087,35 @@ class OpenapiGenerator
         },
         "post" => {
           "summary" => "Start an export of the whole hub (HubExportJob: navigable HTML and attached files in a ZIP; active and archived projects, the " \
-                       "trash excluded). One at a time: 422 already_running {export}. 202 {export}. Follow it with GET /my/hub/reglages/exports/{id}. " \
+                       "trash excluded). One at a time: 422 already_running {export}. 202 {export}. Follow it with GET /my/hub/settings/exports/{id}. " \
                        "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only."
         }
       },
-      "/my/hub/reglages/exports/{id}" => { "get" => {
+      "/my/hub/settings/exports/{id}" => { "get" => {
         "summary" => "Follow an export of the current hub (404 for another hub's): {export} as in the list.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/hub/reglages/exports/{id}/download_link" => { "post" => {
+      "/my/hub/settings/exports/{id}/download_link" => { "post" => {
         "summary" => "A download link for a ready export: 201 {url, expires_in: 300}. The url carries a signed token naming this export and the " \
                      "caller, valid 5 minutes; it still needs the caller's authentication. 422 not_ready when the export is not ready or has expired. " \
                      "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/hub/reglages/exports/{id}/archive" => { "get" => {
+      "/my/hub/settings/exports/{id}/archive" => { "get" => {
         "summary" => "The export's ZIP archive (application/zip, attachment, no-store), streamed by the server. Needs the token from " \
-                     "POST /my/hub/reglages/exports/{id}/download_link, for the same person and export, within 5 minutes: 403 link_invalid " \
+                     "POST /my/hub/settings/exports/{id}/download_link, for the same person and export, within 5 minutes: 403 link_invalid " \
                      "otherwise; 410 expired once the export is closed. Hub ADMINS only, scope projecto. " \
                      "Screen session only: a Bearer token gets 403 screen_only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "token", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/hub/reglages/trash" => { "get" => {
+      "/my/hub/settings/trash" => { "get" => {
         "summary" => "Réglages du hub › Données › Corbeille (v1 /hub_settings/trash): hub_settings_trash {hub, navigation, projects [{id, name, " \
                      "trashed_at, kept (the purge will not take it)}], items [{id, title, type, project {id, name}, trashed_at, kept (why the " \
                      "purge keeps it) or null}], truncated, limit (200 most recent)}. Restore with POST /hub_settings/trash/projects/{id}/restore and " \
                      "POST /recordings/{id}/restore. Hub ADMINS only, scope projecto."
       } },
-      "/my/hub/reglages/emails" => { "get" => {
+      "/my/hub/settings/emails" => { "get" => {
         "summary" => "Réglages du hub › Données › E-mails envoyés (v1 /hub_settings/email_deliveries): the e-mails sent to the hub's people " \
                      "(EmailDelivery.for_hub), never their content. hub_settings_emails {hub, navigation, filters {q, status, sign_in}, statuses " \
                      "[{key, label}], retention_days, page, more, emails (100 a page) [{id, sent_at, recipient, kind, sign_in, status, status_label, " \
@@ -3125,7 +3125,7 @@ class OpenapiGenerator
                           { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[sign_in] } },
                           { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/assemblees" => { "get" => {
+      "/my/administration/assemblies" => { "get" => {
         "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
                      "administratif_assemblees {contexte, barre, prochaine (the next one, today included, with jours) or null, lignes (all others, newest first) " \
                      "[{id, held_on, title, notes, structure {id, nom}, documents [{id, nom, url}], suppression (why it cannot be deleted) or null}], aucune, " \
@@ -3133,7 +3133,7 @@ class OpenapiGenerator
                      "Requires administratio (403 insufficient_scope otherwise).",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/gouvernance" => { "get" => {
+      "/my/administration/governance" => { "get" => {
         "summary" => "The governance of ONE structure (v1 /administratio/governance; structure_id, else the hub's default structure): administratif_gouvernance " \
                      "{contexte, barre, structure {id, nom} (null, with ubo and registre, when the hub has no structure), admin, conseil {en_fonction, termines} [{id, full_name, " \
                      "role {cle, libelle}, member_id (admins only, else null), starts_on, ends_on, ended_on, published_on, appointed_by_assembly_id, nomme_par, notes (admins only, else null), alertes [{cle (to_publish|expired|expiring), libelle}]}], comptes [{id, titre, " \
@@ -3142,32 +3142,32 @@ class OpenapiGenerator
                      "(hub admins). Requires administratio.",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/gouvernance/ubo" => { "post" => {
+      "/my/administration/governance/ubo" => { "post" => {
         "summary" => "Record that the UBO register was confirmed (or updated) on MyMinfin, on confirmed_on (today when empty), as v1 confirm_ubo: the date " \
                      "replaces the previous one and the yearly reminder restarts. Hub admins only (403 forbidden). Returns administratif_gouvernance; " \
                      "422 {error {code ubo_bad_date}} for a date that is not YYYY-MM-DD or lies in the future; 404 for an unknown structure_id (or one of another hub, " \
                      "never the default structure instead) and when the hub has no structure.",
         "parameters" => %w[structure_id confirmed_on].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/rapprochement" => { "get" => {
-        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
-                     "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
+      "/my/administration/reconciliation" => { "get" => {
+        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administration/reconciliation): administratif_rapprochement {contexte, barre} " \
+                     "(as /my/administration/home). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
                      "/administratio/transactions/{id}. Requires administratio (403 insufficient_scope otherwise).",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/mouvements" => { "get" => {
+      "/my/administration/transactions" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
                      "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
                      "exercice (a year, or tous) is remembered as on the v1 screen. Requires administratio (403 insufficient_scope otherwise).",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/mouvements/{id}" => { "get" => {
+      "/my/administration/transactions/{id}" => { "get" => {
         "summary" => "What the movements drawer shows besides the row (/administratio/transactions/{id}): mouvement {id, exercice_cloture (label or null), journal, " \
                      "suppression {possible, motif_requis, refus (exercice_cloture|piece_especes|rapprochee|null)}}. Requires administratio; 404 for another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : les Membres de l'ASBL ; les gestes de la fiche passent par /administratio/members/{id}/….
-      "/my/administratif/membres" => { "get" => {
+      "/my/administration/members" => { "get" => {
         "summary" => "The members of the hub's ASBL (v1 /administratio/members): every enrollment of the hub (of the structure when structure_id is given), sorted by " \
                      "name, filtered by membership_type (adherent|effectif) and fee_status (current|offered|pending|overdue|none), same parameter names as v1. " \
                      "Requires administratio (403 insufficient_scope otherwise). administratif_membres {contexte, barre, colonnes {table: members, …}, filtres, " \
@@ -3179,19 +3179,19 @@ class OpenapiGenerator
                      "liens {nouveau, promouvoir, bareme}}.",
         "parameters" => %w[structure_id exercice membership_type fee_status].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/membres/contacts" => { "get" => {
+      "/my/administration/members/contacts" => { "get" => {
         "summary" => "The hub contacts that can be promoted to adherent members (v1 /administratio/members/from_contacts): an e-mail, not yet a member. " \
                      "Requires administratio. administratif_promotion {contexte, barre, admin, contacts [{id, nom, email}] or null, offerte_jusqu_au (end date of the " \
                      "offered membership a promotion opens)}: contacts is null unless " \
                      "the user is a hub admin (only admins promote: POST /administratio/members/promote_contacts)."
       } },
-      "/my/administratif/membres/bareme" => { "get" => {
+      "/my/administration/members/fee-scale" => { "get" => {
         "summary" => "The membership fee rates of the hub (v1 /administratio/membership_fee_rates). Requires administratio. administratif_bareme {contexte, barre, " \
                      "admin, lignes [{id, type {cle, libelle}, structure (name or null), montant_cents, du, au (null: open-ended), commencee}], " \
                      "options {types, structures [{cle, libelle}], structure_defaut}, nouvelle {type, du}}. Adding or deleting a period is for hub admins " \
                      "(POST/DELETE /administratio/membership_fee_rates)."
       } },
-      "/my/administratif/membres/{id}" => { "get" => {
+      "/my/administration/members/{id}" => { "get" => {
         "summary" => "The member drawer (v1 /administratio/members/:id): membre {id, nom, email, type, cotisation, joined_on, effectif_since, compte, compte_en_silence, structure, " \
                      "registre {address, left_on, leave_reason, raison}, journal_types [{type, effective_on}] (the dated type journal, read only: a type change " \
                      "is PATCH /administratio/members/{id}/change_type, which appends a line), cotisations [{id, du, au, montant_cents, statut, payee_le}], " \
@@ -3199,7 +3199,7 @@ class OpenapiGenerator
                      "Requires administratio; 404 for an enrollment of another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/membres/{id}/champ" => { "patch" => {
+      "/my/administration/members/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the members table (v1 PATCH /administratio/members/:id/champ, same whitelist): field joined_on (ISO date) or " \
                      "address (a multi-line address is edited in the registry instead). Requires administratio. ligne (the row as in the list). " \
                      "422 {error {code invalid, field, messages}}; 404 for another hub.",
@@ -3207,28 +3207,28 @@ class OpenapiGenerator
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => { "type" => "string" } }, "required" => [ "field" ] } } } }
       } },
-      "/my/administratif/membres/{id}/adresses" => { "post" => {
+      "/my/administration/members/{id}/addresses" => { "post" => {
         "summary" => "Add a secondary e-mail address to the member (v1 edit_emails): it receives a confirmation link and only counts once confirmed. " \
                      "Requires administratio. 201 membre (as GET); 422 {error {code invalid, messages, champs {email}}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "email" => { "type" => "string" } }, "required" => [ "email" ] } } } }
       } },
-      "/my/administratif/membres/{id}/adresses/{email_id}" => { "delete" => {
+      "/my/administration/members/{id}/addresses/{email_id}" => { "delete" => {
         "summary" => "Remove a secondary address of the member. Requires administratio. membre (as GET); 404 for an address of another member.",
         "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/membres/{id}/adresses/{email_id}/renvoyer" => { "post" => {
+      "/my/administration/members/{id}/addresses/{email_id}/resend" => { "post" => {
         "summary" => "Send the confirmation link of an unconfirmed secondary address again. Requires administratio. membre (as GET).",
         "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/membres/{id}/adresses/{email_id}/principale" => { "patch" => {
+      "/my/administration/members/{id}/addresses/{email_id}/primary" => { "patch" => {
         "summary" => "Make a confirmed secondary address the member's primary one (the former primary becomes secondary). Requires administratio. " \
                      "membre (as GET); 422 {error {code not_confirmed}} for an unconfirmed address.",
         "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
       # v2 (A15) : le Comptoir d'Administratif, ses produits et ses ventes.
-      "/my/administratif/produits" => {
+      "/my/administration/products" => {
         "get" => {
           "summary" => "The counter products of the current hub (v1 /administratio/products): administratif_produits {contexte, barre, colonnes {table: products, …}, " \
                        "lignes [{id, name, sku, vat_rate (label), price (cents, VAT included), stock, en_stock, value (stock value at price, cents), stock_kind (label), " \
@@ -3242,7 +3242,7 @@ class OpenapiGenerator
                        "201 produit (the row); 422 {error {code invalid, messages, champs}}."
         }
       },
-      "/my/administratif/produits/{id}" => {
+      "/my/administration/products/{id}" => {
         "patch" => {
           "summary" => "Update a counter product (same fields as the creation). Requires administratio. produit (the row); 422 invalid; 404 for another hub.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -3252,14 +3252,14 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/produits/{id}/champ" => { "patch" => {
+      "/my/administration/products/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the products table (v1 PATCH /administratio/products/:id/champ, same whitelist): field in name, sku, price_euros, vat_rate, " \
                      "stock_quantity, stock_kind, active; value as typed. Requires administratio. ligne (the row). 422 {error {code invalid, field, messages}}; 404 for another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
-      "/my/administratif/ventes" => {
+      "/my/administration/sales" => {
         "get" => {
           "summary" => "The counter sales of the fiscal year (v1 /administratio/sales, by sale date): administratif_ventes {contexte, barre, colonnes {table: sales, …}, " \
                        "lignes [{id, date, articles (summary), buyer {contact, nom, url}, payment_method (label), note, total (cents), figee (the closed fiscal year message or null), " \
@@ -3274,11 +3274,11 @@ class OpenapiGenerator
                        "422 {error {code invalid|fiscal_year_closed, messages}}; 404 for a product or contact of another hub."
         }
       },
-      "/my/administratif/ventes/formulaire" => { "get" => {
+      "/my/administration/sales/form" => { "get" => {
         "summary" => "What the sale entry and correction offer: formulaire {produits [{id, nom, prix_cents, prix, taux, taux_libelle, stock}] (active products), taux, " \
-                     "taux_defaut, paiements, date (today)}. Contacts are searched at /my/administratif/contacts. Requires administratio."
+                     "taux_defaut, paiements, date (today)}. Contacts are searched at /my/administration/contacts. Requires administratio."
       } },
-      "/my/administratif/ventes/{id}" => {
+      "/my/administration/sales/{id}" => {
         "get" => {
           "summary" => "The fiche of a counter sale: vente {id, date, articles, paiement {cle, libelle}, acheteur, note, total_cents, lignes [{id, produit, prix_cents, quantite, " \
                        "taux, total_cents}], ventilation [{taux, ht_cents, tva_cents, ttc_cents}] (by VAT rate, HT deduced from TTC), recettes [{id, numero, taux, total_cents, " \
@@ -3298,7 +3298,7 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/ventes/{id}/champ" => { "patch" => {
+      "/my/administration/sales/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the sales table (v1 champ, same whitelist): field in sold_at (YYYY-MM-DD), payment_method, note (a multi-line note is " \
                      "corrected in the fiche). Requires administratio. ligne (the row). 422 {error {code invalid|fiscal_year_closed, field, messages}}; 404 for another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
@@ -3306,7 +3306,7 @@ class OpenapiGenerator
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
       # v2 : les factures de vente d'Administratif (écran React) : mêmes gestes que la v1, logique du modèle inchangée.
-      "/my/administratif/factures" => {
+      "/my/administration/invoices" => {
         "get" => {
           "summary" => "The sales invoices table (v1 /administratio/invoices, no pagination): administratif_factures {contexte, barre, colonnes {table: sales_invoices, ordre, masquees, requises, defaut, libelles}, " \
                        "lignes [{id, kind (invoice|credit_note), status (draft|issued), number, reference, label, title, buyer_name, structure {id, name}, pole {id, name}, contact_id, revenue_id, issue_date, due_date, " \
@@ -3320,20 +3320,20 @@ class OpenapiGenerator
                        "Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 {error {code invalid|montant_illisible, messages}}."
         }
       },
-      "/my/administratif/factures/formulaire" => { "get" => {
+      "/my/administration/invoices/form" => { "get" => {
         "summary" => "What the invoice form offers: formulaire {structures, poles, taux, taux_defaut, valeurs (the draft's values: title, structure_id, contact_id, contact, pole_id, dates, buyer_reference, note, prices_include_vat, lignes), acheteur}. " \
                      "recette pre-fills from a revenue already in the books, dupliquer from an invoice (a credit note is not duplicable). Requires administratio.",
         "parameters" => %w[recette dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/factures/acomptes" => { "get" => {
+      "/my/administration/invoices/deposits" => { "get" => {
         "summary" => "The advances deductible for a client (v1 advances): advances [{id, name, date, total_incl_vat_cents, lines}] (non-draft revenues, with the kind advance lines ready to post). Requires administratio.",
         "parameters" => %w[contact_id invoice_id prices_include_vat].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/factures/acheteurs/{id}" => { "get" => {
-        "summary" => "What a client's contact card says for the invoice: acheteur {id, nom, vat_number, email, street, postal_code, city, country, adresse_complete, adresse_requise}. The card is corrected with PATCH /my/administratif/fournisseurs/{id}. 404 for another hub. Requires administratio.",
+      "/my/administration/invoices/buyers/{id}" => { "get" => {
+        "summary" => "What a client's contact card says for the invoice: acheteur {id, nom, vat_number, email, street, postal_code, city, country, adresse_complete, adresse_requise}. The card is corrected with PATCH /my/administration/suppliers/{id}. 404 for another hub. Requires administratio.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}" => {
+      "/my/administration/invoices/{id}" => {
         "get" => {
           "summary" => "The fiche of an invoice for the drawer: facture {the invoice (lines, buyer, vat_breakdown, delivery), reference, structure, pole, contact, revenue, credited_invoice, credit_notes, creditable_cents, " \
                        "issue_blocker_codes, send_blocker_codes, sent_by, direct_email, pdf_path, fiscal_locked, edit_fields, actions {update, destroy, issue, credit_note, duplicate, mark_sent, unmark_sent, deliver, refresh_delivery}, valeurs, acheteur}. " \
@@ -3349,41 +3349,41 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/factures/{id}/champ" => { "patch" => {
+      "/my/administration/invoices/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of a DRAFT (v1 champ, same whitelist): field in title, due_date (YYYY-MM-DD). An issued invoice is frozen (422 issued_invoice_frozen). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. ligne (the row).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
-      "/my/administratif/factures/{id}/emettre" => { "post" => {
+      "/my/administration/invoices/{id}/issue" => { "post" => {
         "summary" => "Issue the draft: legal number (one continuous series per structure), buyer frozen, PDF, revenue (v1 issue; numbering and VAT rules unchanged). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. sales_invoice; 422 not_issuable {blockers, messages} or fiscal_year_closed.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/envoyer" => { "post" => {
+      "/my/administration/invoices/{id}/send" => { "post" => {
         "summary" => "Send the issued invoice: Peppol through Recommand when the client has an enterprise number, e-mail from My Semisto for an individual. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 not_sendable; 502 recommand_error or email_error.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/marquer-envoyee" => { "post" => {
+      "/my/administration/invoices/{id}/mark-sent" => { "post" => {
         "summary" => "« Mark as sent »: the invoice was sent outside My Semisto (sent_on, default today, between the issue date and today). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 invoice_not_issued, already_sent, invalid_date.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/demarquer-envoyee" => { "post" => {
+      "/my/administration/invoices/{id}/unmark-sent" => { "post" => {
         "summary" => "Undo a manual « Mark as sent ». Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 not_manual.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/actualiser-envoi" => { "post" => {
+      "/my/administration/invoices/{id}/refresh-delivery" => { "post" => {
         "summary" => "Ask Recommand for the delivery status of a sent invoice. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 502 recommand_error.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/note-de-credit" => { "post" => {
+      "/my/administration/invoices/{id}/credit-note" => { "post" => {
         "summary" => "Create the credit note DRAFT of an issued invoice (the only way to correct it). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 not_creditable.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/factures/{id}/dupliquer" => { "post" => {
+      "/my/administration/invoices/{id}/duplicate" => { "post" => {
         "summary" => "A new DRAFT that takes over the client, title and lines of an invoice (not a credit note; an advance deduction does not follow). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 not_duplicable.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/modeles-factures" => {
+      "/my/administration/invoice-templates" => {
         "get" => {
           "summary" => "The e-mail message of the invoices, by structure and pole: administratif_modeles_factures {contexte, barre, structures [{id, nom, modele {id, subject, body, updated_at} or null, poles [{id, nom, modele}]}], defaut {subject, body}, variables}. Requires administratio."
         },
@@ -3394,24 +3394,24 @@ class OpenapiGenerator
           "summary" => "Back to the more general message (structure_id, pole_id): the template is deleted. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 204."
         }
       },
-      "/my/administratif/modeles-factures/modele" => { "get" => {
+      "/my/administration/invoice-templates/template" => { "get" => {
         "summary" => "The message of a perimeter as it goes out (its own, else inherited, else the default text) and its preview on the latest issued invoice or a sample: modele {structure_id, pole_id, propre, subject, body, apercu {subject, html, facture}}. Requires administratio.",
         "parameters" => %w[structure_id pole_id].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "structure_id", "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/modeles-factures/apercu" => { "post" => {
+      "/my/administration/invoice-templates/preview" => { "post" => {
         "summary" => "The preview of a message not yet saved (structure_id, pole_id, subject, body): apercu {subject, html, facture}. Writes nothing. Requires administratio."
       } },
       # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
-      "/my/administratif/peppol" => { "get" => {
+      "/my/administration/peppol" => { "get" => {
         "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
-                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administratif/accueil), vue (a_traiter|traitees), " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administration/home), vue (a_traiter|traitees), " \
                      "compteurs {a_traiter, traitees}, colonnes {table (peppol_a_traiter|peppol_traitees), ordre, masquees, requises, defaut, libelles}, " \
                      "lignes (a_traiter: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
                      "traitees: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
                      "total, plafond, tronque, totaux {ttc_cents}, liens}.",
         "parameters" => [ { "name" => "vue", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[a_traiter traitees] } } ]
       } },
-      "/my/administratif/peppol/{id}" => { "get" => {
+      "/my/administration/peppol/{id}" => { "get" => {
         "summary" => "One purchase invoice of the current hub for the drawer; 404 for another hub or a sales invoice. facture {id, nom, statut, date, numero, objet, communication, " \
                      "fournisseur {nom, tva, email, pays}, ht_cents, tva_cents, ttc_cents, groupes_tva [{taux, ht_cents, tva_cents}], note_de_credit, recue, paiement, pdf {nom, url} or null, " \
                      "traitement {par, le, depense} or null, gestes {creer, rattacher, ecarter, remettre}; while pending: verrou_creation (the closed fiscal year message, or null), " \
@@ -3419,39 +3419,39 @@ class OpenapiGenerator
                      "(BillitInvoice::Propositions, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
-      "/my/administratif/peppol/relever" => { "post" => {
+      "/my/administration/peppol/fetch" => { "post" => {
         "summary" => "Fetch the Recommand inbox now (the job does it hourly). Requires administratio. releve {recuperees, erreurs, message, a_traiter}; " \
                      "422 recommand_not_configured; 502 recommand_unreachable (nothing is changed)."
       } },
-      "/my/administratif/peppol/{id}/creer" => { "post" => {
+      "/my/administration/peppol/{id}/create" => { "post" => {
         "summary" => "Create the expense from a pending purchase invoice, at its amounts and rates, with its PDF (v1 convert). 201 {facture, depense {id, nom, url}, message}; " \
                      "422 already_processed, fiscal_year_closed (the invoice date falls in a closed fiscal year) or invalid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/peppol/{id}/rattacher" => { "post" => {
+      "/my/administration/peppol/{id}/attach" => { "post" => {
         "summary" => "Attach a pending purchase invoice to an expense of the hub (v1 attach): the expense gets the PDF, and the VAT and supplier of the invoice. " \
                      "{facture, depense, message}; 404 for an expense of another hub; 422 already_processed, expense_taken, fiscal_year_closed or invalid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[expense_id],
                            "properties" => { "expense_id" => { "type" => "integer" } } } } } }
       } },
-      "/my/administratif/peppol/{id}/ecarter" => { "post" => {
+      "/my/administration/peppol/{id}/dismiss" => { "post" => {
         "summary" => "Set a pending purchase invoice aside: already in the books otherwise; nothing is created. {facture, message}; 422 already_processed.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/peppol/{id}/remettre" => { "post" => {
+      "/my/administration/peppol/{id}/restore" => { "post" => {
         "summary" => "Put an invoice set aside back in the queue. {facture, message}; 422 already_processed when it was not set aside.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 (A21) : les exercices d'une structure (lentille administratio ; gestes réservés aux admins du hub).
-      "/my/administratif/exercices" => { "get" => {
+      "/my/administration/fiscal-years" => { "get" => {
         "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
                      "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
                      "administratif_exercices {contexte, barre, structure {id, nom}, sous_titre, aide, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
                      "recettes_cents, depenses_cents, resultat_cents}]}.",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/exercices/{id}" => { "get" => {
+      "/my/administration/fiscal-years/{id}" => { "get" => {
         "summary" => "One fiscal year of the current hub for the drawer (404 for another hub): the list row plus structure, cloture {texte, effet, sceau} or null, base, " \
                      "chiffres, controles [{cle, bloquant, niveau, libelle, aide, nombre, elements [{libelle, detail, url, exercice_id}], plus}] (null once closed), cloturable, " \
                      "categories, tresorerie, dettes, creances, pieces, comptes_annuels {etats, patrimoine, pdf {libelle, url}}, annexe {figee, patrimoine, textes}, " \
@@ -3459,22 +3459,22 @@ class OpenapiGenerator
                      "gestes {cloturer, rouvrir, annexe, approbation} (hub admins only), confirmations {cloturer, rouvrir}, journal.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/exercices/{id}/cloturer" => { "post" => {
+      "/my/administration/fiscal-years/{id}/close" => { "post" => {
         "summary" => "Close the fiscal year (freezes its figures and locks its pieces), as the v1 screen. Hub admins only (403 forbidden). {exercice, message}; " \
                      "422 fiscal_year_not_closable while a blocking check stays open, already_closed.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/exercices/{id}/rouvrir" => { "post" => {
+      "/my/administration/fiscal-years/{id}/reopen" => { "post" => {
         "summary" => "Reopen a closed fiscal year with a reason (motif), kept in the piece journal. Hub admins only. {exercice, message}; 422 reopen_reason_required, " \
                      "reopen_approved (the AG approved it), reopen_following_closed, not_closed.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "motif", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/administratif/exercices/{id}/annexe" => { "patch" => {
+      "/my/administration/fiscal-years/{id}/annex" => { "patch" => {
         "summary" => "Save the annex of an open fiscal year: annexe {regles_evaluation, droits_engagements, informations, patrimoine {key: euros « 1.234,56 »}}. " \
                      "Hub admins only. {exercice, message}; 422 fiscal_year_closed_annex once closed, invalid_amount {champs} for an unreadable amount (two decimals at most).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/exercices/{id}/approbation" => { "patch" => {
+      "/my/administration/fiscal-years/{id}/approval" => { "patch" => {
         "summary" => "Record the general assembly approval of a closed fiscal year: approbation {assemblee_id (null withdraws it), decharge_accordee, depose_le}; only the keys sent change. " \
                      "Hub admins only. {exercice, message}; 422 fiscal_year_approve_open for an open year, invalid (assembly of another structure or before the year end, " \
                      "filing before the assembly).",
@@ -3517,9 +3517,9 @@ class OpenapiGenerator
                             { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
         }
       },
-      "/my/finances/pieces" => {
+      "/my/finances/records" => {
         "get" => {
-          "summary" => "The Finances pieces screen (/app/finances/pieces, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+          "summary" => "The Finances pieces screen (/app/finances/records, « Les pièces »): every revenue or expense of the period with its document, read only, " \
                        "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
                        "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
                        "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
@@ -3607,7 +3607,7 @@ class OpenapiGenerator
         }
       },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
-      "/my/administratif/budget" => {
+      "/my/administration/budget" => {
         "get" => {
           "summary" => "The Administratif budget screen (/administratio/budget): the shell (contexte, barre) and structure {id, nom}, annee, annees, admin, " \
                        "budget (null until created, then {id, statut {cle draft|approved, libelle}, bandeau {titre, effet}, ecoule_pourcent, ecoule, indicateurs " \
@@ -3625,11 +3625,11 @@ class OpenapiGenerator
                        "already_exists {budget_id} without preremplir when the budget exists."
         }
       },
-      "/my/administratif/budget/{id}" => { "patch" => {
+      "/my/administration/budget/{id}" => { "patch" => {
         "summary" => "Save the notes of a draft budget {notes}. {budget, message}; 422 budget_approved once approved; 404 for another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/budget/{id}/approbation" => {
+      "/my/administration/budget/{id}/approval" => {
         "patch" => {
           "summary" => "Record the general assembly that approved the budget {assemblee_id}: the budget freezes. Hub admins only (403 forbidden); " \
                        "422 invalid for a missing assembly or one of another structure or hub.",
@@ -3640,12 +3640,12 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/budget/{id}/lignes" => { "post" => {
+      "/my/administration/budget/{id}/lines" => { "post" => {
         "summary" => "Add a line to a draft budget {sens revenue|expense, pole_id (null: common), categorie (null: the rest of the pole), montant in euros " \
                      "« 1.234,56 »}. {budget, message, ligne_id}; 422 invalid_amount (two decimals at most), budget_approved, invalid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/budget/lignes/{id}" => {
+      "/my/administration/budget/lines/{id}" => {
         "patch" => {
           "summary" => "Change a budget line: only the keys sent (montant, sens, pole_id, categorie). {budget, message, ligne_id}; 422 invalid_amount, " \
                        "budget_approved, invalid; 404 for another hub.",
@@ -3657,10 +3657,10 @@ class OpenapiGenerator
         }
       },
       # v2 : les Recettes d'Administratif (lentille administratio), sur le patron des Dépenses.
-      "/my/administratif/recettes" => { "get" => {
+      "/my/administration/revenues" => { "get" => {
         "summary" => "The Administratif revenues list in the current hub, filtered like the v1 /administratio/revenues screen (same parameter names; pole_id filters " \
                      "the revenue's single pole, « aucun » for none). Requires administratio (403 insufficient_scope otherwise). administratif_recettes {contexte, barre, " \
-                     "filtres (as /my/administratif/depenses), onglets [{cle, libelle, nombre}] (confirmed, draft, received), colonnes {table: revenues, …}, " \
+                     "filtres (as /my/administration/expenses), onglets [{cle, libelle, nombre}] (confirmed, draft, received), colonnes {table: revenues, …}, " \
                      "lignes [{id, date, number, allocation, pole {id, nom, couleur} or null, amount_excl_vat, category, name, client {nom, url} or null, especes, " \
                      "project [names], vat_rate, multi_taux, status {cle, libelle}, received_at, payment_method, piece {etat (present|manquant|interne|attendu), nombre, url, titre}, " \
                      "rapprochements, comptes, total_incl_vat, contribution (cents or null), valeurs}], total, plafond, tronque, totaux {amount_excl_vat, total_incl_vat}, aucune, liens}.",
@@ -3669,22 +3669,22 @@ class OpenapiGenerator
         end
       },
         "post" => {
-          "summary" => "Create a revenue from the drawer form (Nouvelle recette, or Dupliquer once saved): the fields of /my/administratif/recettes/formulaire, " \
+          "summary" => "Create a revenue from the drawer form (Nouvelle recette, or Dupliquer once saved): the fields of /my/administration/revenues/form, " \
                        "amount_euros typed HT, or TTC with vat_included, contribution_euros (« 12.345,67 » reads; an unreadable amount is a 422, never 0), " \
                        "lines_attributes, allocations_attributes, documents[] added. Requires administratio. 201 recette (the fiche); " \
                        "422 {error {code invalid|fiscal_year_closed, messages, champs}}; 404 for a contact, structure or pole of another hub."
         } },
-      "/my/administratif/recettes/formulaire" => { "get" => {
+      "/my/administration/revenues/form" => { "get" => {
         "summary" => "The revenue form of the drawer (v1 administratio/revenues/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, contact_id, contact (its name or null), category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
                      "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
-                     "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
+                     "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administration/contacts and /projects)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
                      "neither: a new revenue with the v1 defaults; from_transaction: a new revenue prefilled from a movement of this hub (label, dates, bank transfer, received, its amount including VAT; " \
                      "another hub's movement is ignored). 404 for another hub.",
         "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/recettes/{id}/champ" => { "patch" => {
+      "/my/administration/revenues/{id}/field" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the revenues table (v1 PATCH /administratio/revenues/:id/champ, same whitelist and gestures): field in category, status, " \
                      "received_at, pole_id, contact_id, date, name, amount_excl_vat, total_incl_vat, vat_rate, project_id, payment_method; value as typed. " \
                      "Requires administratio. ligne (the row as in the list). 422 {error {code invalid|fiscal_year_closed, field, messages}}; 404 for an id of another hub.",
@@ -3692,12 +3692,12 @@ class OpenapiGenerator
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
-      "/my/administratif/recettes/{id}/justificatifs/{attachment_id}" => { "delete" => {
+      "/my/administration/revenues/{id}/receipts/{attachment_id}" => { "delete" => {
         "summary" => "Remove ONE supporting document of a revenue (kept, and logged in the piece journal). Requires administratio. recette (the drawer fiche); " \
                      "422 fiscal_year_closed in a closed fiscal year.",
         "parameters" => %w[id attachment_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
-      "/my/administratif/recettes/{id}" => { "get" => {
+      "/my/administration/revenues/{id}" => { "get" => {
         "summary" => "One revenue of the current hub for the list drawer (v1 administratio/revenues/_detail). Requires administratio; 404 for another hub. " \
                      "recette {id, numero, statut, client {nom, url}, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, contribution_cents, " \
                      "facture {libelle, url, avoir, envoi {canal, statut {cle, libelle}}} or null (its sales invoice and how it was sent: Peppol, email…), emettre_facture (url when none), " \
@@ -3707,7 +3707,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       },
         "patch" => {
-          "summary" => "Update a revenue from the drawer form: the fields of /my/administratif/recettes/formulaire, lines_attributes and allocations_attributes, " \
+          "summary" => "Update a revenue from the drawer form: the fields of /my/administration/revenues/form, lines_attributes and allocations_attributes, " \
                        "documents[] (multipart files or direct-upload signed_ids, added). Requires administratio. recette (the fiche); " \
                        "422 {error {code invalid|fiscal_year_closed, messages, champs}}; 404 for an id (revenue, contact, structure, pole) of another hub.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -3719,10 +3719,10 @@ class OpenapiGenerator
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
       # v2 (A7) : la Caisse d'Administratif (lentille administratio).
-      "/my/administratif/caisse" => { "get" => {
+      "/my/administration/cash" => { "get" => {
         "summary" => "The cash box (caisse) of ONE structure of the current hub, like the v1 /administratio/cash screen: structure_id (the hub's default " \
                      "structure when absent or not in this hub), exercice (a year, or tous). The caisse is created on demand as in v1. Requires administratio " \
-                     "(403 insufficient_scope otherwise). administratif_caisse {contexte, barre (as /my/administratif/accueil), caisse {id, nom, structure_id}, " \
+                     "(403 insufficient_scope otherwise). administratif_caisse {contexte, barre (as /my/administration/home), caisse {id, nom, structure_id}, " \
                      "solde {cents, entrees, sorties, negatif} (all dates, signed sum in cents), periode {du, au} or null, " \
                      "totaux {nombre, entrees, sorties, net} (the exercice), colonnes {table: caisse, ordre, masquees, requises, defaut, libelles}, " \
                      "lignes [movement rows as /administratio/transactions: amount_cents signed, direction, source_kind, reconciled_document {type, id, name, url}, " \
@@ -3734,11 +3734,11 @@ class OpenapiGenerator
         end
       } },
       # v2 : les Frais kilométriques d'Administratif (A12, lentille administratio).
-      "/my/administratif/frais-km" => { "get" => {
+      "/my/administration/mileage" => { "get" => {
         "summary" => "The Administratif mileage claims of the current hub as the v1 /administratio/mileage_claims table shows them: an admin of the hub sees every " \
                      "claim, a member only theirs. The period is the chosen exercice (the structure's own fiscal year when it has one, else the calendar year; " \
                      "none for « tous »), a claim being placed at its creation date; the structure does not filter claims, as in v1. Requires administratio " \
-                     "(403 insufficient_scope otherwise). administratif_frais_km {contexte, barre (as /my/administratif/accueil), filtres {status}, " \
+                     "(403 insufficient_scope otherwise). administratif_frais_km {contexte, barre (as /my/administration/home), filtres {status}, " \
                      "onglets [{cle, libelle, nombre}] (counted on the exercice), colonnes {table: mileage_claims, ordre, masquees, requises, defaut, libelles}, " \
                      "lignes [{id, reference, requester, period, journey, kilometers, rate_cents, amount_cents, status {cle, libelle}, expense {id, name} or null, " \
                      "created, amount_locked, edit_fields}] (at most plafond), total, plafond (5000), tronque, totaux {amount, kilometers} (whole filter), admin, " \
@@ -3748,7 +3748,7 @@ class OpenapiGenerator
         end
       } },
       # v2 (A24) : les Réglages d'Administratif (lentille administratio).
-      "/my/administratif/structures" => {
+      "/my/administration/structures" => {
         "get" => {
           "summary" => "The legal structures of the current hub, like the v1 /administratio/structures screen. Requires administratio (403 insufficient_scope " \
                        "otherwise). administratif_structures {contexte, barre, structures [{id, name, default, enterprise_number, vat_regime {cle, libelle}, " \
@@ -3760,7 +3760,7 @@ class OpenapiGenerator
                        "422 {error {code invalid, messages, champs}}."
         }
       },
-      "/my/administratif/structures/{id}" => {
+      "/my/administration/structures/{id}" => {
         "patch" => {
           "summary" => "Update a structure of the current hub: name, enterprise_number, vat_regime, default (only one per hub), address, email, phone, iban, " \
                        "website and terms_url (http(s) only), next_invoice_number (never below an issued invoice), recommand_company_id. Requires administratio. " \
@@ -3773,7 +3773,7 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/categories" => {
+      "/my/administration/categories" => {
         "get" => {
           "summary" => "The finance categories of the current hub, like the v1 /administratio/categories screen. Requires administratio. administratif_categories " \
                        "{contexte, barre, actives and archivees [{id, label, kind {cle, libelle}, enabled, system, depenses, recettes, premier, dernier}] (input order), " \
@@ -3784,7 +3784,7 @@ class OpenapiGenerator
                        "422 {error {code invalid, messages, champs}} (a duplicate label, case ignored)."
         }
       },
-      "/my/administratif/categories/{id}" => {
+      "/my/administration/categories/{id}" => {
         "patch" => {
           "summary" => "Rename a category (the pieces that carry it follow, except in a closed fiscal year), change its kind, archive or restore it " \
                        "(enabled). A label set by My Semisto itself (system) is not renamed. Requires administratio. {message} (with the moved and kept counts); " \
@@ -3799,17 +3799,17 @@ class OpenapiGenerator
                             { "name" => "replace_with", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/categories/{id}/deplacer" => { "patch" => {
+      "/my/administration/categories/{id}/move" => { "patch" => {
         "summary" => "Move a category one step up or down among the categories of the same state (direction up|down, 422 otherwise). Requires administratio. " \
                      "{deplace, message}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "direction", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[up down] } } ]
       } },
-      "/my/administratif/categories/rattacher" => { "post" => {
+      "/my/administration/categories/attach" => { "post" => {
         "summary" => "An unlisted label joins an existing category: from (the label), into (a category id of this hub, 404 otherwise). Its pieces receive the " \
                      "category, except in a closed fiscal year. Requires administratio. {message}."
       } },
-      "/my/administratif/coda" => {
+      "/my/administration/coda" => {
         "get" => {
           "summary" => "The CODA import screen, like v1 /administratio/coda-imports. Requires administratio. administratif_coda {contexte, barre, comptes " \
                        "[{id, nom, iban}] (bank accounts of the hub), imports [{id, quand, compte, fichier, periode {du, au}, resultat, controle {etat ok|ecart|inconnu, " \
@@ -3821,14 +3821,14 @@ class OpenapiGenerator
                        "422 {error {code coda_refused|no_file|too_large, messages}} (unreadable file, another account, unbalanced, closed fiscal year)."
         }
       },
-      "/my/administratif/coda/apercu" => { "post" => {
-        "summary" => "Preview a CODA statement: nothing is written. Same parameters as POST /my/administratif/coda. Requires administratio. apercu {compte {id, nom}, " \
+      "/my/administration/coda/preview" => { "post" => {
+        "summary" => "Preview a CODA statement: nothing is written. Same parameters as POST /my/administration/coda. Requires administratio. apercu {compte {id, nom}, " \
                      "iban, iban_pose, periode {du, au}, soldes {ancien_cents, nouveau_cents}, comptes {create, adopt, skip, ignored}, mouvements [{date, " \
                      "montant_cents, contrepartie, memo, action create|adopt|skip|ignored, libelle}]}; 422 as the import."
       } },
-      "/my/administratif/coda/{id}" => {
+      "/my/administration/coda/{id}" => {
         "get" => {
-          "summary" => "One CODA import of the current hub: the row of GET /my/administratif/coda plus soldes, cree, bloquants (created movements already " \
+          "summary" => "One CODA import of the current hub: the row of GET /my/administration/coda plus soldes, cree, bloquants (created movements already " \
                        "reconciled, which block undoing), fichier_url, mouvements [{id, date, montant_cents, contrepartie, memo, cree, rapproche, ecarte, url}]. " \
                        "Requires administratio. 404 for another hub.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -3839,7 +3839,7 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/journal" => { "get" => {
+      "/my/administration/journal" => { "get" => {
         "summary" => "The piece journal of the current hub (read only), as /administratio/journal: type (Expense, Revenue, Transaction, MileageClaim, FiscalYear, " \
                      "VatDeclaration), geste (an action), du and au (ISO dates; an unreadable date is ignored), offset (pages of 100). Requires administratio. " \
                      "administratif_journal {contexte, barre, filtres, options {types, gestes}, chaine {intacte, premiere_rompue}, total, page {offset, " \
@@ -3850,11 +3850,11 @@ class OpenapiGenerator
         end
       } },
       # v2 : les Subsides d'Administratif (A23, lentille administratio).
-      "/my/administratif/subsides" => {
+      "/my/administration/subsidies" => {
         "get" => {
           "summary" => "The subsidies of ONE structure of the current hub, as the v1 /administratio/subsidies table: structure_id (the hub's default structure " \
                        "when absent or not in this hub). Requires administratio (403 insufficient_scope otherwise). administratif_subsides {contexte, barre " \
-                       "(as /my/administratif/accueil), sous_titre, en_cours {granted_cents, received_cents, to_receive_cents} (granted subsidies only), " \
+                       "(as /my/administration/home), sous_titre, en_cours {granted_cents, received_cents, to_receive_cents} (granted subsidies only), " \
                        "colonnes {table: subsidies, ordre, masquees, requises, defaut, libelles}, lignes [{id, title, funder, reference, project {id, name}, pole, " \
                        "status {cle, libelle}, granted_cents, received_cents, to_receive_cents, justified_cents, to_justify_cents, decided_on, report_due_on, " \
                        "report {etat: done|late|soon|later, libelle} or null}], totaux {nombre, granted_cents, received_cents, to_receive_cents, justified_cents, " \
@@ -3866,19 +3866,19 @@ class OpenapiGenerator
           "summary" => "Create a subsidy as the v1 form: title, structure_id, funder_id or funder_name, reference, status (requested, granted, refused, closed), " \
                        "granted_euros (read strictly: 12,345 or abc is refused under montant_illisible, never rounded), decided_on, period_starts_on, " \
                        "period_ends_on, report_due_on, reported_on, project_id, pole_id, notes. Anything from another hub is a 404. Requires administratio. " \
-                       "201 {subside (as GET /my/administratif/subsides/{id}), message}; 422 invalid {messages, champs}."
+                       "201 {subside (as GET /my/administration/subsidies/{id}), message}; 422 invalid {messages, champs}."
         }
       },
-      "/my/administratif/subsides/{id}" => {
+      "/my/administration/subsidies/{id}" => {
         "get" => {
           "summary" => "One subsidy for the drawer: the list row plus structure, funder_id, funder_name, project_id, pole_id, announced_cents, period_starts_on, " \
-                       "period_ends_on, reported_on, notes, tranches [{id, nom, reference, date, montant_cents, recue, rubrique_subsides, categorie}] (linked " \
-                       "revenues), depenses [{id, nom, reference, date, montant_cents (excl. VAT), categorie}] (linked expenses), candidats {tranches, depenses} " \
+                       "period_ends_on, reported_on, notes, installments [{id, nom, reference, date, montant_cents, recue, rubrique_subsides, categorie}] (linked " \
+                       "revenues), expenses [{id, nom, reference, date, montant_cents (excl. VAT), categorie}] (linked expenses), candidats {installments, expenses} " \
                        "(pieces of the structure that can still be linked, as v1). Requires administratio; 404 outside the current hub.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "patch" => {
-          "summary" => "Update a subsidy with the fields of POST /my/administratif/subsides. 200 {subside, message}; 422 invalid {messages, champs}.",
+          "summary" => "Update a subsidy with the fields of POST /my/administration/subsidies. 200 {subside, message}; 422 invalid {messages, champs}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "delete" => {
@@ -3886,24 +3886,24 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/administratif/subsides/{id}/champ" => { "patch" => {
+      "/my/administration/subsidies/{id}/field" => { "patch" => {
         "summary" => "Edit ONE table cell, as the v1 inline cell: field (title, reference, status, granted, decided_on, report_due_on) and value (granted " \
                      "read strictly, dates in ISO 8601). 200 {ligne}; 422 invalid {messages, field, champs}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/subsides/{id}/pieces" => { "post" => {
-        "summary" => "Link pieces to the subsidy as v1: sorte (tranches = revenues, depenses = expenses) and ids[]; only pieces of the subsidy's structure " \
+      "/my/administration/subsidies/{id}/records" => { "post" => {
+        "summary" => "Link pieces to the subsidy as v1: sorte (installments = revenues, expenses) and ids[]; only pieces of the subsidy's structure " \
                      "without a subsidy are linked. 200 {subside, message, refus [{nom, messages}]} (pieces that refused the link).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/subsides/{id}/pieces/{sorte}/{piece_id}" => { "delete" => {
-        "summary" => "Unlink one piece (sorte: tranches or depenses) from the subsidy; the piece stays in the books. 200 {subside, message}; " \
+      "/my/administration/subsidies/{id}/records/{sorte}/{piece_id}" => { "delete" => {
+        "summary" => "Unlink one piece (sorte: installments or expenses) from the subsidy; the piece stays in the books. 200 {subside, message}; " \
                      "404 when it is not linked to this subsidy. The link is analytic: it stays free in a closed fiscal year, as v1.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[tranches depenses] } },
+                          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[installments expenses] } },
                           { "name" => "piece_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/colonnes/{table}" => {
+      "/my/administration/columns/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \
                        "Unknown columns are ignored, required ones cannot be hidden. Requires administratio. colonnes {table, ordre, masquees, requises, defaut, libelles}; 404 unknown table.",
@@ -3917,7 +3917,7 @@ class OpenapiGenerator
         }
       },
       # v2 : « Ajouter une activité » de l'Academy (lentille academio).
-      "/my/academy/nouvelle" => {
+      "/my/academy/sessions/new" => {
         "get" => {
           "summary" => "The Academy « Ajouter une activité » form in the current hub, as the v1 /academio/activities/new screen builds it. Requires academio " \
                        "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). types [{id, nom, couleur, description, etapes (workflow steps)}]; " \
@@ -3971,7 +3971,7 @@ class OpenapiGenerator
                      "actions [{id, genre, genre_libelle, titre, message, message_editable (false when the message holds something other than files), message_source_html (the message with its files as <action-text-attachment sgid>, sent back by the step write)}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/types/{id}/couts" => { "get" => {
+      "/my/academy/types/{id}/costs" => { "get" => {
         "summary" => "The cost model of an activity type, as the v1 calculator of /academio/types/{id}/edit fills it. Requires academio; 404 for a type of another hub. " \
                      "type {id, nom, couleur, url}, calcul {estimation (the inputs and results of GET /academio/types/{type_id}/cost_model: lines [{kind, label, per, quantity, unit_cents}], " \
                      "participants, margin_percent, practiced_price_incl_vat_cents, vat_rate, source, price_incl_vat_cents…), source (sentence), repartir (false), " \
@@ -3988,7 +3988,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Annuaire » de l'Academy (lentille academio).
-      "/my/academy/annuaire/participants" => { "get" => {
+      "/my/academy/directory/participants" => { "get" => {
         "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \
                      "(403 insufficient_scope otherwise). onglets, sous_onglets [{cle, libelle, url}], total, page, pages (60 per page), " \
                      "filtres {q, type_id, session_id, types [{id, nom}], sessions [{id, nom, du}] (latest first)}, " \
@@ -4002,19 +4002,19 @@ class OpenapiGenerator
           { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
         ]
       } },
-      "/my/academy/annuaire/formateurs" => { "get" => {
+      "/my/academy/directory/trainers" => { "get" => {
         "summary" => "Academy « Annuaire › Formateur·rices » in the current hub, as the v1 /academio/people/trainers screen reads it. Requires academio. " \
                      "onglets, sous_onglets, total, page, pages, actions {ajouter (v2 url)}, " \
                      "personnes [{contact (as for participants), prochaine {id, nom, url, du, au} or null, a_venir, passees, types [{id, nom, couleur}]}]: " \
                      "contacts named facilitator of a session the bearer can access, proposed by an activity type, or tagged academy and formateur·rice.",
         "parameters" => [ { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/annuaire/lieux" => { "get" => {
+      "/my/academy/directory/venues" => { "get" => {
         "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
                      "onglets, sous_onglets, actions {ajouter (v2 url, the Réglages › Lieux form)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v2)}]; " \
                      "sessions counted are the academy sessions (active or archived) the bearer can access."
       } },
-      "/my/academy/annuaire/reseau" => { "get" => {
+      "/my/academy/directory/network" => { "get" => {
         "summary" => "Academy « Annuaire › Réseau Academy » in the current hub, as the v1 /academio/contacts screen reads it. Requires academio. " \
                      "onglets, sous_onglets, total, page, pages, actions {ajouter (v2 url)}, filtres {q, tag_id, etiquettes [{id, nom}]}, " \
                      "contacts [{contact (as for participants), etiquettes (names, academy left out), membre_asbl, derniere_visite, commentaires}]: the hub's contacts tagged academy. " \
@@ -4026,7 +4026,7 @@ class OpenapiGenerator
           { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
         ]
       } },
-      "/my/academy/annuaire/reseau/{id}/ajouter" => { "post" => {
+      "/my/academy/directory/network/{id}/add" => { "post" => {
         "summary" => "Put a contact of the current hub into the Réseau Academy (tags it academy), as the v1 « Ajouter à Academy » button. Requires academio; " \
                      "404 for a contact of another hub. Returns contact {id, nom} and message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4064,13 +4064,13 @@ class OpenapiGenerator
                      "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/administratif/registre-tva" => { "get" => {
+      "/my/administration/vat-registry" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill the client sheet of an invoice while typing (v1 /vat_lookup). Requires administratio " \
-                     "(not contacto). vat_lookup as GET /my/academy/contacts/tva. Public data, cached for a day. 422 invalid_vat_number; " \
+                     "(not contacto). vat_lookup as GET /my/academy/contacts/vat. Public data, cached for a day. 422 invalid_vat_number; " \
                      "429 rate_limited beyond 30 lookups a minute per person.",
         "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
-      "/my/academy/contacts/tva" => { "get" => {
+      "/my/academy/contacts/vat" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \
                      "vat_lookup {vat_number (normalised), found (true, false, or null when VIES cannot be reached), name, street, postal_code, city, country, " \
                      "peppol (true, false, or null when unknown), peppol_address}. Public data, cached for a day. 422 invalid_vat_number for a malformed number; 429 rate_limited beyond 30 lookups a minute per person.",
@@ -4106,7 +4106,7 @@ class OpenapiGenerator
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
       } },
       # v2 : les présences d'une session (la matrice) et son Jour J.
-      "/my/academy/sessions/{id}/presences" => { "get" => {
+      "/my/academy/sessions/{id}/attendance" => { "get" => {
         "summary" => "The attendance matrix of an Academy session, as the v1 /participant_lists/{id}/attendance screen reads it (id = recording id of the " \
                      "ParticipantList; scope projecto, the list openable by the bearer, an academy activity, tool enabled in the hub; 404 otherwise; no academio grant). " \
                      "entete {session, onglets, reglages} (the session header and tabs, as GET /my/academy/sessions/{id} returns them), " \
@@ -4116,7 +4116,7 @@ class OpenapiGenerator
                      "participants [{id (recording id), nom, cases (present|absent|unmarked, one per seance, in order)}] (every active registration, by registration date).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/sessions/{id}/jour-j" => { "get" => {
+      "/my/academy/sessions/{id}/day-of" => { "get" => {
         "summary" => "The day-of check-in of an Academy session, as the v1 /participant_lists/{id}/day_of screen reads it (same guard as /presences). " \
                      "session and entete (as /presences), seance (the one shown: the seance query parameter when it belongs to the session, else today's, else the next, else the last; null without seances), " \
                      "seances (as /presences), personnes [{id (recording id), nom, remarques, arrive}] (registered and confirmed only, by name), " \
@@ -4126,7 +4126,7 @@ class OpenapiGenerator
                           { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Aperçu » d'une session.
-      "/my/academy/sessions/{id}/apercu" => { "get" => {
+      "/my/academy/sessions/{id}/overview" => { "get" => {
         "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
                      "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
@@ -4337,7 +4337,7 @@ class OpenapiGenerator
                      "({id} = the ParticipantList recording). Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only), no academio lens; " \
                      "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, or a tool the hub switched off or hides. " \
                      "Same shape as GET /my/academy/sessions/{id}, plus outil {projet {id, nom}, titre}; what belongs to a session is neutral (parcours empty, onglets [], reglages null, " \
-                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projets/{projet}/participants/{id}/inscriptions/{registration}. " \
+                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projects/{projet}/participants/{id}/registrations/{registration}. " \
                      "The gestures go through the registration endpoints: POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments, POST /participants/{id}/remind_deposit, " \
                      "the payment plan routes. Money gestures (payments, payment links, refunds) answer 403 impersonation_refused during an impersonation.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4350,13 +4350,13 @@ class OpenapiGenerator
                           { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
-      "/my/academy/sessions/{id}/seances/new" => { "get" => {
+      "/my/academy/sessions/{id}/classes/new" => { "get" => {
         "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
-                     "Same guard as the « Aperçu » tab; 404 without a calendar. Same shape as GET /my/academy/sessions/{id}/seances/{seance_id}, with id null, " \
+                     "Same guard as the « Aperçu » tab; 404 without a calendar. Same shape as GET /my/academy/sessions/{id}/classes/{seance_id}, with id null, " \
                      "a start one hour from now and an end one hour later.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/sessions/{id}/seances/{seance_id}" => { "get" => {
+      "/my/academy/sessions/{id}/classes/{seance_id}" => { "get" => {
         "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
@@ -4370,7 +4370,7 @@ class OpenapiGenerator
                           { "name" => "seance_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Réglages » d'une session, et son geste « Supprimer la session ».
-      "/my/academy/sessions/{id}/reglages" => { "get" => {
+      "/my/academy/sessions/{id}/settings" => { "get" => {
         "summary" => "The « Réglages » tab of an Academy session, as the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as that screen: projecto, project membership (accessible projects), an active academy project that is not a template, tool enabled in the hub; " \
                      "404 otherwise; no academio grant. id, projet_id, entete {session, onglets, reglages}, champs {nom, du, au, training_type_id, training_location_id, " \
@@ -4378,7 +4378,7 @@ class OpenapiGenerator
                      "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
                      "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
                      "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
-                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (the v2 « Aperçu » tab), " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/pricing)}, seances_url (the v2 « Aperçu » tab), " \
                      "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
                      "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4391,9 +4391,9 @@ class OpenapiGenerator
       } },
       # v2 : l'onglet « Workflow » d'une session Academy.
       # v2 : le prix d'une session et ses autres tarifs.
-      "/my/academy/sessions/{id}/prix" => { "get" => {
+      "/my/academy/sessions/{id}/pricing" => { "get" => {
         "summary" => "The « Prix » of an Academy session, as the « Prix » section of the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording; " \
-                     "same guard as /my/academy/sessions/{id}/reglages; 404 otherwise). id, projet_id, entete {session, onglets, reglages}, " \
+                     "same guard as /my/academy/sessions/{id}/settings; 404 otherwise). id, projet_id, entete {session, onglets, reglages}, " \
                      "base {id (recording id), libelle, prix_cents, acompte_cents} or null (the base price is the session's first tariff), tva (the session's VAT rate, or null), " \
                      "libelle_defaut (the label a new base price takes), autres_tarifs [{id, libelle, prix_cents, acompte_cents, quota (null = unlimited), suppression (why it cannot be removed, or null)}], " \
                      "tarifs_pack [{categorie_id (tariff recordable id, the key of a pack's items), libelle, prix_cents}], " \
@@ -4464,7 +4464,7 @@ class OpenapiGenerator
                      "par_activite [{id, nom, url, type, inscriptions_cents, en_attente_cents, autres_recettes_cents, depenses_cents, solde_cents, pot_commun {cents, cloture} or null}] " \
                      "(both empty while no money moved); liens {administratif_depenses}."
       } },
-      "/my/academy/reporting/remplissage" => { "get" => {
+      "/my/academy/reporting/occupancy" => { "get" => {
         "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::Remplissage): " \
                      "academy activities the bearer can access, active, not templates nor demos. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets and sous_onglets [{cle, libelle, url}]; totaux {activites, inscrits (seats taken), remplissage, presence} (weighted rates, 0..n fractions or null); " \
@@ -4493,7 +4493,7 @@ class OpenapiGenerator
                      "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
                      "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
                      "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
-                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/jour-j?seance=, or null), salons [{nom, url}] (the session project's enabled chat salons as Messagerie channels, /app/messagerie/canal/{recording_id}; [] when I cannot read the project or the hub hides the Chat)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/day-of?seance=, or null), salons [{nom, url}] (the session project's enabled chat salons as Messagerie channels, /app/messaging/channel/{recording_id}; [] when I cannot read the project or the hub hides the Chat)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
@@ -4548,7 +4548,7 @@ class OpenapiGenerator
                      "dossier_formateurs_id (the folder shared with trainers) or null, avis_formateurs (its notice), " \
                      "absence {cle (no_project|no_vault|no_access), titre, texte} or null, peut_ecrire (true when the bearer can write in that project)."
       } },
-      "/my/academy/documents/dossier_formateurs" => { "post" => {
+      "/my/academy/documents/trainers_folder" => { "post" => {
         "summary" => "Creates the « Espace formateur » folder of the Academy pole's Docs & Files when missing, as the v1 /academio/documents page did when " \
                      "a writer opened it; idempotent. Requires academio. 201 {dossier_formateurs_id} when created, 200 when it existed; " \
                      "404 when the pole has no readable vault; 403 read_only_project without write access to the project; 403 impersonation_refused during an impersonation."
@@ -4569,7 +4569,7 @@ class OpenapiGenerator
       } },
       # v2 : les Sondages des Outils d'équipe (la règle de l'écran v1 /team-tools/polls).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
-      "/my/administratif/tva" => { "get" => {
+      "/my/administration/vat" => { "get" => {
         "summary" => "The VAT quarter of Administratif, as the v1 /administratio/vat screen shows and computes it (VatReturn, amounts in cents). " \
                      "Requires administratio (403 insufficient_scope otherwise). Filters: structure_id (another hub's is ignored: the hub's default structure), " \
                      "exercice (a year, or tous; default the current year; a trimestre of another year brings its year), trimestre (2026-T3), " \
@@ -4586,11 +4586,11 @@ class OpenapiGenerator
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
                      "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, " \
                      "liens {depenses (the v2 screen), recettes, listing (the React listing screen), intervat (an API file url, with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), structures (the React screen)}; pieces.colonnes is the person's column " \
-                     "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administratif/colonnes/{table}); contexte and barre are the " \
+                     "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administration/columns/{table}); contexte and barre are the " \
                      "Administratif shell, as on the other screens.",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/tva/listing" => { "get" => {
+      "/my/administration/vat/listing" => { "get" => {
         "summary" => "The yearly listing of VAT-registered clients (v1 /administratio/vat/listing, ClientListing), for the React screen. Requires administratio " \
                      "(403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's default structure), annee (default: the past year). " \
                      "tva_listing {contexte, barre, year, structure {id, nom}, structure_id, due_on, nihil, turnover_sum_cents, vat_sum_cents, clients [{vat_number, name, contact_id, " \
@@ -4598,20 +4598,20 @@ class OpenapiGenerator
                      "blocages [text] (why the file is not ready), fichier (the XML file url, only when ready), years [int]}.",
         "parameters" => %w[structure_id annee].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {
+      "/my/administration/vat/records/{sorte}/{id}" => { "patch" => {
         "summary" => "Correct ONE field of a piece of the quarter, as a v1 TVA page cell (same whitelist, written by update!: validations, journal, " \
-                     "closed fiscal year lock). sorte depense|recette. Body: champ (expense: invoice_date contrepartie vat_number category pole_ids " \
+                     "closed fiscal year lock). sorte expense|revenue. Body: champ (expense: invoice_date contrepartie vat_number category pole_ids " \
                      "expense_type vat_rate billing_zone supply_nature eu_vat_rate status; revenue: date contrepartie vat_number category pole_id " \
                      "legal_rubric vat_rate status), valeur, and the page filters. Returns piece, tva (the page recomputed) and message. " \
                      "422 champ_refuse (field outside the whitelist), 422 fiscal_year_closed {champ, message, messages} (a closed fiscal year), 422 invalid {champ, message, messages}; " \
                      "404 for a piece of another hub. Requires administratio.",
         "parameters" => [
-          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depense recette] } },
+          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[expense revenue] } },
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
         ]
       } },
       # v2 : les Volontaires d'Administratif (A19), lentille administratio.
-      "/my/administratif/volontaires" => { "get" => {
+      "/my/administration/volunteers" => { "get" => {
         "summary" => "The yearly nominative list of volunteer allowances, as the v1 /administratio/volunteers screen (VolontariatAnnuel, BaremeVolontariat). " \
                      "Requires administratio (403 insufficient_scope otherwise). A hub admin sees every person; a member only their own mileage claims and allowances. " \
                      "structure_id (another hub's is ignored), exercice (a year; tous: the current year). administratif_volontaires {contexte, barre, annee, sous_titre, " \
@@ -4621,13 +4621,13 @@ class OpenapiGenerator
                      "gestes {ajouter (hub admin)}, formulaire {membres [{id, nom}], structures [{id, nom}], structure_id, jour_cents} or null (non-admins)}.",
         "parameters" => %w[structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/volontaires/personne" => { "get" => {
+      "/my/administration/volunteers/person" => { "get" => {
         "summary" => "One person of that list, for the drawer: volontaire {cle, nom, email, annee, faits {km, montant_cents, forfait_cents, paiements}, controles, " \
                      "paiements [{date, reference, regime (km|forfait), jours, km, taux_cents, montant_cents, au_dessus, objet, categorie_speciale, forfait_id, retirable}]}. " \
                      "404 when the person is not in the list the viewer may see. Requires administratio.",
         "parameters" => %w[cle structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => n == "cle", "schema" => { "type" => "string" } } }
       } },
-      "/my/administratif/volontaires/forfaits" => { "post" => {
+      "/my/administration/volunteers/allowances" => { "post" => {
         "summary" => "Record a flat volunteer allowance (hub admins only, 403 forbidden): user_id (a member of this hub) or volunteer_name (and volunteer_email, " \
                      "lowercased: an external person is the same person by e-mail alone when given), " \
                      "on, days, amount_euros (« 44,02 »; unreadable amounts are refused, never rounded), special_category, purpose, structure_id. The legal ceilings " \
@@ -4637,13 +4637,13 @@ class OpenapiGenerator
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
           %w[user_id volunteer_name volunteer_email on days amount_euros special_category purpose structure_id].to_h { |k| [ k, { "type" => "string" } ] } } } } }
       } },
-      "/my/administratif/volontaires/forfaits/{id}" => { "delete" => {
+      "/my/administration/volunteers/allowances/{id}" => { "delete" => {
         "summary" => "Remove a flat allowance of this hub (hub admins only, 403 forbidden; 404 for another hub) and its unpaid expense, logged with a reason. " \
                      "422 allowance_paid {messages} once its expense is paid or reconciled; 422 fiscal_year_closed in a closed fiscal year. 200 {message}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
-      "/my/administratif/echeancier" => {
+      "/my/administration/deadlines" => {
         "get" => {
           "summary" => "The administrative deadlines of ONE structure for ONE fiscal year, as the v1 /administratio/deadlines screen computes them " \
                        "(AdministrativeCalendar). Requires administratio (403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's " \
@@ -4666,7 +4666,7 @@ class OpenapiGenerator
             %w[structure_id key year period status done_on notes title due_on exercice].to_h { |k| [ k, { "type" => "string" } ] } } } } }
         }
       },
-      "/my/administratif/echeancier/{id}" => {
+      "/my/administration/deadlines/{id}" => {
         "patch" => {
           "summary" => "Change a row of this hub (404 otherwise): a custom deadline done (status done, done_on), back to todo, or its title, due_on, " \
                        "notes; a catalogue row its done_on or notes. key, year and period do not change. Returns {echeancier, message}; 422 invalid " \
@@ -4683,12 +4683,12 @@ class OpenapiGenerator
                             { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         }
       },
-      "/my/outils" => { "get" => {
+      "/my/tools" => { "get" => {
         "summary" => "« Outils d'équipe » of the current hub (v1 /team-tools): one tile per tool any member uses without an app right. Any " \
                      "member of the hub (scope projecto). Read only. outils {title, subtitle, tools [{key (polls), title, description, href, " \
                      "badge (e.g. open polls) or null}]}."
       } },
-      "/my/sondages" => {
+      "/my/polls" => {
         "get" => {
           "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \
                        "compte (sentence), sous_titre, actions {nouveau, outils}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
@@ -4698,22 +4698,22 @@ class OpenapiGenerator
           "summary" => "Create a poll, as the v1 form did. Any member of the hub; the bearer is its author. " + "Body: kind (dates|questions, create only), title, description, closes_on (date or empty), items [{id (to keep a row and its answers), " \
                        "date, start_time, end_time (dates) or label (questions)}] in order (a row left out is removed with its answers; items absent keeps them), " \
                        "member_ids (members of the hub to invite; others are ignored; absent keeps them). " + \
-                       "201 with sondage (as GET /my/sondages/{id}) and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects."
+                       "201 with sondage (as GET /my/polls/{id}) and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects."
         }
       },
-      "/my/sondages/new" => { "get" => {
+      "/my/polls/new" => { "get" => {
         "summary" => "The new poll form. Any member of the hub. kind (dates|questions) in query; without a valid one, sorte is null and sortes " \
                      "[{cle, libelle, aide}] offer the choice. formulaire {id (null), sorte, sorte_libelle, titre, description, date_limite, lignes [{id, date, debut, fin, libelle}] " \
                      "(two empty dates or one empty question), invites (member ids), candidats [{id, libelle}] (members of the hub), avertissement (null), sortes, " \
                      "textes {titre_exemple, lignes, lignes_aide, ajouter} or null, liens {retour, outils}}.",
         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
-      "/my/sondages/{id}/edit" => { "get" => {
-        "summary" => "The edit form of a poll, filled (same shape as GET /my/sondages/new). Author, hub admin or academio only (403 poll_managers_only); " \
+      "/my/polls/{id}/edit" => { "get" => {
+        "summary" => "The edit form of a poll, filled (same shape as GET /my/polls/new). Author, hub admin or academio only (403 poll_managers_only); " \
                      "404 for another hub. avertissement is set once answers exist (removing a row erases its answers).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/sondages/{id}" => {
+      "/my/polls/{id}" => {
         "get" => {
           "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
                        "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
@@ -4735,18 +4735,18 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
-      "/my/sondages/{id}/close" => { "post" => {
+      "/my/polls/{id}/close" => { "post" => {
         "summary" => "Close a poll (it stops taking answers), as the v1 « Clôturer ». Author, hub admin or academio only (403 poll_managers_only). " \
                      "Returns sondage (as GET) and message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/sondages/{id}/reopen" => { "post" => {
+      "/my/polls/{id}/reopen" => { "post" => {
         "summary" => "Reopen a poll (a past deadline is cleared), as the v1 « Rouvrir ». Author, hub admin or academio only (403 poll_managers_only). " \
                      "Returns sondage (as GET) and message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
-      "/my/academy/idees" => { "get" => {
+      "/my/academy/ideas" => { "get" => {
         "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets [{cle, libelle, url}], total (all ideas of the hub), filtres {q, categorie, tag, categories, tags} (values in use), mots (the searched words, " \
                      "highlighted by the screen), actions {nouvelle, activite (React urls; activite has an {id} placeholder for the promoted activity)}, " \
@@ -4758,19 +4758,19 @@ class OpenapiGenerator
           { "name" => "tag", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         ]
       } },
-      "/my/academy/idees/nouvelle" => { "get" => {
+      "/my/academy/ideas/new" => { "get" => {
         "summary" => "The form of a new idea of the Academy notebook, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets, retour (React url of the notebook), categories and tags_du_carnet (values already in use), idee (null). " \
                      "Writes go through POST /academio/ideas."
       } },
-      "/my/academy/idees/{id}" => { "get" => {
-        "summary" => "The form of one idea of the current hub (404 for an idea of another hub). Requires academio. As /my/academy/idees/nouvelle, with " \
+      "/my/academy/ideas/{id}" => { "get" => {
+        "summary" => "The form of one idea of the current hub (404 for an idea of another hub). Requires academio. As /my/academy/ideas/new, with " \
                      "idee {id, titre, categorie, tags, notes (sanitized html), notes_editable (false when the notes hold something other than files), " \
                      "notes_source_html (the notes with their files as <action-text-attachment sgid>; the legacy plain text of an idea without rich notes, in paragraphs)}. " \
                      "Writes go through PATCH and DELETE /academio/ideas/{id}; PATCH with notes on notes that are not editable answers 422 notes_not_editable.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/codes-promo" => { "get" => {
+      "/my/academy/promo-codes" => { "get" => {
         "summary" => "The Academy promo codes in the current hub, as the v1 /academio/promo_codes screen reads them. Requires academio. " \
                      "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (React url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
                      "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (React url)}], " \
@@ -4788,14 +4788,14 @@ class OpenapiGenerator
                      "Gestures: /academio/gift_voucher_kinds, POST /academio/gift_vouchers/{id}/deliver and /cancel, PATCH /academio/gift_voucher_settings, " \
                      "POST /academio/gift_voucher_orders/{id}/invoice and /cancel."
       } },
-      "/my/academy/codes-promo/nouveau" => { "get" => {
+      "/my/academy/promo-codes/new" => { "get" => {
         "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets, sous_onglets, retour (React url of the list), utilisations (0), activites_proposables [{id, nom}] (the active sessions of the hub), code (null). " \
                      "Writes go through POST /academio/promo_codes."
       } },
-      "/my/academy/codes-promo/{id}" => { "get" => {
+      "/my/academy/promo-codes/{id}" => { "get" => {
         "summary" => "The form of one Academy promo code of the current hub (404 for a code of another hub). Requires academio. " \
-                     "As /my/academy/codes-promo/nouveau, with code {id, code, libelle, genre (percent|amount|price), pourcentage, montant_retire (euros), prix_cible (euros), " \
+                     "As /my/academy/promo-codes/new, with code {id, code, libelle, genre (percent|amount|price), pourcentage, montant_retire (euros), prix_cible (euros), " \
                      "du, au (dates or empty), max_utilisations, actif, activites [project ids], supprimable (false once registrations cite it: deactivate instead)} and utilisations. " \
                      "Writes go through PATCH and DELETE /academio/promo_codes/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4824,7 +4824,7 @@ class OpenapiGenerator
                      "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/experience/formateurs" => { "get" => {
+      "/my/academy/experience/trainers" => { "get" => {
         "summary" => "The invited Semisto Experience trainers of the current hub, as the v1 /academio/experience/trainers screen reads them. Same guard " \
                      "(academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, formateurs [{id, nom, email (or null), " \
                      "adhesion {cle (member|requested|none), libelle}, propositions (submitted or selected), propositions_libelle (or null), " \
@@ -4837,7 +4837,7 @@ class OpenapiGenerator
                      "onglets, sous_onglets, volets, en_vigueur {version, depuis, corps_html} or null, versions [{version, date, par (publisher name or null)}], " \
                      "latest first. Publishing goes through POST /academio/experience_agreements {body}."
       } },
-      "/my/academy/experience/repartition" => { "get" => {
+      "/my/academy/experience/share-rules" => { "get" => {
         "summary" => "The dated Semisto Experience share rules of the current hub, as the v1 /academio/experience/share-rules screen reads them. Same guard " \
                      "(academio lens). onglets, sous_onglets, volets, en_vigueur {libelle, depuis, pot} or null (the rule in force today), " \
                      "modele {depuis, formateur, pole, projet, pot_id} (the form defaults: today, 70 / 20 / 10, the pot in force), projets [{id, nom}] " \
@@ -4857,7 +4857,7 @@ class OpenapiGenerator
                      "reponse {possible, refus (the reason, or null)}, liens {fils}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/academy/experience/messages/{id}/reponses" => { "post" => {
+      "/my/academy/experience/messages/{id}/replies" => { "post" => {
         "summary" => "Answer the registrant in place of the trainer, as the v1 reply gesture: the message goes out signed by the Semisto coordination, " \
                      "the trainer gets a blind copy. Same guard. 201 {experience_message {id}, annonce}; 422 participant_without_email, relay_closed, " \
                      "or invalid (empty body).",

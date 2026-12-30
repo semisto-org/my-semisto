@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'Administratif en React (`/app/administratif`), dans le hub courant.
+    # v2 : l'Administratif en React (`/app/administration`), dans le hub courant.
     #
     # La garde est celle de la lentille v1 (`Administratio::BaseController`,
     # `InterfaceController` → `User#granted?("administratio")`) : le scope
@@ -21,10 +21,10 @@ module Api
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
-      # GET /my/administratif/registre-tva?numero=… : `VatLookupsController#show`
+      # GET /my/administration/vat-registry?numero=… : `VatLookupsController#show`
       # lu avec la seule lentille administratio (la fiche client d'une facture
       # n'ouvre pas la lentille Contacts). Même réponse que
-      # `/my/academy/contacts/tva` : VIES pour le nom et l'adresse du siège,
+      # `/my/academy/contacts/vat` : VIES pour le nom et l'adresse du siège,
       # Recommand pour Peppol. Données publiques, en lecture seule, mises en
       # cache une journée (`VatLookup`) ; rien du hub n'y entre. Un numéro mal
       # formé est un 422 `invalid_vat_number`.

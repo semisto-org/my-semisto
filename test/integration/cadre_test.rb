@@ -228,13 +228,13 @@ class CadreTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get calendar_path(ancienne: 1)
     # La page « Outils d'équipe » est en React : l'entrée y mène directement.
-    assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/outils"
+    assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/tools"
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0
     get team_tools_path
-    assert_redirected_to "/app/outils"
+    assert_redirected_to "/app/tools"
     # Les Sondages sont en React : leur adresse v1 y mène.
     get polls_path
-    assert_redirected_to "/app/outils/sondages"
+    assert_redirected_to "/app/tools/polls"
   end
 
   test "dans l'app, les sections du hub, sans filet « Accès réservé »" do

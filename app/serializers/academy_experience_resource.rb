@@ -45,9 +45,9 @@ class AcademyExperienceResource
   def self.volets
     [
       [ :dates, RACINE ],
-      [ :trainers, "#{RACINE}/formateurs" ],
+      [ :trainers, "#{RACINE}/trainers" ],
       [ :agreement, "#{RACINE}/convention" ],
-      [ :shares, "#{RACINE}/repartition" ],
+      [ :shares, "#{RACINE}/share-rules" ],
       [ :conversations, "#{RACINE}/messages" ]
     ].map { |cle, url| { cle: cle.to_s, libelle: I18n.t("academio.experience.subnav.#{cle}"), url: url } }
   end

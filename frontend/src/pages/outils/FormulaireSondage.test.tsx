@@ -32,7 +32,7 @@ const vierge = (x: Partial<Formulaire> = {}): Formulaire => ({
   id: null, sorte: null, sorte_libelle: null, titre: "", description: "", date_limite: null,
   lignes: [], invites: [], candidats: [{ id: 3, libelle: "Alice Dupont" }, { id: 4, libelle: "Bruno Leroy" }],
   avertissement: null, sortes: SORTES, textes: null,
-  liens: { retour: "/app/outils/sondages", outils: "/app/outils" },
+  liens: { retour: "/app/tools/polls", outils: "/app/tools" },
   ...x,
 });
 
@@ -48,14 +48,14 @@ const edition = vierge({
   id: 7, sorte: "questions", sorte_libelle: "Réponses libres", textes: TEXTES_QUESTIONS, titre: "Ton avis",
   lignes: [{ id: 21, date: null, debut: "", fin: "", libelle: "Quel thème ?" }], invites: [4],
   avertissement: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent.",
-  liens: { retour: "/app/outils/sondages/7", outils: "/app/outils" },
+  liens: { retour: "/app/tools/polls/7", outils: "/app/tools" },
 });
 
 const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 9, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "", reponses: 0, reponses_libelle: "Aucune réponse", echeance: null,
   lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
-  liens: { modifier: "/app/outils/sondages/9/modifier", outils: "/app/outils" },
+  liens: { modifier: "/app/tools/polls/9/edit", outils: "/app/tools" },
   suppression: { titre: "Supprimer ?", impact: "" },
   dates: { colonnes: [], lignes: [] }, questions: null, invites: [],
   ...x,
@@ -79,10 +79,10 @@ function stub(ecrire: (corps: Record<string, unknown>) => Reponse = () => ({ cor
         const r = ecrire(corps);
         return ok(r.corps, r.statut ?? 200);
       }
-      if (url.endsWith("/my/sondages/new")) return ok({ formulaire: vierge() });
-      if (url.endsWith("/my/sondages/new?kind=dates")) return ok({ formulaire: nouveauDates });
-      if (url.endsWith("/my/sondages/7/edit")) return ok(editer.corps, editer.statut ?? 200);
-      if (url.match(/\/my\/sondages\/\d+$/)) return ok({ sondage: fiche() });
+      if (url.endsWith("/my/polls/new")) return ok({ formulaire: vierge() });
+      if (url.endsWith("/my/polls/new?kind=dates")) return ok({ formulaire: nouveauDates });
+      if (url.endsWith("/my/polls/7/edit")) return ok(editer.corps, editer.statut ?? 200);
+      if (url.match(/\/my\/polls\/\d+$/)) return ok({ sondage: fiche() });
       return ok({});
     }),
   );
@@ -107,7 +107,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("sans sorte, la page propose les deux, et le lien ouvre le formulaire de la sorte", async () => {
     stub();
-    const router = renderPage("/outils/sondages/nouveau");
+    const router = renderPage("/tools/polls/new");
     expect(await screen.findByRole("heading", { level: 1, name: "Nouveau sondage" })).toBeInTheDocument();
     const choix = await screen.findByTestId("choix-sorte");
     expect(within(choix).getAllByRole("link").map((a) => a.textContent)).toEqual(["Trouver une date", "Réponses libres"]);
@@ -123,7 +123,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("une date ajoutée reprend le lendemain de la dernière et ses heures ; Retirer rend le focus à la ligne voisine", async () => {
     stub();
-    renderPage("/outils/sondages/nouveau?sorte=dates");
+    renderPage("/tools/polls/new?sorte=dates");
     await screen.findByTestId("formulaire-sondage");
     expect(screen.getAllByTestId("ligne")).toHaveLength(2);
     const dates = screen.getAllByTestId("ligne-date");
@@ -153,7 +153,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("créer : la sorte, les lignes et les invités partent, puis la fiche s'ouvre avec le message et le titre au focus", async () => {
     const envois = stub();
-    const router = renderPage("/outils/sondages/nouveau?sorte=dates");
+    const router = renderPage("/tools/polls/new?sorte=dates");
     await screen.findByTestId("formulaire-sondage");
     expect(screen.getByLabelText("Titre")).toHaveAttribute("placeholder", "Ex. : Quelle date pour la journée de greffe ?");
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "  Journée de greffe " } });
@@ -165,9 +165,9 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Bruno Leroy/ }));
     fireEvent.click(screen.getByTestId("enregistrer"));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages/9"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/9"));
     expect(envois).toHaveLength(1);
-    expect(envois[0]).toMatchObject({ url: "/api/v1/my/sondages", method: "POST" });
+    expect(envois[0]).toMatchObject({ url: "/api/v1/my/polls", method: "POST" });
     expect(envois[0]!.corps).toEqual({
       kind: "dates", title: "Journée de greffe", description: "", closes_on: "2026-12-12",
       items: [
@@ -182,7 +182,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("sans titre, rien ne part ; un refus du serveur s'affiche et prend le focus", async () => {
     const envois = stub(() => ({ corps: { error: { code: "invalid", messages: ["Proposer au moins une date"] } }, statut: 422 }));
-    renderPage("/outils/sondages/nouveau?sorte=dates");
+    renderPage("/tools/polls/new?sorte=dates");
     await screen.findByTestId("formulaire-sondage");
     fireEvent.click(screen.getByTestId("enregistrer"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("erreurs")));
@@ -208,17 +208,17 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("modifier : avertissement, lignes gardées avec leur id, sorte figée, Annuler revient à la fiche", async () => {
     const envois = stub(() => ({ corps: { sondage: fiche({ id: 7, sorte: "questions", titre: "Ton avis" }), message: "Sondage enregistré." } }));
-    const router = renderPage("/outils/sondages/7/modifier");
+    const router = renderPage("/tools/polls/7/edit");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Modifier « Ton avis »" });
     await waitFor(() => expect(document.activeElement).toBe(h1));
     expect(screen.getByTestId("avertissement")).toHaveTextContent("Des personnes ont déjà répondu");
-    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/outils/sondages/7");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/tools/polls/7");
     expect(within(screen.getByTestId("invites-choisis")).getByText("Bruno Leroy")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "+ Ajouter une question" }));
     fireEvent.change(screen.getAllByTestId("ligne-libelle")[1]!, { target: { value: "Une remarque ?" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages/7"));
-    expect(envois[0]).toMatchObject({ url: "/api/v1/my/sondages/7", method: "PATCH" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/7"));
+    expect(envois[0]).toMatchObject({ url: "/api/v1/my/polls/7", method: "PATCH" });
     expect(envois[0]!.corps).not.toHaveProperty("kind");
     expect(envois[0]!.corps.items).toEqual([{ id: 21, label: "Quel thème ?" }, { label: "Une remarque ?" }]);
     expect(envois[0]!.corps.member_ids).toEqual([4]);
@@ -226,7 +226,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("sans la main sur le sondage, le formulaire ne s'ouvre pas", async () => {
     stub(undefined, { corps: { error: { code: "poll_managers_only", message: "Seuls…" } }, statut: 403 });
-    renderPage("/outils/sondages/7/modifier");
+    renderPage("/tools/polls/7/edit");
     expect(await screen.findByTestId("formulaire-refuse")).toHaveTextContent("Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier.");
     expect(screen.queryByTestId("formulaire-sondage")).toBeNull();
   });

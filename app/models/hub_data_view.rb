@@ -1,5 +1,5 @@
 # v2 (C9) : la section « Données » des Réglages du hub en React
-# (`/app/hub/reglages/exports`, `/trash`, `/emails`), les jumeaux des écrans
+# (`/app/hub/settings/exports`, `/trash`, `/emails`), les jumeaux des écrans
 # v1 `HubSettings::ExportsController`, `TrashController` et
 # `EmailDeliveriesController`.
 #

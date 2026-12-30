@@ -26,7 +26,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
   # (les groupes du hub, leurs membres : `api_my_hub_reglages_test`, « Groupes : … »).
   test "la page v1 redirige vers l'écran React des groupes" do
     get hub_settings_groups_path
-    assert_redirected_to "/app/hub/reglages/groupes"
+    assert_redirected_to "/app/hub/settings/groups"
   end
 
   test "l'ancienne URL d'Adminland redirige au lieu de mourir" do
@@ -36,7 +36,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
 
   test "le tableau de bord des Paramètres du hub y mène, celui d'Adminland non" do
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-groups-link][href=?]", "/app/hub/reglages/groupes", 1
+    assert_select "[data-testid=hub-settings-groups-link][href=?]", "/app/hub/settings/groups", 1
 
     # Adminland est en React et redirige : aucune carte Groupes n'y est servie par la v1.
     get adminland_root_path
@@ -54,7 +54,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
     assert_equal :hub, Group.scope_regime_value if Group.respond_to?(:scope_regime_value)
     etranger = @autre_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
     assert etranger.persisted?, "l'unicité est [hub_id, name], pas globale"
-    get "/api/v1/my/hub/reglages/groupes"
+    get "/api/v1/my/hub/settings/groups"
     ids = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].map { |g| g["id"] }
     assert_includes ids, @groupe.id
     assert_not_includes ids, etranger.id, "aucun groupe d'un autre hub à l'écran"

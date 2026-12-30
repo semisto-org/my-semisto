@@ -44,19 +44,19 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_response :success
     lignes = corps.dig("my_drafts", "brouillons").index_by { _1["id"] }
     assert_equal [ message.id, document.id, sans_destination.id ].sort, lignes.keys.sort
-    assert_equal "/projets/#{@projet.id}/messages/nouveau?tableau=#{@tableau.id}&brouillon=#{message.id}", lignes[message.id]["url"]
-    assert_equal "/projets/#{@projet.id}/documents/nouveau?dossier=#{@coffre.id}&brouillon=#{document.id}", lignes[document.id]["url"]
+    assert_equal "/projects/#{@projet.id}/messages/new?tableau=#{@tableau.id}&brouillon=#{message.id}", lignes[message.id]["url"]
+    assert_equal "/projects/#{@projet.id}/documents/new?dossier=#{@coffre.id}&brouillon=#{document.id}", lignes[document.id]["url"]
     assert_equal({ "project_id" => @projet.id, "project" => "Verger", "place" => @tableau.title }, lignes[message.id]["destination"])
     # Sans destination : sa page React (« Nouveau brouillon »), pas l'éditeur v1.
     # Elle dit son hub : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.
-    assert_equal [ true, "/brouillons/#{sans_destination.id}?hub=#{@hub.id}" ], lignes[sans_destination.id].values_at("v2", "url")
+    assert_equal [ true, "/drafts/#{sans_destination.id}?hub=#{@hub.id}" ], lignes[sans_destination.id].values_at("v2", "url")
     assert_nil lignes[sans_destination.id]["destination"]
     assert_equal "Le verger avance.", lignes[message.id]["extrait"]
     assert_nil lignes[message.id]["share_url"], "pas de lien tant qu'il n'a pas été demandé"
     message.share!
     get "/api/v1/my/drafts"
     ligne = corps.dig("my_drafts", "brouillons").find { _1["id"] == message.id }
-    assert_equal "/app/brouillons/partage/#{message.share_token}?hub=#{@hub.id}", ligne["share_url"]
+    assert_equal "/app/drafts/shared/#{message.share_token}?hub=#{@hub.id}", ligne["share_url"]
   end
 
   test "le composeur de message rouvre MON brouillon de CE tableau ; 404 sinon" do
@@ -195,7 +195,7 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/drafts"
     lignes = corps.dig("my_drafts", "brouillons").index_by { _1["id"] }
-    assert_equal [ false, "/ouvrir/brouillon/#{video.id}" ], lignes[video.id].values_at("v2", "url")
+    assert_equal [ false, "/open/draft/#{video.id}" ], lignes[video.id].values_at("v2", "url")
     [ filet, surligne ].each { |d| assert_equal true, lignes[d.id]["v2"], d.title }
     assert_equal true, lignes[simple.id]["v2"]
     assert_equal true, lignes[joint.id]["v2"], "un fichier joint se reprend dans l'éditeur"

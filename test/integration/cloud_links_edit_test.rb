@@ -61,14 +61,14 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
 
   test "l'écran de modification est celui de l'app React" do
     get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
   end
 
   test "des notes à pièce non-fichier (filet) se modifient dans l'app React" do
     @lien.recordable.update!(notes: "<p>Avant</p>")
     ActionText::RichText.where(record: @lien.recordable).update_all(body: FILET) # corps déjà stocké, hors tri
     get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
   end
 
   test "des notes avec une image d'adresse relative se modifient encore en v1 : pas de renvoi vers React" do
@@ -104,7 +104,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     # elle, est refusée au modèle. Masquer l'écran n'aurait jamais été la
     # frontière : c'est le 403 ci-dessous qui l'est.
     get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
 
     patch cloud_link_path(@lien), params: { cloud_link: { url: "https://detourne.test" } }
     assert_response :forbidden

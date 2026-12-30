@@ -20,7 +20,7 @@ class SearchController < ApplicationController
   def index
     @q = params[:q].to_s.strip
 
-    # L'écran React `/app/recherche` a toutes les facettes de cette page (outil, tri, période, personne,
+    # L'écran React `/app/search` a toutes les facettes de cette page (outil, tri, période, personne,
     # chats, archivés, projets, projet courant) et ses quatre sections. `?ancienne=1`, la prise d'identité
     # et un cadre Turbo gardent la page v1 ; le panneau de saut (`mode=jump`, le ⌘J) reste servi.
     return if params[:mode] != "jump" && !turbo_frame_request? && redirige_ecran_du_hub_vers_react(**parametres_pour_react)

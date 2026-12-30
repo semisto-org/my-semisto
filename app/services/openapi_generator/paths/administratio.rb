@@ -768,7 +768,7 @@ class OpenapiGenerator
           },
           "/administratio/membership_fee_rates" => {
             "post" => {
-              "summary" => "Add a membership fee rate period (read them at GET /asbl/rates or /my/administratif/membres/bareme). Hub admins only (403 forbidden). " \
+              "summary" => "Add a membership fee rate period (read them at GET /asbl/rates or /my/administration/members/fee-scale). Hub admins only (403 forbidden). " \
                            "422 invalid_amount when amount_cents is not an integer or amount_euros cannot be read (never stored as 0)",
               "parameters" => [
                 param("membership_type", "string", "adherent | effectif", required: true),
@@ -782,7 +782,7 @@ class OpenapiGenerator
             "delete" => { "summary" => "Delete a fee rate period: refused (422 undeletable) once the period has started. Hub admins only (403 forbidden)" }
           },
           "/administratio/general_assemblies" => {
-            "post" => { "summary" => "Create a general assembly (read them at GET /my/administratif/assemblees or /asbl/assemblies)", "parameters" => assembly_params }
+            "post" => { "summary" => "Create a general assembly (read them at GET /my/administration/assemblies or /asbl/assemblies)", "parameters" => assembly_params }
           },
           "/administratio/general_assemblies/{id}" => {
             "patch" => { "summary" => "Update a general assembly", "parameters" => assembly_params },

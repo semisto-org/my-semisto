@@ -29,7 +29,7 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
 
   test "la page des archivés filtrée par dossier ne montre que les siens" do
     get archives_projects_path(folder_id: @folder.id)
-    assert_redirected_to "/app/projets/archives?dossier=#{@folder.id}"
+    assert_redirected_to "/app/projects/archives?dossier=#{@folder.id}"
 
     get "/api/v1/my/project_archives", params: { folder_id: @folder.id }
     assert_response :success

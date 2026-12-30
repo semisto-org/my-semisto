@@ -95,7 +95,7 @@ class AcademioQuestionLibreTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     get participant_list_answers_path(@list_rec)
-    assert_redirected_to "/app/academy/sessions/#{@list_rec.id}/reponses"
+    assert_redirected_to "/app/academy/sessions/#{@list_rec.id}/answers"
 
     get participant_list_answers_path(@list_rec, format: :csv)
     assert_response :success

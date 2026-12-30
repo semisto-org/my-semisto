@@ -159,9 +159,9 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "les portes /ouvrir/salon et /ouvrir/ping sont retirées ; l'en-tête ne porte plus de lien v1" do
-    get "/ouvrir/ping/#{@a_deux.id}"
+    get "/open/ping/#{@a_deux.id}"
     assert_response :not_found
-    get "/ouvrir/salon/1"
+    get "/open/salon/1"
     assert_response :not_found
     get "/api/v1/my/messaging/pings/#{@a_deux.id}"
     assert_not json["conversation"].key?("v1")

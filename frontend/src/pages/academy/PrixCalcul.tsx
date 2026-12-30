@@ -103,7 +103,7 @@ function lignesDe(calcul: Calcul): Ligne[] {
 }
 
 // `modele` : le même calculateur règle le modèle de coûts d'un TYPE d'activité
-// (`/academy/types/:id/couts`). Là, pas de session : ni prix actuel, ni « Appliquer
+// (`/academy/types/:id/costs`). Là, pas de session : ni prix actuel, ni « Appliquer
 // ce prix » ; un seul bouton enregistre le modèle.
 export function BlocCalcul({
   page,

@@ -1,4 +1,4 @@
-# v2 : « Réglages › Codes promo » de l'Academy (`GET /api/v1/my/academy/codes-promo`),
+# v2 : « Réglages › Codes promo » de l'Academy (`GET /api/v1/my/academy/promo-codes`),
 # comme l'écran v1 `/academio/promo_codes` le montre : le code, ce qu'il retire,
 # son état, ses activités, son libellé, sa validité et ses utilisations. La
 # création, l'édition et la suppression ont leur écran React.

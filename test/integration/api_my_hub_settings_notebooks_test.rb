@@ -1,11 +1,11 @@
 require "test_helper"
 
 # v2 (C8, part B): the carnets in hub settings, in React. Three reads
-# (`/my/hub/reglages/notebooks`, `notebook-team`, `notebook-requests`), the
+# (`/my/hub/settings/notebooks`, `notebook-team`, `notebook-requests`), the
 # writes are the existing API. Every object stays bound to the hub: another
 # hub's carnet or request is a 404, never a write.
 class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -36,11 +36,11 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   test "the navigation and the dashboard tile lead to the v2 screens" do
     get "#{BASE}/notebooks"
     entries = json["hub_reglages_notebooks"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], [ e["libelle"], e["url"] ] ] }
-    assert_equal [ "Carnets", "/app/hub/reglages/notebooks" ], entries["notebooks"]
-    assert_equal [ "Équipe éditoriale", "/app/hub/reglages/notebook-team" ], entries["notebook_team"]
-    assert_equal [ "Sujets demandés", "/app/hub/reglages/notebook-requests" ], entries["notebook_requests"]
+    assert_equal [ "Carnets", "/app/hub/settings/notebooks" ], entries["notebooks"]
+    assert_equal [ "Équipe éditoriale", "/app/hub/settings/notebook-team" ], entries["notebook_team"]
+    assert_equal [ "Sujets demandés", "/app/hub/settings/notebook-requests" ], entries["notebook_requests"]
     get "/hub_settings?ancienne=1"
-    assert_select "a[data-testid=hub-settings-carnets-link][href='/app/hub/reglages/notebooks']"
+    assert_select "a[data-testid=hub-settings-carnets-link][href='/app/hub/settings/notebooks']"
   end
 
   test "Carnets: proposals, drafts and online carnets, declined; never another hub's" do

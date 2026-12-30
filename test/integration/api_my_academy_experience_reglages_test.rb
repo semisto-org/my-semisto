@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : les volets de réglage de Semisto Experience dans l'Academy en React.
-# Ce que lisent les formateur·rices (`GET /my/academy/experience/formateurs`),
+# Ce que lisent les formateur·rices (`GET /my/academy/experience/trainers`),
 # la convention (`…/convention`) et la répartition (`…/repartition`), comme les
 # écrans v1 ; même garde (le grant `academio` dans le hub courant), et rien
 # d'un autre hub. Les gestes passent par les routes de la lentille déjà là.
@@ -41,7 +41,7 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     personne(@hub, "Hors annuaire")
     ExperienceTrainer.for_contact!(hub: @ailleurs, contact: personne(@ailleurs, "Núria"))
 
-    get "/api/v1/my/academy/experience/formateurs"
+    get "/api/v1/my/academy/experience/trainers"
     assert_response :success
     f = JSON.parse(response.body)["academy_experience_formateurs"]
     assert_equal [ alix.id, zoe.id ], f["formateurs"].map { |t| t["id"] }, "tri par nom, rien d'un autre hub"
@@ -56,7 +56,7 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     assert_nil a["email"]
     assert_nil a["propositions_libelle"]
     assert_equal [ candidate.id ], f["candidats"].map { |c| c["id"] }, "l'annuaire Academy, sans les personnes déjà invitées"
-    assert_equal "/app/academy/experience/formateurs", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
+    assert_equal "/app/academy/experience/trainers", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
   end
 
   test "la convention : la version en vigueur, son texte, les versions et qui les a publiées" do
@@ -99,7 +99,7 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
   end
 
   test "la répartition : en vigueur, le modèle du formulaire, les projets du hub, l'historique" do
-    get "/api/v1/my/academy/experience/repartition"
+    get "/api/v1/my/academy/experience/share-rules"
     r = JSON.parse(response.body)["academy_experience_repartition"]
     assert_nil r["en_vigueur"]
     assert_equal({ "depuis" => "2026-10-07", "formateur" => 70, "pole" => 20, "projet" => 10, "pot_id" => nil }, r["modele"])
@@ -113,7 +113,7 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     @hub.experience_share_rules.create!(effective_from: Date.new(2027, 1, 1), trainer_percent: 50, pole_percent: 30, project_percent: 20)
     @ailleurs.experience_share_rules.create!(effective_from: Date.new(2026, 6, 1), trainer_percent: 60, pole_percent: 20, project_percent: 20)
 
-    get "/api/v1/my/academy/experience/repartition"
+    get "/api/v1/my/academy/experience/share-rules"
     r = JSON.parse(response.body)["academy_experience_repartition"]
     assert_equal({ "libelle" => "70 / 20 / 10", "depuis" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["en_vigueur"], "la règle à venir n'est pas en vigueur")
     assert_equal @jardin.id, r.dig("modele", "pot_id")
@@ -136,13 +136,13 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     assert JSON.parse(response.body).dig("error", "messages").any?, "le total qui ne fait pas 100 a son message"
     post "/api/v1/academio/experience_trainers", params: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org" }, headers: ORIGINE, as: :json
     assert_response :created
-    get "/api/v1/my/academy/experience/formateurs"
+    get "/api/v1/my/academy/experience/trainers"
     assert_equal [ "Inès EXEMPLE" ], JSON.parse(response.body).dig("academy_experience_formateurs", "formateurs").map { |t| t["nom"] }
   end
 
   test "sans le grant academio : 403 sur les trois lectures" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[formateurs convention repartition].each do |volet|
+    %w[trainers convention share-rules].each do |volet|
       get "/api/v1/my/academy/experience/#{volet}"
       assert_response :forbidden, volet
     end

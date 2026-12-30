@@ -42,8 +42,8 @@ class AcademyTypeSessionsResource
       fiche: "/app/academy/types/#{t.id}",
       workflow: "/app/academy/types/#{t.id}/workflow",
       # Le calculateur du modèle de coûts a son écran v2 (comme sur la fiche).
-      modele_couts: "/app/academy/types/#{t.id}/couts",
-      organiser: "/app/academy/nouvelle?type=#{t.id}"
+      modele_couts: "/app/academy/types/#{t.id}/costs",
+      organiser: "/app/academy/sessions/new?type=#{t.id}"
     }
   end
 

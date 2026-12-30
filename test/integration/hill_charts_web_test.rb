@@ -164,7 +164,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     end
     # La page de discussion est celle de React : la v1 y redirige, le commentaire est sur le fil.
     follow_redirect!
-    assert_redirected_to "/app/projets/#{@project.id}/taches/hill-chart/instantanes/#{snapshot.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/tasks/hill-chart/snapshots/#{snapshot.id}"
     assert_includes snapshot.comments.map { _1.recordable.body.to_plain_text }, "On en parle"
   end
 

@@ -104,7 +104,7 @@ describe("Page d'un message", () => {
 
   it("montre le message, ses commentaires et abonnés, et le marque lu dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/messages/101"))).toBe(true);
     // Ouvert par un lien, sans annonce : le titre prend quand même le focus.
@@ -117,7 +117,7 @@ describe("Page d'un message", () => {
     expect(within(article).getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
-    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projects/7/messages");
     // La note vocale se pose depuis le fil (FilDuRecording) : plus de lien « ancienne version » qui bouclerait.
     expect(screen.queryByRole("link", { name: /enregistrer une note vocale sur ce message/ })).toBeNull();
 
@@ -139,7 +139,7 @@ describe("Page d'un message", () => {
     } as unknown as AccueilDuProjet;
     client.setQueryData(projectHomeKey(7), accueil);
 
-    renderPage("/projets/7/messages/101", client);
+    renderPage("/projects/7/messages/101", client);
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST")).toBe(true));
     await waitFor(() => expect(client.getQueryData<AccueilDuProjet>(projectHomeKey(7))?.outils[0]?.apercu[0]?.read).toBe(true));
     const apres = client.getQueryData<AccueilDuProjet>(projectHomeKey(7))!;
@@ -151,7 +151,7 @@ describe("Page d'un message", () => {
 
   it("commenter : le HTML de l'éditeur part tel quel, hub du projet, le commentaire publié prend le focus", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
     expect(champ).toHaveAttribute("contenteditable", "true");
     expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
@@ -171,7 +171,7 @@ describe("Page d'un message", () => {
 
   it("un refus garde le texte et le dit", async () => {
     stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
     poser(champ, "<p>Bonjour</p>");
     const bouton = screen.getByRole("button", { name: "Commenter" });
@@ -184,7 +184,7 @@ describe("Page d'un message", () => {
 
   it("un commentaire vide n'est pas envoyé", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByLabelText("Ajouter un commentaire");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
@@ -193,7 +193,7 @@ describe("Page d'un message", () => {
 
   it("suivre puis ne plus suivre, dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const suivi = await screen.findByRole("button", { name: "Suivre ce message" });
     fireEvent.click(suivi);
     await waitFor(() => expect(suivi).toHaveAttribute("aria-pressed", "true"));
@@ -209,7 +209,7 @@ describe("Page d'un message", () => {
 
   it("projet en lecture seule : ni composeur, ni Suivre, mais tout se lit", async () => {
     stub({ ...structuredClone(DONNEES), projet: { ...DONNEES.projet, writable: false } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
     expect(screen.queryByRole("button", { name: "Suivre ce message" })).toBeNull();
@@ -218,21 +218,21 @@ describe("Page d'un message", () => {
 
   it("second tableau : le retour mène à son onglet", async () => {
     stub({ ...structuredClone(DONNEES), tableau: { id: 73, title: "Annonces", premier: false } });
-    renderPage("/projets/7/messages/101");
-    expect(await screen.findByRole("link", { name: /Annonces/ })).toHaveAttribute("href", "/projets/7/messages?tableau=73");
+    renderPage("/projects/7/messages/101");
+    expect(await screen.findByRole("link", { name: /Annonces/ })).toHaveAttribute("href", "/projects/7/messages?tableau=73");
   });
 
   it("404 : introuvable, sans réessayer", async () => {
     stub(404);
-    renderPage("/projets/7/messages/999");
+    renderPage("/projects/7/messages/999");
     expect(await screen.findByText(/Ce message est introuvable/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projects/7/messages");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 
   it("refus pendant la saisie, projet passé en lecture seule : annoncé, focus sur le titre du fil", async () => {
     stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" }, apresRefus: (e) => { e.projet.writable = false; } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     poser(await screen.findByLabelText("Ajouter un commentaire"), "<p>Bonjour</p>");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
@@ -242,7 +242,7 @@ describe("Page d'un message", () => {
 
   it("Suivre refusé, projet passé en lecture seule : annoncé, focus sur la phrase des abonnés", async () => {
     stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" }, apresRefus: (e) => { e.projet.writable = false; } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     fireEvent.click(await screen.findByRole("button", { name: "Suivre ce message" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("1 personne sera prévenue quand quelqu'un commentera."));
@@ -251,7 +251,7 @@ describe("Page d'un message", () => {
 
   it("un rechargement raté garde la page et le texte en cours", { timeout: 10000 }, async () => {
     const appels = stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const champ = await screen.findByLabelText("Ajouter un commentaire");
     poser(champ, "<p>Brouillon</p>");
     appels.controle.getEchoue = true;
@@ -265,7 +265,7 @@ describe("Page d'un message", () => {
 
   it("note vocale d'un commentaire : un lecteur audio accessible, sans lien vers la v1", async () => {
     stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const fil = await screen.findByRole("region", { name: "Commentaires" });
     const lecteur = within(fil).getByLabelText("Note vocale");
     expect(lecteur.tagName).toBe("AUDIO");
@@ -276,7 +276,7 @@ describe("Page d'un message", () => {
 
   it("note vocale du message : un lecteur audio sous le corps, pas de lecteur sans note", async () => {
     stub({ ...structuredClone(DONNEES), message: { ...DONNEES.message, note_vocale: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const lecteur = within(titre.closest("article")!).getByLabelText("Note vocale");
     expect(lecteur.tagName).toBe("AUDIO");
@@ -284,14 +284,14 @@ describe("Page d'un message", () => {
     expect(lecteur).toHaveAttribute("src", "/rails/active_storage/blobs/message.webm");
     cleanup();
     stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const sans = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(within(sans.closest("article")!).queryByLabelText("Note vocale")).toBeNull();
   });
 
   it("les gestes du message : épingler, archiver, corbeille ; « Modifier » seulement quand le serveur donne `edit`", async () => {
     stub();
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const gestes = await screen.findByRole("list", { name: "Gestes sur le message" });
     for (const nom of ["Épingler", "Archiver", "Mettre à la corbeille"]) {
       expect(within(gestes).getByRole("button", { name: nom })).toBeInTheDocument();
@@ -300,14 +300,14 @@ describe("Page d'un message", () => {
     cleanup();
 
     stub({ ...structuredClone(DONNEES), edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: [] } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     const lien = await screen.findByRole("link", { name: "Modifier" });
-    expect(lien).toHaveAttribute("href", "/projets/7/messages/101/modifier");
+    expect(lien).toHaveAttribute("href", "/projects/7/messages/101/edit");
   });
 
   it("projet en lecture seule : aucun geste du message, ni « Modifier », ni composeur", async () => {
     stub({ ...structuredClone(DONNEES), projet: { ...DONNEES.projet, writable: false } });
-    renderPage("/projets/7/messages/101");
+    renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByRole("list", { name: "Gestes sur le message" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Modifier" })).toBeNull();
@@ -317,9 +317,9 @@ describe("Page d'un message", () => {
 
   it("404 avec des ids valides : retour aux messages et corbeille, jamais la v1", async () => {
     stub(404);
-    renderPage("/projets/7/messages/999");
-    expect(await screen.findByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
-    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projets/7/messages");
+    renderPage("/projects/7/messages/999");
+    expect(await screen.findByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projects/7/trash");
+    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projects/7/messages");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });

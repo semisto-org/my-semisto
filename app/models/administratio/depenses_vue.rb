@@ -1,5 +1,5 @@
 # v2 : la liste des DÉPENSES d'Administratif en React
-# (`/app/administratif/depenses`), telle que l'écran v1
+# (`/app/administration/expenses`), telle que l'écran v1
 # `Administratio::ExpensesController#index` la compose : les mêmes filtres
 # (statut, recherche, trimestre de l'exercice, pôle ou « sans pôle », projet
 # ventilé, montant, « sans justificatif », structure), les mêmes comptes par
@@ -43,7 +43,7 @@ class Administratio::DepensesVue
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.expenses.exists?,
       peppol_a_traiter: hub.billit_invoices.cost.pending.count,
-      liens: { nouvelle: Administratio::LiensReact.depense_neuve, peppol: "/app/administratif/peppol" }
+      liens: { nouvelle: Administratio::LiensReact.depense_neuve, peppol: "/app/administration/peppol" }
     }
   end
 
@@ -135,7 +135,7 @@ class Administratio::DepensesVue
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
-        # Le filtre « Projet ventilé » se cherche (`/my/administratif/projets?ventiles=…`) :
+        # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?ventiles=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
         projets_ventiles: projets.any?
       }

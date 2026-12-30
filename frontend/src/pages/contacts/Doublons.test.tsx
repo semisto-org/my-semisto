@@ -11,7 +11,7 @@ describe("Contacts, les doublons", () => {
 
   it("un groupe : ses raisons, ses fiches, la fiche proposée gardée et les autres cochées", async () => {
     stub();
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     const groupe = await screen.findByTestId("groupe-doublons");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Doublons");
     expect(screen.getByText("1 groupe de fiches qui se ressemblent")).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("Contacts, les doublons", () => {
 
   it("la fusion se confirme dans la page ; Annuler n'envoie rien et rend le focus au bouton", async () => {
     const appels = stub();
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     fireEvent.click(await screen.findByTestId("groupe-fusionner"));
     const question = await screen.findByRole("heading", { name: "Fusionner 2 fiches dans « Alice EXEMPLE » ?" });
     await waitFor(() => expect(question).toHaveFocus());
@@ -43,7 +43,7 @@ describe("Contacts, les doublons", () => {
 
   it("confirmée : la fiche gardée absorbe les fiches cochées, en un appel, et le message prend le focus", async () => {
     const appels = stub();
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     const groupe = await screen.findByTestId("groupe-doublons");
     // Une fiche rapprochée par erreur se décoche ; on garde une autre fiche.
     const lignes = within(groupe).getAllByTestId("fiche-doublon");
@@ -59,14 +59,14 @@ describe("Contacts, les doublons", () => {
     await waitFor(() => expect(annonce).toHaveFocus());
     const post = appels.filter((a) => a.method === "POST");
     expect(post).toHaveLength(1);
-    expect(post[0]!.url).toBe("/api/v1/my/contacts/fusion");
+    expect(post[0]!.url).toBe("/api/v1/my/contacts/merge");
     expect(post[0]!.corps).toEqual({ garder_id: 5, absorber_ids: [6] });
     expect(await screen.findByText("Aucune fiche ne ressemble à une autre dans ce hub.")).toBeInTheDocument();
   });
 
   it("rien de coché : un refus annoncé, aucune confirmation, aucun appel", async () => {
     const appels = stub();
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     const groupe = await screen.findByTestId("groupe-doublons");
     within(groupe)
       .getAllByRole("checkbox")
@@ -81,7 +81,7 @@ describe("Contacts, les doublons", () => {
 
   it("une fusion refusée par le serveur : le message dit pourquoi, le groupe reste", async () => {
     stub({ fusion: 422 });
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     fireEvent.click(await screen.findByTestId("groupe-fusionner"));
     fireEvent.click(await screen.findByTestId("confirmer-groupe-5-oui"));
     const alerte = await screen.findByTestId("groupe-erreur");
@@ -92,8 +92,8 @@ describe("Contacts, les doublons", () => {
 
   it("sans la lentille contacto : l'accès est refusé, aucune requête des doublons", async () => {
     const appels = stub({ grants: ["academio"] });
-    renderPage("/contacts/doublons");
+    renderPage("/contacts/duplicates");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/contacts/doublons"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/contacts/duplicates"))).toBe(false);
   });
 });

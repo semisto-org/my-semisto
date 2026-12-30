@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import { currentAddressFor } from "../app/legacyPaths";
 
 // « Les 2-3 dernières pages visitées » (demande de la coordination Academy) :
 // un petit carnet de route gardé dans le navigateur, par personne. Le titre est
@@ -12,7 +13,7 @@ const MAX = 12;
 const ATTENTE_TITRE = 3000;
 const PAS = 250;
 // Pages qui ont déjà leur entrée fixe : les proposer en « récent » serait du bruit.
-const SANS_INTERET = new Set(["/", "/recherche", "/notifications"]);
+const SANS_INTERET = new Set(["/", "/search", "/notifications"]);
 
 const cle = (personne: number) => `my-semisto:visites:${personne}`;
 
@@ -20,9 +21,10 @@ export function lireVisites(personne: number): Visite[] {
   try {
     const brut = JSON.parse(window.localStorage.getItem(cle(personne)) ?? "[]");
     if (!Array.isArray(brut)) return [];
-    return brut.filter(
-      (v): v is Visite => !!v && typeof v.chemin === "string" && v.chemin.startsWith("/") && typeof v.titre === "string" && typeof v.quand === "number",
-    );
+    // A page noted under its French address of before is read under its current one.
+    return brut
+      .filter((v): v is Visite => !!v && typeof v.chemin === "string" && v.chemin.startsWith("/") && typeof v.titre === "string" && typeof v.quand === "number")
+      .map((v) => ({ ...v, chemin: currentAddressFor(v.chemin) }));
   } catch {
     return [];
   }
@@ -76,25 +78,25 @@ export function useMemoriserLesVisites(personne: number | undefined) {
 // La rubrique d'une page, d'après son adresse : distingue deux titres proches.
 const RUBRIQUES: Record<string, string> = {
   academy: "Academy",
-  administratif: "Administratif",
+  administration: "Administratif",
   agenda: "Agenda",
-  bibliotheque: "Bibliothèque",
+  library: "Bibliothèque",
   contacts: "Contacts",
   events: "Agenda",
   finances: "Finances",
   marketplace: "Marketplace",
   meetings: "Réunion",
-  messagerie: "Messagerie",
+  messaging: "Messagerie",
   messages: "Discussions",
-  outils: "Outils",
-  projets: "Projet",
-  rapports: "Reporting",
+  tools: "Outils",
+  projects: "Projet",
+  reports: "Reporting",
   semos: "Semos",
   tasks: "Tâches",
-  taches: "Tâches",
 };
 
 export function rubriqueDe(chemin: string): string | null {
+  if (/^\/my\/tasks(?=[/?#]|$)/.test(chemin)) return "Tâches";
   const segment = chemin.split(/[/?#]/)[1] ?? "";
   return RUBRIQUES[segment] ?? null;
 }

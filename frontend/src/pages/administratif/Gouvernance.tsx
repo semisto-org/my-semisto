@@ -19,7 +19,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // Le tiroir (`?piece=` un id, ou `nouveau`) inscrit ou corrige un mandat
 // (admins du hub).
 
-const BASE = "/administratif/gouvernance";
+const BASE = "/administration/governance";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 const aujourdhui = () => {

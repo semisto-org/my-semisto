@@ -20,7 +20,7 @@ class PlaybookPagesController < ApplicationController
   end
 
   def edit
-    # Le formulaire React (`/app/playbook/pages/:id/modifier`) garde le texte avec ses pièces jointes ; un texte qu'il ne
+    # Le formulaire React (`/app/playbook/pages/:id/edit`) garde le texte avec ses pièces jointes ; un texte qu'il ne
     # sait pas garder (vidéo, cadre intégré) et `?ancienne=1` gardent le formulaire v1.
     return if params[:ancienne].blank? && EditeurRiche.relisible_avec_pieces?(@page.recordable.body) && redirige_vers_react(id: @page.id)
 

@@ -15,7 +15,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
   PER_PAGE = 50
   VUES = %w[a_traiter ecartes rapproches].freeze
 
-  # La page est l'écran React `/app/administratif/rapprochement` (mêmes filtres, mêmes onglets, J/K/Entrée/E/N) :
+  # La page est l'écran React `/app/administration/reconciliation` (mêmes filtres, mêmes onglets, J/K/Entrée/E/N) :
   # compte, mouvement et mois sont ceux du hub. Le volet d'un mouvement (Turbo Frame) reste servi.
   def show
     return if !turbo_frame_request? && redirige_vers_react(**rapprochement_borne(params), exercice: exercice_annee || Administratio::Exercice::TOUS)

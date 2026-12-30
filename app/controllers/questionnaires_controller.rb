@@ -6,6 +6,6 @@ class QuestionnairesController < ApplicationController
   # la v1 (404 pour qui ne voit pas l'outil).
   def show
     questionnaire = visible_recording!("Questionnaire", params[:id])
-    redirect_to "/app/projets/#{questionnaire.bucket_id}"
+    redirect_to "/app/projects/#{questionnaire.bucket_id}"
   end
 end

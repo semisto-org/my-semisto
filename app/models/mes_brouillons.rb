@@ -8,7 +8,7 @@
 #     (`AccueilDuProjet.trouver`) : « Nouveau message » ou « Nouveau document »
 #     rouvert sur le brouillon (`draft_id`, `RepriseDeBrouillon`) ;
 #     Il faut aussi que l'éditeur React sache relire son corps (`EditeurRiche`) ;
-#   · sinon dans l'éditeur v1 de son hub (`/ouvrir/brouillon/:id`), qui sait
+#   · sinon dans l'éditeur v1 de son hub (`/open/draft/:id`), qui sait
 #     aussi redemander un tableau à un brouillon d'avant #787.
 class MesBrouillons
   EXTRAIT_MAX = 120
@@ -28,7 +28,7 @@ class MesBrouillons
   end
 
   # L'adresse React qui rouvre ce brouillon (sans `/app`), ou nil s'il reste en
-  # v1 : écran v1 `drafts#edit` et `/ouvrir/brouillon/:id` y redirigent.
+  # v1 : écran v1 `drafts#edit` et `/open/draft/:id` y redirigent.
   def self.adresse_v2(user, draft)
     new(user).send(:adresse_v2, draft)
   end
@@ -45,7 +45,7 @@ class MesBrouillons
     # Sans destination (« Nouveau brouillon », ou d'avant #787) : la page libre,
     # qui l'écrit et le range dans un projet. Elle dit son hub : une personne de
     # plusieurs hubs n'a pas de « hub par défaut » pour ce brouillon.
-    return "/brouillons/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
+    return "/drafts/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
 
     projet = cible.bucket
     return nil unless projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?
@@ -65,15 +65,15 @@ class MesBrouillons
       shared: draft.shared?, share_url: draft.share_path,
       destination: cible && { project_id: projet&.id, project: projet&.name, place: cible.title },
       v2: v2 ? true : false,
-      url: v2 ? adresse : "/ouvrir/brouillon/#{draft.id}"
+      url: v2 ? adresse : "/open/draft/#{draft.id}"
     }
   end
 
   def url_v2(draft, projet, cible)
     if draft.document?
-      "/projets/#{projet.id}/documents/nouveau?dossier=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/documents/new?dossier=#{cible.id}&brouillon=#{draft.id}"
     else
-      "/projets/#{projet.id}/messages/nouveau?tableau=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/messages/new?tableau=#{cible.id}&brouillon=#{draft.id}"
     end
   end
 end

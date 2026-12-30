@@ -49,7 +49,7 @@ module Administratio::VersReact
     return unless uri.path == administratio_reconciliation_path
 
     requete = Rack::Utils.parse_nested_query(uri.query.to_s)
-    RedirectionReact.rapprochement(rapprochement_borne(requete).stringify_keys, base: "/administratif/rapprochement")
+    RedirectionReact.rapprochement(rapprochement_borne(requete).stringify_keys, base: "/administration/reconciliation")
   rescue URI::InvalidURIError, ArgumentError
     nil
   end

@@ -8,7 +8,7 @@ require "test_helper"
 class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  LISTE = "/api/v1/my/administratif/membres".freeze
+  LISTE = "/api/v1/my/administration/members".freeze
   GESTES = "/api/v1/administratio/members".freeze
   BAREME = "/api/v1/administratio/membership_fee_rates".freeze
   DEMANDES = "/api/v1/administratio/full-member-requests".freeze
@@ -69,7 +69,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     assert_nil corps["contacts"], "les adresses des contacts ne sortent pas pour qui ne peut pas promouvoir"
     assert corps["barre"]
 
-    get "#{LISTE}/bareme"
+    get "#{LISTE}/fee-scale"
     corps = response.parsed_body["administratif_bareme"]
     assert_equal false, corps["admin"]
     assert_equal [ futur.id, commence.id ], corps["lignes"].map { _1["id"] }, "le barème du hub seul, jamais celui d'un autre hub"
@@ -165,7 +165,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     commence = tarif(Date.new(2026, 1, 1))
     ailleurs = tarif(Date.new(2099, 1, 1), hub: @autre)
 
-    get "#{LISTE}/bareme"
+    get "#{LISTE}/fee-scale"
     corps = response.parsed_body["administratif_bareme"]
     assert_equal true, corps["admin"]
     ligne = corps["lignes"].find { _1["id"] == commence.id }
@@ -233,7 +233,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to administratio_membership_fee_rates_path
     get administratio_membership_fee_rates_path
-    assert_redirected_to "/app/administratif/membres/bareme"
+    assert_redirected_to "/app/administration/members/fee-scale"
 
     admin!
     assert_no_difference -> { MembershipFeeRate.count } do

@@ -47,7 +47,7 @@ export function Retrospective() {
     <Frame
       current={data?.retrospective.title ?? "Rétrospective"}
       steps={[
-        { label: data?.project.name ?? "Projet", to: `/projets/${projectId}` },
+        { label: data?.project.name ?? "Projet", to: `/projects/${projectId}` },
         { label: data?.board.title ?? "Rétrospectives", to: retrosPath(projectId, boardId) },
       ]}
     >

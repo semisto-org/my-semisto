@@ -188,7 +188,7 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   test "contact du carnet : la fiche de modification garde aussi les fichiers des notes" do
     InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "contacto") { |g| g.granted_by = @moi }
     @contact.update!(notes: "<div>Notes #{balise(fichier)}</div>")
-    get "/api/v1/my/contacts/#{@contact.id}/modifier"
+    get "/api/v1/my/contacts/#{@contact.id}/edit"
     assert_response :success
     f = JSON.parse(response.body).fetch("contacts_formulaire")
     assert f["notes_editable"]
@@ -208,7 +208,7 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
 
   test "idée : le formulaire offre les notes avec leurs fichiers, l'écriture les garde, en ajoute et en retire" do
     idee = @hub.idea_notes.create!(title: "Greffe", notes: "<div>Voir #{balise(fichier)}</div>")
-    get "/api/v1/my/academy/idees/#{idee.id}"
+    get "/api/v1/my/academy/ideas/#{idee.id}"
     assert_response :success
     f = JSON.parse(response.body).dig("academy_idee", "idee")
     assert f["notes_editable"]
@@ -239,7 +239,7 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   test "idée : des notes avec une image d'adresse relative restent telles quelles, 422 notes_not_editable" do
     idee = @hub.idea_notes.create!(title: "Greffe", notes: "<p>Avant</p>")
     ActionText::RichText.where(record: idee, name: "notes").update_all(body: VIDEO)
-    get "/api/v1/my/academy/idees/#{idee.id}"
+    get "/api/v1/my/academy/ideas/#{idee.id}"
     f = JSON.parse(response.body).dig("academy_idee", "idee")
     assert_equal false, f["notes_editable"]
     assert_nil f["notes_source_html"]

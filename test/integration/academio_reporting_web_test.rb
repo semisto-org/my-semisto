@@ -38,8 +38,8 @@ class AcademioReportingWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(empty_hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: empty_hub)
     get academio_reporting_path
-    assert_redirected_to "/app/academy/reporting/remplissage"
-    get "/api/v1/my/academy/reporting/remplissage"
+    assert_redirected_to "/app/academy/reporting/occupancy"
+    get "/api/v1/my/academy/reporting/occupancy"
     assert_response :success
     assert_equal 0, JSON.parse(response.body).dig("academy_remplissage", "totaux", "activites")
   end

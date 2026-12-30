@@ -1,15 +1,15 @@
 require "test_helper"
 
 # v2 (A15) : le Comptoir d'Administratif en API, ses produits
-# (`/api/v1/my/administratif/produits`) et ses ventes (`…/ventes`), jumeaux des
+# (`/api/v1/my/administration/products`) et ses ventes (`…/ventes`), jumeaux des
 # écrans v1 `/administratio/products` et `/administratio/sales`. La liste, la
 # cellule (liste blanche v1), le tiroir ; la TVA à la vente (une recette par
 # taux, TTC exact) ; le verrou d'exercice clôturé ; des montants et des
 # quantités qui ne se lisent pas sont refusés, jamais lus 0 ; la garde (grant
 # `administratio` du hub courant), rien d'un autre hub.
 class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
-  PRODUITS = "/api/v1/my/administratif/produits".freeze
-  VENTES = "/api/v1/my/administratif/ventes".freeze
+  PRODUITS = "/api/v1/my/administration/products".freeze
+  VENTES = "/api/v1/my/administration/sales".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -44,13 +44,13 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     p = produit
     s = vente([ p, 1 ])
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
-    [ PRODUITS, VENTES, "#{VENTES}/#{s.id}", "#{VENTES}/formulaire" ].each do |url|
+    [ PRODUITS, VENTES, "#{VENTES}/#{s.id}", "#{VENTES}/form" ].each do |url|
       get url
       assert_response :forbidden, url
     end
     ecrire(:post, PRODUITS, name: "X", price_euros: "1")
     assert_response :forbidden
-    ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "name", value: "Y")
+    ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "name", value: "Y")
     assert_response :forbidden
     ecrire(:post, VENTES, items_attributes: [ { shop_product_id: p.id, quantity: 1 } ], sold_at: Date.current, payment_method: "cash")
     assert_response :forbidden
@@ -106,20 +106,20 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
 
   test "la cellule d'un produit : la liste blanche v1, le stock en entier, le prix lisible" do
     p = produit
-    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "price_euros", value: "30,50")
+    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "price_euros", value: "30,50")
     assert_response :success
     assert_equal 3050, corps["ligne"]["price"]
-    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "stock_quantity", value: "1,5")
+    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "stock_quantity", value: "1,5")
     assert_response :unprocessable_content
     assert_equal "stock_quantity", corps["error"]["field"]
     assert_match "Stock", corps["error"]["messages"].first
     assert_equal 10, p.reload.stock_quantity
-    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "active", value: "false")
+    corps = ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "active", value: "false")
     assert_response :success
     assert_equal false, corps["ligne"]["active"]
-    ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "description", value: "Hors liste")
+    ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "description", value: "Hors liste")
     assert_response :unprocessable_content
-    ecrire(:patch, "#{PRODUITS}/#{p.id}/champ", field: "price_euros", value: "abc")
+    ecrire(:patch, "#{PRODUITS}/#{p.id}/field", field: "price_euros", value: "abc")
     assert_response :unprocessable_content
     assert_equal 3050, p.reload.price_cents
   end
@@ -215,7 +215,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     get VENTES, params: { exercice: 2024 }
     ligne = response.parsed_body["administratif_ventes"]["lignes"].first
     assert_match "clôturé", ligne["figee"]
-    corps = ecrire(:patch, "#{VENTES}/#{s.id}/champ", field: "note", value: "Après coup")
+    corps = ecrire(:patch, "#{VENTES}/#{s.id}/field", field: "note", value: "Après coup")
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", corps["error"]["code"]
     corps = ecrire(:patch, "#{VENTES}/#{s.id}", payment_method: "cash")
@@ -240,13 +240,13 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
   test "la cellule d'une vente : date, paiement, note ; la date se lit en ISO ; hors liste refusé" do
     p = produit
     s = vente([ p, 1 ])
-    corps = ecrire(:patch, "#{VENTES}/#{s.id}/champ", field: "payment_method", value: "cash")
+    corps = ecrire(:patch, "#{VENTES}/#{s.id}/field", field: "payment_method", value: "cash")
     assert_response :success
     assert_equal "Espèces", corps["ligne"]["payment_method"]
     assert_equal "cash", s.revenues.reload.first.payment_method
-    ecrire(:patch, "#{VENTES}/#{s.id}/champ", field: "sold_at", value: "31/12/2026")
+    ecrire(:patch, "#{VENTES}/#{s.id}/field", field: "sold_at", value: "31/12/2026")
     assert_response :unprocessable_content
-    ecrire(:patch, "#{VENTES}/#{s.id}/champ", field: "total_cents", value: "1")
+    ecrire(:patch, "#{VENTES}/#{s.id}/field", field: "total_cents", value: "1")
     assert_response :unprocessable_content
   end
 
@@ -296,7 +296,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     get "#{VENTES}/#{lie.id}"
     acheteur = response.parsed_body.dig("vente", "acheteur")
     assert_equal true, acheteur["contact"]
-    assert_equal "/app/administratif/fournisseurs?contact=#{contact.id}", acheteur["url"]
+    assert_equal "/app/administration/suppliers?contact=#{contact.id}", acheteur["url"]
     assert_match(/lambert/i, acheteur["nom"])
 
     get VENTES
@@ -308,7 +308,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
   test "la barre mène aux écrans v2 du comptoir" do
     get PRODUITS
     entrees = response.parsed_body["administratif_produits"]["barre"]["groupes"].flat_map { _1["entrees"] }
-    assert_match %r{\A/app/administratif/produits\?}, entrees.find { _1["cle"] == "products" }["url"]
-    assert_match %r{\A/app/administratif/ventes\?}, entrees.find { _1["cle"] == "sales" }["url"]
+    assert_match %r{\A/app/administration/products\?}, entrees.find { _1["cle"] == "products" }["url"]
+    assert_match %r{\A/app/administration/sales\?}, entrees.find { _1["cle"] == "sales" }["url"]
   end
 end

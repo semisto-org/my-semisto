@@ -15,7 +15,7 @@ module Contacto
     self.interface_key = "contacto"
 
     def new
-      # La fusion est en React (`/app/contacts/fusion`). Le contact choisi se retrouve
+      # La fusion est en React (`/app/contacts/merge`). Le contact choisi se retrouve
       # d'abord dans le hub courant : celui d'un autre hub reste un 404.
       current_hub.contacts.find(params[:contact_id]) if params[:contact_id].present?
       redirige_vers_react

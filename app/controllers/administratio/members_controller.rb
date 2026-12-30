@@ -34,7 +34,7 @@ class Administratio::MembersController < Administratio::BaseController
   def index
     @membership_type = params[:membership_type].presence
     @fee_status      = params[:fee_status].presence
-    # La liste est en React (`/app/administratif/membres`, API `my/administratif/membres`) : mêmes
+    # La liste est en React (`/app/administration/members`, API `my/administration/members`) : mêmes
     # filtres, mêmes noms de paramètres. La structure et le membre ouvert sont ceux que le HUB connaît
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
@@ -151,7 +151,7 @@ class Administratio::MembersController < Administratio::BaseController
 
   # Contacts du hub qui ne sont pas encore membres (email requis pour adhérer).
   def from_contacts
-    # La promotion est une page de l'écran React (`/app/administratif/membres/promouvoir`) : la garde des gestes de
+    # La promotion est une page de l'écran React (`/app/administration/members/promote`) : la garde des gestes de
     # masse (admins du hub) a déjà parlé. Un refus d'envoi (`promote_contacts`) y revient avec son message.
     return if !turbo_frame_request? && redirige_vers_react
 

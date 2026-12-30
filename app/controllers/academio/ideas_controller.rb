@@ -10,7 +10,7 @@ module Academio
     # notes, catégorie, tags) et deux filtres, catégorie et tag. Même barre que
     # l'annuaire (formulaire GET hors de la Turbo Frame des résultats).
     def index
-      # Le carnet et « Noter une idée » (`?nouveau=1`) sont en React (`/app/academy/idees`).
+      # Le carnet et « Noter une idée » (`?nouveau=1`) sont en React (`/app/academy/ideas`).
       redirige_vers_react
     end
 

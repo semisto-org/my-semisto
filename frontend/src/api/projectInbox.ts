@@ -44,8 +44,8 @@ export type TransfertDuProjet = FilDuRecording & {
   can_reply: boolean;
 };
 
-export const lienDeLaBoite = (projectId: number, inboxId: number) => `/projets/${projectId}/inboxes/${inboxId}`;
-export const lienDuTransfert = (projectId: number, forwardId: number) => `/projets/${projectId}/forwards/${forwardId}`;
+export const lienDeLaBoite = (projectId: number, inboxId: number) => `/projects/${projectId}/inboxes/${inboxId}`;
+export const lienDuTransfert = (projectId: number, forwardId: number) => `/projects/${projectId}/forwards/${forwardId}`;
 export const projectInboxKey = (projectId: number, inboxId: number) => ["project-inbox", projectId, inboxId] as const;
 export const projectForwardKey = (projectId: number, forwardId: number) => ["project-inbox-forward", projectId, forwardId] as const;
 

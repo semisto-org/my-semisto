@@ -22,9 +22,9 @@ export function Sondage() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.liens.outils ?? "/app/outils"}>
+      <Ariane outils={d?.liens.outils ?? "/app/tools"}>
         <li>
-          <Link to="/outils/sondages" className={lienAriane}>
+          <Link to="/tools/polls" className={lienAriane}>
             Sondages
           </Link>
         </li>
@@ -283,7 +283,7 @@ function Supprimer({ d, onFermer }: { d: DonneesSondage; onFermer: () => void })
           aria-disabled={supprimer.isPending}
           onClick={() => {
             if (supprimer.isPending) return;
-            supprimer.mutate(undefined, { onSuccess: (r) => navigate("/outils/sondages", { state: { annonce: r.message } }) });
+            supprimer.mutate(undefined, { onSuccess: (r) => navigate("/tools/polls", { state: { annonce: r.message } }) });
           }}
           className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte aria-disabled:opacity-60`}
           data-testid="sondage-supprimer-confirmer"

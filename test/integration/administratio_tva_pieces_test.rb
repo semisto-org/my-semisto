@@ -2,7 +2,7 @@ require "test_helper"
 
 # 2026-10-21 : les pièces du trimestre se corrigent depuis la page TVA, un champ à la fois ;
 # les grilles se recalculent dans la réponse. La PAGE (`tva#show`, ses trois onglets, ses manques, son
-# filtre « À corriger ») est celle de l'écran React : elle est lue par `GET /my/administratif/tva`
+# filtre « À corriger ») est celle de l'écran React : elle est lue par `GET /my/administration/vat`
 # (`api_my_administratif_tva_test.rb`). Ici, le geste v1 (`PATCH …/field`, réponse en Turbo Stream) qui
 # reste servi, et la liste blanche partagée avec l'API (`Administratio::TvaPiecesEcriture`).
 class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest

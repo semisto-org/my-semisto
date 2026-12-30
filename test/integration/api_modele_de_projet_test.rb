@@ -100,9 +100,9 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran des Réglages pointe la page React du modèle" do
-    get "/api/v1/my/hub/reglages/modeles", headers: @auth
+    get "/api/v1/my/hub/settings/templates", headers: @auth
     assert_response :success
     ligne = json.dig("hub_reglages_modeles", "modeles").find { _1["id"] == @modele.id }
-    assert_equal "/app/hub/reglages/modeles/#{@modele.id}", ligne["page"]
+    assert_equal "/app/hub/settings/templates/#{@modele.id}", ligne["page"]
   end
 end

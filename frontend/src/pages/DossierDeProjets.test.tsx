@@ -29,8 +29,8 @@ const PAGE: PageDuDossier = {
   hub: { id: 2, name: "Semisto Catalunya" },
   projets: [projet(1, "Verger des Sources"), projet(2, "Haie fruitière", { member: false, read_only: true })],
   activite: [
-    { id: 90, acteur: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: maintenant, lien: { app: "/projets/1/documents/document/5" } },
-    { id: 91, acteur: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: maintenant, lien: { v1: "/ouvrir/recording/9" } },
+    { id: 90, acteur: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: maintenant, lien: { app: "/projects/1/documents/document/5" } },
+    { id: 91, acteur: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: maintenant, lien: { v1: "/open/recording/9" } },
   ],
   archives_total: 3,
 };
@@ -81,25 +81,25 @@ describe("Dossier de projets", () => {
 
   it("la page : le fil nomme le dossier, ses projets, la porte des archivés, l'activité du dossier ; le hub de l'adresse part en en-tête", async () => {
     const appels = stub();
-    renderPage("/projets/dossiers/12?hub=2");
+    renderPage("/projects/folders/12?hub=2");
     expect(await screen.findByRole("heading", { level: 1, name: "Vergers" })).toBeInTheDocument();
     expect(appels.find((a) => a.url.endsWith("/my/folders/12"))?.hub).toBe("2");
     expect(screen.getByTestId("dossier-courant")).toHaveTextContent("Vergers");
-    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: /Projets/ })).toHaveAttribute("href", "/projets");
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: /Projets/ })).toHaveAttribute("href", "/projects");
     expect(screen.getByText("2 projets · Semisto Catalunya")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projets/1");
+    expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/1");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.getByTestId("folder-archived-link")).toHaveTextContent("Voir les projets archivés (3)");
-    expect(screen.getByTestId("folder-archived-link")).toHaveAttribute("href", "/projets/archives?dossier=12&hub=2");
+    expect(screen.getByTestId("folder-archived-link")).toHaveAttribute("href", "/projects/archives?dossier=12&hub=2");
 
     const activite = within(screen.getByRole("complementary", { name: "Activité du dossier" }));
-    expect(activite.getByRole("link", { name: /Julie Exemple a mis à jour le document « Plan de plantation »/ })).toHaveAttribute("href", "/projets/1/documents/document/5");
-    expect(activite.getByRole("link", { name: /Tom Exemple a modifié le projet/ })).toHaveAttribute("href", "/ouvrir/recording/9");
+    expect(activite.getByRole("link", { name: /Julie Exemple a mis à jour le document « Plan de plantation »/ })).toHaveAttribute("href", "/projects/1/documents/document/5");
+    expect(activite.getByRole("link", { name: /Tom Exemple a modifié le projet/ })).toHaveAttribute("href", "/open/recording/9");
   });
 
   it("un dossier vide, sans archivé ni activité, le dit", async () => {
     stub({ page: { ...PAGE, projets: [], activite: [], archives_total: 0 } });
-    renderPage("/projets/dossiers/12?hub=2");
+    renderPage("/projects/folders/12?hub=2");
     expect(await screen.findByText("Dossier vide.")).toBeInTheDocument();
     expect(screen.getByText("Rien de récent pour l'instant.")).toBeInTheDocument();
     expect(screen.queryByTestId("folder-archived-link")).toBeNull();
@@ -107,14 +107,14 @@ describe("Dossier de projets", () => {
 
   it("un dossier d'un autre hub ou inconnu (404) : introuvable, avec la sortie vers les projets", async () => {
     stub({ statut: 404 });
-    renderPage("/projets/dossiers/12?hub=1");
+    renderPage("/projects/folders/12?hub=1");
     expect(await screen.findByRole("heading", { level: 1, name: "Dossier introuvable" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projets");
+    expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projects");
   });
 
   it("renommer : nom, couleur et icône partent ensemble avec le hub du dossier ; le focus rentre au bouton", async () => {
     const appels = stub();
-    renderPage("/projets/dossiers/12?hub=2");
+    renderPage("/projects/folders/12?hub=2");
     const bouton = await screen.findByRole("button", { name: "Renommer" });
     fireEvent.click(bouton);
     const formulaire = screen.getByRole("form", { name: "Renommer le dossier" });
@@ -142,7 +142,7 @@ describe("Dossier de projets", () => {
 
   it("renommer refusé par le serveur : la saisie est gardée, le refus est sur le champ", async () => {
     stub({ ecriture: 422 });
-    renderPage("/projets/dossiers/12?hub=2");
+    renderPage("/projects/folders/12?hub=2");
     fireEvent.click(await screen.findByRole("button", { name: "Renommer" }));
     const formulaire = screen.getByRole("form", { name: "Renommer le dossier" });
     const nom = within(formulaire).getByRole("textbox", { name: "Nom du dossier" });
@@ -154,7 +154,7 @@ describe("Dossier de projets", () => {
 
   it("supprimer demande confirmation : Annuler ne supprime rien et rend le focus ; confirmer supprime et revient aux projets, annoncé", async () => {
     const appels = stub();
-    const router = renderPage("/projets/dossiers/12?hub=2");
+    const router = renderPage("/projects/folders/12?hub=2");
     const supprimer = await screen.findByRole("button", { name: "Supprimer" });
     fireEvent.click(supprimer);
     const confirmation = screen.getByRole("group", { name: "Supprimer le dossier" });
@@ -168,14 +168,14 @@ describe("Dossier de projets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Supprimer le dossier" })).getByRole("button", { name: "Supprimer le dossier" }));
     await waitFor(() => expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ url: "/api/v1/folders/12", hub: "2" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
     // La page du dossier supprimé n'est pas relue (elle répondrait 404) : retirée du cache avant l'invalidation.
     expect(appels.filter((a) => a.method === "GET" && a.url.endsWith("/my/folders/12"))).toHaveLength(1);
   });
 
   it("épingler un projet du dossier part avec le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/dossiers/12?hub=2");
+    renderPage("/projects/folders/12?hub=2");
     fireEvent.click(await screen.findByRole("button", { name: "Épingler Verger des Sources" }));
     await waitFor(() => expect(appels.find((a) => a.url.includes("/projects/1/star"))).toMatchObject({ method: "PATCH", hub: "2" }));
   });

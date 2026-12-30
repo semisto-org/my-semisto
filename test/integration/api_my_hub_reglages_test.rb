@@ -1,13 +1,13 @@
 require "test_helper"
 
 # v2 (C5) : les Réglages du hub en React, Personnes et Groupes
-# (`/api/v1/my/hub/reglages/…`). Garde admin partout, isolation par les
+# (`/api/v1/my/hub/settings/…`). Garde admin partout, isolation par les
 # adhésions du hub, et les gestes qui manquaient à l'API (lentilles, avatar,
 # lien de connexion) passent par les mêmes méthodes que la v1.
 class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -31,12 +31,12 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   test "un membre non admin : 403 partout, rien n'est écrit" do
     sign_in_as @membre
     post switch_hub_path(@hub)
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     assert_response :forbidden
-    get "#{BASE}/groupes"
+    get "#{BASE}/groups"
     assert_response :forbidden
     assert_no_difference -> { InterfaceGrant.count } do
-      post "#{BASE}/personnes/#{memberships(:one_wallonie).id}/lentilles", params: { lentille: "administratio" }, headers: MEME_ORIGINE
+      post "#{BASE}/people/#{memberships(:one_wallonie).id}/lenses", params: { lentille: "administratio" }, headers: MEME_ORIGINE
     end
     assert_response :forbidden
   end
@@ -47,13 +47,13 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     etranger = User.create!(email_address: "eve@exemple.org", first_name: "Ève", last_name: "Dupont", password: "secret-secret-1")
     @autre_hub.memberships.create!(user: etranger, role: "member")
 
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     assert_response :success
     p = corps["hub_reglages_personnes"]
     assert_equal @hub.name, p["hub"]["nom"]
     entrees = p["navigation"].flat_map { |g| g["entrees"] }
-    assert_equal "/app/hub/reglages/personnes", entrees.find { |e| e["cle"] == "personnes" }["url"]
-    assert_equal "/app/hub/reglages/groupes", entrees.find { |e| e["cle"] == "groupes" }["url"]
+    assert_equal "/app/hub/settings/people", entrees.find { |e| e["cle"] == "personnes" }["url"]
+    assert_equal "/app/hub/settings/groups", entrees.find { |e| e["cle"] == "groupes" }["url"]
     assert_equal "/app/hub/settings", entrees.find { |e| e["cle"] == "general" }["url"]
 
     ids = p["personnes"].map { |x| x["user_id"] }
@@ -79,7 +79,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     @admin.update_column(:last_seen_at, 3.days.ago)
     @membre.update_column(:last_seen_at, nil)
 
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     lignes = corps["hub_reglages_personnes"]["personnes"].index_by { |x| x["user_id"] }
     assert_equal "Marie-Claire Van den Berg", lignes[@membre.id]["nom"]
     assert_equal @membre.email_address, lignes[@membre.id]["email"], "l'e-mail DE CONNEXION, pas celui d'un contact"
@@ -88,7 +88,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   end
 
   test "Personnes : les accès offerts sont ceux que le hub gouverne, nommés en français, sans In Situ, Nurserio, Planto ni Builder" do
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     lentilles = corps["hub_reglages_personnes"]["lentilles"]
     assert_equal({ "financio" => "Finances", "administratio" => "Administratif", "contacto" => "Contacts",
                    "conceptio" => "Design Labs Dashboard", "academio" => "Academy", "mail" => "Mail" },
@@ -104,7 +104,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     archive.archive!
     ailleurs = Project.create!(hub: @autre_hub, name: "Chantier catalan", kind: "circle", creator: @admin)
 
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     ids = corps["hub_reglages_personnes"]["projets"].map { |pr| pr["id"] }
     assert_includes ids, actif.id
     assert_not_includes ids, modele.id
@@ -117,7 +117,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     avec_pole = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @admin, pole: pole)
     sans_pole = Project.create!(hub: @hub, name: "Sans pôle", kind: "circle", creator: @admin)
 
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     lignes = corps["hub_reglages_personnes"]["projets"].index_by { |pr| pr["id"] }
     assert_equal DashboardHelper::POLE_HEX["academy"], lignes[avec_pole.id]["couleur"]
     assert_equal "#5b5781", lignes[sans_pole.id]["couleur"]
@@ -128,7 +128,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     blob = @membre.avatar.blob
     blob.service.delete(blob.key) # orphelin : blob en base, fichier absent du disque
 
-    get "#{BASE}/personnes"
+    get "#{BASE}/people"
     assert_response :success
     ligne = corps["hub_reglages_personnes"]["personnes"].find { |x| x["user_id"] == @membre.id }
     assert ligne["avatar_url"].present?, "l'adresse de l'image est donnée ; c'est l'écran qui retombe sur les initiales si elle échoue"
@@ -138,44 +138,44 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     travel_to Date.new(2026, 8, 25) do
       sign_in_as @admin
       post switch_hub_path(@hub)
-      get "#{BASE}/personnes"
+      get "#{BASE}/people"
       assert_equal true, corps["hub_reglages_personnes"]["periode_calme"]
     end
     travel_to Date.new(2026, 9, 5) do
       sign_in_as @admin
       post switch_hub_path(@hub)
-      get "#{BASE}/personnes"
+      get "#{BASE}/people"
       assert_equal false, corps["hub_reglages_personnes"]["periode_calme"]
     end
   end
 
   test "accorder puis retirer une lentille : même grant tracé, deux Event" do
     assert_difference -> { InterfaceGrant.count } => 1, -> { Event.where(action: "interface_grant_granted").count } => 1 do
-      post "#{BASE}/personnes/#{@adhesion.id}/lentilles", params: { lentille: "administratio" }, headers: MEME_ORIGINE
+      post "#{BASE}/people/#{@adhesion.id}/lenses", params: { lentille: "administratio" }, headers: MEME_ORIGINE
     end
     assert_response :created
     assert_equal [ "administratio" ], corps["personne"]["lentilles"]
     grant = InterfaceGrant.last
     assert_equal [ @hub.id, @admin.id ], [ grant.hub_id, grant.granted_by_id ]
 
-    post "#{BASE}/personnes/#{@adhesion.id}/lentilles", params: { lentille: "administratio" }, headers: MEME_ORIGINE
+    post "#{BASE}/people/#{@adhesion.id}/lenses", params: { lentille: "administratio" }, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "already_granted", corps["error"]["code"]
 
     assert_difference -> { InterfaceGrant.count } => -1, -> { Event.where(action: "interface_grant_revoked").count } => 1 do
-      delete "#{BASE}/personnes/#{@adhesion.id}/lentilles/administratio", headers: MEME_ORIGINE
+      delete "#{BASE}/people/#{@adhesion.id}/lenses/administratio", headers: MEME_ORIGINE
     end
     assert_response :success
     assert_equal [], corps["personne"]["lentilles"]
 
-    delete "#{BASE}/personnes/#{@adhesion.id}/lentilles/administratio", headers: MEME_ORIGINE
+    delete "#{BASE}/people/#{@adhesion.id}/lenses/administratio", headers: MEME_ORIGINE
     assert_response :not_found
   end
 
   test "une lentille gelée ou inconnue ne s'attribue pas d'ici" do
     %w[planto builder nurserio projecto inexistante].each do |cle|
       assert_no_difference -> { InterfaceGrant.count } do
-        post "#{BASE}/personnes/#{@adhesion.id}/lentilles", params: { lentille: cle }, headers: MEME_ORIGINE
+        post "#{BASE}/people/#{@adhesion.id}/lenses", params: { lentille: cle }, headers: MEME_ORIGINE
       end
       assert_response :unprocessable_content
       assert_equal "unknown_lens", corps["error"]["code"]
@@ -185,13 +185,13 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   test "une adhésion d'un autre hub : 404, rien n'est écrit" do
     etrangere = memberships(:one_catalunya)
     assert_no_difference -> { InterfaceGrant.count } do
-      post "#{BASE}/personnes/#{etrangere.id}/lentilles", params: { lentille: "administratio" }, headers: MEME_ORIGINE
+      post "#{BASE}/people/#{etrangere.id}/lenses", params: { lentille: "administratio" }, headers: MEME_ORIGINE
     end
     assert_response :not_found
-    put "#{BASE}/personnes/#{etrangere.id}/avatar", params: { avatar: image_signee }, headers: MEME_ORIGINE
+    put "#{BASE}/people/#{etrangere.id}/avatar", params: { avatar: image_signee }, headers: MEME_ORIGINE
     assert_response :not_found
     assert_no_enqueued_emails do
-      post "#{BASE}/personnes/#{etrangere.id}/lien-connexion", headers: MEME_ORIGINE
+      post "#{BASE}/people/#{etrangere.id}/login-link", headers: MEME_ORIGINE
     end
     assert_response :not_found
   end
@@ -199,28 +199,28 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   test "un grant hub-scopé d'un AUTRE hub ne se retire pas d'ici" do
     InterfaceGrant.create!(user: @membre, interface: "contacto", hub: @autre_hub, granted_by: @admin)
     assert_no_difference -> { InterfaceGrant.count } do
-      delete "#{BASE}/personnes/#{@adhesion.id}/lentilles/contacto", headers: MEME_ORIGINE
+      delete "#{BASE}/people/#{@adhesion.id}/lenses/contacto", headers: MEME_ORIGINE
     end
     assert_response :not_found
   end
 
   test "l'avatar : posé depuis un envoi direct à moi pour ce hub, borné aux images" do
-    put "#{BASE}/personnes/#{@adhesion.id}/avatar", params: { avatar: image_signee }, headers: MEME_ORIGINE
+    put "#{BASE}/people/#{@adhesion.id}/avatar", params: { avatar: image_signee }, headers: MEME_ORIGINE
     assert_response :success
     assert @membre.reload.avatar.attached?
     assert corps["personne"]["avatar_url"].present?
 
     # Le blob d'un autre (ou réservé pour un autre hub) ne s'attache pas.
-    put "#{BASE}/personnes/#{@adhesion.id}/avatar", params: { avatar: image_signee(par: @membre) }, headers: MEME_ORIGINE
+    put "#{BASE}/people/#{@adhesion.id}/avatar", params: { avatar: image_signee(par: @membre) }, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", corps["error"]["code"]
-    put "#{BASE}/personnes/#{@adhesion.id}/avatar", params: { avatar: image_signee(hub: @autre_hub) }, headers: MEME_ORIGINE
+    put "#{BASE}/people/#{@adhesion.id}/avatar", params: { avatar: image_signee(hub: @autre_hub) }, headers: MEME_ORIGINE
     assert_equal "invalid_signed_id", corps["error"]["code"]
 
     # Un PDF n'est pas un avatar, l'ancien reste.
     pdf = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4"), filename: "x.pdf", content_type: "application/pdf",
                                                  metadata: { "api_upload" => { "user_id" => @admin.id, "hub_id" => @hub.id } }).signed_id
-    put "#{BASE}/personnes/#{@adhesion.id}/avatar", params: { avatar: pdf }, headers: MEME_ORIGINE
+    put "#{BASE}/people/#{@adhesion.id}/avatar", params: { avatar: pdf }, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "invalid_avatar", corps["error"]["code"]
     assert_equal "image/png", @membre.reload.avatar.content_type
@@ -228,7 +228,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
 
   test "le lien de connexion : depuis l'écran, le même e-mail que la v1" do
     assert_enqueued_email_with PasswordsMailer, :reset, args: [ @membre, { from_admin: true } ] do
-      post "#{BASE}/personnes/#{@adhesion.id}/lien-connexion", headers: MEME_ORIGINE
+      post "#{BASE}/people/#{@adhesion.id}/login-link", headers: MEME_ORIGINE
     end
     assert_response :accepted
     assert_equal @membre.full_name, corps["envoye_a"]
@@ -237,7 +237,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
   test "le lien de connexion est refusé à un jeton Bearer (porte d'authentification)" do
     jeton = ApiToken.create!(user: @admin, hub: @hub, name: "admin")
     assert_no_enqueued_emails do
-      post "#{BASE}/personnes/#{@adhesion.id}/lien-connexion", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+      post "#{BASE}/people/#{@adhesion.id}/login-link", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
     end
     assert_response :forbidden
     assert_equal "screen_only", corps["error"]["code"]
@@ -248,7 +248,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     groupe.ajouter_membres!([ @membre.id ])
     @autre_hub.groups.create!(name: "Ailleurs")
 
-    get "#{BASE}/groupes"
+    get "#{BASE}/groups"
     assert_response :success
     g = corps["hub_reglages_groupes"]
     assert_equal [ "Équipe design" ], g["groupes"].map { |x| x["nom"] }

@@ -15,7 +15,7 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
 
   before_action :set_invoice, only: %i[convert attach ignore restore]
 
-  # La boîte est en React (`/app/administratif/peppol`) : mêmes vues, mêmes gestes. La
+  # La boîte est en React (`/app/administration/peppol`) : mêmes vues, mêmes gestes. La
   # facture ouverte est une facture à traiter DU HUB ; une autre ne s'emporte pas.
   def index
     vue = params[:vue].presence_in(VUES)

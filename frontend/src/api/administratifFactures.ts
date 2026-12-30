@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
 import { messageRefus, refusDe, type AccueilAdministratif, type Colonnes, type Option } from "./administratif";
 
-// Les factures de vente d'Administratif : le tableau (GET /my/administratif/factures),
+// Les factures de vente d'Administratif : le tableau (GET /my/administration/invoices),
 // la fiche (/factures/:id), le formulaire d'un brouillon (/factures/formulaire),
 // les gestes d'argent (émettre, envoyer, marquer comme envoyée, note de crédit,
 // dupliquer, supprimer) et le message des factures envoyées par courriel
@@ -175,7 +175,7 @@ function chemin(params: URLSearchParams) {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/factures${q ? `?${q}` : ""}`;
+  return `/my/administration/invoices${q ? `?${q}` : ""}`;
 }
 
 export function useFactures(params: URLSearchParams, actif: boolean) {
@@ -191,7 +191,7 @@ export function useFactures(params: URLSearchParams, actif: boolean) {
 export function useFacture(id: number | null) {
   return useQuery<FicheFacture>({
     queryKey: ["administratif", "facture", id],
-    queryFn: ({ signal }) => api<{ facture: FicheFacture }>(`/my/administratif/factures/${id}`, { signal }).then((r) => r.facture),
+    queryFn: ({ signal }) => api<{ facture: FicheFacture }>(`/my/administration/invoices/${id}`, { signal }).then((r) => r.facture),
     enabled: id !== null,
   });
 }
@@ -203,43 +203,43 @@ export function useFormulaireFacture(source: { recette?: string | null; duplique
   const q = p.toString();
   return useQuery<FormulaireFacture>({
     queryKey: ["administratif", "facture-formulaire", q],
-    queryFn: ({ signal }) => api<{ formulaire: FormulaireFacture }>(`/my/administratif/factures/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireFacture }>(`/my/administration/invoices/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     gcTime: 0,
   });
 }
 
 export function lireAcheteur(id: string, signal?: AbortSignal) {
-  return api<{ acheteur: Acheteur }>(`/my/administratif/factures/acheteurs/${id}`, { signal }).then((r) => r.acheteur);
+  return api<{ acheteur: Acheteur }>(`/my/administration/invoices/buyers/${id}`, { signal }).then((r) => r.acheteur);
 }
 
 export function lireAcomptes(contactId: string, inclutTva: boolean, factureId: number | null, signal?: AbortSignal) {
   const p = new URLSearchParams({ contact_id: contactId, prices_include_vat: String(inclutTva) });
   if (factureId) p.set("invoice_id", String(factureId));
-  return api<{ advances: Acompte[] }>(`/my/administratif/factures/acomptes?${p}`, { signal }).then((r) => r.advances);
+  return api<{ advances: Acompte[] }>(`/my/administration/invoices/deposits?${p}`, { signal }).then((r) => r.advances);
 }
 
 export function enregistrerChampFacture(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneFacture }>(`/my/administratif/factures/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneFacture }>(`/my/administration/invoices/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 export function enregistrerFacture(id: number | null, corps: Record<string, unknown>) {
-  return api<{ sales_invoice: { id: number } }>(id ? `/my/administratif/factures/${id}` : "/my/administratif/factures", {
+  return api<{ sales_invoice: { id: number } }>(id ? `/my/administration/invoices/${id}` : "/my/administration/invoices", {
     method: id ? "PATCH" : "POST",
     body: corps,
   }).then((r) => r.sales_invoice);
 }
 
 export function supprimerFacture(id: number) {
-  return api<void>(`/my/administratif/factures/${id}`, { method: "DELETE" });
+  return api<void>(`/my/administration/invoices/${id}`, { method: "DELETE" });
 }
 
 // Les gestes d'argent : chacun renvoie la facture touchée (la note de crédit
 // et le duplicata, la nouvelle).
-export type GesteFacture = "emettre" | "envoyer" | "marquer-envoyee" | "demarquer-envoyee" | "actualiser-envoi" | "note-de-credit" | "dupliquer";
+export type GesteFacture = "issue" | "send" | "mark-sent" | "unmark-sent" | "refresh-delivery" | "credit-note" | "duplicate";
 
 export function gesteFacture(id: number, geste: GesteFacture, corps?: Record<string, unknown>) {
-  return api<{ sales_invoice: { id: number } }>(`/my/administratif/factures/${id}/${geste}`, { method: "POST", body: corps ?? {} }).then((r) => r.sales_invoice);
+  return api<{ sales_invoice: { id: number } }>(`/my/administration/invoices/${id}/${geste}`, { method: "POST", body: corps ?? {} }).then((r) => r.sales_invoice);
 }
 
 // ── Le message des factures envoyées par courriel ────────────────────────────
@@ -267,7 +267,7 @@ export function useModeles(params: URLSearchParams, actif: boolean) {
   return useQuery<ListeModeles>({
     queryKey: ["administratif", "modeles-factures", q],
     queryFn: ({ signal }) =>
-      api<{ administratif_modeles_factures: ListeModeles }>(`/my/administratif/modeles-factures${q ? `?${q}` : ""}`, { signal }).then((r) => r.administratif_modeles_factures),
+      api<{ administratif_modeles_factures: ListeModeles }>(`/my/administration/invoice-templates${q ? `?${q}` : ""}`, { signal }).then((r) => r.administratif_modeles_factures),
     enabled: actif,
     placeholderData: keepPreviousData,
   });
@@ -278,22 +278,22 @@ export function useModele(structure: number | null, pole: number | null) {
   if (pole) p.set("pole_id", String(pole));
   return useQuery<FicheModele>({
     queryKey: ["administratif", "modele-facture", structure, pole],
-    queryFn: ({ signal }) => api<{ modele: FicheModele }>(`/my/administratif/modeles-factures/modele?${p}`, { signal }).then((r) => r.modele),
+    queryFn: ({ signal }) => api<{ modele: FicheModele }>(`/my/administration/invoice-templates/template?${p}`, { signal }).then((r) => r.modele),
     enabled: structure !== null,
     gcTime: 0,
   });
 }
 
 export function apercuModele(structure: number, pole: number | null, subject: string, body: string) {
-  return api<{ apercu: Apercu }>("/my/administratif/modeles-factures/apercu", { method: "POST", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.apercu);
+  return api<{ apercu: Apercu }>("/my/administration/invoice-templates/preview", { method: "POST", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.apercu);
 }
 
 export function enregistrerModele(structure: number, pole: number | null, subject: string, body: string) {
-  return api<{ modele: ModeleCourriel }>("/my/administratif/modeles-factures", { method: "PUT", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.modele);
+  return api<{ modele: ModeleCourriel }>("/my/administration/invoice-templates", { method: "PUT", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.modele);
 }
 
 export function reinitialiserModele(structure: number, pole: number | null) {
-  return api<void>("/my/administratif/modeles-factures", { method: "DELETE", body: { structure_id: structure, pole_id: pole } });
+  return api<void>("/my/administration/invoice-templates", { method: "DELETE", body: { structure_id: structure, pole_id: pole } });
 }
 
 // Le texte d'un refus : le message du serveur (prise d'identité, accès), sinon

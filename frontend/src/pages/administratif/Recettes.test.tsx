@@ -23,7 +23,7 @@ const LIBELLES: Record<string, string> = {
 
 const ligne = (id: number, name: string, extra: Partial<LigneRecette> = {}): LigneRecette => ({
   id, date: "2026-11-20", number: `R-2026-${id}`, allocation: false, pole: null, amount_excl_vat: 10_000, category: "Ventes", name,
-  client: { nom: "Ferme Exemple", url: "/app/administratif/fournisseurs?contact=3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
+  client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "confirmed", libelle: "À encaisser" }, received_at: null, payment_method: "Virement", total_incl_vat: 10_600, contribution: null,
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [],
   valeurs: {
@@ -37,14 +37,14 @@ import { trouverDialogue } from "../../test/attentes";
 const LISTE: ListeRecettes = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
     groupes: [
       {
         cle: "pieces",
         libelle: "Pièces",
         entrees: [
-          { cle: "expenses", libelle: "Dépenses", url: "/app/administratif/depenses?exercice=2026", badge: null },
-          { cle: "revenues", libelle: "Recettes", url: "/app/administratif/recettes?exercice=2026", badge: 1 },
+          { cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?exercice=2026", badge: null },
+          { cle: "revenues", libelle: "Recettes", url: "/app/administration/revenues?exercice=2026", badge: 1 },
         ],
       },
     ],
@@ -82,19 +82,19 @@ const LISTE: ListeRecettes = {
   tronque: false,
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
-  liens: { nouvelle: "/app/administratif/recettes?piece=nouvelle" },
+  liens: { nouvelle: "/app/administration/revenues?piece=nouvelle" },
 };
 
 const FICHE: FicheRecette = {
-  id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/app/administratif/fournisseurs?contact=3" },
+  id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" },
   especes: false, libelle: "Vente de plants", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", contribution_cents: 1_000,
-  facture: { libelle: "Facture F-2026-7", url: "/app/administratif/factures?piece=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
+  facture: { libelle: "Facture F-2026-7", url: "/app/administration/invoices?piece=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
   emettre_facture: null, peppol: false, lignes: [], date: "2026-11-20", date_encaissement: null, mode_encaissement: "Virement", categorie: "Ventes",
   rubrique: null, pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" }, structure: null, inscriptions: false,
   ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true, origine_interne: null,
   mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: false, motif_requis: true, refus: "facturee" },
   journal: [],
-  liens: { page: "/app/administratif/recettes?piece=1", dupliquer_facture: "/app/administratif/factures?piece=nouvelle&dupliquer=7" },
+  liens: { page: "/app/administration/revenues?piece=1", dupliquer_facture: "/app/administration/invoices?piece=nouvelle&dupliquer=7" },
 };
 
 const FORMULAIRE: FormulaireRecette = {
@@ -157,23 +157,23 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/") && !url.includes("/filters/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
-      if (url.includes("/my/administratif/contacts?")) {
+      if (url.includes("/my/administration/filters/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
+      if (url.includes("/my/administration/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
       }
-      if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
-      if (url.includes("/my/administratif/recettes/formulaire")) {
+      if (url.includes("/my/administration/projects?")) return ok({ groupes: PROJETS });
+      if (url.includes("/my/administration/revenues/form")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ formulaire: id ? { ...formulaire, valeurs: { ...formulaire.valeurs, id: Number(id), name: "Vente de plants", amount_euros: "100,00" } } : formulaire });
       }
-      if (/\/my\/administratif\/recettes\/\d+/.test(url)) return ok({ recette: fiche });
-      if (url.includes("/my/administratif/recettes")) return ok({ administratif_recettes: listePour ? listePour(url) : ecrit && listeApres ? listeApres : liste });
+      if (/\/my\/administration\/revenues\/\d+/.test(url)) return ok({ recette: fiche });
+      if (url.includes("/my/administration/revenues")) return ok({ administratif_recettes: listePour ? listePour(url) : ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
   );
@@ -204,24 +204,24 @@ describe("Administratif, Recettes", () => {
 
   it("le tableau : colonnes de la v1, client, contribution sous le TTC, pièce interne nommée", async () => {
     stub();
-    renderPage("/administratif/recettes");
+    renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Recettes" })).toBeInTheDocument();
     expect(entetes()).toEqual(["Date", "N° pièce", "Pôle", "Montant HTVA", "Catégorie", "Libellé", "Client", "Projet", "TVA", "Statut", "Encaissée le", "Pièce", "TTC"]);
     const [plants, comptoir] = screen.getAllByTestId("rangee");
-    expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administratif/recettes?piece=1");
-    expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administratif/fournisseurs?contact=3");
+    expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administration/revenues?piece=1");
+    expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administration/suppliers?contact=3");
     expect(within(plants!).getByText(/dont 10,00\s?€ de contribution/)).toBeInTheDocument();
     expect(within(comptoir!).getByText("Espèces")).toBeInTheDocument();
     expect(within(comptoir!).getByText(/Interne/)).toHaveTextContent("Interne (Pièce interne : vente du comptoir)");
     expect(screen.getByTestId("pied")).toHaveTextContent("Total · 2 recettes");
-    expect(screen.getByRole("link", { name: "Nouvelle recette" })).toHaveAttribute("href", "/administratif/recettes?piece=nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle recette" })).toHaveAttribute("href", "/administration/revenues?piece=nouvelle");
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Recettes/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("les onglets de la v1 : À encaisser, Brouillons, Encaissées", async () => {
     stub();
-    const router = renderPage("/administratif/recettes?exercice=2026");
+    const router = renderPage("/administration/revenues?exercice=2026");
     await screen.findByTestId("tableau");
     const onglets = screen.getByRole("navigation", { name: "Statut des recettes" });
     expect(within(onglets).getByRole("link", { name: "Toutes 2" })).toHaveAttribute("aria-current", "page");
@@ -232,13 +232,13 @@ describe("Administratif, Recettes", () => {
 
   it("la fiche : sa facture et son envoi Peppol, Dupliquer la facture, la contribution ; une recette facturée ne se supprime pas", async () => {
     stub();
-    renderPage("/administratif/recettes?piece=1");
+    renderPage("/administration/revenues?piece=1");
     const fiche = await screen.findByTestId("fiche-recette");
     expect(screen.getByRole("dialog", { name: "Vente de plants" })).toBeInTheDocument();
     const facture = within(fiche).getByTestId("facture");
-    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administratif/factures?piece=7");
+    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administration/invoices?piece=7");
     expect(facture).toHaveTextContent("Peppol : Livrée");
-    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administratif/factures?piece=nouvelle&dupliquer=7");
+    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administration/invoices?piece=nouvelle&dupliquer=7");
     expect(within(fiche).queryByRole("button", { name: "Dupliquer" })).toBeNull();
     expect(within(fiche).getByText("Contribution au fonctionnement").nextElementSibling?.textContent).toMatch(/10,00\s?€/);
     expect(within(fiche).getByText("Pépinière")).toBeInTheDocument();
@@ -248,11 +248,11 @@ describe("Administratif, Recettes", () => {
 
   it("sans facture : Émettre une facture, et Dupliquer ouvre une copie dans le tiroir ; une pièce interne n'attend pas de justificatif", async () => {
     stub({
-      fiche: { ...FICHE, facture: null, emettre_facture: "/app/administratif/factures?piece=nouvelle&recette=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
+      fiche: { ...FICHE, facture: null, emettre_facture: "/app/administration/invoices?piece=nouvelle&recette=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
     });
-    const router = renderPage("/administratif/recettes?piece=1");
+    const router = renderPage("/administration/revenues?piece=1");
     const fiche = await screen.findByTestId("fiche-recette");
-    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administratif/factures?piece=nouvelle&recette=1");
+    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administration/invoices?piece=nouvelle&recette=1");
     expect(within(fiche).getByText("Pièce interne : vente du comptoir. Pas de justificatif attendu.")).toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Dupliquer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=nouvelle&dupliquer=1"));
@@ -263,12 +263,12 @@ describe("Administratif, Recettes", () => {
     const champs: { url: string; corps: unknown }[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         champs.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Vente de plants", { pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" } }) })));
       },
     });
-    renderPage("/administratif/recettes");
+    renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
     fireEvent.click(within(rangee).getByRole("button", { name: /modifier pôle/ }));
@@ -278,14 +278,14 @@ describe("Administratif, Recettes", () => {
     fireEvent.change(pole, { target: { value: "4" } });
     expect(champs).toHaveLength(0);
     fireEvent.submit(screen.getByTestId("panneau-cellule"));
-    await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administratif/recettes/1/champ", corps: { field: "pole_id", value: "4" } }]));
+    await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administration/revenues/1/field", corps: { field: "pole_id", value: "4" } }]));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (pôle) pour « Vente de plants »."));
   });
 
   it("une recette d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
     const libres = ["status", "received_at", "payment_method", "project_id", "pole_id"];
     stub({ liste: { ...LISTE, lignes: [ligne(1, "Vente de plants", { cloture: { exercice: "2025", libres } })] } });
-    renderPage("/administratif/recettes");
+    renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
     expect(within(rangee).queryByRole("button", { name: /modifier catégorie/ })).toBeNull();
@@ -299,12 +299,12 @@ describe("Administratif, Recettes", () => {
     const champs: unknown[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         champs.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Vente de plants") })));
       },
     });
-    renderPage("/administratif/recettes");
+    renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
     fireEvent.click(within(rangee).getByRole("button", { name: "Modifier client" }));
@@ -337,7 +337,7 @@ describe("Administratif, Recettes", () => {
 
   it("le filtre « Projet ventilé » se cherche, groupé par type de projet", async () => {
     stub({ liste: { ...LISTE, filtres: { ...LISTE.filtres, options: { ...LISTE.filtres.options, projets_ventiles: true } } } });
-    const router = renderPage("/administratif/recettes");
+    const router = renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const champ = screen.getByRole("combobox", { name: "Projet ventilé" });
     fireEvent.click(champ);
@@ -355,7 +355,7 @@ describe("Administratif, Recettes", () => {
   it("« Réinitialiser les filtres » disparaît avec eux : le focus va au champ de recherche", async () => {
     const filtree = { ...LISTE, filtres: { ...LISTE.filtres, q: "zzz", actifs: true }, lignes: [], total: 0 };
     stub({ listePour: (url) => (url.includes("q=zzz") ? filtree : LISTE) });
-    const router = renderPage("/administratif/recettes?q=zzz");
+    const router = renderPage("/administration/revenues?q=zzz");
     const vide = await screen.findByTestId("liste-vide");
     fireEvent.click(within(vide).getByRole("link", { name: "Réinitialiser les filtres" }));
     await waitFor(() => expect(router.state.location.search).not.toContain("q=zzz"));
@@ -369,12 +369,12 @@ describe("Administratif, Recettes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/recettes$/.test(url)) return undefined;
+        if (!/\/my\/administration\/revenues$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: { ...FICHE, id: 42, libelle: "Subside 2026" } }), { status: 201 }));
       },
     });
-    const router = renderPage("/administratif/recettes");
+    const router = renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("link", { name: "Nouvelle recette" }));
     const formulaire = await screen.findByTestId("formulaire-recette");
@@ -412,12 +412,12 @@ describe("Administratif, Recettes", () => {
     stub({
       formulaire: { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, notes_html: "<p>Avant</p>", notes_editable: false } },
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
     });
-    renderPage("/administratif/recettes?piece=1&mode=modifier");
+    renderPage("/administration/revenues?piece=1&mode=modifier");
     const formulaire = await screen.findByTestId("formulaire-recette");
     expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
     expect(formulaire.querySelector("[contenteditable]")).toBeNull();
@@ -434,12 +434,12 @@ describe("Administratif, Recettes", () => {
     stub({
       formulaire: { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, verrouillee: true } },
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
     });
-    renderPage("/administratif/recettes?piece=1&mode=modifier");
+    renderPage("/administration/revenues?piece=1&mode=modifier");
     const formulaire = await screen.findByTestId("formulaire-recette");
     expect(within(formulaire).getByText(/exercice clôturé/)).toBeInTheDocument();
     expect(within(formulaire).getByRole("textbox", { name: "Objet" })).toBeDisabled();
@@ -459,12 +459,12 @@ describe("Administratif, Recettes", () => {
       fiche: { ...FICHE, facture: null, suppression: { possible: true, motif_requis: true, refus: null } },
       listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
       ecrire: (url, init) => {
-        if (init.method !== "DELETE" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "DELETE" || !/revenues\/1$/.test(url)) return undefined;
         suppressions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administratif/recettes?piece=1");
+    renderPage("/administration/revenues?piece=1");
     const fiche = await screen.findByTestId("fiche-recette");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la recette" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });
@@ -479,22 +479,22 @@ describe("Administratif, Recettes", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/recettes");
+    renderPage("/administration/revenues");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 
   it("les filtres retenus (mémoire partagée avec la v1) : rétablis sur l'adresse nue, retenus quand on filtre", async () => {
     const appels = stub({ retenus: { pole_id: "4", q: "plants" } });
-    const router = renderPage("/administratif/recettes");
+    const router = renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const p = new URLSearchParams(router.state.location.search);
     expect(p.get("pole_id")).toBe("4");
     expect(p.get("q")).toBe("plants");
-    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/recettes(\?|$)/.test(a.url));
+    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administration\/revenues(\?|$)/.test(a.url));
     expect(lectures.every((a) => a.url.includes("q=plants"))).toBe(true);
 
-    await router.navigate("/administratif/recettes?status=draft");
-    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filtres/recettes") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
+    await router.navigate("/administration/revenues?status=draft");
+    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filters/revenues") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
   });
 });

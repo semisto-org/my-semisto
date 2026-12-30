@@ -60,7 +60,7 @@ function stub(donnees: TachesDuProjet, options: { echecBulk?: string } = {}) {
   return appels;
 }
 
-function renderPage(entree = "/projets/7/taches") {
+function renderPage(entree = "/projects/7/tasks") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -85,7 +85,7 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
 
   it("le filtre ?q= part au serveur, et « Effacer le filtre » le retire et rend le focus au champ", async () => {
     const appels = stub(base({ filtre: "xyz", listes: [] }));
-    const router = renderPage("/projets/7/taches?q=xyz");
+    const router = renderPage("/projects/7/tasks?q=xyz");
     expect(await screen.findByText("Aucune tâche ne correspond à « xyz ».")).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/todoset?q=xyz"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Effacer le filtre" }));

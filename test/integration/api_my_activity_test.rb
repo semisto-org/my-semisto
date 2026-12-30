@@ -69,8 +69,8 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     entree = fil["jours"].first["entrees"].sole
     assert_match "Plan de plantation", entree["phrase"]
     assert_equal "Verger des Sources", entree["contexte"]
-    assert_equal({ "app" => "/projets/#{p.id}/messages/#{message.id}" }, entree["lien"])
-    assert_equal({ "app" => "/projets/#{p.id}/todolists/#{liste.id}" }, fil["jours"].last["entrees"].sole["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, entree["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{liste.id}" }, fil["jours"].last["entrees"].sole["lien"])
     assert_no_match(/Écrit par une autre/, phrases(fil).join)
     assert_nil fil["suite"]
   end
@@ -106,7 +106,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     entrees = lire["jours"].first["entrees"]
     fournee = entrees.find { |e| e["elements"].any? }
     assert_nil fournee["lien"]
-    attendus = [ [ "Repiquer les choux", { "app" => "/projets/#{p.id}/todos/#{t2.id}" } ], [ "Semer les fèves", { "app" => "/projets/#{p.id}/todos/#{t1.id}" } ] ]
+    attendus = [ [ "Repiquer les choux", { "app" => "/projects/#{p.id}/todos/#{t2.id}" } ], [ "Semer les fèves", { "app" => "/projects/#{p.id}/todos/#{t1.id}" } ] ]
     assert_equal attendus.sort_by(&:first), fournee["elements"].map { |e| [ e["titre"], e["lien"] ] }.sort_by(&:first)
     assert(fournee["elements"].none? { |e| e["coche"] })
     commente = entrees.find { |e| e["extrait"].present? }
@@ -163,7 +163,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     Current.set(user: @moi, hub: @hub) { contact.reload.recording.record_event!(actor: @moi, action: "my_semisto.portal_enabled") }
 
     entrees = lire["jours"].flat_map { |j| j["entrees"] }
-    assert_equal({ "app" => "/projets/#{p.id}/todolists/#{liste.id}" }, entrees.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{liste.id}" }, entrees.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
     fiche = entrees.find { |e| e["contexte"] == "Annuaire" }
     assert_equal({ "app" => "/contacts/#{contact.id}" }, fiche["lien"])
   end

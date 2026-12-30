@@ -139,7 +139,7 @@ function serve({ nouveau = NEW, edition = EDIT }: { nouveau?: EventComposerNew; 
       if (method === "POST" && path === "/calendar/events") return ok({ recording: { id: 99 } }, 201);
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
-      if (method === "GET" && path.includes("/agenda/filtres")) return ok({ filtres: { personnes: [], projets: [] } });
+      if (method === "GET" && path.includes("/agenda/filters")) return ok({ filtres: { personnes: [], projets: [] } });
       if (method === "GET" && path.startsWith("/agenda"))
         return ok({
           agenda: {
@@ -434,11 +434,11 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
 
   it("un retour dans l'app React reste dans le routeur", async () => {
     serve();
-    const router = await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fapp%2Fprojets%2F11");
+    const router = await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fapp%2Fprojects%2F11");
     const panneau = screen.getByTestId("panneau-nouvel-evenement");
     await within(panneau).findByLabelText("Titre");
     press(within(panneau).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/11"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/11"));
   });
 
   it("un retour externe ou forgé est ignoré : Annuler referme le panneau", async () => {
@@ -451,7 +451,7 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
   });
 
   it("retourBorne n'accepte que /app/… et /calendar", () => {
-    expect(retourBorne("/app/projets/3")).toBe("/projets/3");
+    expect(retourBorne("/app/projects/3")).toBe("/projects/3");
     expect(retourBorne("/calendar?project_ids[]=3")).toBe("/calendar?project_ids[]=3");
     for (const mauvais of ["//exemple.org", "https://exemple.org", "/app/../admin", "/app//x", "javascript:alert(1)", "/autre", "/app/x\\y", "", null])
       expect(retourBorne(mauvais)).toBeNull();

@@ -211,7 +211,7 @@ export function useAgenda(debut: string, fin: string, f: FiltresAgenda, annee = 
 export function useFiltresAgenda() {
   return useQuery<FiltresChoix>({
     queryKey: ["agenda", "filtres"],
-    queryFn: ({ signal }) => api<{ filtres: FiltresChoix }>("/agenda/filtres", { signal }).then((r) => r.filtres),
+    queryFn: ({ signal }) => api<{ filtres: FiltresChoix }>("/agenda/filters", { signal }).then((r) => r.filtres),
     staleTime: 5 * 60_000,
   });
 }

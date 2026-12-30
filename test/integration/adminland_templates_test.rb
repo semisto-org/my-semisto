@@ -6,7 +6,7 @@ require "test_helper"
 # and reuses the existing from_template path to instantiate a project. Admin-only,
 # hub-scoped.
 class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
-  API = "/api/v1/my/hub/reglages".freeze
+  API = "/api/v1/my/hub/settings".freeze
 
   setup do
     @admin  = users(:one) # admin in wallonie
@@ -27,21 +27,21 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  # L'écran des modèles est en React (`/app/hub/reglages/modeles`) : la page v1 y mène après la garde admin,
+  # L'écran des modèles est en React (`/app/hub/settings/templates`) : la page v1 y mène après la garde admin,
   # et ce qu'elle liste se prouve sur l'API qu'il lit.
   test "the v1 templates pages lead to the React screen, after the admin guard" do
     sign_in_as @admin
     post switch_hub_path(@hub)
     get hub_settings_templates_path, params: { q: "Atelier", hub: @other.id }
-    assert_redirected_to "/app/hub/reglages/modeles"
+    assert_redirected_to "/app/hub/settings/templates"
     get archived_hub_settings_templates_path
-    assert_redirected_to "/app/hub/reglages/modeles"
+    assert_redirected_to "/app/hub/settings/templates"
   end
 
   test "lists only the current hub's templates (isolation)" do
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "#{API}/modeles"
+    get "#{API}/templates"
     assert_response :success
     noms = JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["nom"] }
     assert_equal [ "Type : Formation 2j" ], noms
@@ -82,7 +82,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     @wal_template.destroy
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "#{API}/modeles"
+    get "#{API}/templates"
     assert_response :success
     assert_equal({ "modeles" => [], "archives" => [] }, JSON.parse(response.body)["hub_reglages_modeles"].slice("modeles", "archives"))
   end
@@ -125,7 +125,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_templates_path
     assert @wal_template.reload.archived?
 
-    get "#{API}/modeles"
+    get "#{API}/templates"
     liste = JSON.parse(response.body)["hub_reglages_modeles"]
     assert_equal [], liste["modeles"]
     assert_equal [ @wal_template.id ], liste["archives"].map { |m| m["id"] }
@@ -137,7 +137,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     patch restore_hub_settings_template_path(@wal_template)
     assert_equal "active", @wal_template.reload.status
-    get "#{API}/modeles"
+    get "#{API}/templates"
     assert_equal [ @wal_template.id ], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["id"] }
   end
 
@@ -147,7 +147,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     delete hub_settings_template_path(@wal_template)
     assert_redirected_to hub_settings_templates_path
     assert @wal_template.reload.trashed?
-    get "#{API}/modeles"
+    get "#{API}/templates"
     assert_equal [], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles")
   end
 

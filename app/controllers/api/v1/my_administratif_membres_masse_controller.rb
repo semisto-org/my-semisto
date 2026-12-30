@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 (A17) : ce que lisent les écrans React des gestes de masse des Membres,
-    # à côté de la liste (`/app/administratif/membres`) :
+    # à côté de la liste (`/app/administration/members`) :
     #
     # - `contacts` : les contacts du hub à promouvoir en membres adhérents (v1
     #   `from_contacts`). Leurs adresses ne se lisent que pour qui peut les

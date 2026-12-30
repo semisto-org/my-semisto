@@ -1,16 +1,16 @@
 module Api
   module V1
     # v2 : les Subsides d'Administratif (A23), pour l'écran React
-    # `/app/administratif/subsides`, jumeau de `Administratio::SubsidiesController`.
+    # `/app/administration/subsidies`, jumeau de `Administratio::SubsidiesController`.
     #
-    #   GET    /my/administratif/subsides?structure_id=          les subsides d'une structure
-    #   GET    /my/administratif/subsides/:id                    la fiche du tiroir
-    #   POST   /my/administratif/subsides                        un subside neuf
-    #   PATCH  /my/administratif/subsides/:id                    le modifier (formulaire du tiroir)
-    #   DELETE /my/administratif/subsides/:id                    le supprimer (ses pièces restent, sans subside)
-    #   PATCH  /my/administratif/subsides/:id/champ              une cellule du tableau
-    #   POST   /my/administratif/subsides/:id/pieces             relier des tranches ou des dépenses
-    #   DELETE /my/administratif/subsides/:id/pieces/:sorte/:piece_id   en détacher une
+    #   GET    /my/administration/subsidies?structure_id=          les subsides d'une structure
+    #   GET    /my/administration/subsidies/:id                    la fiche du tiroir
+    #   POST   /my/administration/subsidies                        un subside neuf
+    #   PATCH  /my/administration/subsidies/:id                    le modifier (formulaire du tiroir)
+    #   DELETE /my/administration/subsidies/:id                    le supprimer (ses pièces restent, sans subside)
+    #   PATCH  /my/administration/subsidies/:id/field              une cellule du tableau
+    #   POST   /my/administration/subsidies/:id/records             relier des tranches ou des dépenses
+    #   DELETE /my/administration/subsidies/:id/records/:sorte/:piece_id   en détacher une
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio` croisé avec le
     # grant du hub (pas de réserve aux admins, comme l'écran v1). Tout se
@@ -22,7 +22,7 @@ module Api
       # La liste blanche de la v1 (`CHAMPS_EN_LIGNE`).
       CHAMPS = %w[title reference status granted decided_on report_due_on].freeze
       DATES = %w[decided_on report_due_on].freeze
-      SORTES = { "tranches" => :revenues, "depenses" => :expenses }.freeze
+      SORTES = { "installments" => :revenues, "expenses" => :expenses }.freeze
 
       before_action :trouver, only: %i[show update destroy champ relier detacher]
 

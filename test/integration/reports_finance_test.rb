@@ -19,11 +19,11 @@ class ReportsFinanceTest < ActionDispatch::IntegrationTest
   test "the old finance address leads to the React screen, keeping the year" do
     get finance_report_path
 
-    assert_redirected_to "/app/rapports/finances"
+    assert_redirected_to "/app/reports/finances"
 
     get finance_report_path(year: @year, inconnu: "x")
 
-    assert_redirected_to "/app/rapports/finances?year=#{@year}"
+    assert_redirected_to "/app/reports/finances?year=#{@year}"
   end
 
   # Le stub a disparu de l'écran Rapports : il pointe vers le vrai rapport.

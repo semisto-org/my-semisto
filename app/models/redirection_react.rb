@@ -77,7 +77,7 @@
 # Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi, de même que les
 # catégories financières du hub (un écran de hub aux seuls gestes de la v1, sans le grant `administratio`), la fusion de
 # personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs` (sauf pour une personne sans aucun hub, que l'app ne sait pas lire, et `?ancienne=1`), les réglages d'un outil Chat ou Calendrier
-# et un outil Participants vide hors formation (il ouvre l'accueil du projet). Un outil Participants qui porte des données et la fiche d'une de ses inscriptions ouvrent `/app/projets/:projet/participants/:liste` (et `.../inscriptions/:id`) ; restent en v1 `?ancienne=1`, le cadre Turbo, un gabarit, le Builder et un outil éteint.
+# et un outil Participants vide hors formation (il ouvre l'accueil du projet). Un outil Participants qui porte des données et la fiche d'une de ses inscriptions ouvrent `/app/projects/:projet/participants/:liste` (et `.../inscriptions/:id`) ; restent en v1 `?ancienne=1`, le cadre Turbo, un gabarit, le Builder et un outil éteint.
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
@@ -105,12 +105,12 @@
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
 # `?ancienne=1` (les bancs v1 la lisent là).
 # Mes tâches (`my_tasks#index`, avec ses « Terminées ») et « Ce que j'ai confié » (`my_tasks#assigned`) redirigent vers
-# `/app/taches` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
+# `/app/my/tasks` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
 # table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
 # d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
 # (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis. Restent servis aussi : le CSV de
 # Mes heures, les tiroirs et la popup de la barre permanente, et tous les gestes.
-# La recherche (`search#index`) redirige vers `/app/recherche` avec tous ses filtres (outil, tri, période, personne, chats,
+# La recherche (`search#index`) redirige vers `/app/search` avec tous ses filtres (outil, tri, période, personne, chats,
 # archivés, projets, projet courant), ses sections (projets, contenus, conversations, contacts) et le hub de la session ; son panneau
 # de saut (`mode=jump`, le ⌘J) reste servi, comme `?ancienne=1` et un cadre Turbo.
 # Le calendrier du hub (`/calendar`, le calendrier d'un projet `/schedules/:id`, `/my/events`, et le composer en page pleine
@@ -139,10 +139,10 @@ module RedirectionReact
   ACADEMY = "/app/academy".freeze
   CONTACTS = "/app/contacts".freeze
   COMPTE = "/app/account".freeze
-  REGLAGES = "/app/hub/reglages".freeze
+  REGLAGES = "/app/hub/settings".freeze
   REGLAGES_SIMPLES = "/app/hub/settings".freeze
-  CONGES_SCOLAIRES = "/app/conges-scolaires".freeze
-  ADMINISTRATIF = "/app/administratif".freeze
+  CONGES_SCOLAIRES = "/app/school-holidays".freeze
+  ADMINISTRATIF = "/app/administration".freeze
   # Single home for everyone (team and portal). Depth screens stay under `/app/member/…`.
   ACCUEIL = "/app".freeze
   MEMBRE = "/app/member".freeze
@@ -150,13 +150,13 @@ module RedirectionReact
   MARKETPLACE = "/app/marketplace".freeze
   NOUVELLES = "/app/news".freeze
   REUNIONS = "/app/meetings".freeze
-  PROJETS = "/app/projets".freeze
+  PROJETS = "/app/projects".freeze
   EVENEMENTS = "/app/events".freeze
   TOUT = "/app/everything".freeze
-  TACHES = "/app/taches".freeze
-  RAPPORTS = "/app/rapports".freeze
+  TACHES = "/app/my/tasks".freeze
+  RAPPORTS = "/app/reports".freeze
   AGENDA = "/app/agenda".freeze
-  RECHERCHE = "/app/recherche".freeze
+  RECHERCHE = "/app/search".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -167,85 +167,85 @@ module RedirectionReact
     "academio/home#index" => ->(_p, _id) { ACADEMY },
     "academio/activities#index" => ->(p, _id) { avec(ACADEMY, p, "debut") },
     "academio/activities#show" => ->(_p, id) { "#{ACADEMY}/types/#{id}/sessions" },
-    "academio/activities#new" => ->(p, _id) { avec("#{ACADEMY}/nouvelle", p, "type" => "training_type_id") },
-    "academio/reporting#show" => ->(_p, _id) { "#{ACADEMY}/reporting/remplissage" },
+    "academio/activities#new" => ->(p, _id) { avec("#{ACADEMY}/sessions/new", p, "type" => "training_type_id") },
+    "academio/reporting#show" => ->(_p, _id) { "#{ACADEMY}/reporting/occupancy" },
     "academio/finances#show" => ->(_p, _id) { "#{ACADEMY}/reporting/finances" },
-    "academio/locations#index" => ->(p, _id) { avec("#{ACADEMY}/reglages/lieux", p, "new") },
-    "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/reglages/lieux/#{id}" },
+    "academio/locations#index" => ->(p, _id) { avec("#{ACADEMY}/settings/venues", p, "new") },
+    "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/settings/venues/#{id}" },
     "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
     "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
     # Le gabarit d'un type : la fiche React (formulaire, modèle de coûts, suppression). `?retour=activite` (ouvert depuis
     # la page de l'activité) s'emporte : le fil, « Annuler » et l'enregistrement y ramènent. Le type est celui du hub (404 sinon).
     "academio/types#edit" => ->(p, id) { p["retour"] == "activite" ? "#{ACADEMY}/types/#{id}?retour=activite" : "#{ACADEMY}/types/#{id}" },
     # Les tâches d'Academy : `session_id` (la session que la garde a retrouvée parmi les projets ouverts) et `filtre=miennes`.
-    "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
+    "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/tasks", p, "session_id", "filtre") },
     # La fiche d'une inscription à une session Academy : `id` est le participant que la garde a retrouvé, `liste` la racine
     # de sa liste de participants (la clé de la session React). Hors session, `projet` désigne le projet de l'outil Participants et la fiche s'ouvre dans ce projet.
     "participants#edit" => ->(p, id) do
       if p["projet"].present?
-        "#{PROJETS}/#{p["projet"].to_i}/participants/#{p["liste"].to_i}/inscriptions/#{id}"
+        "#{PROJETS}/#{p["projet"].to_i}/participants/#{p["liste"].to_i}/registrations/#{id}"
       else
         "#{ACADEMY}/sessions/#{p["liste"].to_i}/registrations/#{id}"
       end
     end,
-    "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/reglages/codes-promo/nouveau" : "#{ACADEMY}/reglages/codes-promo" },
-    "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/reglages/codes-promo/#{id}" },
-    "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/idees/nouvelle" : avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
-    "academio/ideas#edit" => ->(_p, id) { "#{ACADEMY}/idees/#{id}" },
+    "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/settings/promo-codes/new" : "#{ACADEMY}/settings/promo-codes" },
+    "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/settings/promo-codes/#{id}" },
+    "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/ideas/new" : avec("#{ACADEMY}/ideas", p, "q", "category", "tag") },
+    "academio/ideas#edit" => ->(_p, id) { "#{ACADEMY}/ideas/#{id}" },
     "academio/experience_slots#index" => ->(p, _id) { avec("#{ACADEMY}/experience", p, "year") },
     "academio/experience_slots#edit" => ->(_p, id) { "#{ACADEMY}/experience/#{id}" },
-    "academio/experience_trainers#index" => ->(_p, _id) { "#{ACADEMY}/experience/formateurs" },
+    "academio/experience_trainers#index" => ->(_p, _id) { "#{ACADEMY}/experience/trainers" },
     "academio/experience_agreements#show" => ->(_p, _id) { "#{ACADEMY}/experience/convention" },
-    "academio/experience_share_rules#index" => ->(_p, _id) { "#{ACADEMY}/experience/repartition" },
+    "academio/experience_share_rules#index" => ->(_p, _id) { "#{ACADEMY}/experience/share-rules" },
     "academio/experience_conversations#index" => ->(_p, _id) { "#{ACADEMY}/experience/messages" },
     "academio/experience_conversations#show" => ->(_p, id) { "#{ACADEMY}/experience/messages/#{id}" },
-    "academio/contacts#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/reseau", p, "q", "tag_id", "page") },
+    "academio/contacts#index" => ->(p, _id) { avec("#{ACADEMY}/directory/network", p, "q", "tag_id", "page") },
     "academio/contacts#show" => ->(_p, id) { "#{ACADEMY}/contacts/#{id}" },
     "academio/contacts#new" => ->(p, _id) { avec("#{ACADEMY}/contacts/new", p, "role") },
     "academio/contacts#edit" => ->(_p, id) { "#{ACADEMY}/contacts/#{id}/edit" },
     # Le workflow d'un type : l'écran React est l'éditeur (étapes, actions, emails déjà en place, rôles) ;
     # `?step=` et `?new=` (étape ouverte dans le panneau v1) ne s'emportent pas, il ouvre ses formulaires à sa place.
     "academio/workflows#show" => ->(_p, id) { "#{ACADEMY}/types/#{id}/workflow" },
-    "academio/participants#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire", p, "type_id", "session_id", "q", "page") },
-    "academio/facilitators#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/formateurs", p, "q", "page") },
-    "academio/venues#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/lieux", p, "q", "page") },
+    "academio/participants#index" => ->(p, _id) { avec("#{ACADEMY}/directory", p, "type_id", "session_id", "q", "page") },
+    "academio/facilitators#index" => ->(p, _id) { avec("#{ACADEMY}/directory/trainers", p, "q", "page") },
+    "academio/venues#index" => ->(p, _id) { avec("#{ACADEMY}/directory/venues", p, "q", "page") },
 
     # --- Contacto (lentille Contacts) ------------------------------------------
     "contacto/home#index" => ->(_p, _id) { CONTACTS },
     # La v1 dit `portal`, `sort` et `dir` ; l'écran React `acces`, `tri` et `sens`.
     "contacto/contacts#index" => ->(p, _id) { avec(CONTACTS, p, "q", "type", "tag_id", "page", "acces" => "portal", "tri" => "sort", "sens" => "dir") },
     "contacto/contacts#show" => ->(_p, id) { "#{CONTACTS}/#{id}" },
-    "contacto/contacts#new" => ->(p, _id) { avec("#{CONTACTS}/nouveau", p, "kind") },
-    "contacto/merges#new" => ->(p, _id) { avec("#{CONTACTS}/fusion", p, "contact_id", "q") },
-    "contacto/doublons#index" => ->(_p, _id) { "#{CONTACTS}/doublons" },
+    "contacto/contacts#new" => ->(p, _id) { avec("#{CONTACTS}/new", p, "kind") },
+    "contacto/merges#new" => ->(p, _id) { avec("#{CONTACTS}/merge", p, "contact_id", "q") },
+    "contacto/doublons#index" => ->(_p, _id) { "#{CONTACTS}/duplicates" },
 
     # --- Administratio (lentille Administratif) --------------------------------
     # Les paramètres de cadre (structure, exercice) sont ceux que la garde du
     # contrôleur a RETENUS (structure du hub, année), passés à `redirige_vers_react`.
-    "administratio/expenses#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/depenses", p, *LISTE_PIECES) },
-    "administratio/expenses#show" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id }.to_query}" },
-    "administratio/revenues#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p, *LISTE_PIECES) },
-    "administratio/revenues#show" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id }.to_query}" },
+    "administratio/expenses#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/expenses", p, *LISTE_PIECES) },
+    "administratio/expenses#show" => ->(_p, id) { "#{ADMINISTRATIF}/expenses?#{{ piece: id }.to_query}" },
+    "administratio/revenues#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/revenues", p, *LISTE_PIECES) },
+    "administratio/revenues#show" => ->(_p, id) { "#{ADMINISTRATIF}/revenues?#{{ piece: id }.to_query}" },
     # La caisse : la structure et l'exercice sont ceux que la garde a retenus (l'écran React regarde UNE caisse à la fois).
-    "administratio/caisse#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/caisse", p, "structure_id", "exercice") },
+    "administratio/caisse#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/cash", p, "structure_id", "exercice") },
     "administratio/budgets#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/budget", p, "structure_id", "annee") },
     "administratio/coda_imports#index" => ->(_p, _id) { "#{ADMINISTRATIF}/coda" },
     "administratio/coda_imports#show" => ->(_p, id) { "#{ADMINISTRATIF}/coda?#{{ import: id }.to_query}" },
-    "administratio/volunteers#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/volontaires", p, "structure_id", "exercice", "personne" => "piece") },
+    "administratio/volunteers#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/volunteers", p, "structure_id", "exercice", "personne" => "piece") },
     "administratio/structures#index" => ->(_p, _id) { "#{ADMINISTRATIF}/structures" },
     "administratio/finance_categories#index" => ->(_p, _id) { "#{ADMINISTRATIF}/categories" },
     # Administratio, partie 2. Un id (`piece`, ou `pole`) n'est emporté que s'il est celui
     # d'un élément que la garde a retrouvé dans le hub.
-    "administratio/membership_fee_rates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/bareme" },
-    "administratio/general_assemblies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblees", p, "structure_id", "exercice") },
+    "administratio/membership_fee_rates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/members/fee-scale" },
+    "administratio/general_assemblies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblies", p, "structure_id", "exercice") },
     # « Nouvelle assemblée » est le tiroir `?piece=nouvelle` de la liste ; `structure_id` est celui que la garde a retenu.
-    "administratio/general_assemblies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblees", p.merge("piece" => "nouvelle"), "structure_id", "piece") },
-    "administratio/invoice_email_templates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/modeles-factures" },
-    "administratio/invoice_email_templates#edit" => ->(p, _id) { avec("#{ADMINISTRATIF}/modeles-factures", p, "structure" => "structure_id", "pole" => "pole_id") },
+    "administratio/general_assemblies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblies", p.merge("piece" => "nouvelle"), "structure_id", "piece") },
+    "administratio/invoice_email_templates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/invoice-templates" },
+    "administratio/invoice_email_templates#edit" => ->(p, _id) { avec("#{ADMINISTRATIF}/invoice-templates", p, "structure" => "structure_id", "pole" => "pole_id") },
     "administratio/peppol_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/peppol", p, "vue", "facture") },
-    "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
-    "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
-    "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
+    "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/products", p, "piece") },
+    "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/sales", p, "exercice", "piece") },
+    "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/sales?#{{ piece: id }.to_query}" },
 
     # Administratio, partie 5 : le Rapprochement, les Mouvements et les formulaires des pièces. Les filtres du
     # Rapprochement (`account`, `direction`, `month`, `vue`, `tx`) sont ceux que la garde a BORNÉS au hub (voir
@@ -253,43 +253,43 @@ module RedirectionReact
     # `?piece=nouvelle` : `dupliquer` est une pièce du hub, `depuis` un mouvement du hub, `retour` le Rapprochement
     # d'où l'on vient (le `return_to` v1, mappé et borné). « Modifier » est le tiroir en mode `modifier`.
     "administratio/reconciliation#show" => ->(p, _id) { rapprochement(p) },
-    "administratio/transactions#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/mouvements", p, "exercice", "q", "status", "cash_account_id", "piece") },
-    "administratio/transactions#show" => ->(_p, id) { "#{ADMINISTRATIF}/mouvements?#{{ piece: id }.to_query}" },
-    "administratio/transactions#new" => ->(_p, _id) { "#{ADMINISTRATIF}/mouvements?piece=nouveau" },
-    "administratio/transactions#edit" => ->(_p, id) { "#{ADMINISTRATIF}/mouvements?#{{ piece: id }.to_query}" },
-    "administratio/expenses#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/depenses", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
-    "administratio/expenses#edit" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id, mode: "modifier" }.to_query}" },
-    "administratio/revenues#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
-    "administratio/revenues#edit" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/transactions#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/transactions", p, "exercice", "q", "status", "cash_account_id", "piece") },
+    "administratio/transactions#show" => ->(_p, id) { "#{ADMINISTRATIF}/transactions?#{{ piece: id }.to_query}" },
+    "administratio/transactions#new" => ->(_p, _id) { "#{ADMINISTRATIF}/transactions?piece=nouveau" },
+    "administratio/transactions#edit" => ->(_p, id) { "#{ADMINISTRATIF}/transactions?#{{ piece: id }.to_query}" },
+    "administratio/expenses#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/expenses", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
+    "administratio/expenses#edit" => ->(_p, id) { "#{ADMINISTRATIF}/expenses?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/revenues#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/revenues", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
+    "administratio/revenues#edit" => ->(_p, id) { "#{ADMINISTRATIF}/revenues?#{{ piece: id, mode: "modifier" }.to_query}" },
     # Administratio, partie 5 : la liste des exercices ; l'échéancier ; les subsides, les factures de vente et les
     # frais kilométriques. Un id (`piece`, `fiche`) n'est emporté que s'il est celui d'un élément que la garde a
     # retrouvé dans le hub (un id d'ailleurs reste un 404, jamais une redirection).
-    "administratio/fiscal_years#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/exercices", p, "structure_id") },
+    "administratio/fiscal_years#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/fiscal-years", p, "structure_id") },
     # L'échéancier : la structure et l'exercice (l'année demandée, sinon celle de la barre) sont ceux que la garde a
     # retenus. `?ancienne=1` garde la page v1 (sondes de la lentille).
-    "administratio/deadlines#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/echeancier", p, "structure_id", "exercice") },
-    "administratio/subsidies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsides", p, "structure_id", "piece") },
-    "administratio/subsidies#show" => ->(p, id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => id.to_s), "structure_id", "piece") },
-    "administratio/subsidies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => "nouveau"), "structure_id", "piece") },
-    "administratio/subsidies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => id.to_s, "mode" => "modifier"), "structure_id", "piece", "mode") },
+    "administratio/deadlines#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/deadlines", p, "structure_id", "exercice") },
+    "administratio/subsidies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsidies", p, "structure_id", "piece") },
+    "administratio/subsidies#show" => ->(p, id) { avec("#{ADMINISTRATIF}/subsidies", p.merge("piece" => id.to_s), "structure_id", "piece") },
+    "administratio/subsidies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsidies", p.merge("piece" => "nouveau"), "structure_id", "piece") },
+    "administratio/subsidies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/subsidies", p.merge("piece" => id.to_s, "mode" => "modifier"), "structure_id", "piece", "mode") },
     # Les factures de vente : « nouvelle » est le tiroir `?piece=nouvelle`, dupliqué (`dupliquer`) ou prérempli depuis une
     # recette (`recette`) ; « modifier » ne s'ouvre que sur un brouillon (la garde de la v1 renvoie une émise à sa fiche).
     # Le PDF, l'envoi (Peppol, courriel), « Marquer comme envoyée » et les gestes (POST) ne redirigent jamais.
-    "administratio/sales_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/factures", p, "status", "q", "piece") },
-    "administratio/sales_invoices#show" => ->(_p, id) { "#{ADMINISTRATIF}/factures?#{{ piece: id }.to_query}" },
-    "administratio/sales_invoices#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/factures", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "recette") },
-    "administratio/sales_invoices#edit" => ->(_p, id) { "#{ADMINISTRATIF}/factures?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/sales_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/invoices", p, "status", "q", "piece") },
+    "administratio/sales_invoices#show" => ->(_p, id) { "#{ADMINISTRATIF}/invoices?#{{ piece: id }.to_query}" },
+    "administratio/sales_invoices#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/invoices", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "recette") },
+    "administratio/sales_invoices#edit" => ->(_p, id) { "#{ADMINISTRATIF}/invoices?#{{ piece: id, mode: "modifier" }.to_query}" },
     # Les frais km : le statut, l'exercice (celui de la barre, ou `tous`) et la note ouverte sont ceux que la garde a retenus.
     # « Modifier » et « Marquer payée » sont des gestes du tiroir : `geste` l'ouvre sur eux quand la personne peut les faire.
-    "administratio/mileage_claims#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/frais-km", p, "status", "exercice", "piece") },
-    "administratio/mileage_claims#show" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id }.to_query}" },
-    "administratio/mileage_claims#edit" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id, geste: "corriger" }.to_query}" },
-    "administratio/mileage_claims#pay" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id, geste: "payer" }.to_query}" },
+    "administratio/mileage_claims#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/mileage", p, "status", "exercice", "piece") },
+    "administratio/mileage_claims#show" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ piece: id }.to_query}" },
+    "administratio/mileage_claims#edit" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ piece: id, geste: "corriger" }.to_query}" },
+    "administratio/mileage_claims#pay" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ piece: id, geste: "payer" }.to_query}" },
 
     # Administratio, partie 4 : la fiche d'un exercice est un tiroir de l'écran Exercices (`?fiche=`), l'annexe son
     # mode `annexe`. L'exercice est celui que la garde a retrouvé dans le hub, `structure_id` celle de l'exercice.
-    "administratio/fiscal_years#show" => ->(p, id) { avec("#{ADMINISTRATIF}/exercices", p.merge("fiche" => id.to_s), "structure_id", "fiche") },
-    "administratio/fiscal_years#annex" => ->(p, id) { avec("#{ADMINISTRATIF}/exercices", p.merge("fiche" => id.to_s, "mode" => "annexe"), "structure_id", "fiche", "mode") },
+    "administratio/fiscal_years#show" => ->(p, id) { avec("#{ADMINISTRATIF}/fiscal-years", p.merge("fiche" => id.to_s), "structure_id", "fiche") },
+    "administratio/fiscal_years#annex" => ->(p, id) { avec("#{ADMINISTRATIF}/fiscal-years", p.merge("fiche" => id.to_s, "mode" => "annexe"), "structure_id", "fiche", "mode") },
 
     # Administratio, partie 3 : « Ajouter un membre » est un tiroir de l'écran Membres ; le listing annuel
     # des clients assujettis a sa page React (`annee` est celle que la garde a retenue ; le fichier XML,
@@ -300,39 +300,39 @@ module RedirectionReact
     # La liste : `annee` devient `exercice` (vide, `tous`), les rôles se croisent avec ceux du répertoire, le contact
     # ouvert (`piece` en v1) est celui que la garde a retrouvé dans le hub.
     "administratio/suppliers#index" => ->(p, _id) {
-      base = avec("#{ADMINISTRATIF}/fournisseurs", p, "structure_id", "exercice", "q", "tri", "sens", "contact" => "piece")
+      base = avec("#{ADMINISTRATIF}/suppliers", p, "structure_id", "exercice", "q", "tri", "sens", "contact" => "piece")
       roles = Array(p["roles"]).grep(String) & AdministratioFournisseur::ROLES
       roles.empty? ? base : "#{base}#{base.include?("?") ? "&" : "?"}#{{ "roles" => roles }.to_query}"
     },
-    "administratio/suppliers#show" => ->(p, id) { avec("#{ADMINISTRATIF}/fournisseurs", p.merge("contact" => id.to_s), "structure_id", "exercice", "contact") },
-    "administratio/suppliers#par_nom" => ->(p, _id) { avec("#{ADMINISTRATIF}/fournisseurs", p, "structure_id", "exercice", "nom") },
+    "administratio/suppliers#show" => ->(p, id) { avec("#{ADMINISTRATIF}/suppliers", p.merge("contact" => id.to_s), "structure_id", "exercice", "contact") },
+    "administratio/suppliers#par_nom" => ->(p, _id) { avec("#{ADMINISTRATIF}/suppliers", p, "structure_id", "exercice", "nom") },
     # La liste des Membres : les filtres de la v1 (`membership_type`, `fee_status`, `structure_id`) et le membre ouvert
     # (`piece`) sont ceux de l'écran React. Les panneaux (Turbo Frame), les gestes et les pages de promotion restent servis.
-    "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/membres", p, "structure_id", "membership_type", "fee_status", "piece") },
-    "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
+    "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/members", p, "structure_id", "membership_type", "fee_status", "piece") },
+    "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/members?piece=nouveau" },
     # Les pages de geste d'un membre sont des gestes de son tiroir (`?geste=`), ouverts sur un membre du hub (la garde
     # l'a retrouvé) : le type, la cotisation payée (offerte seulement s'il y en a une à régler), le registre (domicile,
     # sortie) et la section des adresses. La promotion de contacts est la page React du même nom.
-    "administratio/members#edit_type" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "type" }.to_query}" },
-    "administratio/members#edit_fee" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "payer" }.to_query}" },
-    "administratio/members#edit_registry" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "registre" }.to_query}" },
-    "administratio/members#edit_emails" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "adresses" }.to_query}" },
-    "administratio/members#from_contacts" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/promouvoir" },
+    "administratio/members#edit_type" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ piece: id, geste: "type" }.to_query}" },
+    "administratio/members#edit_fee" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ piece: id, geste: "payer" }.to_query}" },
+    "administratio/members#edit_registry" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ piece: id, geste: "registre" }.to_query}" },
+    "administratio/members#edit_emails" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ piece: id, geste: "adresses" }.to_query}" },
+    "administratio/members#from_contacts" => ->(_p, _id) { "#{ADMINISTRATIF}/members/promote" },
     # « Nouvelle période » ouvre le formulaire du barème.
-    "administratio/membership_fee_rates#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/bareme?nouvelle=1" },
+    "administratio/membership_fee_rates#new" => ->(_p, _id) { "#{ADMINISTRATIF}/members/fee-scale?nouvelle=1" },
     # Le comptoir : « nouvelle vente » est le tiroir `?piece=nouvelle`, « corriger » le mode `modifier` ; « nouveau » et
     # « modifier » d'un produit et « modifier » d'une AG sont le tiroir de leur liste (la structure de l'AG est celle que
     # la garde a retrouvée, jamais celle de la requête).
-    "administratio/sales#new" => ->(_p, _id) { "#{ADMINISTRATIF}/ventes?piece=nouvelle" },
-    "administratio/sales#edit" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id, mode: "modifier" }.to_query}" },
-    "administratio/products#new" => ->(_p, _id) { "#{ADMINISTRATIF}/produits?piece=nouveau" },
-    "administratio/products#edit" => ->(_p, id) { "#{ADMINISTRATIF}/produits?#{{ piece: id }.to_query}" },
-    "administratio/general_assemblies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/assemblees", p.merge("piece" => id.to_s), "structure_id", "piece") },
+    "administratio/sales#new" => ->(_p, _id) { "#{ADMINISTRATIF}/sales?piece=nouvelle" },
+    "administratio/sales#edit" => ->(_p, id) { "#{ADMINISTRATIF}/sales?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/products#new" => ->(_p, _id) { "#{ADMINISTRATIF}/products?piece=nouveau" },
+    "administratio/products#edit" => ->(_p, id) { "#{ADMINISTRATIF}/products?#{{ piece: id }.to_query}" },
+    "administratio/general_assemblies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/assemblies", p.merge("piece" => id.to_s), "structure_id", "piece") },
     # La page TVA d'un trimestre : structure, exercice (ou `tous`) et trimestre sont ceux que la garde a retenus
     # (jamais ceux de la requête), l'onglet des pièces et le filtre « À corriger » sont ceux de la v1. Le fichier
     # Intervat, les gestes de dépôt et de régularisation restent servis par la v1 et par l'API.
-    "administratio/tva#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva", p, "structure_id", "exercice", "quarter", "onglet", "a_corriger") },
-    "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
+    "administratio/tva#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/vat", p, "structure_id", "exercice", "quarter", "onglet", "a_corriger") },
+    "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/vat/listing", p, "structure_id", "annee") },
 
     # --- Le composer d'un événement ou d'une séance -----------------------------------
     # « Ajouter » depuis le calendrier d'un projet : le composer React, avec ce projet pour calendrier cible
@@ -369,41 +369,41 @@ module RedirectionReact
     # de la requête) : voir `redirige_recording_vers_react`. Les réglages des listes suivies
     # sont une section de la page React de la colline (son historique reste en v1 : le ••• de
     # chaque entrée y offre « Copier le lien », que l'écran React n'a pas).
-    "cloud_links#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/lien/#{id}" },
-    "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-reglages" },
-    "todolist_template_copies#new" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/modeles" },
+    "cloud_links#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/link/#{id}" },
+    "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/tasks/hill-chart#colline-reglages" },
+    "todolist_template_copies#new" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/tasks/templates" },
 
     # --- Projets et leurs outils (lot 2) --------------------------------------------
     # Même règle : `projet` est celui du recording retrouvé dans le hub. Pour un « nouveau », `id`
     # est celui du tableau, du dossier ou de l'outil où l'on écrit (l'écran React le lit en
     # `?tableau=`, `?dossier=` ou `?board=`). Une rétro et ses post-its portent leur tableau
     # (`board`) et l'étape (`step`) que la garde a retrouvés.
-    "cloud_links#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/liens/nouveau?#{{ dossier: id }.to_query}" },
-    "card_columns#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/colonnes/#{id}" },
-    "cards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/cartes/#{id}" },
+    "cloud_links#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/links/new?#{{ dossier: id }.to_query}" },
+    "card_columns#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/columns/#{id}" },
+    "cards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/cards/#{id}" },
     "retrospectives#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives/new?#{{ board: id }.to_query}" },
     "retrospectives#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{id}", p, "board", "step") },
     # L'ancre du post-it (`#retro_note_<id>`, celle de la v1) est gardée : l'écran React y fait défiler.
     "retro_notes#show" => ->(p, id) { "#{avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{p["retro"].to_i}", p, "board", "step")}#retro_note_#{id.to_i}" },
     "inbox_forwards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/forwards/#{id}" },
     # L'historique de la colline est une section de sa page React (« Historique de la progression »).
-    "hill_charts#history" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-historique" },
+    "hill_charts#history" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/tasks/hill-chart#colline-historique" },
 
     # --- Projets et leurs outils (lot 3 : messages) -----------------------------------
     # La page d'un message, et le composeur d'un tableau (`id` est celui du tableau : l'écran React
     # le lit en `?tableau=`). `projet` est celui du recording retrouvé dans le hub.
     "messages#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/#{id}" },
-    "messages#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/nouveau?#{{ tableau: id }.to_query}" },
+    "messages#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/new?#{{ tableau: id }.to_query}" },
 
     # --- Projets et leurs outils (lot 4 : documents) ------------------------------------
     # La page d'un document, et son composeur dans un dossier (`id` est celui du dossier : l'écran React
     # le lit en `?dossier=`). `projet` est celui du recording retrouvé dans le hub.
     "documents#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/document/#{id}" },
-    "documents#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/nouveau?#{{ dossier: id }.to_query}" },
+    "documents#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/new?#{{ dossier: id }.to_query}" },
 
     # --- Projets et leurs outils (lot 5 : fichiers) -------------------------------------
     # La page d'un fichier du coffre. `?ancienne=1` la garde en v1 (voir `UploadsController#show`).
-    "uploads#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/fichier/#{id}" },
+    "uploads#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/file/#{id}" },
 
     # --- Projets et leurs outils (lot 6 : pages d'outil) ---------------------------------
     # Même règle que les lots précédents (`projet` est celui du recording retrouvé dans le hub), plus les exceptions
@@ -415,12 +415,12 @@ module RedirectionReact
     # requête) ; le composeur de la colline mène à la page de la colline, où « Mettre à jour » ouvre le même geste.
     "todolists#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/todolists/#{id}" },
     "todos#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/todos/#{id}" },
-    "card_tables#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/tableaux/#{id}", p, "filter") },
-    "card_columns#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/tableaux/#{id}" },
-    "cards#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/tableaux/#{p["tableau"].to_i}/cartes/nouvelle?#{{ colonne: id }.to_query}" },
+    "card_tables#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/card-tables/#{id}", p, "filter") },
+    "card_columns#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/card-tables/#{id}" },
+    "cards#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/card-tables/#{p["tableau"].to_i}/cards/new?#{{ colonne: id }.to_query}" },
     "inboxes#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/inboxes/#{id}" },
     "retrospective_boards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives?#{{ board: id }.to_query}" },
-    "hill_charts#composer" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
+    "hill_charts#composer" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/tasks/hill-chart" },
 
     # --- Racines d'outil : Messages (PR « racines d'outil, 1/3 ») ------------------------------------------------------
     # Le tableau de messages : `id` est le tableau (l'écran React le lit en `?tableau=`), `sort` (le tri de la v1) devient
@@ -433,7 +433,7 @@ module RedirectionReact
     # Le todoset d'un projet (`id` est le todoset que la garde a retrouvé ; l'écran React sert le premier outil Tâches du
     # projet, `LienV2.todoset_lisible?`) : `q` est le « Filtrer… » que la garde a nettoyé. Les listes terminées dépliées
     # (`completed`) ne voyagent pas : l'écran React les retient par personne.
-    "todosets#show" => ->(p, _id) { avec("#{PROJETS}/#{p["projet"].to_i}/taches", p, "q") },
+    "todosets#show" => ->(p, _id) { avec("#{PROJETS}/#{p["projet"].to_i}/tasks", p, "q") },
 
     # --- Racines d'outil : Docs (PR « racines d'outil, 3/3 ») ----------------------------------------------------------
     # Un coffre « Docs & fichiers », sa racine ou un de ses dossiers (`id` est le dossier que la garde a retrouvé, rattaché à
@@ -451,7 +451,7 @@ module RedirectionReact
     # description que l'éditeur ne sait pas garder). « Modifier mes heures » : `id` est la ligne de MES heures, `retour`
     # l'événement que la garde a résolu dans le hub.
     "reporting#show" => ->(_p, id) { "#{PROJETS}/#{id}/reporting" },
-    "projects#edit" => ->(_p, id) { "#{PROJETS}/#{id}/reglages" },
+    "projects#edit" => ->(_p, id) { "#{PROJETS}/#{id}/settings" },
     "timesheets#edit" => ->(p, id) { avec("/app/timesheets/#{id}/edit", p, "retour") },
 
     # --- Sous-pages d'un événement, réglages du hub, Réseau, Contacts, Playbook (« réglages fin ») ---------------
@@ -471,16 +471,16 @@ module RedirectionReact
     # le formulaire s'ouvre dans la page React ; `?ancienne=1` garde la page v1, que prouve le banc Lexxy).
     # « Réglages de l'outil » d'un projet (nom, cases propres au type, retrait) : `projet` est celui que la garde a
     # retrouvé dans le hub, `id` l'outil. Les onglets, le Chat et le Calendrier ; `?ancienne=1` garde la page v1.
-    "tools#edit" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/reglages/outils/#{id}" },
+    "tools#edit" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/settings/tools/#{id}" },
     # Le sélecteur de hub : l'écran « Mes hubs » de l'app. Une personne sans hub et `?ancienne=1`
     # gardent la page v1 (`HubsController#index`).
     "hubs#index" => ->(_p, _id) { "/app/hubs" },
     # Les catégories financières du hub (admin du hub, sans la lentille `administratio`) et la fusion de personnes du hub
     # (`survivor_id` et `absorbed_id` sont ceux que la garde a retrouvés dans le hub, jamais ceux de la requête).
-    "hub_settings/finance_categories#index" => ->(_p, _id) { "#{REGLAGES}/categories-financieres" },
+    "hub_settings/finance_categories#index" => ->(_p, _id) { "#{REGLAGES}/finance-categories" },
     "adminland/people_merges#new" => ->(p, _id) { avec("#{REGLAGES_SIMPLES}/people-merges", p, "survivor_id", "absorbed_id") },
     # Un outil Participants posé sur un projet qui n'est pas une formation : vide, l'accueil React du projet ; avec des
-    # inscriptions, des tarifs ou des packs (`donnees`), son écran `/app/projets/:projet/participants/:liste`, où `?collect=`
+    # inscriptions, des tarifs ou des packs (`donnees`), son écran `/app/projects/:projet/participants/:liste`, où `?collect=`
     # ouvre « Encaisser » sur une ligne (la page d'une formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
     "participant_lists#show" => ->(p, id) do
       projet = "#{PROJETS}/#{p["projet"].to_i}"
@@ -488,8 +488,8 @@ module RedirectionReact
     end,
     "hub_settings/dashboard#index" => ->(_p, _id) { REGLAGES_SIMPLES },
     "hub_settings/trash#index" => ->(_p, _id) { "#{REGLAGES}/trash" },
-    "hub_settings/templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles" },
-    "hub_settings/templates#archived" => ->(_p, _id) { "#{REGLAGES}/modeles" },
+    "hub_settings/templates#index" => ->(_p, _id) { "#{REGLAGES}/templates" },
+    "hub_settings/templates#archived" => ->(_p, _id) { "#{REGLAGES}/templates" },
     "hub_settings/reassignments#new" => ->(p, _id) { avec("#{REGLAGES_SIMPLES}/reassign", p, "person_id", "project_id") },
     "hub_settings/carnets#new" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
     "hub_settings/carnets#show" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
@@ -500,10 +500,10 @@ module RedirectionReact
     "network/nova_skills#edit" => ->(_p, _id) { "/app/network/nova" },
     # Contacts : « Modifier » mène au formulaire React quand les notes tiennent dans l'éditeur ; sinon, et en `?ancienne=1`
     # (sonde de la lentille), la page v1 reste servie.
-    "contacto/contacts#edit" => ->(_p, id) { "#{CONTACTS}/#{id}/modifier" },
+    "contacto/contacts#edit" => ->(_p, id) { "#{CONTACTS}/#{id}/edit" },
     # Playbook : « Modifier » un chapitre ou une page mène au formulaire React quand le texte tient dans l'éditeur.
-    "playbook_chapters#edit" => ->(_p, id) { "/app/playbook/chapitres/#{id}/modifier" },
-    "playbook_pages#edit" => ->(_p, id) { "/app/playbook/pages/#{id}/modifier" },
+    "playbook_chapters#edit" => ->(_p, id) { "/app/playbook/chapters/#{id}/edit" },
+    "playbook_pages#edit" => ->(_p, id) { "/app/playbook/pages/#{id}/edit" },
 
     # --- Les écrans transverses du hub -------------------------------------------------
     # Tout (le lanceur, Messages, Fichiers, Tâches et Commentaires), les Rapports, Mon activité, les Signets et Mes heures. La
@@ -518,13 +518,13 @@ module RedirectionReact
     "everything#files" => ->(p, _id) { avec("#{TOUT}/files", p, "person" => "person_id") },
     "everything#comments" => ->(p, _id) { avec("#{TOUT}/comments", p, "person" => "person_id") },
     "reports#index" => ->(_p, _id) { RAPPORTS },
-    "reports#upcoming" => ->(_p, _id) { "#{RAPPORTS}/a-venir" },
-    "reports#overdue" => ->(_p, _id) { "#{RAPPORTS}/retards" },
-    "reports#unassigned" => ->(_p, _id) { "#{RAPPORTS}/non-assignes" },
+    "reports#upcoming" => ->(_p, _id) { "#{RAPPORTS}/upcoming" },
+    "reports#overdue" => ->(_p, _id) { "#{RAPPORTS}/overdue" },
+    "reports#unassigned" => ->(_p, _id) { "#{RAPPORTS}/unassigned" },
     # Le débit : l'écran React offre 7, 30 ou 90 jours (comme la v1) et les trois types ; le reste tombe.
     "reports#throughput" => ->(p, _id) {
       bornes = { "days" => (p["days"] if %w[7 30 90].include?(p["days"])), "kind" => (p["kind"] if %w[todo card].include?(p["kind"])) }.compact
-      avec("#{RAPPORTS}/debit", bornes, "days", "kind")
+      avec("#{RAPPORTS}/throughput", bornes, "days", "kind")
     },
     # Les feuilles de temps : dates, personne et projet sont ceux que la garde a retenus (personne du hub, projet actif du hub).
     "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
@@ -556,10 +556,10 @@ module RedirectionReact
     "account#api_tokens" => ->(_p, _id) { "#{COMPTE}/api_tokens" },
 
     # --- Réglages du hub (admins du hub) ---------------------------------------
-    # Deux familles d'adresses React : `/app/hub/reglages/…` (organisation, données,
+    # Deux familles d'adresses React : `/app/hub/settings/…` (organisation, données,
     # Semos, carnets) et `/app/hub/settings/…` (réglages simples).
     "hub_settings/poles#index" => ->(_p, _id) { "#{REGLAGES}/poles" },
-    "hub_settings/message_categories#index" => ->(_p, _id) { "#{REGLAGES}/categories-messages" },
+    "hub_settings/message_categories#index" => ->(_p, _id) { "#{REGLAGES}/message-categories" },
     "hub_settings/exports#index" => ->(_p, _id) { "#{REGLAGES}/exports" },
     "hub_settings/email_deliveries#index" => ->(p, _id) { avec("#{REGLAGES}/emails", p, "q", "kind", "status", "page") },
     "hub_settings/marketplace#show" => ->(_p, _id) { "#{REGLAGES}/marketplace" },
@@ -572,33 +572,33 @@ module RedirectionReact
     "hub_settings/google_calendar#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/google-calendar" },
     "hub_settings/api_tokens#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/api-tokens" },
     # Réglages du hub, lot 3.
-    "hub_settings/groups#index" => ->(_p, _id) { "#{REGLAGES}/groupes" },
-    "hub_settings/tools#index" => ->(_p, _id) { "#{REGLAGES}/outils" },
-    "hub_settings/projects#index" => ->(_p, _id) { "#{REGLAGES}/projets" },
+    "hub_settings/groups#index" => ->(_p, _id) { "#{REGLAGES}/groups" },
+    "hub_settings/tools#index" => ->(_p, _id) { "#{REGLAGES}/tools" },
+    "hub_settings/projects#index" => ->(_p, _id) { "#{REGLAGES}/projects" },
     "hub_settings/school_holidays#index" => ->(_p, _id) { CONGES_SCOLAIRES },
-    "hub_settings/meeting_types#index" => ->(_p, _id) { "#{REGLAGES}/types-reunion" },
-    "hub_settings/meeting_types#show" => ->(_p, _id) { "#{REGLAGES}/types-reunion" },
+    "hub_settings/meeting_types#index" => ->(_p, _id) { "#{REGLAGES}/meeting-types" },
+    "hub_settings/meeting_types#show" => ->(_p, _id) { "#{REGLAGES}/meeting-types" },
     "hub_settings/nova_skills#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/nova_skill_repos#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/semos_outlets#index" => ->(_p, _id) { "#{REGLAGES}/semos-outlets" },
     # Personnes et rôles : l'écran React porte la liste (nom, connexion, dernière visite, rôle, niveau Projets, accès aux
     # lentilles, menu), l'invitation en lot et l'étape « dans quels projets ? ». Cette étape (`invitation_assignments#new`)
     # est `?affecter=` de la même page : `user_ids` est celui que la garde a borné au hub (jamais celui de la requête).
-    "hub_settings/people#index" => ->(_p, _id) { "#{REGLAGES}/personnes" },
-    "hub_settings/invitation_assignments#new" => ->(p, _id) { avec("#{REGLAGES}/personnes", p, "affecter" => "user_ids") },
+    "hub_settings/people#index" => ->(_p, _id) { "#{REGLAGES}/people" },
+    "hub_settings/invitation_assignments#new" => ->(p, _id) { avec("#{REGLAGES}/people", p, "affecter" => "user_ids") },
     # Gestes isolés : la bibliothèque des modèles de liste (liste, ajout, modification, suppression) et la
     # page d'un type de réunion. Le modèle ou le type est celui que la garde a retrouvé dans le hub (un id
     # étranger reste un 404).
-    "hub_settings/todolist_templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
-    "hub_settings/todolist_templates#show" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
+    "hub_settings/todolist_templates#index" => ->(_p, _id) { "#{REGLAGES}/list-templates" },
+    "hub_settings/todolist_templates#show" => ->(_p, _id) { "#{REGLAGES}/list-templates" },
     "meeting_types#show" => ->(_p, id) { "#{REUNIONS}/types/#{id}" },
     # La page d'un dossier de projets : le hub est retenu par la garde (le dossier est cherché dans le hub courant).
-    "folders#show" => ->(p, id) { avec("#{PROJETS}/dossiers/#{id}", p, "hub") },
+    "folders#show" => ->(p, id) { avec("#{PROJETS}/folders/#{id}", p, "hub") },
 
     # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde (jamais celui de la
     # requête). Le contrôleur ne redirige pas une création lancée depuis une lentille (`return_to`,
     # `training_type_id`) : l'écran React ne sait pas y ramener.
-    "projects#new" => ->(p, _id) { avec("#{PROJETS}/nouveau", p, "hub", "type" => "kind") },
+    "projects#new" => ->(p, _id) { avec("#{PROJETS}/new", p, "hub", "type" => "kind") },
     # L'annuaire des projets : la vue « Tous les projets » de l'écran React ; `scope=mine` en est la vue par défaut.
     "projects#directory" => ->(p, _id) { p["scope"] == "mine" ? PROJETS : "#{PROJETS}?vue=tous" },
 
@@ -636,7 +636,7 @@ module RedirectionReact
     "my_semisto/experience#show" => ->(_p, id) { "#{MEMBRE}/experience/#{id}" },
     "my_semisto/experience#conversation" => ->(p, id) { "#{MEMBRE}/experience/#{id}/messages/#{p["relais"].to_i}" },
     "my_semisto/experience#expenses" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/expenses" },
-    "my_semisto/experience#attendance" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/presences" },
+    "my_semisto/experience#attendance" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/attendance" },
     "my_semisto/semos#show" => ->(_p, _id) { SEMOS },
     "my_semisto/semos#charter" => ->(_p, _id) { "#{SEMOS}/charter" },
     # La v1 dit `a` (le destinataire), l'écran React `to`.
@@ -668,9 +668,9 @@ module RedirectionReact
     end
 
     # Le Rapprochement React d'après les paramètres de la page v1 (`vue`, `account`, `direction`, `month`, `q`, `page`,
-    # `tx`). `base` : `/app/administratif/rapprochement` pour une redirection, l'adresse du routeur de l'app
-    # (`/administratif/rapprochement`) pour le `retour` d'une pièce créée depuis un mouvement.
-    def rapprochement(params, base: "#{ADMINISTRATIF}/rapprochement")
+    # `tx`). `base` : `/app/administration/reconciliation` pour une redirection, l'adresse du routeur de l'app
+    # (`/administration/reconciliation`) pour le `retour` d'une pièce créée depuis un mouvement.
+    def rapprochement(params, base: "#{ADMINISTRATIF}/reconciliation")
       avec(base, params, "q", "page", "exercice", "status" => "vue", "compte" => "account", "sens" => "direction", "mois" => "month", "piece" => "tx")
     end
 

@@ -42,7 +42,7 @@ class FichePersonneV2Test < ApplicationSystemTestCase
     bascule_sur_le_hub!
     [ 1280, 390, 320 ].each do |largeur|
       en_mobile(largeur: largeur, hauteur: 900) do
-        visit "/app/projets/#{@projet.id}/personnes"
+        visit "/app/projects/#{@projet.id}/people"
         nom = find("[data-testid=person-name]", text: "Camille", wait: ATTENTE_SERVEUR)
         nom.click
         within("[data-testid=person-card]", wait: ATTENTE_SERVEUR) do
@@ -68,7 +68,7 @@ class FichePersonneV2Test < ApplicationSystemTestCase
     sign_in_as @moi
     bascule_sur_le_hub!
     en_mobile(largeur: 320, hauteur: 640) do
-      visit "/app/projets/#{@projet.id}/personnes"
+      visit "/app/projects/#{@projet.id}/people"
       # La liste entière d'abord : un nom saisi pendant qu'elle se compose peut être remplacé sous le clic.
       assert_selector "[data-testid=person-name]", count: 10, wait: ATTENTE_SERVEUR
       hauteur = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
@@ -88,7 +88,7 @@ class FichePersonneV2Test < ApplicationSystemTestCase
   test "« Les tâches de » et « Ce que … a fait récemment » mènent aux écrans React, dans le hub de la fiche" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    visit "/app/projets/#{@projet.id}/personnes"
+    visit "/app/projects/#{@projet.id}/people"
     find("[data-testid=person-name]", text: "Camille", wait: ATTENTE_SERVEUR).click
     within("[data-testid=person-card]", wait: ATTENTE_SERVEUR) do
       assert_selector "a[href='/app/people/#{@autre.id}/activity?hub=#{@hub.id}']", text: "a fait récemment"

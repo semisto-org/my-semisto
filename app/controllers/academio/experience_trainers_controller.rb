@@ -7,7 +7,7 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      redirige_vers_react # les formateurs invités sont en React (`/app/academy/experience/formateurs`)
+      redirige_vers_react # les formateurs invités sont en React (`/app/academy/experience/trainers`)
     end
 
     def create

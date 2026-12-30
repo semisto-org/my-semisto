@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 
-// L'accueil d'Administratif (GET /my/administratif/accueil), réservé à la
+// L'accueil d'Administratif (GET /my/administration/home), réservé à la
 // lentille `administratio` (403 `insufficient_scope` sans elle). Les types
 // suivent l'entrée OpenAPI de la même route. Les liens (`url`) mènent à
 // l'écran v2 quand il existe, sinon à l'écran v1, la structure et l'exercice
@@ -99,7 +99,7 @@ export function requeteAccueil(choix: ChoixAdministratif): string {
   const params = new URLSearchParams();
   for (const [cle, valeur] of Object.entries(choix)) if (valeur) params.set(cle, valeur);
   const q = params.toString();
-  return `/my/administratif/accueil${q ? `?${q}` : ""}`;
+  return `/my/administration/home${q ? `?${q}` : ""}`;
 }
 
 export function useAccueilAdministratif(choix: ChoixAdministratif, actif: boolean) {
@@ -131,13 +131,13 @@ export type Colonnes = {
 
 // PATCH (l'ordre complet et les masquées) ou DELETE (retour au défaut).
 export function enregistrerColonnes(table: string, choix: { ordre: string[]; masquees: string[] } | null) {
-  return api<{ colonnes: Colonnes }>(`/my/administratif/colonnes/${table}`, {
+  return api<{ colonnes: Colonnes }>(`/my/administration/columns/${table}`, {
     method: choix ? "PATCH" : "DELETE",
     body: choix ? { order: choix.ordre, hidden: choix.masquees } : undefined,
   }).then((r) => r.colonnes);
 }
 
-// ── Les dépenses (GET /my/administratif/depenses et /depenses/:id) ───────────
+// ── Les dépenses (GET /my/administration/expenses et /depenses/:id) ───────────
 
 export type Option = { cle: string; libelle: string };
 
@@ -282,7 +282,7 @@ export function requeteDepenses(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/depenses${q ? `?${q}` : ""}`;
+  return `/my/administration/expenses${q ? `?${q}` : ""}`;
 }
 
 export function useDepenses(params: URLSearchParams, actif: boolean) {
@@ -298,28 +298,28 @@ export function useDepenses(params: URLSearchParams, actif: boolean) {
 // Le verrou d'une pièce d'un exercice clôturé (v1 : « Exercice X clôturé »).
 export type ExerciceClos = { exercice: string; libres: string[] };
 
-// ── La mémoire des filtres (GET/PUT /my/administratif/filtres/:liste) ───────
+// ── La mémoire des filtres (GET/PUT /my/administration/filters/:liste) ───────
 // Même mémoire que les listes v1 (la session, par hub et par liste).
 
-export type ListeMemorisee = "depenses" | "recettes";
+export type ListeMemorisee = "expenses" | "revenues";
 
 export function lireFiltresRetenus(liste: ListeMemorisee, signal?: AbortSignal) {
-  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { signal }).then((r) => r.filtres ?? {});
+  return api<{ filtres?: Record<string, string> }>(`/my/administration/filters/${liste}`, { signal }).then((r) => r.filtres ?? {});
 }
 
 export function retenirFiltres(liste: ListeMemorisee, filtres: Record<string, string>) {
-  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { method: "PUT", body: { filtres }, keepalive: true });
+  return api<{ filtres?: Record<string, string> }>(`/my/administration/filters/${liste}`, { method: "PUT", body: { filtres }, keepalive: true });
 }
 
 export function useDepense(id: number | null) {
   return useQuery<FicheDepense>({
     queryKey: ["administratif", "depense", id],
-    queryFn: ({ signal }) => api<{ depense: FicheDepense }>(`/my/administratif/depenses/${id}`, { signal }).then((r) => r.depense),
+    queryFn: ({ signal }) => api<{ depense: FicheDepense }>(`/my/administration/expenses/${id}`, { signal }).then((r) => r.depense),
     enabled: id !== null,
   });
 }
 
-// ── Les fournisseurs (GET /my/administratif/fournisseurs, /:id, /par-nom) ───
+// ── Les fournisseurs (GET /my/administration/suppliers, /:id, /by-name) ───
 
 export type LigneFournisseur = {
   // La clé de la rangée : « c<id> » pour un contact, « n:<nom> » pour un nom tapé.
@@ -427,7 +427,7 @@ export function requeteFournisseurs(params: URLSearchParams): string {
   }
   for (const r of params.getAll("roles[]")) p.append("roles[]", r);
   const q = p.toString();
-  return `/my/administratif/fournisseurs${q ? `?${q}` : ""}`;
+  return `/my/administration/suppliers${q ? `?${q}` : ""}`;
 }
 
 export function useFournisseurs(params: URLSearchParams, actif: boolean) {
@@ -445,7 +445,7 @@ export const CHAMPS_CONTACT = ["organisation_name", "first_name", "last_name", "
 export type ChampContact = (typeof CHAMPS_CONTACT)[number];
 
 export function modifierFournisseur(id: number, champs: Partial<Record<ChampContact, string>>) {
-  return api<{ fournisseur: FicheFournisseur }>(`/my/administratif/fournisseurs/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
+  return api<{ fournisseur: FicheFournisseur }>(`/my/administration/suppliers/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
 }
 
 // Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
@@ -457,7 +457,7 @@ export function useFournisseur(choix: { contact: number | null; nom: string | nu
   }
   if (choix.contact === null && choix.nom) p.set("nom", choix.nom);
   const q = p.toString();
-  const chemin = `/my/administratif/fournisseurs/${choix.contact ?? "par-nom"}${q ? `?${q}` : ""}`;
+  const chemin = `/my/administration/suppliers/${choix.contact ?? "by-name"}${q ? `?${q}` : ""}`;
   return useQuery<FicheFournisseur>({
     queryKey: ["administratif", "fournisseur", chemin],
     queryFn: ({ signal }) => api<{ fournisseur: FicheFournisseur }>(chemin, { signal }).then((r) => r.fournisseur),
@@ -488,7 +488,7 @@ export function messageRefus(r: Refus, defaut = "L'enregistrement n'a pas abouti
 }
 
 export function enregistrerChamp(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneDepense }>(`/my/administratif/depenses/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneDepense }>(`/my/administration/expenses/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 export type OptionsDepense = {
@@ -558,25 +558,25 @@ export function useFormulaireDepense({
   const q = p.toString();
   return useQuery<FormulaireDepense>({
     queryKey: ["administratif", "formulaire-depense", id, dupliquer, depuis],
-    queryFn: ({ signal }) => api<{ formulaire: FormulaireDepense }>(`/my/administratif/depenses/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireDepense }>(`/my/administration/expenses/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
   });
 }
 
 export function enregistrerDepense(id: number | null, corps: Record<string, unknown>) {
-  return api<{ depense: FicheDepense }>(id ? `/my/administratif/depenses/${id}` : "/my/administratif/depenses", {
+  return api<{ depense: FicheDepense }>(id ? `/my/administration/expenses/${id}` : "/my/administration/expenses", {
     method: id ? "PATCH" : "POST",
     body: corps,
   }).then((r) => r.depense);
 }
 
 export function supprimerDepense(id: number, motif: string) {
-  return api<void>(`/my/administratif/depenses/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+  return api<void>(`/my/administration/expenses/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
 }
 
 export function retirerJustificatif(id: number, attachmentId: number) {
-  return api<{ depense: FicheDepense }>(`/my/administratif/depenses/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.depense);
+  return api<{ depense: FicheDepense }>(`/my/administration/expenses/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.depense);
 }
 
 // ── Les Recettes (sur le patron des Dépenses) ────────────────────────────────
@@ -667,7 +667,7 @@ export function requeteRecettes(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/recettes${q ? `?${q}` : ""}`;
+  return `/my/administration/revenues${q ? `?${q}` : ""}`;
 }
 
 export function useRecettes(params: URLSearchParams, actif: boolean) {
@@ -683,13 +683,13 @@ export function useRecettes(params: URLSearchParams, actif: boolean) {
 export function useRecette(id: number | null) {
   return useQuery<FicheRecette>({
     queryKey: ["administratif", "recette", id],
-    queryFn: ({ signal }) => api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}`, { signal }).then((r) => r.recette),
+    queryFn: ({ signal }) => api<{ recette: FicheRecette }>(`/my/administration/revenues/${id}`, { signal }).then((r) => r.recette),
     enabled: id !== null,
   });
 }
 
 export function enregistrerChampRecette(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneRecette }>(`/my/administratif/recettes/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneRecette }>(`/my/administration/revenues/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 export type OptionsRecette = {
@@ -746,29 +746,29 @@ export function useFormulaireRecette({
   const q = p.toString();
   return useQuery<FormulaireRecette>({
     queryKey: ["administratif", "formulaire-recette", id, dupliquer, depuis],
-    queryFn: ({ signal }) => api<{ formulaire: FormulaireRecette }>(`/my/administratif/recettes/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireRecette }>(`/my/administration/revenues/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
   });
 }
 
 export function enregistrerRecette(id: number | null, corps: Record<string, unknown>) {
-  return api<{ recette: FicheRecette }>(id ? `/my/administratif/recettes/${id}` : "/my/administratif/recettes", {
+  return api<{ recette: FicheRecette }>(id ? `/my/administration/revenues/${id}` : "/my/administration/revenues", {
     method: id ? "PATCH" : "POST",
     body: corps,
   }).then((r) => r.recette);
 }
 
 export function supprimerRecette(id: number, motif: string) {
-  return api<void>(`/my/administratif/recettes/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+  return api<void>(`/my/administration/revenues/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
 }
 
 export function retirerJustificatifRecette(id: number, attachmentId: number) {
-  return api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
+  return api<{ recette: FicheRecette }>(`/my/administration/revenues/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
 }
 
 // ── Les Mouvements (le grand livre) ──────────────────────────────────────────
-// La coquille et les colonnes viennent de /my/administratif/mouvements ; les
+// La coquille et les colonnes viennent de /my/administration/transactions ; les
 // rangées, onglets, totaux, la cellule et les gestes, de l'API du grand livre
 // (/administratio/transactions, #76).
 
@@ -842,7 +842,7 @@ export function useMouvements(params: URLSearchParams, actif: boolean) {
     queryKey: ["administratif", "mouvements", cadre.toString(), status, q, compte],
     queryFn: async ({ signal }) => {
       const c = await api<{ administratif_mouvements: Pick<ListeMouvements, "contexte" | "barre" | "colonnes"> }>(
-        `/my/administratif/mouvements${cadre.toString() ? `?${cadre}` : ""}`,
+        `/my/administration/transactions${cadre.toString() ? `?${cadre}` : ""}`,
         { signal },
       ).then((r) => r.administratif_mouvements);
       const p = new URLSearchParams({ all: "true" });
@@ -881,7 +881,7 @@ export function useMouvement(id: number | null) {
     queryFn: ({ signal }) =>
       Promise.all([
         api<{ transaction: LigneMouvement }>(`/administratio/transactions/${id}`, { signal }),
-        api<{ mouvement: Omit<FicheMouvement, keyof LigneMouvement> & { id: number } }>(`/my/administratif/mouvements/${id}`, { signal }),
+        api<{ mouvement: Omit<FicheMouvement, keyof LigneMouvement> & { id: number } }>(`/my/administration/transactions/${id}`, { signal }),
       ]).then(([l, m]) => ({ ...l.transaction, ...m.mouvement })),
     enabled: id !== null,
   });
@@ -924,7 +924,7 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
 export type GroupeOptions = { libelle: string | null; options: Option[] };
 
 export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
-  return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+  return api<{ contacts: Option[] }>(`/my/administration/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
 }
 
 // The planned costs still open of an Academy session, for an expense put on it
@@ -945,7 +945,7 @@ export function useOpenBudgetLines(projectId: string, expenseId: number | null) 
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ project_id: projectId });
       if (expenseId) params.set("expense_id", String(expenseId));
-      return api<{ budget_lines: OpenBudgetLine[] }>(`/my/administratif/budget_lines?${params}`, { signal }).then((r) => r.budget_lines);
+      return api<{ budget_lines: OpenBudgetLine[] }>(`/my/administration/budget_lines?${params}`, { signal }).then((r) => r.budget_lines);
     },
     enabled: projectId !== "",
   });
@@ -953,7 +953,7 @@ export function useOpenBudgetLines(projectId: string, expenseId: number | null) 
 
 // Créer une organisation à la volée depuis un champ Client ou Fournisseur.
 export function creerContact(label: string): Promise<Option> {
-  return api<{ contact: Option }>("/my/administratif/contacts", { method: "POST", body: { label } }).then((r) => r.contact);
+  return api<{ contact: Option }>("/my/administration/contacts", { method: "POST", body: { label } }).then((r) => r.contact);
 }
 
 // `ventiles` : les seuls projets déjà ventilés sur les dépenses ou les recettes
@@ -961,11 +961,11 @@ export function creerContact(label: string): Promise<Option> {
 export function chercherProjets(q: string, signal?: AbortSignal, ventiles?: "depenses" | "recettes"): Promise<GroupeOptions[]> {
   const params = new URLSearchParams({ q });
   if (ventiles) params.set("ventiles", ventiles);
-  return api<{ groupes: GroupeOptions[] }>(`/my/administratif/projets?${params}`, { signal }).then((r) => r.groupes);
+  return api<{ groupes: GroupeOptions[] }>(`/my/administration/projects?${params}`, { signal }).then((r) => r.groupes);
 }
 
 // ── Le Rapprochement ─────────────────────────────────────────────────────────
-// La coquille vient de /my/administratif/rapprochement ; la file, ses
+// La coquille vient de /my/administration/reconciliation ; la file, ses
 // propositions notées, les vues écartés et rapprochés et la recherche, de
 // /administratio/reconciliation (A6) ; les gestes, de /administratio/transactions/:id/….
 
@@ -1039,7 +1039,7 @@ export function useRapprochement(params: URLSearchParams, actif: boolean) {
     queryKey: ["administratif", "rapprochement", cadre.toString(), filtres.toString()],
     queryFn: async ({ signal }) => {
       const c = await api<{ administratif_rapprochement: Pick<FileRapprochement, "contexte" | "barre"> }>(
-        `/my/administratif/rapprochement${cadre.toString() ? `?${cadre}` : ""}`,
+        `/my/administration/reconciliation${cadre.toString() ? `?${cadre}` : ""}`,
         { signal },
       ).then((r) => r.administratif_rapprochement);
       if (c.contexte.exercice) filtres.set("year", String(c.contexte.exercice));

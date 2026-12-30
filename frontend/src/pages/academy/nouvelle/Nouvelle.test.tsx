@@ -45,8 +45,8 @@ function stub({ grants = ["academio"], creation = { status: 201, corps: { sessio
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/academy/nouvelle") && init?.method === "POST") return ok(creation.corps, creation.status);
-      if (url.includes("/my/academy/nouvelle")) {
+      if (url.includes("/my/academy/sessions/new") && init?.method === "POST") return ok(creation.corps, creation.status);
+      if (url.includes("/my/academy/sessions/new")) {
         const type = new URL(url, "http://x").searchParams.get("type");
         return ok({ academy_nouvelle: type ? avecType(Number(type)) : SANS_TYPE });
       }
@@ -74,7 +74,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("sans type : le fil d'Ariane, le titre, le choix du type, et rien d'autre", async () => {
     stub();
-    renderPage("/academy/nouvelle");
+    renderPage("/academy/sessions/new");
     const type = await screen.findByRole("combobox", { name: "Type d'activité" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getAllByRole("link").map((l) => l.textContent)).toEqual(["Academy", "Activités"]);
@@ -89,7 +89,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("chercher un type au clavier le choisit, le formulaire se remplit de son gabarit, le focus reste dans le champ", async () => {
     stub();
-    const router = renderPage("/academy/nouvelle");
+    const router = renderPage("/academy/sessions/new");
     const type = await screen.findByRole("combobox", { name: "Type d'activité" });
     type.focus();
     fireEvent.change(type, { target: { value: "foret" } });
@@ -113,7 +113,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("un type sans workflow le dit, sans case à cocher", async () => {
     stub();
-    renderPage("/academy/nouvelle?type=2");
+    renderPage("/academy/sessions/new?type=2");
     const workflow = await screen.findByTestId("workflow");
     expect(within(workflow).queryByRole("checkbox")).toBeNull();
     expect(workflow).toHaveTextContent("« Taille d'été » n'a pas encore de workflow.");
@@ -121,7 +121,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("les journées : en ajouter met le focus sur sa date, en retirer le rend à la voisine", async () => {
     stub();
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     expect(screen.queryByRole("button", { name: /Retirer cette journée/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+ Ajouter une journée" }));
@@ -136,7 +136,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("le lieu et les animateur·rices se cherchent ; retirer une pastille garde le focus", async () => {
     stub();
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const lieu = screen.getByRole("combobox", { name: "Lieu" });
     lieu.focus();
@@ -159,7 +159,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("Échap referme la liste sans rien choisir", async () => {
     stub();
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const lieu = screen.getByRole("combobox", { name: "Lieu" });
     lieu.focus();
@@ -173,7 +173,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("créer envoie le formulaire au service v1 puis ouvre la page de la session", async () => {
     const appels = stub();
-    const router = renderPage("/academy/nouvelle?type=1");
+    const router = renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     fireEvent.change(screen.getByRole("textbox", { name: "Nom de la session" }), { target: { value: "Forêt comestible 2027" } });
     fireEvent.change(screen.getAllByTestId("journee-date")[0]!, { target: { value: "2027-01-09" } });
@@ -183,7 +183,7 @@ describe("Academy, Nouvelle activité", () => {
     fireEvent.click(screen.getByRole("button", { name: "Créer l'activité" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/77"));
     const post = appels.find((a) => a.methode === "POST")!;
-    expect(post.url).toBe("/api/v1/my/academy/nouvelle");
+    expect(post.url).toBe("/api/v1/my/academy/sessions/new");
     expect(post.corps).toEqual({
       session: {
         training_type_id: 1, name: "Forêt comestible 2027", training_location_id: null, price_euros: "1450", deposit_euros: "725", vat_rate: "21",
@@ -195,7 +195,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("un refus (422) affiche les messages de la v1 et y met le focus ; rien n'est quitté", async () => {
     const appels = stub({ creation: { status: 422, corps: { error: { code: "invalid", messages: ["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"] } } } });
-    const router = renderPage("/academy/nouvelle?type=1");
+    const router = renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const creer = screen.getByRole("button", { name: "Créer l'activité" });
     fireEvent.click(creer);
@@ -203,13 +203,13 @@ describe("Academy, Nouvelle activité", () => {
     expect(erreurs).toHaveAttribute("role", "alert");
     expect(within(erreurs).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"]);
     await waitFor(() => expect(document.activeElement).toBe(erreurs));
-    expect(router.state.location.pathname).toBe("/academy/nouvelle");
+    expect(router.state.location.pathname).toBe("/academy/sessions/new");
     expect(appels.filter((a) => a.methode === "POST")).toHaveLength(1);
   });
 
   it("un nom vide : rien n'est envoyé, le champ est marqué invalide et prend le focus", async () => {
     const appels = stub();
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const nom = screen.getByRole("textbox", { name: "Nom de la session" });
     fireEvent.change(nom, { target: { value: "  " } });
@@ -224,7 +224,7 @@ describe("Academy, Nouvelle activité", () => {
 
   it("« aucun résultat » est une option inerte de la liste", async () => {
     stub();
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const lieu = screen.getByRole("combobox", { name: "Lieu" });
     lieu.focus();
@@ -244,7 +244,7 @@ describe("Academy, Nouvelle activité", () => {
       }
       return fetchInitial(u, i);
     }));
-    renderPage("/academy/nouvelle?type=1");
+    renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const creer = screen.getByRole("button", { name: "Créer l'activité" });
     fireEvent.click(creer);
@@ -258,9 +258,9 @@ describe("Academy, Nouvelle activité", () => {
 
   it("sans la lentille : ni requête ni formulaire, l'accès réservé", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/academy/nouvelle");
+    renderPage("/academy/sessions/new");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/academy/nouvelle"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/academy/sessions/new"))).toBe(false);
   });
 
   it("la recherche ignore les accents et la casse", () => {

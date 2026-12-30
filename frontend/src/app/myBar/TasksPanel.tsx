@@ -223,7 +223,7 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
         {title}
       </Link>
     ) : line.t.in_todoset && line.t.project_id ? (
-      <Link to={`/projets/${line.t.project_id}/todos/${line.t.id}`} className={titleClass}>
+      <Link to={`/projects/${line.t.project_id}/todos/${line.t.id}`} className={titleClass}>
         {title}
       </Link>
     ) : (

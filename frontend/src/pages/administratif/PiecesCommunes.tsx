@@ -15,7 +15,7 @@ import { LogoCompte, nomsDesComptes } from "./LogoCompte";
 
 // Comment un écran nomme ses pièces (les deux sont au féminin).
 export type Ecran = {
-  // L'adresse de l'écran dans l'application (« /administratif/depenses »).
+  // L'adresse de l'écran dans l'application (« /administration/expenses »).
   base: string;
   // « dépense », « dépenses », « Dépense ».
   singulier: string;
@@ -60,7 +60,7 @@ export function avec(base: string, params: URLSearchParams, changements: Record<
 // Le retour d'une pièce créée depuis un mouvement : le Rapprochement avec ses filtres
 // (`retour=` en paramètre). Borné à un chemin du Rapprochement, jamais une adresse
 // externe : tout autre valeur retombe sur le Rapprochement nu.
-export const RAPPROCHEMENT = "/administratif/rapprochement";
+export const RAPPROCHEMENT = "/administration/reconciliation";
 export function retourRapprochement(params: URLSearchParams): string {
   const brut = params.get("retour") ?? "";
   const ok = brut === RAPPROCHEMENT || brut.startsWith(`${RAPPROCHEMENT}?`);

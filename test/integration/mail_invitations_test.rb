@@ -53,7 +53,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
     assert_equal [ "done", @me, @me ], [ conversation.status, conversation.assignee, conversation.latest_message.author ]
 
     row = agenda["invitations"].sole
-    assert_equal [ "Visite du jardin", false, "Wallonie", "/ouvrir/mail/#{conversation.id}" ], row.values_at("title", "tentative", "mailbox", "url")
+    assert_equal [ "Visite du jardin", false, "Wallonie", "/open/mail/#{conversation.id}" ], row.values_at("title", "tentative", "mailbox", "url")
     assert_equal [ "Visite du jardin" ], json["agenda"]["invitations_a_venir"]["semaine_prochaine"].map { |i| i["title"] }
 
     answer("tentative")
@@ -127,7 +127,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
                               recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 1, 5, 14), ends_at: Time.zone.local(2027, 1, 5, 15)))
     event.recordable.update_columns(google_event_id: "abc123")
     invite(uid: "abc123@google.com", partstat: "ACCEPTED") # garde-donnees: ok, a Google event id, nobody's address
-    assert_equal "/ouvrir/recording/#{event.id}", shown["event_url"]
+    assert_equal "/open/recording/#{event.id}", shown["event_url"]
     assert_empty agenda["invitations"]
   end
 

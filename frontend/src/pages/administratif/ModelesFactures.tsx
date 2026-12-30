@@ -31,7 +31,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // émise du périmètre ou une facture fictive) ; « Revenir au message par défaut »
 // le supprime.
 
-const BASE = "/administratif/modeles-factures";
+const BASE = "/administration/invoice-templates";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 const VARIABLES: Record<string, string> = {
@@ -68,7 +68,7 @@ export function ModelesFactures() {
       nonFiltre
       sousTitre={() => "Le message qui accompagne une facture envoyée par courriel (client hors Peppol). Un pôle peut avoir le sien ; sinon, celui de la structure ; sinon, le texte par défaut."}
       actions={() => (
-        <Link to="/administratif/factures" className={`${bouton} border border-encre/10 bg-white text-encre`}>
+        <Link to="/administration/invoices" className={`${bouton} border border-encre/10 bg-white text-encre`}>
           Toutes les factures
         </Link>
       )}
@@ -309,7 +309,7 @@ function Editeur({
             Revenir au message par défaut
           </button>
         ))}
-      <Link to="/administratif/factures" className={`inline-flex min-h-11 items-center self-start text-sm ${lien}`}>
+      <Link to="/administration/invoices" className={`inline-flex min-h-11 items-center self-start text-sm ${lien}`}>
         Toutes les factures
       </Link>
     </form>

@@ -1,4 +1,4 @@
-# v2 : les VENTES du comptoir en React (`/app/administratif/ventes`), telles que
+# v2 : les VENTES du comptoir en React (`/app/administration/sales`), telles que
 # l'écran v1 `Administratio::SalesController#index` les compose : les ventes de
 # l'exercice de la barre (par date de vente), les plus récentes d'abord, le
 # total TTC en pied, et les colonnes choisies par la personne (table « sales »).

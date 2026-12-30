@@ -183,7 +183,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_exports_path
     assert_enqueued_jobs 1, only: HubExportJob
 
-    get "/api/v1/my/hub/reglages/exports"
+    get "/api/v1/my/hub/settings/exports"
     assert_equal 1, response.parsed_body["hub_settings_exports"]["exports"].size
   end
 
@@ -199,7 +199,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   test "l'Adminland porte la carte de l'export" do
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=hub-settings-exports-link][href=?]", "/app/hub/reglages/exports"
+    assert_select "[data-testid=hub-settings-exports-link][href=?]", "/app/hub/settings/exports"
   end
 
   # ── L'accès ─────────────────────────────────────────────────────────────────

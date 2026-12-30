@@ -46,7 +46,7 @@ export function ColonneDeCartes() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={donnees ? `/projects/${id}/card-tables/${donnees.tableau.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Projet"}
         </Link>
@@ -69,7 +69,7 @@ export function ColonneDeCartes() {
           </h1>
           <div className="flex flex-wrap items-end gap-3">
             {donnees.projet.writable && donnees.colonne.kind !== "done" && (
-              <Link to={`/projets/${id}/tableaux/${donnees.tableau.id}/cartes/nouvelle?colonne=${donnees.colonne.id}`} className={principal}>
+              <Link to={`/projects/${id}/card-tables/${donnees.tableau.id}/cards/new?colonne=${donnees.colonne.id}`} className={principal}>
                 Ajouter une carte
               </Link>
             )}
@@ -129,7 +129,7 @@ function Lignes({ projetId, cartes, date, termine }: { projetId: string; cartes:
       {cartes.map((c) => (
         <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-1">
           <div className="min-w-0 flex-1">
-            <Link to={`/projets/${projetId}/cartes/${c.id}`} className={`inline-flex min-h-11 items-center text-[15px] [overflow-wrap:anywhere] ${termine ? "text-encre-douce" : "text-encre"} hover:underline ${focus}`}>
+            <Link to={`/projects/${projetId}/cards/${c.id}`} className={`inline-flex min-h-11 items-center text-[15px] [overflow-wrap:anywhere] ${termine ? "text-encre-douce" : "text-encre"} hover:underline ${focus}`}>
               {c.title}
             </Link>
             <p className="m-0 text-xs text-encre-douce">

@@ -72,6 +72,6 @@ class DossiersDesProjets
     cible = evenement.target
     return ActiviteDuProjet.lien(cible) if cible.is_a?(Recording) && cible.bucket.is_a?(Project)
 
-    evenement.bucket ? { app: "/projets/#{evenement.bucket_id}" } : nil
+    evenement.bucket ? { app: "/projects/#{evenement.bucket_id}" } : nil
   end
 end

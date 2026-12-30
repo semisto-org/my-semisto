@@ -106,7 +106,7 @@ function LogoDrawer({ c, onClose }: { c: FicheContactCrm["contact"]; onClose: ()
           ) : (
             <>
               Avec le{" "}
-              <Lien url={`/app/contacts/${c.id}/modifier`} className={`text-prune underline underline-offset-2 ${FOCUS}`}>
+              <Lien url={`/app/contacts/${c.id}/edit`} className={`text-prune underline underline-offset-2 ${FOCUS}`}>
                 site web de l'organisation
               </Lien>
               , le logo se cherche tout seul.

@@ -75,7 +75,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
     # …et son adresse v1 mène au projet en React (pas d'écran React pour ce
     # outil caché) : la donnée n'est pas détruite, l'écran v1 est retiré.
     get questionnaire_path(outil.root_recording)
-    assert_redirected_to "/app/projets/#{@project.id}"
+    assert_redirected_to "/app/projects/#{@project.id}"
   end
 
   test "un outil non masqué garde sa tuile" do

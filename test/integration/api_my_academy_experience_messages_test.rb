@@ -86,7 +86,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
   test "répondre : le message part à l'inscrit, signé de la coordination, avec la session de l'écran" do
     assert_difference -> { @relay.experience_messages.count }, 1 do
       assert_enqueued_emails 1 do
-        post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { subject: "", body: "  Oui, des gants de jardin. " },
+        post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { subject: "", body: "  Oui, des gants de jardin. " },
                                                                               headers: ORIGINE, as: :json
       end
     end
@@ -97,12 +97,12 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "répondre : un message vide, un fil fermé, un inscrit sans adresse sont refusés" do
-    post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { body: " " }, headers: ORIGINE, as: :json
+    post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: " " }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid", JSON.parse(response.body).dig("error", "code")
 
     @lou.contact.update_columns(email: nil)
-    post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
     assert_equal "participant_without_email", JSON.parse(response.body).dig("error", "code")
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
     assert_equal({ "possible" => false, "refus" => I18n.t("my_semisto.experience.messages.no_email") },
@@ -111,7 +111,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     @lou.contact.update_columns(email: "lou@exemple.org")
     @lou.update!(status: "cancelled")
     assert_no_difference -> { ExperienceMessage.count } do
-      post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
     end
     assert_equal "relay_closed", JSON.parse(response.body).dig("error", "code")
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
@@ -125,7 +125,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
     assert_response :forbidden
-    post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
     assert_response :forbidden
   end
 
@@ -135,7 +135,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
     assert_response :not_found
     assert_no_difference -> { ExperienceMessage.count } do
-      post "/api/v1/my/academy/experience/messages/#{@relay.id}/reponses", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: "Bonjour" }, headers: ORIGINE, as: :json
     end
     assert_response :not_found
     get "/api/v1/my/academy/experience/messages"

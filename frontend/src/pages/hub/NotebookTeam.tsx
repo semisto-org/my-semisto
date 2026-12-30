@@ -69,7 +69,7 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
           <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {update.isPending ? "Envoi…" : "Enregistrer"}
           </button>
-          <Lien url="/app/hub/reglages/notebooks" className={lienDiscret}>
+          <Lien url="/app/hub/settings/notebooks" className={lienDiscret}>
             Retour aux carnets
           </Lien>
         </div>

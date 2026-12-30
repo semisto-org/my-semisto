@@ -23,7 +23,7 @@ class ParticipantsController < ApplicationController
   # consentement photo, note interne). Le participant est un recordable.
   def edit
     # v2 (2026-12) : la fiche d'une inscription est un écran React : `/app/academy/sessions/:liste/registrations/:id`
-    # pour une activité (session Academy), `/app/projets/:projet/participants/:liste/inscriptions/:id` pour un outil
+    # pour une activité (session Academy), `/app/projects/:projet/participants/:liste/registrations/:id` pour un outil
     # Participants posé sur un autre projet (`LienV2.page_de_session` et `page_de_participants` le disent). Redirigée
     # APRÈS la garde de la spine (`visible_recording!`, hub compris) : un autre hub ou un projet fermé reste un 404.
     # `?ancienne=1` et un cadre Turbo gardent la page v1, comme un gabarit, le projet du Builder

@@ -36,11 +36,11 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
       list => "/app/tasks/todolists/#{list.id}",
       todo => "/app/tasks/todos/#{todo.id}",
       compose(todo, Comment.new(body: "Fait"), "Fait") => "/app/tasks/todos/#{todo.id}",
-      root => "/app/bibliotheque",
-      folder => "/app/bibliotheque/dossiers/#{folder.id}",
-      document => "/app/bibliotheque/documents/#{document.id}",
-      link => "/app/bibliotheque/liens/#{link.id}",
-      compose(document, Comment.new(body: "Relu"), "Relu") => "/app/bibliotheque/documents/#{document.id}"
+      root => "/app/library",
+      folder => "/app/library/folders/#{folder.id}",
+      document => "/app/library/documents/#{document.id}",
+      link => "/app/library/links/#{link.id}",
+      compose(document, Comment.new(body: "Relu"), "Relu") => "/app/library/documents/#{document.id}"
     }
   end
 
@@ -51,7 +51,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
   test "a notification opens the React screen of every out-of-project element" do
     @elements.each do |recording, path|
       notification = Notification.create!(recipient: @me, actor: @other, recording: recording, hub: @hub, kind: "comment")
-      get "/ouvrir/notification/#{notification.id}"
+      get "/open/notification/#{notification.id}"
       assert_redirected_to expected(recording, path), recording.recordable_type
       assert notification.reload.read_at
 
@@ -86,10 +86,10 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
 
   test "a file of the library opens on its viewer, and every path exists in the app" do
     upload = Recording.new(id: 5, bucket: @library, recordable_type: "Upload", parent: @library.root_recording)
-    assert_equal "/bibliotheque/fichiers/5", LienV2.app_path(upload)
+    assert_equal "/library/files/5", LienV2.app_path(upload)
     source = File.read(Rails.root.join("frontend/src/app/App.tsx"))
-    %w[messages messages/:messageId messages/:messageId/edit bibliotheque bibliotheque/dossiers/:dossierId
-       bibliotheque/documents/:id bibliotheque/fichiers/:id bibliotheque/liens/:id].each do |route|
+    %w[messages messages/:messageId messages/:messageId/edit library library/folders/:dossierId
+       library/documents/:id library/files/:id library/links/:id].each do |route|
       assert_includes source, %(path: "#{route}")
     end
   end
@@ -99,7 +99,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
     MessageGroupGrant.create!(recording: message, group: Group.create!(hub: @hub, name: "Bureau"))
     sign_in_as @other
     post switch_hub_path(@hub)
-    get "/ouvrir/recording/#{message.id}"
+    get "/open/recording/#{message.id}"
     assert_response :not_found
     get message_path(message)
     assert_response :not_found

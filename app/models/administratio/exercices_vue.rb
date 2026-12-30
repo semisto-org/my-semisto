@@ -1,4 +1,4 @@
-# v2 : les EXERCICES d'une structure en React (`/app/administratif/exercices`),
+# v2 : les EXERCICES d'une structure en React (`/app/administration/fiscal-years`),
 # tels que l'écran v1 `Administratio::FiscalYearsController` les montre : la
 # liste (créée à la demande, années civiles), puis la fiche d'un exercice dans
 # le tiroir : bilan (figé s'il est clôturé), contrôles avant clôture, comptes
@@ -11,9 +11,9 @@
 class Administratio::ExercicesVue
   CHEMINS = Rails.application.routes.url_helpers
   H = ApplicationController.helpers
-  DEPENSES_V2 = "/app/administratif/depenses".freeze
-  RECETTES_V2 = "/app/administratif/recettes".freeze
-  MOUVEMENTS_V2 = "/app/administratif/mouvements".freeze
+  DEPENSES_V2 = "/app/administration/expenses".freeze
+  RECETTES_V2 = "/app/administration/revenues".freeze
+  MOUVEMENTS_V2 = "/app/administration/transactions".freeze
 
   attr_reader :hub, :structure, :admin
 

@@ -12,7 +12,7 @@ module HubSettings
   class MeetingTypesController < BaseController
     before_action :set_type, only: %i[show update destroy]
 
-    # Les types sont en React (`/app/hub/reglages/types-reunion`), liens utiles compris :
+    # Les types sont en React (`/app/hub/settings/meeting-types`), liens utiles compris :
     # l'écran n'a pas de page par type, la fiche redirige donc vers la liste. Un type d'un
     # autre hub reste un 404 (`set_type` passe avant). Ajouter, renommer, supprimer et les
     # liens (POST, PATCH, DELETE) restent ici ; leurs refus rendent encore ces deux vues.

@@ -119,7 +119,7 @@ function stub(d: PersonnesDuProjet = DONNEES(), reponses: Record<string, [unknow
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/projets/7/personnes"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/projects/7/people"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -204,7 +204,7 @@ describe("Personnes du projet", () => {
     fireEvent.click(within(role).getByRole("button", { name: "Admin du projet" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Marc Lenoir est maintenant admin du projet."));
     const patch = appels.find((a) => a.method === "PATCH")!;
-    expect(patch.url).toMatch(/\/my\/hub\/reglages\/projets\/7\/members\/3\/role$/);
+    expect(patch.url).toMatch(/\/my\/hub\/settings\/projects\/7\/members\/3\/role$/);
     expect(patch.body).toEqual({ role: "admin" });
     expect(patch.hub).toBe("3");
   });
@@ -233,7 +233,7 @@ describe("Personnes du projet", () => {
     const liste = await screen.findByRole("region", { name: "Membres du projet" });
     fireEvent.click(within(liste).getByRole("button", { name: "Quitter ce projet" }));
     fireEvent.click(within(within(liste).getByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Tu as quitté « Verger des Sources ».")).toBe(true));
   });
 
@@ -283,7 +283,7 @@ describe("Personnes du projet", () => {
     const marc = within(liste).getByText("Marc Lenoir").closest("li")!;
     expect(within(marc).getByText("Admin du hub")).toBeInTheDocument();
     expect(within(within(marc).getByRole("group", { name: "Rôle de Marc Lenoir dans le projet" })).getByRole("button", { name: "Membre" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(liste).getByRole("link", { name: "Changer le rôle dans le hub" })).toHaveAttribute("href", "/hub/reglages/personnes");
+    expect(within(liste).getByRole("link", { name: "Changer le rôle dans le hub" })).toHaveAttribute("href", "/hub/settings/people");
   });
 
   it("un membre ne voit pas le lien des réglages du hub ; les admins à qui demander se lisent « A, B et C »", async () => {

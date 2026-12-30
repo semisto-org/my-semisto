@@ -20,13 +20,13 @@ const CADRE = {
   onglets: [
     onglet("activities", "Activités", "/app/academy"),
     onglet("tasks", "Tâches", "/academio/tasks"),
-    onglet("contacts", "Annuaire", "/app/academy/annuaire"),
+    onglet("contacts", "Annuaire", "/app/academy/directory"),
   ],
   sous_onglets: [
-    onglet("participants", "Participant·es", "/app/academy/annuaire"),
-    onglet("facilitators", "Formateur·rices", "/app/academy/annuaire/formateurs"),
-    onglet("venues", "Lieux", "/app/academy/annuaire/lieux"),
-    onglet("directory", "Réseau Academy", "/app/academy/annuaire/reseau"),
+    onglet("participants", "Participant·es", "/app/academy/directory"),
+    onglet("facilitators", "Formateur·rices", "/app/academy/directory/trainers"),
+    onglet("venues", "Lieux", "/app/academy/directory/venues"),
+    onglet("directory", "Réseau Academy", "/app/academy/directory/network"),
   ],
 };
 
@@ -65,8 +65,8 @@ const FORMATEURS: Formateurs = {
 };
 
 const LIEUX: Lieux = {
-  ...CADRE, actions: { ajouter: "/app/academy/reglages/lieux?new=1" },
-  lieux: [{ id: 3, nom: "Ferme d'Ahinvaux", prochaine: null, a_venir: 0, passees: 1, fiche_url: "/app/academy/reglages/lieux/3" }],
+  ...CADRE, actions: { ajouter: "/app/academy/settings/venues?new=1" },
+  lieux: [{ id: 3, nom: "Ferme d'Ahinvaux", prochaine: null, a_venir: 0, passees: 1, fiche_url: "/app/academy/settings/venues/3" }],
 };
 
 const reseau = (q = ""): Reseau => ({
@@ -89,19 +89,19 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (statut !== 200 && url.includes("/my/academy/annuaire/")) return ok({ error: { code: "insufficient_scope" } }, statut);
-      if (url.includes("/reseau/9/ajouter")) {
+      if (statut !== 200 && url.includes("/my/academy/directory/")) return ok({ error: { code: "insufficient_scope" } }, statut);
+      if (url.includes("/network/9/add")) {
         ajoute = true;
         return ok({ contact: { id: 9, nom: "Eva EXEMPLE" }, message: "Eva EXEMPLE est maintenant dans le Réseau Academy." });
       }
-      if (url.includes("/annuaire/participants")) {
+      if (url.includes("/directory/participants")) {
         const p = new URL(url, "http://x").searchParams;
         const nombre = (cle: string) => (p.get(cle) ? Number(p.get(cle)) : null);
         return ok({ academy_annuaire: { ...PARTICIPANTS, page: nombre("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: nombre("type_id"), session_id: nombre("session_id") } } });
       }
-      if (url.includes("/annuaire/formateurs")) return ok({ academy_annuaire: FORMATEURS });
-      if (url.includes("/annuaire/lieux")) return ok({ academy_annuaire: LIEUX });
-      if (url.includes("/annuaire/reseau")) {
+      if (url.includes("/directory/trainers")) return ok({ academy_annuaire: FORMATEURS });
+      if (url.includes("/directory/venues")) return ok({ academy_annuaire: LIEUX });
+      if (url.includes("/directory/network")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         const r = reseau(q);
         if (ajoute) r.contacts.push({ contact: identite(9, "Eva EXEMPLE", "eva@exemple.org"), etiquettes: [], membre_asbl: false, derniere_visite: null, commentaires: 0 });
@@ -131,7 +131,7 @@ describe("Academy, Annuaire", () => {
 
   it("Participant·es : pas de fil d'Ariane, onglets, et les champs de la v1 sur chaque ligne", async () => {
     stub();
-    renderPage("/academy/annuaire");
+    renderPage("/academy/directory");
     const lignes = await screen.findAllByTestId("participant");
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Annuaire" })).toHaveAttribute("aria-current", "page");
@@ -154,13 +154,13 @@ describe("Academy, Annuaire", () => {
     expect(within(bruno).getByTestId("contact-my-semisto")).toHaveTextContent("Jamais connecté·e");
 
     expect(screen.getByTestId("participants-compte")).toHaveTextContent("2 personnes");
-    expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute("href", "/academy/annuaire?page=2");
+    expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute("href", "/academy/directory?page=2");
     expect(screen.getByRole("region", { name: "Participant·es" })).toHaveAttribute("tabindex", "0");
   });
 
   it("la pagination garde ses deux gestes ; changer de page met le focus au tableau et annonce la page", async () => {
     stub();
-    const router = renderPage("/academy/annuaire");
+    const router = renderPage("/academy/directory");
     await screen.findAllByTestId("participant");
     const pagination = screen.getByRole("navigation", { name: "Pagination" });
     expect(within(pagination).getByText("Précédent")).toHaveAttribute("aria-disabled", "true");
@@ -172,12 +172,12 @@ describe("Academy, Annuaire", () => {
     expect(screen.getByTestId("pagination-annonce")).toHaveTextContent("Page 2 sur 2");
     const apres = screen.getByRole("navigation", { name: "Pagination" });
     expect(within(apres).getByText("Suivant")).toHaveAttribute("aria-disabled", "true");
-    expect(within(apres).getByRole("link", { name: "Précédent" })).toHaveAttribute("href", "/academy/annuaire");
+    expect(within(apres).getByRole("link", { name: "Précédent" })).toHaveAttribute("href", "/academy/directory");
   });
 
   it("le filtre par session se cherche en tapant, se choisit au clavier, et part dans la requête", async () => {
     const appels = stub();
-    const router = renderPage("/academy/annuaire?page=2");
+    const router = renderPage("/academy/directory?page=2");
     await screen.findAllByTestId("participant");
     const champ = screen.getByRole("combobox", { name: "Filtrer par session" });
     expect(champ).toHaveValue("Toutes les sessions");
@@ -187,7 +187,7 @@ describe("Academy, Annuaire", () => {
     expect(within(liste).getAllByRole("option").map((o) => o.textContent)).toEqual(["Greffe de printemps · 10 avr. 2027"]);
     fireEvent.keyDown(champ, { key: "Enter" });
     await waitFor(() => expect(router.state.location.search).toBe("?session_id=12"));
-    await waitFor(() => expect(appels.some((a) => a.url.includes("/annuaire/participants?session_id=12"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/directory/participants?session_id=12"))).toBe(true));
     expect(document.activeElement).toBe(champ);
 
     // Sans accents ni majuscules : « foret » trouve « forêt comestible ».
@@ -199,7 +199,7 @@ describe("Academy, Annuaire", () => {
 
   it("la recherche part en tapant ; Réinitialiser vide les filtres et rend le focus à la recherche", async () => {
     stub();
-    const router = renderPage("/academy/annuaire?type_id=1");
+    const router = renderPage("/academy/directory?type_id=1");
     await screen.findAllByTestId("participant");
     expect(screen.getByRole("combobox", { name: "Filtrer par type d'activité" })).toHaveValue("Taille");
     fireEvent.change(screen.getByTestId("participants-q"), { target: { value: "alice" } });
@@ -214,20 +214,20 @@ describe("Academy, Annuaire", () => {
 
   it("sans la lentille : ni requête ni liste, l'accès est réservé ; un 403 du serveur aussi", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/academy/annuaire/reseau");
+    renderPage("/academy/directory/network");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/annuaire/"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/directory/"))).toBe(false);
     cleanup();
     vi.unstubAllGlobals();
 
     stub({ statut: 403 });
-    renderPage("/academy/annuaire/lieux");
+    renderPage("/academy/directory/venues");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });
 
   it("Formateur·rices : prochaine session, sessions animées, types ; l'ajout ouvre le formulaire React", async () => {
     stub();
-    renderPage("/academy/annuaire/formateurs");
+    renderPage("/academy/directory/trainers");
     const ligne = (await screen.findAllByTestId("formateur"))[0]!;
     expect(within(ligne).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/participant_lists/3/overview");
     expect(within(ligne).getByTestId("formateur-prochaine")).toHaveTextContent("6 au 7 mars 2027");
@@ -239,17 +239,17 @@ describe("Academy, Annuaire", () => {
 
   it("Lieux : la prochaine session, l'historique et la fiche du lieu (v1)", async () => {
     stub();
-    renderPage("/academy/annuaire/lieux");
+    renderPage("/academy/directory/venues");
     const ligne = (await screen.findAllByTestId("lieu"))[0]!;
     expect(within(ligne).getByTestId("lieu-prochaine")).toHaveTextContent("Aucune à venir");
     expect(within(ligne).getByTestId("lieu-sessions")).toHaveTextContent("rien à venir · 1 passée");
-    expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academy/reglages/lieux/3");
-    expect(screen.getByRole("link", { name: "Nouveau lieu" })).toHaveAttribute("href", "/academy/reglages/lieux?new=1");
+    expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academy/settings/venues/3");
+    expect(screen.getByRole("link", { name: "Nouveau lieu" })).toHaveAttribute("href", "/academy/settings/venues?new=1");
   });
 
   it("Réseau Academy : la recherche montre les autres contacts du hub ; Ajouter à Academy annonce et place le focus sur la personne", async () => {
     const appels = stub();
-    renderPage("/academy/annuaire/reseau?q=eva");
+    renderPage("/academy/directory/network?q=eva");
     const section = await screen.findByTestId("hors-annuaire");
     const denis = screen.getAllByTestId("reseau-contact")[0]!;
     expect(within(denis).getByTestId("contact-commentaires")).toHaveTextContent("2");
@@ -264,7 +264,7 @@ describe("Academy, Annuaire", () => {
     const bouton = within(section).getByRole("button", { name: /Ajouter à Academy\s*: Eva EXEMPLE/ });
     fireEvent.click(bouton);
     await waitFor(() => expect(screen.getByTestId("reseau-annonce")).toHaveTextContent("Eva EXEMPLE est maintenant dans le Réseau Academy."));
-    expect(appels.some((a) => a.url.endsWith("/my/academy/annuaire/reseau/9/ajouter") && a.method === "POST")).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/academy/directory/network/9/add") && a.method === "POST")).toBe(true);
     await waitFor(() => expect(document.activeElement?.closest("[data-testid=reseau-contact]")).not.toBeNull());
     expect(document.activeElement).toHaveTextContent("Eva EXEMPLE");
 

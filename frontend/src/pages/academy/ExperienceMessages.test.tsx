@@ -131,7 +131,7 @@ describe("Academy, Semisto Experience : messages", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
     await waitFor(() =>
       expect(appels.find((a) => a.method === "POST")).toEqual({
-        url: "/api/v1/my/academy/experience/messages/4/reponses", method: "POST", body: { subject: "Gants", body: "Oui, des gants de jardin." },
+        url: "/api/v1/my/academy/experience/messages/4/replies", method: "POST", body: { subject: "Gants", body: "Oui, des gants de jardin." },
       }),
     );
     await waitFor(() => expect(annonce()).toHaveTextContent("Message envoyé à Lou Inscrite."));

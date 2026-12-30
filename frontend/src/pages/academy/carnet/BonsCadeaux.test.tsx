@@ -18,8 +18,8 @@ const me = (grants: string[]) => ({
 const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
 
 const PAGE: BonsCadeaux = {
-  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("settings", "Réglages", "/app/academy/reglages/codes-promo")],
-  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("settings", "Réglages", "/app/academy/settings/promo-codes")],
+  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   lien_public: "https://my.exemple.org/gift-vouchers/wallonie",
   types_activite: [{ id: 5, nom: "Semisto Experience" }, { id: 6, nom: "Immersion jardin-forêt" }],
   taux_tva: ["0", "6", "21"],

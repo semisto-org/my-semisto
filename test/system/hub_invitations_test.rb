@@ -17,7 +17,7 @@ class HubInvitationsTest < ApplicationSystemTestCase
 
   test "la page v1 mène à l'écran React, la personne y est listée avec son accès" do
     visit hub_settings_people_path
-    assert_current_path "/app/hub/reglages/personnes", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/hub/settings/people", wait: ATTENTE_SERVEUR
     assert_selector "h2", text: "Personnes du hub", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=personne]", text: @user.email_address
   end

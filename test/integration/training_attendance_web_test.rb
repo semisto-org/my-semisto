@@ -36,10 +36,10 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
 
   # La grille (une ligne par participant·e, une colonne par séance non annulée, la
   # légende à trois états, l'état vide) est l'écran React des présences, lu par
-  # `GET /api/v1/my/academy/sessions/:id/presences` (api_my_academy_presences_test).
+  # `GET /api/v1/my/academy/sessions/:id/attendance` (api_my_academy_presences_test).
   test "l'adresse v1 de la grille mène à l'écran React des présences" do
     get participant_list_attendance_path(@list)
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/presences"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/attendance"
   end
 
   test "toggling a cell creates the Attendance as present then flips it to absent" do
@@ -93,7 +93,7 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get participant_list_attendance_path(@list)
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/presences"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/attendance"
 
     assert_difference -> { Attendance.count }, 1 do
       post toggle_participant_list_attendance_path(@list),

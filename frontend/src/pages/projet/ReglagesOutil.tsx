@@ -45,7 +45,7 @@ export function ReglagesOutil() {
   const outil = r ? [...r.outils, ...r.outils_hors_onglets].find((o) => o.id === toolId) : undefined;
   const erreur = requete.error instanceof ApiError ? requete.error : null;
   const ferme = !valide || (erreur && [403, 404].includes(erreur.status)) || (r && !outil);
-  const retour = valide ? `/projets/${projetId}/reglages` : "/projets";
+  const retour = valide ? `/projects/${projetId}/settings` : "/projects";
   const pret = Boolean(outil) || Boolean(ferme) || requete.isError;
   const pose = useRef(false);
   useEffect(() => {
@@ -69,7 +69,7 @@ export function ReglagesOutil() {
       {ferme ? (
         <p className="m-0 text-encre-douce">
           {erreur?.code === "project_admins_only" ? "Seuls les admins du projet, ou du hub, règlent ses outils." : "Cet outil est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={erreur?.status === 403 && valide ? `/projets/${projetId}` : retour} className={`font-bold text-prune underline ${focus}`}>
+          <Link to={erreur?.status === 403 && valide ? `/projects/${projetId}` : retour} className={`font-bold text-prune underline ${focus}`}>
             {erreur?.status === 403 && valide ? "Revenir au projet" : valide ? "Revenir aux réglages du projet" : "Voir les projets"}
           </Link>
         </p>

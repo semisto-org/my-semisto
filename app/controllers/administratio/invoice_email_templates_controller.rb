@@ -6,7 +6,7 @@
 class Administratio::InvoiceEmailTemplatesController < Administratio::BaseController
   before_action :set_scope, only: %i[edit update destroy]
 
-  # Le message des factures est en React (`/app/administratif/modeles-factures`), le
+  # Le message des factures est en React (`/app/administration/invoice-templates`), le
   # modèle d'un périmètre s'ouvre dans son tiroir (structure et pôle du hub).
   def index
     redirige_vers_react

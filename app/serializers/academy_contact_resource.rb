@@ -68,8 +68,8 @@ class AcademyContactResource
           titre: I18n.t(formateur ? "academio.people.new_facilitator" : "academio.contacts.new"),
           role: formateur ? "facilitator" : nil,
           aide: I18n.t(formateur ? "academio.people.new_facilitator_hint" : "academio.contacts.new_hint"),
-          retour: formateur ? { libelle: I18n.t("academio.subtabs.facilitators"), url: "/app/academy/annuaire/formateurs" }
-                            : { libelle: I18n.t("academio.subtabs.directory"), url: "/app/academy/annuaire/reseau" },
+          retour: formateur ? { libelle: I18n.t("academio.subtabs.facilitators"), url: "/app/academy/directory/trainers" }
+                            : { libelle: I18n.t("academio.subtabs.directory"), url: "/app/academy/directory/network" },
           valeurs: {
             kind: contact.kind,
             organisation_name: contact.organisation_name.to_s,

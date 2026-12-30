@@ -72,7 +72,7 @@ class CommentGesturesTest < ApplicationSystemTestCase
     #
     # L'enregistrement revient à la page de la tâche, que l'app redirige vers son écran React :
     # on le constate, puis on relit le corps rendu sur la page v1 (`?ancienne=1`).
-    assert_current_path %r{\A/app/projets/#{@project.id}/todos/#{@todo.id}}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{\A/app/projects/#{@project.id}/todos/#{@todo.id}}, wait: ATTENTE_SERVEUR
     assert_includes @comment.reload.recordable.body.to_s, "Version corrigée au navigateur"
     visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=comment-body]", text: "Version corrigée au navigateur"

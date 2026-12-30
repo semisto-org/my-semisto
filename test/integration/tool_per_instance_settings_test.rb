@@ -154,7 +154,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
 
     [ salon, agenda ].each do |outil|
       get edit_project_tool_path(@project, outil)
-      assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{outil.id}"
+      assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{outil.id}"
     end
 
     json = ReglagesDuProjet.new(@user, @project).as_json
@@ -190,7 +190,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   test "un outil des onglets sans réglage : son écran est celui de React, sans section vide" do
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
     get edit_project_tool_path(@project, board)
-    assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{board.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{board.id}"
     assert_empty ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == board.id }[:reglages]
   end
 

@@ -1,7 +1,7 @@
 require "test_helper"
 
-# v2 : « Ajouter une activité » (`GET` et `POST /api/v1/my/academy/nouvelle`),
-# pour l'écran React `/app/academy/nouvelle`. Le même service que l'écran v1
+# v2 : « Ajouter une activité » (`GET` et `POST /api/v1/my/academy/sessions/new`),
+# pour l'écran React `/app/academy/sessions/new`. Le même service que l'écran v1
 # `/academio/activities/new` (Academio::NewSession), la même garde (le grant
 # `academio` dans le hub courant), rien d'un autre hub.
 class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
@@ -19,7 +19,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/academy/nouvelle", params: params
+    get "/api/v1/my/academy/sessions/new", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_nouvelle")
   end
@@ -27,7 +27,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   def creer(session)
-    post "/api/v1/my/academy/nouvelle", params: { session: session }, headers: ORIGINE, as: :json
+    post "/api/v1/my/academy/sessions/new", params: { session: session }, headers: ORIGINE, as: :json
   end
 
   def auth_for(user, scopes)
@@ -95,7 +95,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
 
   test "par cookie, une écriture d'une autre origine est refusée" do
     assert_no_difference -> { Project.count } do
-      post "/api/v1/my/academy/nouvelle", params: { session: { training_type_id: @type.id, name: "Ailleurs", registration_mode: "open" } }, as: :json
+      post "/api/v1/my/academy/sessions/new", params: { session: { training_type_id: @type.id, name: "Ailleurs", registration_mode: "open" } }, as: :json
     end
     assert_response :forbidden
     assert_equal "cross_origin", JSON.parse(response.body).dig("error", "code")
@@ -134,7 +134,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
 
   test "sans le grant academio dans ce hub : 403 en lecture et en écriture" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    get "/api/v1/my/academy/nouvelle"
+    get "/api/v1/my/academy/sessions/new"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     assert_not_includes response.body, "Stage court"
@@ -146,16 +146,16 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     delete session_path
-    post "/api/v1/my/academy/nouvelle", params: { session: { training_type_id: @type.id, name: "Jeton", registration_mode: "open" } },
+    post "/api/v1/my/academy/sessions/new", params: { session: { training_type_id: @type.id, name: "Jeton", registration_mode: "open" } },
                                         headers: auth_for(@moi, %w[projecto]), as: :json
     assert_response :forbidden
-    post "/api/v1/my/academy/nouvelle", params: { session: { training_type_id: @type.id, name: "Jeton", registration_mode: "open" } },
+    post "/api/v1/my/academy/sessions/new", params: { session: { training_type_id: @type.id, name: "Jeton", registration_mode: "open" } },
                                         headers: auth_for(@moi, %w[projecto academio]), as: :json
     assert_response :created
   end
 
   test "l'accueil Activités mène « Ajouter une activité » à la v2" do
     get "/api/v1/my/academy/activities"
-    assert_equal "/app/academy/nouvelle", JSON.parse(response.body).dig("academy_activities", "actions", "ajouter_activite")
+    assert_equal "/app/academy/sessions/new", JSON.parse(response.body).dig("academy_activities", "actions", "ajouter_activite")
   end
 end

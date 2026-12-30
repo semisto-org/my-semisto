@@ -1,13 +1,13 @@
 require "test_helper"
 
 # v2 (A12) : les Frais kilométriques d'Administratif
-# (`GET /api/v1/my/administratif/frais-km`). Les notes que la personne voit
+# (`GET /api/v1/my/administration/mileage`). Les notes que la personne voit
 # (un admin tout le hub, un membre les siennes), l'exercice choisi par
 # l'écran, les onglets, les colonnes et les totaux ; la même garde que la v1.
 # Et la saisie stricte des kilomètres et du tarif, partagée par l'écran v1,
 # l'API et l'écran v2.
 class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/frais-km".freeze
+  URL = "/api/v1/my/administration/mileage".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -63,7 +63,7 @@ class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
     assert_equal [ a.id ], lire(exercice: 2026, status: "submitted")["lignes"].map { _1["id"] }
     assert_equal 3, lire(exercice: "tous")["total"]
     entree = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "mileage_claims" }
-    assert_match %r{\A/app/administratif/frais-km\?}, entree["url"]
+    assert_match %r{\A/app/administration/mileage\?}, entree["url"]
   end
 
   # Reprise Notion (2026-10-20) : une note historique d'une personne sans compte, aux km décimaux, garde son
@@ -152,6 +152,6 @@ class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI décrit l'écran" do
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]
-    assert_match(/mileage claims/, paths.dig("/my/administratif/frais-km", "get", "summary"))
+    assert_match(/mileage claims/, paths.dig("/my/administration/mileage", "get", "summary"))
   end
 end

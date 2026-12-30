@@ -8,7 +8,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
   include FinancioTestHelper
 
   LEDGER = "/api/v1/my/finances/ledger".freeze
-  PIECES = "/api/v1/my/finances/pieces".freeze
+  PIECES = "/api/v1/my/finances/records".freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -40,7 +40,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     page["hundred"].each { |h| assert_equal 100, h["parts"].sum { _1["share"] }, h["key"] if h["parts"].any? }
     expenses = page["lines"].find { _1["key"] == "expenses" }
     plants = expenses["items"].find { _1["label"] == "Plants" }
-    assert_equal "/app/finances/pieces?category=Plants&kind=expenses&period=ytd&structure_id=#{@world[:structure].id}", plants["url"]
+    assert_equal "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=#{@world[:structure].id}", plants["url"]
     assert plants["calcul"]
     assert_includes page.dig("team", "columns").keys, "semos"
   end

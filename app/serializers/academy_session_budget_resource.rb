@@ -12,7 +12,7 @@ class AcademySessionBudgetResource
         entete: {
           session: AcademySessionResource.session(page),
           onglets: AcademySessionResource.onglets(page, false),
-          reglages: "/app/academy/sessions/#{page.list.id}/reglages"
+          reglages: "/app/academy/sessions/#{page.list.id}/settings"
         },
         writable: writable,
         scenarios: budget.scenarios.map { |s| scenario(s) },
@@ -22,7 +22,7 @@ class AcademySessionBudgetResource
         break_even_count: budget.break_even_count,
         categories: FinanceCategory.labels_for(hub, "expense"),
         search_suppliers: user.granted?("administratio", hub: hub),
-        price_url: ("/app/academy/sessions/#{page.list.id}/prix" if writable)
+        price_url: ("/app/academy/sessions/#{page.list.id}/pricing" if writable)
       } }
     end
 

@@ -175,7 +175,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     assert_in_delta 5.minutes.ago.to_f, Time.iso8601(guide["le"]).to_f, 30
     # L'élément que l'écran React lit s'y ouvre ; sinon la porte v1 (/ouvrir).
     assert_equal({ "app" => LienV2.app_path(message) }, bienvenue["lien"]) if LienV2.app_path(message)
-    assert_equal({ "v1" => "/ouvrir/recording/#{tache.id}" }, commander["lien"]) unless LienV2.app_path(tache)
+    assert_equal({ "v1" => "/open/recording/#{tache.id}" }, commander["lien"]) unless LienV2.app_path(tache)
     assert guide["lien"].key?("app") || guide["lien"].key?("v1")
   end
 

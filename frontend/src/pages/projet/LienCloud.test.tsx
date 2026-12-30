@@ -141,7 +141,7 @@ afterEach(() => {
 describe("La page d'un lien cloud", () => {
   it("le titre prend le focus ; le service, l'adresse en nouvel onglet, les notes ; marqué lu dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     await waitFor(() => expect(h1).toHaveFocus());
     const ouvrir = screen.getByRole("link", { name: "Ouvrir le lien (nouvel onglet)" });
@@ -149,13 +149,13 @@ describe("La page d'un lien cloud", () => {
     expect(ouvrir).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Google Drive")).toBeInTheDocument();
     expect(screen.getByText("La version signée.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projects/7/documents/101");
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/303/read"))?.hub).toBe("3"));
   });
 
   it("à l'impression, ne restent que le lien et son contenu : fil d'Ariane, gestes et formulaire de modification masqués", async () => {
     stub();
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.getByRole("list", { name: "Gestes sur le lien" })).toHaveClass("print:hidden");
     expect(screen.getByRole("region", { name: "Modifier ce lien" })).toHaveClass("print:hidden");
@@ -168,7 +168,7 @@ describe("La page d'un lien cloud", () => {
     ];
     l.references = [{ id: 555, titre: "Récap du chantier", genre: "Message", projet: "Verger partagé" }];
     const appels = stub({ lien: l });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
@@ -183,7 +183,7 @@ describe("La page d'un lien cloud", () => {
     expect(String(envoi.body?.body)).toContain("Merci pour le relevé.");
 
     const references = screen.getByRole("region", { name: "Références" });
-    expect(within(references).getByRole("link", { name: "« Récap du chantier »" })).toHaveAttribute("href", "/ouvrir/recording/555");
+    expect(within(references).getByRole("link", { name: "« Récap du chantier »" })).toHaveAttribute("href", "/open/recording/555");
     expect(references).toHaveTextContent("Message · Verger partagé");
 
     const article = screen.getByRole("heading", { level: 1, name: "Relevé du géomètre" }).closest("article")!;
@@ -201,7 +201,7 @@ describe("La page d'un lien cloud", () => {
     l.lien.url = "javascript:alert(1)";
     l.lien.url_sure = null;
     stub({ lien: l });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.getByText("javascript:alert(1)").closest("a")).toBeNull();
     expect(screen.queryByRole("link", { name: /Ouvrir le lien/ })).not.toBeInTheDocument();
@@ -209,7 +209,7 @@ describe("La page d'un lien cloud", () => {
 
   it("modifier : s'ouvre à l'adresse ; une adresse vide est refusée ; deux enregistrements rendent le focus au bouton", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
     const adresse = screen.getByRole("textbox", { name: "Adresse du lien" });
@@ -243,7 +243,7 @@ describe("La page d'un lien cloud", () => {
     const piece = `<action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="releve.pdf" filesize="4096"></action-text-attachment>`;
     l.edit = { notes_editable: true, notes_source_html: `<p>La version signée.</p>${piece}`, services: SERVICES };
     const appels = stub({ lien: l, refus: {} });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
     expect(await screen.findByText("releve.pdf (4 Ko)")).toBeInTheDocument();
@@ -258,7 +258,7 @@ describe("La page d'un lien cloud", () => {
     const l = structuredClone(LIEN);
     l.edit = { notes_editable: false, notes_source_html: null, services: SERVICES };
     stub({ lien: l });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
     expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
@@ -267,14 +267,14 @@ describe("La page d'un lien cloud", () => {
 
   it("plus de lien général vers l'ancienne version : les gestes d'un commentaire, les références et les notes vocales sont ici", async () => {
     stub();
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.queryByRole("link", { name: /^Ouvrir dans l'ancienne version/ })).toBeNull();
   });
 
   it("modifier : une adresse refusée par le serveur marque le champ", async () => {
     stub({ refus: { "PATCH /my/projects/7/cloud_links/303": { status: 422, code: "url_invalid" } } });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
     const adresse = screen.getByRole("textbox", { name: "Adresse du lien" });
@@ -287,7 +287,7 @@ describe("La page d'un lien cloud", () => {
 
   it("archiver ; la corbeille ramène au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/lien/303");
+    const router = renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     const gestes = screen.getByRole("list", { name: "Gestes sur le lien" });
     fireEvent.click(within(gestes).getByRole("button", { name: "Archiver" }));
@@ -296,7 +296,7 @@ describe("La page d'un lien cloud", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
     const groupe = screen.getByRole("group", { name: "Mettre ce lien à la corbeille ?" });
     fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(router.state.location.state).toMatchObject({ annonce: "Lien mis à la corbeille." });
   });
 
@@ -305,7 +305,7 @@ describe("La page d'un lien cloud", () => {
     l.projet.writable = false;
     l.edit = null;
     stub({ lien: l });
-    renderPage("/projets/7/documents/lien/303");
+    renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.queryByRole("button", { name: "Modifier ce lien" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Gestes sur le lien" })).not.toBeInTheDocument();
@@ -315,7 +315,7 @@ describe("La page d'un lien cloud", () => {
 describe("Ajouter un lien cloud", () => {
   it("dans le dossier, avec qui prévenir, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/liens/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/links/new?dossier=101");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Lien cloud" });
     await waitFor(() => expect(h1).toHaveFocus());
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter le lien" }));
@@ -325,7 +325,7 @@ describe("Ajouter un lien cloud", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Adresse du lien" }), { target: { value: "https://drive.google.com/file/d/abc" } });
     fireEvent.click(screen.getByRole("radio", { name: "Ne prévenir personne" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le lien" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(router.state.location.state).toMatchObject({ annonce: "Lien cloud ajouté." });
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.body).toMatchObject({ vault_id: 101, url: "https://drive.google.com/file/d/abc", title: "", service: "", notify: "none", notify_user_ids: [] });
@@ -333,13 +333,13 @@ describe("Ajouter un lien cloud", () => {
 
   it("une adresse refusée par le serveur garde la saisie et marque le champ", async () => {
     stub({ refus: { "POST /my/projects/7/cloud_links": { status: 422, code: "url_invalid" } } });
-    const router = renderPage("/projets/7/documents/liens/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/links/new?dossier=101");
     const adresse = await screen.findByRole("textbox", { name: "Adresse du lien" });
     fireEvent.change(adresse, { target: { value: "pas une adresse" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le lien" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("n'est pas une adresse web");
     expect(adresse).toHaveValue("pas une adresse");
     await waitFor(() => expect(adresse).toHaveFocus());
-    expect(router.state.location.pathname).toBe("/projets/7/documents/liens/nouveau");
+    expect(router.state.location.pathname).toBe("/projects/7/documents/links/new");
   });
 });

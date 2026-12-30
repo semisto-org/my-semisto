@@ -1,4 +1,4 @@
-# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/prix`), lu
+# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/pricing`), lu
 # comme la section « Prix » de l'écran v1 `trainings#edit` (#activity-price) : le
 # prix de base (le PREMIER tarif de la formation, `ParticipantList#base_category`),
 # son acompte, la TVA de la session et l'intitulé lu sur le formulaire public,
@@ -15,7 +15,7 @@ class AcademySessionPrixResource
   attribute(:entete) do |r|
     ps = r[:page_session]
     { session: AcademySessionResource.session(ps), onglets: AcademySessionResource.onglets(ps, false),
-      reglages: "/app/academy/sessions/#{ps.list.id}/reglages" }
+      reglages: "/app/academy/sessions/#{ps.list.id}/settings" }
   end
 
   attribute :base do |r|

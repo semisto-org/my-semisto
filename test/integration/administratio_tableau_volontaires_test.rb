@@ -31,7 +31,7 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     assert_equal 2, liste.rows.size
     assert_equal 75_00, liste.total_cents
     get administratio_volunteers_path
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}"
 
     patch administratio_table_columns_path("volunteers"), params: { order: %w[amount person], hidden: %w[person km] }, as: :json
     assert_response :no_content
@@ -49,7 +49,7 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     get administratio_volunteer_person_path(key: a.person_key)
     assert_redirected_to administratio_volunteers_path(piece: a.person_key)
     follow_redirect!
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}&personne=#{CGI.escape(a.person_key)}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}&personne=#{CGI.escape(a.person_key)}"
 
     get administratio_volunteer_person_path(key: "user-0"), headers: FRAME
     assert_redirected_to administratio_volunteers_path

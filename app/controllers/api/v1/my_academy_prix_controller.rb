@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : le « Prix » d'une session Academy (`:id` = recording de la
-    # ParticipantList), pour l'écran React `/app/academy/sessions/:id/prix`,
+    # ParticipantList), pour l'écran React `/app/academy/sessions/:id/pricing`,
     # jumeau de la section « Prix » de `TrainingsController#edit`.
     #
     # LA GARDE EST CELLE DE L'ÉCRAN v1 (celle de l'onglet « Réglages ») :

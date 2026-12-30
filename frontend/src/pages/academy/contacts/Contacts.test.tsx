@@ -18,7 +18,7 @@ const me = (grants: string[]) => ({
 
 const ONGLETS = [
   { cle: "activities", libelle: "Activités", url: "/app/academy" },
-  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/annuaire" },
+  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/directory" },
 ];
 
 const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact => ({
@@ -60,7 +60,7 @@ const FORMULAIRE: FormulaireContact = {
   titre: "Ajouter un·e formateur·rice",
   role: "facilitator",
   aide: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
-  retour: { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" },
+  retour: { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" },
   valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
   etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
 };
@@ -113,7 +113,7 @@ function stub({
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
-      if (url.includes("/my/academy/contacts/tva?")) return ok({ vat_lookup: registre });
+      if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: registre });
       if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: edition });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
         if (modifier === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
@@ -163,7 +163,7 @@ describe("Academy, fiche d'un contact", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/academy/annuaire");
+    expect(within(ariane).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/academy/directory");
     expect(within(ariane).getByText("Alice EXEMPLE")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Personne")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
@@ -259,7 +259,7 @@ describe("Academy, nouveau contact", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple"))).toBe(true);
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/annuaire/formateurs");
+    expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/directory/trainers");
     expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
     expect(screen.getByLabelText("Nom")).toHaveValue("Exemple");
     expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, formateur·rice");
@@ -473,7 +473,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(tva).toHaveAttribute("aria-invalid", "true");
     expect(tva).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
     await new Promise((r) => setTimeout(r, 500));
-    expect(appels.some((a) => a.url.includes("/contacts/tva"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/contacts/vat"))).toBe(false);
   });
 
   it("un numéro valable remplit les champs vides d'une organisation, dit Peppol, et se range au départ du champ", async () => {
@@ -499,7 +499,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
     // Le badge se détache de l'état pour un lecteur d'écran.
     expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
-    expect(appels.filter((a) => a.url.includes("/contacts/tva?numero=BE0790631657"))).toHaveLength(1);
+    expect(appels.filter((a) => a.url.includes("/contacts/vat?numero=BE0790631657"))).toHaveLength(1);
     expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");

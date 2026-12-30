@@ -106,7 +106,7 @@ export function TableauDeCartes() {
   return (
     <div className="flex flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? `/projets/${id}` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={valide ? `/projects/${id}` : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.projet.name : "Projet"}
         </Link>
@@ -121,7 +121,7 @@ export function TableauDeCartes() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce tableau est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
+            <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
               Voir les projets
             </Link>
           </p>
@@ -339,7 +339,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
           </div>
         </div>
         {writable && premiere && (
-          <Link to={`/projets/${projetId}/tableaux/${donnees.tableau.id}/cartes/nouvelle?colonne=${premiere.id}`} className={principal}>
+          <Link to={`/projects/${projetId}/card-tables/${donnees.tableau.id}/cards/new?colonne=${premiere.id}`} className={principal}>
             Ajouter une carte
           </Link>
         )}
@@ -388,7 +388,7 @@ function Rail({ ctx, colonne }: { ctx: Ctx; colonne: Colonne }) {
   const [survol, setSurvol] = useState(false);
   return (
     <Link
-      to={`/projets/${ctx.projetId}/colonnes/${colonne.id}`}
+      to={`/projects/${ctx.projetId}/columns/${colonne.id}`}
       style={surface(colonne, "to left")}
       data-testid={`rail-${colonne.kind}`}
       data-colonne-lien={colonne.id}
@@ -662,7 +662,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
 
       {writable && (
         <Link
-          to={`/projets/${ctx.projetId}/tableaux/${ctx.donnees.tableau.id}/cartes/nouvelle?colonne=${colonne.id}`}
+          to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?colonne=${colonne.id}`}
           className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-filet-champ px-3 text-sm text-encre no-underline hover:border-prune/40 hover:bg-survol-liste ${focus}`}
         >
           Ajouter une carte
@@ -741,7 +741,7 @@ function CarteVue({ ctx, carte, colonne, tint, horizontale }: { ctx: Ctx; carte:
       className={`rounded border border-encre/10 px-3 py-2 ${tint ? "" : "bg-white"} ${ctx.glisse === carte.id ? "opacity-50" : ""} ${horizontale ? "w-64 shrink-0" : ""}`}
     >
       <Link
-        to={`/projets/${ctx.projetId}/cartes/${carte.id}`}
+        to={`/projects/${ctx.projetId}/cards/${carte.id}`}
         data-carte-lien={carte.id}
         draggable={false}
         className={`inline-flex min-h-11 w-full items-center text-sm leading-snug [overflow-wrap:anywhere] ${termine ? "text-texte-discret line-through" : "text-encre"} hover:underline ${focus}`}
@@ -936,7 +936,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
               {erreur}
             </p>
           )}
-          <Link to={`/projets/${ctx.projetId}/tableaux/${ctx.donnees.tableau.id}/cartes/nouvelle?colonne=${colonne.id}`} className={`${item} no-underline`}>
+          <Link to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?colonne=${colonne.id}`} className={`${item} no-underline`}>
             Ajouter une carte
           </Link>
 

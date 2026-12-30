@@ -71,12 +71,12 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     assert_equal true, tache["completed"]
     assert_equal "Préparer le verger", tache["holder"]
     assert_equal({ "id" => @projet.id, "name" => "Verger des Sources" }, tache["project"])
-    assert_equal({ "app" => "/projets/#{@projet.id}/todos/#{faite.id}" }, tache["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/todos/#{faite.id}" }, tache["lien"])
     assert_equal "Tâche", tache["type_label"]
     c = e["items"].find { |i| i["id"] == carte.id }
     assert_equal false, c["completed"]
     assert_equal colonne.title, c["holder"]
-    assert_equal({ "app" => "/projets/#{@projet.id}/cartes/#{carte.id}" }, c["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/cards/#{carte.id}" }, c["lien"])
     assert_equal 50, e["limit"]
   end
 
@@ -104,9 +104,9 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     commentaire = element(@projet, sous_tache, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
 
     s = ecran("tasks")["items"].find { |i| i["id"] == sous_tache.id }
-    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, s["lien"])
+    assert_equal({ "v1" => "/open/recording/#{sous_tache.id}" }, s["lien"])
     c = ecran("comments")["items"].find { |i| i["id"] == commentaire.id }
-    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, c["lien"])
+    assert_equal({ "v1" => "/open/recording/#{sous_tache.id}" }, c["lien"])
   end
 
   test "un message dit sa catégorie et ses commentaires" do
@@ -124,7 +124,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     e = ecran("messages")
     m = e["items"].find { |i| i["id"] == message.id }
     assert_equal "On plante samedi au verger.", m["excerpt"]
-    assert_equal({ "app" => "/projets/#{@projet.id}/messages/#{message.id}" }, m["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{message.id}" }, m["lien"])
     assert_nil m["holder"], "un message sous son tableau : la racine ne s'annonce pas"
   end
 
@@ -133,7 +133,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     lien = element(@projet, coffre, CloudLink.new(url: "https://drive.exemple.org/x", service: "other"), "Tableur des arrosages")
     e = ecran("files")
     l = e["items"].find { |i| i["id"] == lien.id }
-    assert_equal({ "app" => "/projets/#{@projet.id}/documents/lien/#{lien.id}" }, l["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/documents/link/#{lien.id}" }, l["lien"])
   end
 
   test "un commentaire mène à ce qu'il commente et en dit le nom" do
@@ -144,7 +144,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     c = e["items"].find { |i| i["id"] == commentaire.id }
     assert_equal "J'apporte les bêches.", c["excerpt"]
     assert_equal "Plantation", c["holder"]
-    assert_equal({ "app" => "/projets/#{@projet.id}/messages/#{message.id}" }, c["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{message.id}" }, c["lien"])
   end
 
   test "rien d'un autre hub, d'un projet fermé, de la corbeille : la même liste que l'écran v1" do

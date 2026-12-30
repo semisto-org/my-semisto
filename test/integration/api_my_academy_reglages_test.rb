@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/reglages`),
+# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/settings`),
 # lu comme l'écran v1 `trainings#edit`. Ce que ce banc gèle :
 # - la garde de l'écran v1 : membre du projet, jamais un autre hub ni une session
 #   fermée, aucun grant academio, outil éteint = 404 ;
@@ -31,7 +31,7 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
   end
 
   def lire(id = @list.id)
-    get "/api/v1/my/academy/sessions/#{id}/reglages"
+    get "/api/v1/my/academy/sessions/#{id}/settings"
     assert_response :success
     JSON.parse(response.body)["academy_session_reglages"]
   end
@@ -54,12 +54,12 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Fanny EXEMPLE" ], r["animateurs_proposables"].map { |p| p["nom"] }
     assert_includes r["acces_proposables"].map { |p| p["id"] }, @fanny.id
     assert r["gabarit"]
-    assert_equal "/app/academy/sessions/#{@list.id}/prix", r.dig("prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", r.dig("prix", "modifier")
     assert_equal({ "admin" => false, "inscrits" => 0, "possible" => false, "jours" => 30 }, r["suppression"])
-    assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("entete", "reglages")
 
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    assert_equal "/app/academy/sessions/#{@list.id}/reglages", JSON.parse(response.body).dig("academy_session", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", JSON.parse(response.body).dig("academy_session", "reglages")
   end
 
   test "les écritures passent par les portes existantes et se relisent" do
@@ -93,7 +93,7 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/projects/#{@activity.id}/training/trash", headers: ORIGINE
     assert_response :success
     assert_equal "trashed", @activity.reload.status
-    get "/api/v1/my/academy/sessions/#{@list.id}/reglages"
+    get "/api/v1/my/academy/sessions/#{@list.id}/settings"
     assert_response :not_found
   end
 
@@ -113,7 +113,7 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
       @cercle = cercle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
     end
     [ @fermee, @ailleurs, @cercle ].each do |l|
-      get "/api/v1/my/academy/sessions/#{l.id}/reglages"
+      get "/api/v1/my/academy/sessions/#{l.id}/settings"
       assert_response :not_found
     end
     patch "/api/v1/projects/#{@fermee.bucket_id}/training/trash", headers: ORIGINE
@@ -122,7 +122,7 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     assert_not InterfaceGrant.exists?(user: @moi, hub: @hub, interface: "academio")
     lire
     @hub.update!(disabled_tools: [ "participant_list" ])
-    get "/api/v1/my/academy/sessions/#{@list.id}/reglages"
+    get "/api/v1/my/academy/sessions/#{@list.id}/settings"
     assert_response :not_found
   end
 end

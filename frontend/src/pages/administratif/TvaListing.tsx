@@ -18,7 +18,7 @@ const th = "px-4 py-2 text-left text-xs font-bold text-texte-discret";
 const td = "px-4 py-2 align-top";
 
 const clientsLibelle = (n: number) => (n === 0 ? "aucun client" : n === 1 ? "1 client" : `${n.toLocaleString("fr-BE")} clients`);
-const fournisseur = (contact: number | null) => (contact === null ? null : `/app/administratif/fournisseurs?contact=${contact}`);
+const fournisseur = (contact: number | null) => (contact === null ? null : `/app/administration/suppliers?contact=${contact}`);
 
 export function TvaListing() {
   const [params] = useSearchParams();
@@ -43,11 +43,11 @@ function Contenu({ listing: l }: { listing: ListingClients }) {
   const naviguer = useNavigate();
   const id = useId();
   const tardive = new Date(`${l.due_on}T00:00:00Z`).getTime() < Date.now();
-  const retour = `/administratif/tva${l.structure_id ? `?structure_id=${l.structure_id}` : ""}`;
+  const retour = `/administration/vat${l.structure_id ? `?structure_id=${l.structure_id}` : ""}`;
   const changerAnnee = (annee: string) => {
     const p = new URLSearchParams(params);
     p.set("annee", annee);
-    naviguer(`/administratif/tva/listing?${p}`, { replace: true });
+    naviguer(`/administration/vat/listing?${p}`, { replace: true });
   };
 
   return (
@@ -144,7 +144,7 @@ function Contenu({ listing: l }: { listing: ListingClients }) {
             <p className={`m-0 text-sm ${l.nihil && l.blockers.length === 1 ? "text-texte-discret" : "text-ton-erreur"}`} data-testid="listing-blocages">
               {l.blocages.join(" ")}{" "}
               {!(l.nihil && l.blockers.length === 1) && (
-                <Lien url="/app/administratif/structures" className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Lien url="/app/administration/structures" className={`inline-flex min-h-11 items-center ${lien}`}>
                   Compléter la structure
                 </Lien>
               )}

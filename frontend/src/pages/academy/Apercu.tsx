@@ -13,7 +13,7 @@ import { ChoixPersonnes, messageEchec } from "./Reglages";
 // barrées) et la fiche de la session, chaque ligne modifiable sur place. Les
 // écritures passent par les portes des Réglages : PATCH /projects/:id (nom,
 // dates) et PATCH /projects/:id/training (le reste). Une séance s'ajoute et
-// se modifie dans l'écran v2 des séances (`/academy/sessions/:id/seances/…`),
+// se modifie dans l'écran v2 des séances (`/academy/sessions/:id/classes/…`),
 // d'où l'on revient ici avec une annonce ; qui ne fait que lire l'ouvre dans la fiche de l'agenda (`/events/:id`).
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 // Pas de texte d'intro sur les pages Academy.

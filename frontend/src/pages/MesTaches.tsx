@@ -609,7 +609,7 @@ function LigneTache({
                 {titre}
               </Link>
             ) : t.in_todoset && t.project_id ? (
-              <Link to={`/projets/${t.project_id}/todos/${t.id}`} className="text-encre no-underline hover:underline">
+              <Link to={`/projects/${t.project_id}/todos/${t.id}`} className="text-encre no-underline hover:underline">
                 {titre}
               </Link>
             ) : (

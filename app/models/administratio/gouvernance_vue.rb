@@ -1,4 +1,4 @@
-# v2 : la GOUVERNANCE d'une structure en React (`/app/administratif/gouvernance`),
+# v2 : la GOUVERNANCE d'une structure en React (`/app/administration/governance`),
 # telle que l'écran v1 `Administratio::GovernanceController#show` la compose :
 # le conseil d'administration (mandats en fonction, puis terminés, avec ce qui
 # demande un geste), l'approbation des comptes, le registre UBO et le registre

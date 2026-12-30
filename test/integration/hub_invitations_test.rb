@@ -136,7 +136,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_hub_settings_invitation_assignment_path(user_ids: [ anne.id ])
 
     follow_redirect!
-    assert_redirected_to "/app/hub/reglages/personnes?affecter=#{anne.id}"
+    assert_redirected_to "/app/hub/settings/people?affecter=#{anne.id}"
     assert flash[:notice].present?, "le message de l'invitation survit à la redirection"
   end
 

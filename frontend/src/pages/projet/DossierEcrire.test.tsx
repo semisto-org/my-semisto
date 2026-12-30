@@ -84,7 +84,7 @@ afterEach(() => {
 describe("Nouveau dossier", () => {
   it("un nom est exigé ; créé dans le dossier, retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/dossiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/folders/new?dossier=101");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Nouveau dossier" });
     await waitFor(() => expect(h1).toHaveFocus());
     const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
@@ -95,7 +95,7 @@ describe("Nouveau dossier", () => {
 
     fireEvent.change(nom, { target: { value: "Relevés" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le dossier" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(router.state.location.state).toMatchObject({ annonce: "Dossier créé." });
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({ vault_id: 101, title: "Relevés" });
   });
@@ -104,7 +104,7 @@ describe("Nouveau dossier", () => {
 describe("Nouveau dossier ouvert depuis Academy › Documents", () => {
   it("`retour=academy` : l'enregistrement et « Annuler » ramènent dans la lentille", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/dossiers/nouveau?dossier=101&retour=academy");
+    const router = renderPage("/projects/7/documents/folders/new?dossier=101&retour=academy");
     const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
     expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/academy/documents/101");
     fireEvent.change(nom, { target: { value: "Relevés" } });
@@ -117,19 +117,19 @@ describe("Nouveau dossier ouvert depuis Academy › Documents", () => {
 describe("Modifier un dossier", () => {
   it("renommer : le nom de départ, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/dossier/102/modifier");
+    const router = renderPage("/projects/7/documents/folder/102/edit");
     const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
     expect(nom).toHaveValue("Archives");
     fireEvent.change(nom, { target: { value: "Archives 2025" } });
     fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/102"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/102"));
     expect(router.state.location.state).toMatchObject({ annonce: "Dossier renommé." });
     expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ title: "Archives 2025" });
   });
 
   it("déplacer : un choix est exigé ; le dossier du dessus est nommé comme tel", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/dossier/102/modifier");
+    const router = renderPage("/projects/7/documents/folder/102/edit");
     const groupe = await screen.findByRole("group", { name: "Déplacer « Archives » dans" });
     expect(screen.getByRole("radio", { name: "Docs & fichiers (un cran plus haut)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
@@ -140,14 +140,14 @@ describe("Modifier un dossier", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Photos" }));
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/102"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/102"));
     expect(router.state.location.state).toMatchObject({ annonce: "Dossier déplacé dans « Photos »." });
     expect(appels.find((a) => a.url.endsWith("/move"))?.body).toEqual({ target_id: 103 });
   });
 
   it("un refus du serveur s'annonce", async () => {
     stub({ refus: "invalid_destination" });
-    renderPage("/projets/7/documents/dossier/102/modifier");
+    renderPage("/projects/7/documents/folder/102/edit");
     fireEvent.click(await screen.findByRole("radio", { name: "Photos" }));
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce dossier ne peut pas aller là.");
@@ -155,12 +155,12 @@ describe("Modifier un dossier", () => {
 
   it("la racine ou un lecteur : rien à modifier, le titre le dit", async () => {
     stub({ destinations: { status: 422, code: "root_folder" } });
-    renderPage("/projets/7/documents/dossier/102/modifier");
+    renderPage("/projects/7/documents/folder/102/edit");
     expect(await screen.findByText(/racine des documents/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Écriture impossible" })).toBeInTheDocument();
     cleanup();
     stub({ destinations: { status: 403, code: "read_only_project" } });
-    renderPage("/projets/7/documents/dossier/102/modifier");
+    renderPage("/projects/7/documents/folder/102/edit");
     expect(await screen.findByText(/sans pouvoir y écrire/)).toBeInTheDocument();
   });
 });

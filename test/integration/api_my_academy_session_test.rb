@@ -130,9 +130,9 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     cles = s["onglets"].map { |o| o["cle"] }
     assert_equal %w[overview program inscrits tasks workflow attendance feedbacks documents emails budget finances], cles
     assert_equal "/app/academy/sessions/#{@liste.id}", s["onglets"][2]["url"]
-    assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["onglets"][0]["url"], "Aperçu est en v2"
-    assert_equal "/app/academy/sessions/#{@liste.id}/presences", s["onglets"][5]["url"], "Présences est en v2 (A3)"
-    assert_equal "/app/academy/sessions/#{@liste.id}/reglages", s["reglages"], "Réglages est en v2"
+    assert_equal "/app/academy/sessions/#{@liste.id}/overview", s["onglets"][0]["url"], "Aperçu est en v2"
+    assert_equal "/app/academy/sessions/#{@liste.id}/attendance", s["onglets"][5]["url"], "Présences est en v2 (A3)"
+    assert_equal "/app/academy/sessions/#{@liste.id}/settings", s["reglages"], "Réglages est en v2"
     assert_nil s.dig("inscription_publique", "lien"), "inscriptions fermées : pas de lien public"
   end
 
@@ -142,7 +142,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     @session.install_tool!(kind: "campfire", name: "Coulisses", creator: @moi).update!(enabled: false)
 
     salons = lire.dig("session", "salons")
-    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messagerie/canal/#{actif.root_recording.id}" } ], salons
+    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messaging/channel/#{actif.root_recording.id}" } ], salons
   end
 
   test "inscriptions ouvertes : le lien public et son aperçu" do

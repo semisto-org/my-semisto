@@ -65,7 +65,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=prise-identite-bandeau]" # l'accueil de l'app, rechargé
     assert_current_path "/app"
 
-    visit "/app/outils/sondages"
+    visit "/app/tools/polls"
     within "[data-testid=prise-identite-bandeau]" do
       assert_text "Tu agis en tant que #{@target.display_name}"
     end
@@ -88,7 +88,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=impersonation-tab]"
 
-    visit "/app/outils/sondages"
+    visit "/app/tools/polls"
     js_click "[data-testid=prise-identite-languette]"
     within("[data-testid=prise-identite-bandeau]") { js_click :button, "Quitter" }
     assert_current_path "/app/network/impersonations"

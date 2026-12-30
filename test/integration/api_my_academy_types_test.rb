@@ -95,7 +95,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal true, f["emails"].find { |e| e["cle"] == "confirmation" }["actif"]
     assert_equal false, f.dig("modele_couts", "renseigne")
     assert_equal 2, f["sessions_rattachees"], "les sessions actives du hub qui portent le type, comme la confirmation v1"
-    assert_equal "/app/academy/types/#{@type.id}/couts", f.dig("liens", "modele_couts")
+    assert_equal "/app/academy/types/#{@type.id}/costs", f.dig("liens", "modele_couts")
     assert_not f.fetch("liens").key?("edition_v1"), "plus de renvoi vers l'écran v1"
   end
 

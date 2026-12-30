@@ -168,26 +168,26 @@ describe("Rétrospectives", () => {
 
   it("the list: newest first, kind, date, facilitator and counts, and the create link", async () => {
     stub();
-    renderPage("/projets/7/retrospectives");
+    renderPage("/projects/7/retrospectives");
     const listH1 = await screen.findByRole("heading", { level: 1, name: "Rétrospectives" });
     await waitFor(() => expect(listH1).toHaveFocus());
     const items = within(screen.getByTestId("retro-list")).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Rétro de fin de projetFin de projet10 décembre 2026 · Facilitation : Julie Exemple · 3 post-its · 1 tâche");
     expect(items[1]).toHaveTextContent("date à fixer · aucun post-it · aucune tâche");
-    expect(within(items[0]!).getByRole("link", { name: "Rétro de fin de projet" })).toHaveAttribute("href", "/projets/7/retrospectives/61");
-    expect(screen.getByRole("link", { name: "Nouvelle rétrospective" })).toHaveAttribute("href", "/projets/7/retrospectives/new");
+    expect(within(items[0]!).getByRole("link", { name: "Rétro de fin de projet" })).toHaveAttribute("href", "/projects/7/retrospectives/61");
+    expect(screen.getByRole("link", { name: "Nouvelle rétrospective" })).toHaveAttribute("href", "/projects/7/retrospectives/new");
   });
 
   it("an empty board says so and offers the first retro; a reader gets no create link", async () => {
     stub({ list: { ...LIST, retrospectives: [], project: { ...PROJECT, writable: false }, members: [] } });
-    renderPage("/projets/7/retrospectives");
+    renderPage("/projects/7/retrospectives");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune rétrospective pour l'instant." })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Nouvelle rétrospective" })).not.toBeInTheDocument();
   });
 
   it("creates a retro through POST /recordings, then lands on it with the announcement", async () => {
     const calls = stub();
-    renderPage("/projets/7/retrospectives/new");
+    renderPage("/projects/7/retrospectives/new");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Nouvelle rétrospective" });
     await waitFor(() => expect(h1).toHaveFocus());
     fireEvent.click(screen.getByRole("radio", { name: "Suivi" }));
@@ -207,7 +207,7 @@ describe("Rétrospectives", () => {
 
   it("a refused creation is an alert that takes the focus", async () => {
     stub({ refusal: { status: 403, code: "read_only_project" } });
-    renderPage("/projets/7/retrospectives/new");
+    renderPage("/projects/7/retrospectives/new");
     fireEvent.click(await screen.findByRole("button", { name: "Créer la rétrospective" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire");
@@ -216,7 +216,7 @@ describe("Rétrospectives", () => {
 
   it("a retro: its header, the steps strip, the pager, and the step heading takes the focus", async () => {
     stub();
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     const retroH1 = await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
     await waitFor(() => expect(retroH1).toHaveFocus(), { timeout: 1000 });
     expect(screen.getByText(/Séance : 10 décembre 2026 · Facilitation : Julie Exemple/)).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe("Rétrospectives", () => {
 
   it("the preparation saves each field as it is written, through PATCH /recordings/:id", async () => {
     const calls = stub();
-    renderPage("/projets/7/retrospectives/61?step=prep");
+    renderPage("/projects/7/retrospectives/61?step=prep");
     await screen.findByRole("heading", { level: 2, name: "Préparation" });
     const hours = screen.getByRole("textbox", { name: "Heures de travail : Réel" });
     expect(hours).toHaveValue("42 h");
@@ -261,7 +261,7 @@ describe("Rétrospectives", () => {
 
   it("an empty title is refused on the field and never saved", async () => {
     const calls = stub();
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     const title = await screen.findByRole("textbox", { name: "Titre de la rétro" });
     fireEvent.change(title, { target: { value: "  " } });
     fireEvent.blur(title);
@@ -279,7 +279,7 @@ describe("Rétrospectives", () => {
 
   it("the agenda of the preparation moves to a step like the strip: the step heading takes the focus", async () => {
     stub();
-    renderPage("/projets/7/retrospectives/61?step=prep");
+    renderPage("/projects/7/retrospectives/61?step=prep");
     await screen.findByRole("heading", { level: 2, name: "Préparation" });
     const agenda = screen.getAllByRole("link", { name: "3. KISS" }).find((l) => !l.closest("[data-testid='retro-steps']"))!;
     fireEvent.click(agenda);
@@ -288,7 +288,7 @@ describe("Rétrospectives", () => {
 
   it("a failed save says so without marking the field invalid", async () => {
     stub({ refusal: { status: 500, code: "server_error" } });
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     const liked = await screen.findByRole("textbox", { name: "Ce qu'il a apprécié" });
     fireEvent.change(liked, { target: { value: "La visite" } });
     fireEvent.blur(liked);
@@ -302,7 +302,7 @@ describe("Rétrospectives", () => {
 
   it("a reader reads the preparation without writing", async () => {
     stub({ retro: { ...RETRO, project: { ...PROJECT, writable: false }, members: [] } });
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     await screen.findByText("Tu lis ce projet sans pouvoir y écrire : la rétro se lit, sans se modifier.");
     expect(screen.getByRole("textbox", { name: "Note globale" })).toHaveAttribute("readonly");
     expect(screen.queryByRole("combobox", { name: "Facilitateur·rice" })).not.toBeInTheDocument();
@@ -311,7 +311,7 @@ describe("Rétrospectives", () => {
 
   it("the v1 gestures are carried over: bookmark, copy the link, history, move, copy, archive, trash", async () => {
     const calls = stub();
-    const router = renderPage("/projets/7/retrospectives/61?board=50");
+    const router = renderPage("/projects/7/retrospectives/61?board=50");
     await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
     fireEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/61/bookmark"))).toBe(true));
@@ -322,20 +322,20 @@ describe("Rétrospectives", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Archiver cette rétrospective" }));
     await waitFor(() => expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/recordings/61/archive"))?.hub).toBe("3"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/retrospectives"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/retrospectives"));
     await said("Rétrospective archivée.");
   });
 
   it("trashing the retro asks first, then DELETEs it and goes back to the list", async () => {
     const calls = stub();
-    const router = renderPage("/projets/7/retrospectives/61?board=50");
+    const router = renderPage("/projects/7/retrospectives/61?board=50");
     await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre cette rétrospective à la corbeille" }));
     const confirmation = await screen.findByRole("group", { name: "Mettre cette rétrospective à la corbeille ?" });
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     fireEvent.click(within(confirmation).getByRole("button", { name: "Mettre cette rétrospective à la corbeille" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/61"))).toBe(true));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/retrospectives"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/retrospectives"));
     expect(router.state.location.search).toBe("?board=50");
   });
 
@@ -344,7 +344,7 @@ describe("Rétrospectives", () => {
       retro: { ...RETRO, project: { ...PROJECT, writable: false }, members: [] },
       gestes: { ...GESTES, writable: false, movable: false, copyable: false, notified: null },
     });
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
     expect(await screen.findByRole("button", { name: "Mettre un signet" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
@@ -357,7 +357,7 @@ describe("Rétrospectives", () => {
     window.HTMLElement.prototype.scrollIntoView = defiler;
     const note = { id: 77, kind: "keep", text: "Les visites sur place", author: "Julie Exemple", mine: false, votes_count: 0, voted: false };
     stub({ retro: { ...RETRO, retrospective: { ...RETRO.retrospective, notes: [note] } } });
-    renderPage("/projets/7/retrospectives/61?board=50&step=kiss#retro_note_77");
+    renderPage("/projects/7/retrospectives/61?board=50&step=kiss#retro_note_77");
     const post = await screen.findByText("Les visites sur place");
     await waitFor(() => expect(defiler).toHaveBeenCalled());
     expect(post.closest("li")).toHaveAttribute("id", "retro_note_77");

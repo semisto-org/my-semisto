@@ -17,7 +17,7 @@ const me = (grants: string[]) => ({
 
 const COQUILLE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
 };
 
 const BANQUE = { id: 6, name: "Compte courant", kind: "bank" };
@@ -85,7 +85,7 @@ function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche,
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) {
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/")) {
         ecrit = true;
         const r = ecrire?.(url, init);
         if (r) return r;
@@ -97,7 +97,7 @@ function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche,
         const vue = new URL(url, "http://x").searchParams.get("view") ?? "to_process";
         return ok((ecrit && apres?.[vue]) || toutes[vue]);
       }
-      if (url.includes("/my/administratif/rapprochement")) return ok({ administratif_rapprochement: COQUILLE });
+      if (url.includes("/my/administration/reconciliation")) return ok({ administratif_rapprochement: COQUILLE });
       return ok({});
     }),
   );
@@ -128,7 +128,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("la file et le mouvement choisi : l'exercice part à l'API, la meilleure proposition en tête, les peu probables repliées", async () => {
     const appels = stub();
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     expect(appels.some((a) => a.url.includes("/administratio/reconciliation?") && a.url.includes("view=to_process") && a.url.includes("year=2026"))).toBe(true);
     expect(screen.getByText("3 mouvements à traiter, 500,00 € au total.")).toBeInTheDocument();
@@ -144,21 +144,21 @@ describe("Administratif, Rapprochement", () => {
     expect(screen.getByText("1 autre pièce du même montant, peu probable")).toBeInTheDocument();
     // La création ouvre le tiroir de dépense, prérempli depuis le mouvement.
     const creer = within(detail).getByRole("link", { name: "Créer la dépense depuis ce mouvement" });
-    expect(creer.getAttribute("href")).toBe("/administratif/depenses?piece=nouvelle&depuis=1&retour=%2Fadministratif%2Frapprochement");
+    expect(creer.getAttribute("href")).toBe("/administration/expenses?piece=nouvelle&depuis=1&retour=%2Fadministration%2Freconciliation");
   });
 
   it("Créer la dépense garde les filtres du Rapprochement pour le retour (retour=)", async () => {
     stub();
-    renderPage("/administratif/rapprochement?q=ferme&piece=2");
+    renderPage("/administration/reconciliation?q=ferme&piece=2");
     const detail = await screen.findByTestId("detail");
     const creer = within(detail).getAllByRole("link", { name: /Créer la (dépense|recette) depuis ce mouvement/ })[0]!;
     const retour = new URL(creer.getAttribute("href")!, "http://x").searchParams.get("retour");
-    expect(retour).toBe("/administratif/rapprochement?q=ferme");
+    expect(retour).toBe("/administration/reconciliation?q=ferme");
   });
 
   it("revenu d'une pièce créée depuis un mouvement : l'annonce de l'état de navigation est dite une fois la liste chargée, le focus va au mouvement suivant", async () => {
     stub();
-    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/administratif/rapprochement", state: { annonce: "Dépense « Godets » créée et rapprochée du mouvement." } }] });
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/administration/reconciliation", state: { annonce: "Dépense « Godets » créée et rapprochée du mouvement." } }] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
@@ -171,7 +171,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("choisir un mouvement dans la file : son détail, le focus sur son titre", async () => {
     stub();
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.click(screen.getAllByTestId("file-mouvement")[1]!);
     await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
@@ -182,7 +182,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("Rapprocher : le geste de l'API part tel quel, puis le mouvement suivant, annoncé, avec le focus", async () => {
     const appels = stub({ apres: { to_process: sansLe(1) } });
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: nom("Rapprocher", "Facture 31") }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST")).toBe(true));
@@ -197,7 +197,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("payer une note km et encaisser une inscription passent par leurs gestes", async () => {
     const appels = stub();
-    renderPage("/administratif/rapprochement?piece=2");
+    renderPage("/administration/reconciliation?piece=2");
     let detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: nom("Payer et rapprocher", "Note km de Léa Martin") }));
     await waitFor(() => expect(appels.filter((a) => a.method === "POST")).toHaveLength(1));
@@ -216,7 +216,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("une pièce du mauvais sens est refusée : le refus en clair prend le focus, rien ne bouge", async () => {
     stub({ ecrire: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "direction_mismatch" } }), { status: 422 })) });
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: nom("Rapprocher", "Facture 31") }));
     const alerte = await within(detail).findByRole("alert");
@@ -227,7 +227,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("Écarter : le mouvement quitte la file, le suivant s'affiche", async () => {
     const appels = stub({ apres: { to_process: sansLe(1) } });
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: "Écarter (frais bancaires, transfert interne)" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/ignore"))).toBe(true));
@@ -238,7 +238,7 @@ describe("Administratif, Rapprochement", () => {
   it("un mouvement d'un exercice clôturé : les gestes le disent et ne partent pas", async () => {
     const fige = { ...A_TRAITER, movements: A_TRAITER.movements.map((m) => (m.id === 1 ? { ...m, fiscal_locked: true } : m)) } as Liste;
     const appels = stub({ vues: { to_process: fige } });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     const rapprocher = within(detail).getByRole("button", { name: nom("Rapprocher", "Facture 31") });
     const ecarter = within(detail).getByRole("button", { name: "Écarter (frais bancaires, transfert interne)" });
@@ -252,7 +252,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("Chercher une autre pièce : le résultat se compte et se rapproche", async () => {
     const appels = stub({ recherche: [proposition(61, { title: "Facture partielle", amount_cents: 10000, amount_gap_cents: -2500, level: undefined, reasons: [] })] });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     const chercher = within(detail).getByTestId("chercher");
     fireEvent.click(within(chercher).getByText("Chercher une autre pièce"));
@@ -267,7 +267,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("Écartés : remettre dans la file ; un exercice clôturé ne bouge plus", async () => {
     const appels = stub({ apres: { ignored: { ...ECARTES, movements: [ECARTES.movements[1]!] } as Liste } });
-    renderPage("/administratif/rapprochement?status=ecartes");
+    renderPage("/administration/reconciliation?status=ecartes");
     const liste = await screen.findByTestId("ecartes");
     expect(appels.some((a) => a.url.includes("view=ignored"))).toBe(true);
     // Jamais `disabled` : le bouton garde le focus, dit pourquoi, et ne part pas.
@@ -287,9 +287,9 @@ describe("Administratif, Rapprochement", () => {
 
   it("Rapprochés : défaire remet le mouvement dans la file, le focus passe à la rangée suivante", async () => {
     const appels = stub({ apres: { reconciled: { ...RAPPROCHES, movements: [RAPPROCHES.movements[1]!] } as Liste } });
-    renderPage("/administratif/rapprochement?status=rapproches");
+    renderPage("/administration/reconciliation?status=rapproches");
     const liste = await screen.findByTestId("rapproches");
-    expect(within(liste).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administratif/depenses?piece=71");
+    expect(within(liste).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administration/expenses?piece=71");
     fireEvent.click(within(liste).getByRole("button", { name: nom("Défaire le rapprochement", "Ferme Exemple") }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/transactions/11/reconcile"))).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: nom("Défaire le rapprochement", "Commune Exemple") })));
@@ -298,7 +298,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("les filtres partent au bouton Filtrer, avec les noms de l'API", async () => {
     const appels = stub();
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     const form = screen.getByRole("search", { name: "Filtrer les mouvements" });
     fireEvent.change(within(form).getByRole("combobox", { name: "Sens" }), { target: { value: "out" } });
@@ -312,7 +312,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : J et K parcourent la file, le focus va au détail et l'écran l'annonce", async () => {
     stub();
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     expect(screen.getByTestId("raccourcis")).toHaveTextContent("J et K");
     fireEvent.keyDown(document.body, { key: "j" });
@@ -329,7 +329,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : jamais pendant une saisie, avec un modificateur ni dans une fenêtre ouverte", async () => {
     stub();
-    const router = renderPage("/administratif/rapprochement");
+    const router = renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     const recherche = screen.getByRole("searchbox", { name: "Recherche" });
     fireEvent.keyDown(recherche, { key: "j" });
@@ -345,14 +345,14 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : Entrée rapproche la meilleure proposition, E écarte", async () => {
     const appels = stub({ apres: { to_process: sansLe(1) } });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter" });
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/reconcile"))).toBe(true));
     cleanup();
     vi.unstubAllGlobals();
     const appels2 = stub({ apres: { to_process: sansLe(1) } });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "e" });
     await waitFor(() => expect(appels2.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/ignore"))).toBe(true));
@@ -360,7 +360,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : une touche tenue (e.repeat) ne rapproche ni n'écarte : Entrée et E sont des gestes d'argent", async () => {
     const appels = stub({ apres: { to_process: sansLe(1) } });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter", repeat: true });
     fireEvent.keyDown(document.body, { key: "e", repeat: true });
@@ -374,18 +374,18 @@ describe("Administratif, Rapprochement", () => {
 
   it("clavier : Entrée sans proposition nette ne rapproche rien ; N ouvre la création", async () => {
     const appels = stub();
-    const router = renderPage("/administratif/rapprochement?piece=2");
+    const router = renderPage("/administration/reconciliation?piece=2");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.keyDown(document.body, { key: "n" });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/depenses"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/administration/expenses"));
     expect(router.state.location.search).toContain("depuis=2");
   });
 
   it("sans la lentille : l'accès réservé, sans requête au rapprochement", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     expect((await screen.findAllByText(/réservé/i)).length).toBeGreaterThan(0);
     expect(appels.some((a) => a.url.includes("reconciliation"))).toBe(false);
   });
@@ -413,7 +413,7 @@ describe("Répartir un virement sur des inscriptions Academy", () => {
 
   it("coche les personnes nommées, avec leur solde, et envoie la répartition", async () => {
     const appels = stub({ vues: { to_process: transfer }, sessions: SESSIONS });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const panel = await openPanel();
     expect(await panel.findByLabelText("Montant pour Isabelle Delvaux")).toHaveValue("1550,00");
     expect(panel.getByLabelText("Montant pour Alice Hanssens")).toHaveValue("580,00");
@@ -428,7 +428,7 @@ describe("Répartir un virement sur des inscriptions Academy", () => {
 
   it("ne part pas tant que le total ne fait pas le montant reçu", async () => {
     const appels = stub({ vues: { to_process: transfer }, sessions: SESSIONS });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const panel = await openPanel();
     fireEvent.change(await panel.findByLabelText("Montant pour Alice Hanssens"), { target: { value: "600" } });
     expect(panel.getByTestId("share-total")).toHaveTextContent("20,00 € de trop.");
@@ -444,7 +444,7 @@ describe("Répartir un virement sur des inscriptions Academy", () => {
 
   it("cherche une autre activité ; absent d'une sortie d'argent", async () => {
     stub({ vues: { to_process: transfer }, sessions: SESSIONS });
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     const panel = await openPanel();
     const input = await panel.findByRole("combobox", { name: "Activité Academy" });
     fireEvent.click(input);
@@ -453,7 +453,7 @@ describe("Répartir un virement sur des inscriptions Academy", () => {
     expect(panel.getAllByTestId("share-row")).toHaveLength(1);
     cleanup();
     stub();
-    renderPage("/administratif/rapprochement");
+    renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     expect(screen.queryByTestId("registration-share")).toBeNull();
   });

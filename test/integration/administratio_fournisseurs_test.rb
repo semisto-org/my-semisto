@@ -25,12 +25,12 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
   test "la page d'un fournisseur renvoie au tiroir React, le contact d'un nom unique y mène aussi" do
     depense("Billet", supplier: "SNCB")
     get par_nom_administratio_fournisseurs_path(nom: "sncb")
-    assert_redirected_to "/app/administratif/fournisseurs?exercice=#{Date.current.year}&nom=sncb"
+    assert_redirected_to "/app/administration/suppliers?exercice=#{Date.current.year}&nom=sncb"
 
     get par_nom_administratio_fournisseurs_path(nom: "Notion Labs")
     assert_redirected_to administratio_fournisseur_path(@notion)
     get administratio_fournisseur_path(@notion, annee: "")
-    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@notion.id}&exercice=tous"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&exercice=tous"
   end
 
   # 2026-12-10 : la LISTE (`suppliers#index`) est l'écran React. Ses lectures sont prouvées par
@@ -45,7 +45,7 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
   # La redirection (filtres, rôles, structure et contact du hub seulement) l'est par `redirections_react_test.rb`.
   test "la liste des fournisseurs mène à l'écran React avec ses filtres" do
     get administratio_fournisseurs_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", sens: "asc", piece: @notion.id)
-    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@notion.id}&exercice=tous&q=goog&sens=asc&tri=derniere&roles%5B%5D=client&roles%5B%5D=les_deux"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&exercice=tous&q=goog&sens=asc&tri=derniere&roles%5B%5D=client&roles%5B%5D=les_deux"
   end
 
   test "un contact d'un autre hub reste introuvable" do
