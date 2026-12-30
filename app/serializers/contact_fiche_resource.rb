@@ -19,7 +19,7 @@ class ContactFicheResource
     # admin : le lecteur est admin du hub (l'onglet Accès, C4, n'est que pour lui).
     def fiche(contact, academy:, admin: false)
       personne = contact.person?
-      liees = personne ? contact.linked_organisations.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
+      liees = personne ? contact.linked_organisations.with_attached_logo.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
       recording = contact.recording
       a = AcademyContactResource
 
@@ -35,6 +35,10 @@ class ContactFicheResource
             telephone: contact.phone.presence,
             tva: contact.vat_number.presence,
             linkedin: personne ? UrlWeb.sure(contact.linkedin_url) : nil,
+            site: personne ? nil : UrlWeb.sure(contact.website_url),
+            # The logo, and whether there is a place to look for one.
+            logo_url: OrganisationLogo.url(contact),
+            logo_cherchable: OrganisationLogo.site_for(contact).present?,
             region: personne ? contact.region.presence : nil,
             derniere_visite: personne ? a.derniere_visite(contact) : nil,
             stage: a.stage(contact),
@@ -42,7 +46,7 @@ class ContactFicheResource
             etiquettes: contact.tags.map(&:name).sort_by(&:downcase),
             liees: {
               titre: I18n.t(personne ? "ui.organisations_liees" : "ui.personnes_liees"),
-              contacts: liees.map { |c| { id: c.id, nom: c.display_name, url: "/app/contacts/#{c.id}" } }
+              contacts: liees.map { |c| { id: c.id, nom: c.display_name, url: "/app/contacts/#{c.id}", logo_url: OrganisationLogo.url(c) } }
             },
             notes_html: a.html(contact.notes, "h1" => "h3", "h2" => "h3")
           },
@@ -79,6 +83,7 @@ class ContactFicheResource
       if edition
         valeurs.merge!(vat_number: contact.vat_number.to_s, street: contact.street.to_s, postal_code: contact.postal_code.to_s,
                        city: contact.city.to_s, country: contact.country.to_s, linkedin_url: contact.linkedin_url.to_s,
+                       website_url: contact.website_url.to_s,
                        region: contact.region.to_s, internship_invited: contact.internship_invited?, send_internship_invitation: false)
       end
       formulaire = {

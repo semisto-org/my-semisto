@@ -97,7 +97,7 @@ class ContactsListe
     total = filtre.count
     pages = [ (total.to_f / PAR_PAGE).ceil, 1 ].max
     page = @page_demandee.clamp(1, pages)
-    contacts = filtre.includes({ member: :user }, :tags, :linked_organisations)
+    contacts = filtre.includes({ member: :user }, :tags, :linked_organisations, logo_attachment: :blob)
                      .order(self.class.ordre(tri, sens)).limit(PAR_PAGE).offset((page - 1) * PAR_PAGE).to_a
     {
       type: type,
@@ -125,6 +125,7 @@ class ContactsListe
     lignes = lignes(contacts)
     entetes = [ "Nom", "E-mail", "Téléphone" ]
     entetes << "Organisations" if type == "person"
+    entetes << "Site web" if type == "organisation"
     entetes << "Étiquettes"
     entetes += [ "Accès My Semisto", "Dernière connexion" ] if type == "person"
     entetes << "Mise à jour"
@@ -135,6 +136,7 @@ class ContactsListe
         c = par_id.fetch(l[:id])
         rangee = [ l[:nom], c.email, c.phone ]
         rangee << l[:organisations].join(", ") if type == "person"
+        rangee << l[:site] if type == "organisation"
         rangee << l[:etiquettes].join(", ")
         rangee += [ ACCES_CSV[l[:acces]], l[:derniere_visite] && I18n.l(Time.zone.parse(l[:derniere_visite]), format: "%d/%m/%Y") ] if type == "person"
         rangee << I18n.l(c.updated_at, format: "%d/%m/%Y")
@@ -161,6 +163,7 @@ class ContactsListe
   end
 
   def lignes(contacts)
+    personnes = type == "organisation" ? ContactLink.where(organisation_contact_id: contacts.map(&:id)).group(:organisation_contact_id).count : {}
     par_email = membres_par_email(contacts)
     membres = contacts.map { |c| membre_effectif(c, par_email) }.compact
     asbl = MemberEnrollment.where(member_id: membres.map(&:id)).distinct.pluck(:member_id).to_set
@@ -176,6 +179,11 @@ class ContactsListe
         url: "/app/contacts/#{c.id}",
         organisations: c.person? ? c.linked_organisations.map(&:display_name) : [],
         etiquettes: c.tags.map(&:name).sort,
+        # An organisation: its logo, its website, its town, how many people are linked to it.
+        logo_url: OrganisationLogo.url(c),
+        site: c.organisation? ? UrlWeb.sure(c.website_url) : nil,
+        ville: c.organisation? ? c.city.presence : nil,
+        personnes: c.organisation? ? personnes.fetch(c.id, 0) : nil,
         acces: acces_de(c, membre, asbl),
         derniere_visite: vu&.iso8601,
         jamais_venu: c.person? && vu.nil? && membre.present? && (membre.user.present? || asbl.include?(membre.id) || membre.portal_reachable?),

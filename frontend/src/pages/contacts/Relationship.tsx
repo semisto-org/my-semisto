@@ -36,6 +36,7 @@ import { TextField } from "../../ui/Champs";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon, type IconName } from "../../ui/Icon";
+import { OrganisationLogo } from "../../ui/OrganisationLogo";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
 import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
@@ -1039,9 +1040,7 @@ function OrganisationRow({
     );
   return (
     <li className="flex items-center gap-3">
-      <span aria-hidden="true" className="flex-none text-encre-douce">
-        <Icon name="accueil" size={17} />
-      </span>
+      <OrganisationLogo name={o.name} src={o.logo_url} size={40} />
       <span className="min-w-0 flex-1">
         <Lien
           url={o.url}

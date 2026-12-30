@@ -138,6 +138,7 @@ export type NouveauContact = Partial<ValeursContact> & {
   city?: string;
   country?: string;
   linkedin_url?: string;
+  website_url?: string;
   region?: string;
   internship_invited?: boolean;
   send_internship_invitation?: boolean;

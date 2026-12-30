@@ -145,6 +145,38 @@ module Api
         render_error("merge_refused", :unprocessable_content, message: e.message)
       end
 
+      # The logo of an organisation (`OrganisationLogo`): search it on the website
+      # now, the person is waiting for it ; send a picture ; remove it.
+      rate_limit to: 20, within: 1.minute, only: %i[search_logo update_logo], store: ContactsListe::Cadence, name: "logo",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
+      def search_logo
+        contact = organisation
+        return render_error("no_website", :unprocessable_content) unless OrganisationLogo.site_for(contact)
+        return render_error("logo_not_found", :unprocessable_content) unless OrganisationLogo.search!(contact)
+
+        render_logo(contact)
+      end
+
+      def update_logo
+        contact = organisation
+        blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: current_hub)
+        return render_error("too_large", :unprocessable_content) if blob.byte_size > 10.megabytes
+
+        OrganisationLogo.choose!(contact, blob.download)
+        blob.purge_later
+        render_logo(contact)
+      rescue OrganisationLogo::Unreadable
+        render_error("unreadable_image", :unprocessable_content)
+      end
+
+      def remove_logo
+        contact = organisation
+        OrganisationLogo.remove!(contact)
+        render_logo(contact)
+      end
+
       # My bookmark on the card. It sits on the contact's recording, like any other
       # element's, so it follows the card when two of them are merged.
       def bookmark = add_bookmark!(current_hub.contacts.find(params[:id]).recording_for_spine)
@@ -158,6 +190,10 @@ module Api
       end
 
       private
+
+      def organisation = current_hub.contacts.organisations.find(params[:id])
+
+      def render_logo(contact) = render(json: { logo_url: OrganisationLogo.url(contact.reload) })
 
       def contact_params
         attributs = super

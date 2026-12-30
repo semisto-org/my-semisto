@@ -36,6 +36,10 @@ const ligne = (id: number, nom: string, reste: Partial<LigneContact> = {}): Lign
   derniere_visite: null,
   jamais_venu: false,
   mis_a_jour: new Date().toISOString(),
+  logo_url: null,
+  site: null,
+  ville: null,
+  personnes: null,
   ...reste,
 });
 import { trouverDialogue } from "../../test/attentes";
@@ -49,7 +53,17 @@ function liste(
   const tri = p.get("sort") === "nom" ? "nom" : "maj";
   const lignes =
     type === "organisation"
-      ? [ligne(20, "Coopérative Exemple", { organisation: true, etiquettes: ["fournisseur"] })]
+      ? [
+          ligne(20, "Coopérative Exemple", {
+            organisation: true,
+            etiquettes: ["fournisseur"],
+            logo_url: "/logo-exemple.png",
+            site: "https://www.exemple.org/fr/",
+            ville: "Namur",
+            personnes: 2,
+          }),
+          ligne(21, "Ferme Exemple", { organisation: true, personnes: 0 }),
+        ]
       : [
           ligne(5, "Alice EXEMPLE", {
             ligne: "alice@exemple.org",
@@ -101,12 +115,15 @@ const ficheBruno = {
     telephone: "0470 00 00 00",
     tva: null,
     linkedin: null,
+    site: null,
+    logo_url: null,
+    logo_cherchable: false,
     region: "Namur",
     derniere_visite: null,
     stage: null,
     adhesion_declinee: null,
     etiquettes: ["bénévole"],
-    liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20" }] },
+    liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20", logo_url: null }] },
     notes_html: "",
   },
   liens: { modifier: "/app/contacts/6/edit", fusion: "/app/contacts/merge?contact_id=6" },
@@ -251,19 +268,20 @@ describe("Contacts, la liste", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?q=exemple&type=organisation"));
     await screen.findByText("Coopérative Exemple");
     expect(screen.queryByRole("combobox", { name: "Filtrer par accès à My Semisto" })).toBeNull();
+    expect(screen.getByTestId("contacts-compte")).toHaveTextContent("2 organisations");
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/new?kind=organisation");
+    fireEvent.click(screen.getByRole("button", { name: "Liste" }));
     const entetes = within(screen.getByRole("region", { name: "Organisations" }))
       .getAllByRole("columnheader")
       .map((t) => t.textContent);
-    expect(entetes).toEqual(["Contact", "Étiquettes", "Mise à jour▾, tri décroissant", "Aperçu"]);
-    expect(screen.getByTestId("contacts-compte")).toHaveTextContent("1 organisation");
-    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/new?kind=organisation");
+    expect(entetes).toEqual(["Contact", "Site web", "Personnes", "Étiquettes", "Mise à jour▾, tri décroissant", "Aperçu"]);
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export?q=exemple&type=organisation");
   });
 
   it("les filtres partent dans la requête ; Réinitialiser garde la famille et rend le focus à la recherche", async () => {
     const appels = stub();
     const router = renderPage("/contacts?type=organisation&page=2");
-    await screen.findAllByTestId("contacts-ligne");
+    await screen.findAllByTestId("organisation-card");
     const champ = screen.getByRole("combobox", { name: "Filtrer par étiquette" });
     champ.focus();
     fireEvent.change(champ, { target: { value: "fourn" } });
@@ -275,6 +293,38 @@ describe("Contacts, la liste", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Réinitialiser" }));
     await waitFor(() => expect(router.state.location.search).toBe("?type=organisation"));
     expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Rechercher dans tous les champs" }));
+  });
+
+  it("les organisations s'ouvrent en cartes, leur logo d'abord ; la liste est à un clic et reste dans l'adresse", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts?type=organisation");
+    const [avec, sans] = await screen.findAllByTestId("organisation-card");
+    expect(avec!.querySelector("img")).toHaveAttribute("src", "/logo-exemple.png");
+    expect(within(avec!).getByRole("link", { name: "Coopérative Exemple" })).toHaveAttribute("href", "/contacts/20");
+    expect(avec).toHaveTextContent("Namur · 2 personnes");
+    expect(within(avec!).getByRole("link", { name: "exemple.org/fr" })).toHaveAttribute("href", "https://www.exemple.org/fr/");
+    expect(sans!.querySelector("img")).toBeNull();
+    expect(sans).toHaveTextContent("FE");
+    expect(sans).not.toHaveTextContent("personne");
+
+    const lectures = appels.filter((a) => a.url.includes("/my/contacts?")).length;
+    fireEvent.click(screen.getByRole("button", { name: "Liste" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?type=organisation&display=list"));
+    const [rang] = await screen.findAllByTestId("contacts-ligne");
+    expect(rang!.querySelector("img")).toHaveAttribute("src", "/logo-exemple.png");
+    expect(screen.queryByTestId("organisation-card")).toBeNull();
+    expect(appels.filter((a) => a.url.includes("/my/contacts?")).length).toBe(lectures);
+    // A sort keeps the table.
+    expect(screen.getByTestId("contacts-tri-nom").getAttribute("href")).toContain("display=list");
+  });
+
+  it("un logo qui ne se charge pas laisse la place aux initiales", async () => {
+    stub();
+    renderPage("/contacts?type=organisation");
+    const [carte] = await screen.findAllByTestId("organisation-card");
+    fireEvent.error(carte!.querySelector("img")!);
+    expect(carte!.querySelector("img")).toBeNull();
+    expect(carte).toHaveTextContent("CE");
   });
 
   it("deux tris : l'en-tête dit son ordre (aria-sort) et le lien inverse le sens", async () => {

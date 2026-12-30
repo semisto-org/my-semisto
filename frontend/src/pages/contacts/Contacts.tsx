@@ -8,7 +8,9 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Tiroir } from "../../ui/Tiroir";
-import { Coordonnees, Etiquettes as EtiquettesFiche, Liees } from "./Fiche";
+import { SegmentedControl } from "../../ui/Champs";
+import { OrganisationLogo } from "../../ui/OrganisationLogo";
+import { Coordonnees, Etiquettes as EtiquettesFiche, Liees, siteName } from "./Fiche";
 import { boutonCreer } from "../academy/CadreAcademy";
 import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
@@ -33,10 +35,11 @@ export function Contacts() {
   const me = useMe();
   const lentille = me.data ? me.data.grants.includes("contacto") : null;
   const { params: adresse, poser } = useFiltres();
-  // L'aperçu ouvert (?preview=) ne relit pas la liste et ne part pas dans l'export.
+  // L'aperçu ouvert (?preview=) et l'affichage (?display=) ne relisent pas la liste et ne partent pas dans l'export.
   const sansApercu = (() => {
     const p = new URLSearchParams(adresse);
     p.delete("preview");
+    p.delete("display");
     return p.toString();
   })();
   const params = useMemo(() => new URLSearchParams(sansApercu), [sansApercu]);
@@ -49,6 +52,18 @@ export function Contacts() {
         const p = new URLSearchParams(avant);
         if (id) p.set("preview", String(id));
         else p.delete("preview");
+        return p;
+      },
+      { replace: true },
+    );
+  // The organisations open as cards, their logo first; `?display=list` is the table.
+  const table = adresse.get("display") === "list";
+  const poserTable = (on: boolean) =>
+    setAdresse(
+      (avant) => {
+        const p = new URLSearchParams(avant);
+        if (on) p.set("display", "list");
+        else p.delete("display");
         return p;
       },
       { replace: true },
@@ -124,7 +139,7 @@ export function Contacts() {
           </button>
         </div>
       ) : d ? (
-        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} onApercu={poserApercu} />
+        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} onApercu={poserApercu} table={table} onTable={poserTable} />
       ) : null}
       {lentille === true && Number.isInteger(apercu) && apercu > 0 && <Apercu id={apercu} onFermer={() => poserApercu(null)} />}
     </div>
@@ -149,14 +164,20 @@ function Contenu({
   poser,
   chargement,
   onApercu,
+  table,
+  onTable,
 }: {
   d: ListeContacts;
   params: URLSearchParams;
   poser: (cle: string, valeur: string) => void;
   chargement: boolean;
   onApercu: (id: number) => void;
+  table: boolean;
+  onTable: (on: boolean) => void;
 }) {
   const f = d.filtres;
+  // Every link of the page keeps the chosen display.
+  const lien = (changements: Record<string, string | null>) => avec(params, { ...changements, display: table ? "list" : null });
   const personnes = d.type === "person";
   const filtre = Boolean(f.q || f.tag_id || f.acces);
   const promouvoir = usePromouvoirContact();
@@ -222,7 +243,7 @@ function Contenu({
     return {
       actif,
       aria: (actif ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
-      url: avec(params, { sort: cle, direction: prochain }),
+      url: lien({ sort: cle, direction: prochain }),
       fleche: actif ? (f.sens === "desc" ? "▾" : "▴") : "",
     };
   };
@@ -241,10 +262,11 @@ function Contenu({
     );
   };
 
+  const cards = !personnes && !table;
   const autre = personnes ? "organisation" : "person";
   const entetes = [
     { libelle: enTete("nom", "Contact"), tri: tri("nom").aria },
-    ...(personnes ? [{ libelle: "Organisations" }] : []),
+    ...(personnes ? [{ libelle: "Organisations" }] : [{ libelle: "Site web" }, { libelle: "Personnes" }]),
     { libelle: "Étiquettes" },
     ...(personnes ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
     { libelle: enTete("maj", "Mise à jour"), tri: tri("maj").aria, droite: true },
@@ -263,7 +285,7 @@ function Contenu({
           ).map(([type, libelle]) => (
             <li key={type}>
               <Link
-                to={avec(params, { type: type === "person" ? null : type, access: null })}
+                to={lien({ type: type === "person" ? null : type, access: null })}
                 aria-current={d.type === type ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] no-underline ${focus} ${
                   d.type === type ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -277,7 +299,7 @@ function Contenu({
         </ul>
       </nav>
 
-      <BarreFiltres actifs={filtre} garder={["type"]}>
+      <BarreFiltres actifs={filtre} garder={["type", "display"]}>
         <Recherche onChercher={(q) => poser("q", q)} testId="contacts-q" />
         <ListeCherchable
           etiquette="Filtrer par étiquette"
@@ -309,7 +331,7 @@ function Contenu({
         </p>
         {d.autre_famille ? (
           <Link
-            to={avec(params, { type: autre === "person" ? null : autre, access: null })}
+            to={lien({ type: autre === "person" ? null : autre, access: null })}
             state={{ famille: autre }}
             className={`inline-flex min-h-11 items-center text-sm text-prune underline underline-offset-2 ${focus}`}
             data-testid="contacts-autre-famille"
@@ -323,6 +345,40 @@ function Contenu({
                 : `${d.autre_famille} personnes correspondent aussi à « ${f.q} »`}
           </Link>
         ) : null}
+        {!personnes && (
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
+            {cards && d.lignes.length > 1 && (
+              <p className="m-0 flex items-center gap-3 text-sm text-texte-discret">
+                Trier par
+                {(
+                  [
+                    ["nom", "nom", "asc"],
+                    ["maj", "mise à jour", "desc"],
+                  ] as const
+                ).map(([cle, libelle, sens]) => (
+                  <Link
+                    key={cle}
+                    to={lien({ sort: cle, direction: sens })}
+                    aria-current={f.tri === cle ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center underline-offset-4 ${f.tri === cle ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
+                    data-testid={`contacts-cartes-tri-${cle}`}
+                  >
+                    {libelle}
+                  </Link>
+                ))}
+              </p>
+            )}
+            <SegmentedControl
+              label="Affichage"
+              choix={[
+                { valeur: "cards", libelle: "Cartes" },
+                { valeur: "list", libelle: "Liste" },
+              ]}
+              valeur={table ? "list" : "cards"}
+              onChange={(v) => onTable(v === "list")}
+            />
+          </div>
+        )}
       </div>
       <p
         ref={statut}
@@ -347,18 +403,33 @@ function Contenu({
       )}
 
       {d.lignes.length > 0 ? (
+        cards ? (
+          <>
+            <OrganisationCards contacts={d.lignes} onPreview={onApercu} />
+            <Pagination page={d.page} pages={d.pages} />
+          </>
+        ) : (
         <>
           <Tableau nom={personnes ? "Personnes" : "Organisations"} testId="contacts-tableau" entetes={entetes}>
             {d.lignes.map((c) => (
               <tr key={c.id} className={ligneTableau} data-testid="contacts-ligne" data-contact-id={c.id}>
                 <CelluleContact
                   contact={c}
+                  avant={personnes ? undefined : <OrganisationLogo name={c.nom} src={c.logo_url} size={44} />}
                   action={<PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
                 />
                 {personnes && (
                   <td className="px-3 py-2 align-middle text-sm text-encre-douce" data-testid="contact-organisations">
                     {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
                   </td>
+                )}
+                {!personnes && (
+                  <>
+                    <td className="px-3 py-2 align-middle text-sm" data-testid="organisation-site">
+                      {c.site ? <SiteLink url={c.site} /> : <Aucun dit="aucun" />}
+                    </td>
+                    <td className="px-3 py-2 align-middle text-sm tabular-nums text-encre-douce">{c.personnes ? c.personnes : <Aucun />}</td>
+                  </>
                 )}
                 <td className="px-3 py-2 align-middle" data-testid="contact-etiquettes">
                   <Etiquettes noms={c.etiquettes} />
@@ -402,6 +473,7 @@ function Contenu({
           </Tableau>
           <Pagination page={d.page} pages={d.pages} />
         </>
+        )
       ) : filtre ? (
         <Vide
           titre="Aucun contact trouvé"
@@ -413,6 +485,72 @@ function Contenu({
     </>
   );
 }
+
+// The wall of the organisations: the logo first, whole on white, then the name,
+// the town, the people linked to it and the website. The whole card opens the
+// record; the eye, its preview (not on a phone, where it would cover the logo).
+function OrganisationCards({ contacts, onPreview }: { contacts: LigneContact[]; onPreview: (id: number) => void }) {
+  return (
+    <ul
+      aria-label="Organisations"
+      tabIndex={-1}
+      data-pagination-cible
+      className="m-0 grid list-none grid-cols-2 gap-3 p-0 focus:outline-none sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-4"
+      data-testid="organisation-cards"
+    >
+      {contacts.map((c) => (
+        <li
+          key={c.id}
+          className={`${carte} group relative flex min-w-0 flex-col overflow-hidden transition-shadow focus-within:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] hover:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] motion-reduce:transition-none`}
+          data-contact-id={c.id}
+          data-testid="organisation-card"
+        >
+          <OrganisationLogo name={c.nom} src={c.logo_url} size={128} shape="banner" />
+          <div className="flex flex-1 flex-col gap-1 border-t border-encre/8 px-4 pb-4 pt-3">
+            <Lien
+              url={c.url}
+              className="line-clamp-2 font-black leading-snug text-encre no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[22px] after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune"
+              data-testid="contact-nom"
+            >
+              {c.nom}
+            </Lien>
+            {(c.ville || !!c.personnes) && (
+              <span className="text-sm text-encre-douce">{[c.ville, c.personnes ? pluriel(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
+            )}
+            {c.site && (
+              <span className="relative z-10 min-w-0 self-start max-sm:hidden">
+                <SiteLink url={c.site} />
+              </span>
+            )}
+            {c.etiquettes.length > 0 && (
+              <span className="mt-auto pt-2">
+                <Etiquettes noms={c.etiquettes} />
+              </span>
+            )}
+          </div>
+          <PreviewButton
+            name={c.nom}
+            onClick={() => onPreview(c.id)}
+            className="absolute right-1.5 top-1.5 z-10 bg-white/85 max-sm:hidden sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+            testId="contact-apercu"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SiteLink = ({ url }: { url: string }) => (
+  <a
+    href={url}
+    target="_blank"
+    rel="noopener noreferrer"
+    title={url}
+    className={`block max-w-[26ch] truncate text-sm text-prune underline decoration-prune/40 underline-offset-2 hover:decoration-prune ${focus}`}
+  >
+    {siteName(url)}
+  </a>
+);
 
 // Une cellule vide : un tiret pour l'œil, une phrase pour le lecteur d'écran.
 function Aucun({ dit = "aucune" }: { dit?: string }) {
@@ -528,7 +666,8 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
     <Tiroir titreId={titreId} onFermer={onFermer}>
       <article className="flex flex-col gap-4 px-6 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="contacts-apercu">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+          {d?.contact.organisation && <OrganisationLogo name={d.contact.nom} src={d.contact.logo_url} size={64} />}
+          <div className="min-w-0 flex-1 self-center">
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">
               {d ? (d.contact.organisation ? "Organisation" : "Personne") : "Aperçu"}
             </p>
@@ -565,7 +704,7 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
           <>
             <Coordonnees c={d.contact} />
             <EtiquettesFiche noms={d.contact.etiquettes} />
-            <Liees liees={d.contact.liees} titreId={`${titreId}-liees`} />
+            <Liees liees={d.contact.liees} titreId={`${titreId}-liees`} organisations={!d.contact.organisation} />
             <div className="flex flex-wrap gap-2">
               <Lien url={`/app/contacts/${d.contact.id}`} className={`${bouton} bg-encre text-white`} data-testid="contacts-apercu-fiche">
                 Ouvrir la fiche

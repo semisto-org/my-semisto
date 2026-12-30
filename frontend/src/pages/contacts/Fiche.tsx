@@ -7,11 +7,13 @@ import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
+import { OrganisationLogo } from "../../ui/OrganisationLogo";
 import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
 import { Acces } from "./Acces";
 import { ContactBookmark } from "./ContactBookmark";
+import { LogoButton } from "./LogoDrawer";
 import { RelationshipTab } from "./Relationship";
 import { useRelationship } from "../../api/contactRelationship";
 import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Commun";
@@ -102,12 +104,13 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <span
-            aria-hidden="true"
-            className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
-          >
-            {c.initiales}
-          </span>
+          {c.organisation ? (
+            <LogoButton c={c} />
+          ) : (
+            <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-encre text-lg font-bold text-white">
+              {c.initiales}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">{c.organisation ? "Organisation" : "Personne"}</p>
             <h1
@@ -242,8 +245,11 @@ function Champ({ terme, children, testId }: { terme: string; children: ReactNode
   );
 }
 
+// « https://www.exemple.org/fr/ » reads « exemple.org/fr ».
+export const siteName = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+
 export function Coordonnees({ c, column = false }: { c: FicheContactCrm["contact"]; column?: boolean }) {
-  const champs = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
+  const champs = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.site || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
   if (!champs) return <p className="m-0 text-sm text-texte-discret">Aucune coordonnée.</p>;
   return (
     <dl className={`m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${column ? "" : "sm:grid-cols-2"}`}>
@@ -269,6 +275,13 @@ export function Coordonnees({ c, column = false }: { c: FicheContactCrm["contact
       {c.tva && (
         <Champ terme="N° de TVA">
           <span className="font-mono">{c.tva}</span>
+        </Champ>
+      )}
+      {c.site && (
+        <Champ terme="Site web">
+          <a href={c.site} target="_blank" rel="noopener noreferrer" className={`${lienTexte} break-all`}>
+            {siteName(c.site)}
+          </a>
         </Champ>
       )}
       {c.linkedin && (
@@ -328,7 +341,8 @@ export function Etiquettes({ noms }: { noms: string[] }) {
   );
 }
 
-export function Liees({ liees, titreId }: { liees: FicheContactCrm["contact"]["liees"]; titreId: string }) {
+// `organisations`: the links are a person's organisations, shown with their logo.
+export function Liees({ liees, titreId, organisations = false }: { liees: FicheContactCrm["contact"]["liees"]; titreId: string; organisations?: boolean }) {
   if (liees.contacts.length === 0) return null;
   return (
     <section aria-labelledby={titreId}>
@@ -338,7 +352,8 @@ export function Liees({ liees, titreId }: { liees: FicheContactCrm["contact"]["l
       <ul className="m-0 mt-1 list-none p-0 text-sm">
         {liees.contacts.map((l) => (
           <li key={l.id}>
-            <Lien url={l.url} className={lienTexte}>
+            <Lien url={l.url} className={`${lienTexte} gap-2.5`}>
+              {organisations && <OrganisationLogo name={l.nom} src={l.logo_url} size={32} />}
               {l.nom}
             </Lien>
           </li>
@@ -354,7 +369,7 @@ function Identite({ d }: { d: FicheContactCrm }) {
     <article className={`${carte} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Coordonnées">
       <Coordonnees c={c} />
       <Etiquettes noms={c.etiquettes} />
-      <Liees liees={c.liees} titreId="t-liees" />
+      <Liees liees={c.liees} titreId="t-liees" organisations={!c.organisation} />
       {c.notes_html && (
         <section aria-labelledby="t-notes" className="text-sm">
           <h2 id="t-notes" className={titreSection}>

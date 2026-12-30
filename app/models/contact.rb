@@ -54,7 +54,11 @@ class Contact < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
   # Durcissement : le profil LinkedIn est une adresse http(s), rien d'autre (cf. UrlWeb).
   include UrlWeb
-  url_web :linkedin_url
+  url_web :linkedin_url, :website_url
+
+  # The logo of an organisation, found on its website or chosen (see `OrganisationLogo`).
+  has_one_attached :logo
+  after_commit :look_for_logo, on: %i[create update]
 
   # #1176 (ISC-1099) — LE NOM SE RANGE À L'ÉCRITURE, SANS JAMAIS FORCER LA CASSE.
   #
@@ -264,6 +268,7 @@ class Contact < ApplicationRecord
     OR (:chiffres <> '' AND regexp_replace(COALESCE(contacts.phone, ''), '[^0-9]', '', 'g') LIKE :c)
     OR unaccent(COALESCE(contacts.region, '')) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.linkedin_url, '')) ILIKE unaccent(:p)
+    OR unaccent(COALESCE(contacts.website_url, '')) ILIKE unaccent(:p)
     OR EXISTS (SELECT 1 FROM action_text_rich_texts rt
                WHERE rt.record_type = 'Contact' AND rt.record_id = contacts.id AND rt.name = 'notes'
                  AND unaccent(regexp_replace(COALESCE(rt.body, ''), '<[^>]*>', ' ', 'g')) ILIKE unaccent(:p))
@@ -526,6 +531,7 @@ class Contact < ApplicationRecord
       reassign_recording_thread!(other)
       reassign_listes_ids!(other)
       reassign_relationship!(other)
+      take_logo!(other)
       coordonnees = coordonnees_a_reprendre(other)
       member_repris = other.member_id if member_id.nil?
       notes_reprises = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordonnees) ].compact.join("<br>")
@@ -546,6 +552,27 @@ class Contact < ApplicationRecord
   end
 
   private
+
+  # A new website (or, without one, a new e-mail): its logo is fetched in the
+  # background. The one found on the former site goes, it may be another's.
+  def look_for_logo
+    return unless organisation? && !demo?
+
+    changed = saved_change_to_website_url? || (website_url.blank? && saved_change_to_email?)
+    return if !changed || OrganisationLogo.locked?(self)
+
+    OrganisationLogo.remove!(self, source: nil) if logo_source == "website"
+    OrganisationLogoJob.perform_later(self) if OrganisationLogo.site_for(self)
+  end
+
+  # The logo follows the merge when the kept card has none.
+  def take_logo!(other)
+    return if logo.attached? || !other.logo.attached?
+
+    other.logo.attachment.update_columns(record_id: id)
+    update_columns(logo_source: other.logo_source)
+    [ self, other ].each { |contact| contact.association(:logo_attachment).reset }
+  end
 
   # Une invitation au stage s'adresse à une PERSONNE joignable : sans e-mail,
   # aucun membre ne peut être retrouvé, donc aucun profil où répondre. Et le
@@ -665,7 +692,7 @@ class Contact < ApplicationRecord
 
   # Ce que le perdant savait et que le gagnant ignore : jamais on n'écrase un
   # champ rempli, on ne comble que les vides.
-  CHAMPS_REPRIS = %w[email first_name last_name organisation_name phone region linkedin_url vat_number
+  CHAMPS_REPRIS = %w[email first_name last_name organisation_name phone region linkedin_url website_url vat_number
                      street postal_code city country].freeze
 
   def coordonnees_a_reprendre(other)

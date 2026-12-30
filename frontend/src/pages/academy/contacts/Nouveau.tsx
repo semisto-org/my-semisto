@@ -45,6 +45,7 @@ const VIDE: Champs = {
   city: "",
   country: "",
   linkedin_url: "",
+  website_url: "",
   region: "",
   internship_invited: false,
   send_internship_invitation: false,
@@ -55,6 +56,7 @@ const VIDE: Champs = {
 const ORDRE: (keyof Champs | "new_organisation_names")[] = [
   "kind",
   "organisation_name",
+  "website_url",
   "first_name",
   "last_name",
   "email",
@@ -74,7 +76,7 @@ const ORDRE: (keyof Champs | "new_organisation_names")[] = [
 ];
 
 // Les champs qu'un seul type de contact affiche.
-const CHAMPS_ORGANISATION: (keyof NouveauContact)[] = ["organisation_name"];
+const CHAMPS_ORGANISATION: (keyof NouveauContact)[] = ["organisation_name", "website_url"];
 const CHAMPS_PERSONNE: (keyof NouveauContact)[] = [
   "first_name",
   "last_name",
@@ -236,7 +238,10 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
           <Texte id="last_name" libelle="Nom" v={v} poser={poser} erreurs={erreurs} autoComplete="family-name" />
         </div>
       ) : (
-        <Texte id="organisation_name" libelle="Organisation" v={v} poser={poser} erreurs={erreurs} autoComplete="organization" />
+        <>
+          <Texte id="organisation_name" libelle="Organisation" v={v} poser={poser} erreurs={erreurs} autoComplete="organization" />
+          <Texte id="website_url" libelle="Site web" type="url" v={v} poser={poser} erreurs={erreurs} autoComplete="url" placeholder="https://…" aide="Son logo se cherche sur ce site, tout seul." />
+        </>
       )}
       <Texte id="email" libelle="Email" type="email" v={v} poser={poser} erreurs={erreurs} autoComplete="email" />
       <Texte id="phone" libelle="Téléphone" type="tel" v={v} poser={poser} erreurs={erreurs} autoComplete="tel" />

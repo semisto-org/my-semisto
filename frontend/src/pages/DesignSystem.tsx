@@ -9,6 +9,7 @@ import { ModaleConfirmation } from "../ui/ModaleConfirmation";
 import { RatioHeures } from "../ui/RatioHeures";
 import { Tiroir } from "../ui/Tiroir";
 import { Avatar, AvatarStack } from "../ui/Avatar";
+import { OrganisationLogo } from "../ui/OrganisationLogo";
 import { Button, IconButton, PageHeaderActions } from "../ui/Button";
 import { Card, HighlightCard, StatTile } from "../ui/Card";
 import { FilterChips, SearchInput, SegmentedControl, Switch, TextField } from "../ui/Champs";
@@ -78,6 +79,7 @@ const FICHIERS: Record<string, string> = {
   PoleChip: "PoleChip.tsx",
   Avatar: "Avatar.tsx",
   AvatarStack: "Avatar.tsx",
+  OrganisationLogo: "OrganisationLogo.tsx",
   Card: "Card.tsx",
   StatTile: "Card.tsx",
   HighlightCard: "Card.tsx",
@@ -519,7 +521,7 @@ function Contenu() {
         <Piece nom="PoleChip"><PoleChip pole="academy" /></Piece>
       </Section>
 
-      <Section id="avatars" titre="Avatars" description="Initiales sur la couleur de la personne. Jamais d'avatar carré.">
+      <Section id="avatars" titre="Avatars" description="Initiales sur la couleur de la personne. Jamais d'avatar carré : le carré arrondi est réservé aux organisations.">
         <Piece nom="Avatar size=22"><Avatar name="Margot Lenoir" size={22} annoncer /></Piece>
         <Piece nom="Avatar size=26"><Avatar name="Youssef Benali" size={26} /></Piece>
         <Piece nom="Avatar size=36"><Avatar name="Camille Delvaux" size={36} /></Piece>
@@ -527,6 +529,8 @@ function Contenu() {
         <Piece nom="AvatarStack max=3" note="Trois visages puis +N.">
           <AvatarStack names={["Margot Lenoir", "Youssef Benali", "Camille Delvaux", "Léa Martin", "Noé Petit"]} />
         </Piece>
+        <Piece nom="OrganisationLogo" note="Une organisation : son logo entier, sur une tuile blanche."><OrganisationLogo name="My Semisto" src="/icon.svg" size={56} /></Piece>
+        <Piece nom="OrganisationLogo sans logo" note="Ses initiales sur lavande."><OrganisationLogo name="Verger Exemple" src={null} size={56} /></Piece>
       </Section>
 
       <Section id="cartes" titre="Cartes et tuiles" description="La carte blanche porte une section. Les tuiles pastel un chiffre clé. La carte sombre, un seul point fort par écran.">
