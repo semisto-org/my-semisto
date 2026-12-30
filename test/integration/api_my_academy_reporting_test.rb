@@ -84,7 +84,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     ligne = f["par_activite"].sole
     assert_equal({ "id" => projet.id, "nom" => "Forêt comestible d'automne", "type" => "Stage",
                    "inscriptions_cents" => 10_000, "en_attente_cents" => 2_000, "autres_recettes_cents" => 3_000,
-                   "depenses_cents" => 4_000, "solde_cents" => 9_000, "pot_commun" => nil },
+                   "depenses_cents" => 4_000, "solde_cents" => 9_000, "pot_commun" => nil,
+                   "season" => nil, "finished" => false, "shared_cents" => 0, "available_cents" => 9_000 },
                  ligne.except("url"))
     assert_match %r{\A/}, ligne["url"]
     type = f["par_type"].sole
@@ -104,6 +105,41 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     f = lire("finances")
     assert_equal({ "verse_cents" => 0, "bilans_clotures" => 0, "estime_cents" => 20_000, "bilans_ouverts" => 1 }, f["pot_commun"])
     assert_equal({ "cents" => 20_000, "cloture" => false }, f["par_activite"].sole["pot_commun"])
+  end
+
+  test "finances: what each season leaves to pay a coordinator" do
+    @hub.ensure_default_poles!
+    pole = @hub.poles.find_by!(canonical_key: "academy")
+    @hub.contribution_rules.create!(pole: pole, rate_percent: 50, effective_from: Date.new(2026, 10, 8))
+    paid = lambda do |projet, prenom, cents|
+      inscrire!(projet, prenom).payments.create!(amount_cents: cents, status: "paid", kind: "full")
+      projet
+    end
+    spent = lambda do |name, euros, **owner|
+      @hub.expenses.create!(name: name, amount_excl_vat_euros: euros, vat_rate: "0", payment_type: "bank_transfer", status: "paid", **owner)
+    end
+    travel_to Time.zone.local(2026, 12, 30, 12) do
+      long_course = paid.(activite!("Cursus", starts_on: Date.new(2025, 9, 20)), "Ada", 100_000)
+      long_course.update!(ends_on: Date.new(2026, 6, 20))
+      spent.("Formateur", "300", project: long_course)
+      # Its last day is in August: same season; the next day opens another one.
+      paid.(activite!("Greffe", starts_on: Date.new(2026, 8, 31)), "Bob", 5_000)
+      paid.(activite!("Taille", starts_on: Date.new(2026, 11, 14)), "Eve", 20_000)
+      paid.(activite!("Focus mars", starts_on: Date.new(2027, 3, 1)), "Zoe", 40_000)
+      # The coordinator's own pay, on the pole and on no activity: never deducted.
+      spent.("Prestations de coordination", "900", pole: pole)
+
+      seasons = lire("finances")["seasons"]
+      assert_equal [ [ 2026, "2026-2027", false, false ], [ 2025, "2025-2026", true, true ] ],
+                   seasons.map { |s| s.values_at("year", "label", "over", "default") }
+      current, last = seasons
+      assert_equal({ "activities" => 2, "revenue_cents" => 105_000, "expenses_cents" => 30_000, "shared_cents" => 0, "available_cents" => 75_000 }, last["finished"])
+      assert_equal 0, last.dig("upcoming", "activities")
+      # Under the common pot rule, half is left; the March session is not earned yet.
+      assert_equal({ "activities" => 1, "revenue_cents" => 20_000, "expenses_cents" => 0, "shared_cents" => 10_000, "available_cents" => 10_000 }, current["finished"])
+      assert_equal [ 1, 40_000 ], current["upcoming"].values_at("activities", "revenue_cents")
+      assert_equal [ [ "Stage", 75_000 ] ], last["by_type"].map { |t| [ t.dig("type", "nom"), t["available_cents"] ] }
+    end
   end
 
   test "finances : rien n'a circulé ni n'est dû, l'état vide sans tableaux de zéros" do

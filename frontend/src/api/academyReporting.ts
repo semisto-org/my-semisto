@@ -41,6 +41,22 @@ export type BilanActivite = {
   depenses_cents: number;
   solde_cents: number;
   pot_commun: { cents: number; cloture: boolean } | null;
+  season: number | null;
+  finished: boolean;
+  shared_cents: number;
+  available_cents: number;
+};
+
+// What a season (September to August) leaves to pay a coordinator, excl. VAT.
+export type Envelope = { activities: number; revenue_cents: number; expenses_cents: number; shared_cents: number; available_cents: number };
+export type Season = {
+  year: number | null;
+  label: string | null;
+  over: boolean;
+  default: boolean;
+  finished: Envelope;
+  upcoming: Envelope;
+  by_type: (Envelope & { type: TypeActivite | null })[];
 };
 
 // `statut`, `attendu`, `remises`, `reste` et `en_attente` sont TVA comprise (ce que
@@ -64,6 +80,7 @@ export type FinancesAcademy = {
   vide: boolean;
   par_type: BilanType[];
   par_activite: BilanActivite[];
+  seasons: Season[];
   liens: { administratif_depenses: string };
 };
 

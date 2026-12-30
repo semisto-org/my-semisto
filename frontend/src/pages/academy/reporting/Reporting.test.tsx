@@ -24,6 +24,9 @@ const ONGLETS = [
 ];
 const SOUS = [onglet("finances", "Finances", "/app/academy/reporting/finances"), onglet("filling", "Remplissage", "/app/academy/reporting/occupancy")];
 
+const NOTHING = { activities: 0, revenue_cents: 0, expenses_cents: 0, shared_cents: 0, available_cents: 0 };
+const LONG_COURSE = { activities: 1, revenue_cents: 1_455_000, expenses_cents: 412_000, shared_cents: 521_500, available_cents: 521_500 };
+
 const FINANCES: FinancesAcademy = {
   onglets: ONGLETS,
   sous_onglets: SOUS,
@@ -47,10 +50,27 @@ const FINANCES: FinancesAcademy = {
       id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3", type: "Formation longue",
       inscriptions_cents: 1_425_000, en_attente_cents: 65_300, autres_recettes_cents: 30_000, depenses_cents: 412_000, solde_cents: 1_043_000,
       pot_commun: { cents: 521_500, cloture: false },
+      season: 2025, finished: true, shared_cents: 521_500, available_cents: 521_500,
     },
     {
       id: 11, nom: "Visite d'Erpent", url: "/projects/11", type: null,
       inscriptions_cents: 0, en_attente_cents: 0, autres_recettes_cents: 0, depenses_cents: 0, solde_cents: 0, pot_commun: null,
+      season: 2025, finished: true, shared_cents: 0, available_cents: 0,
+    },
+    {
+      id: 12, nom: "Focus mars", url: "/app/academy/sessions/12", type: "Focus",
+      inscriptions_cents: 600_000, en_attente_cents: 0, autres_recettes_cents: 0, depenses_cents: 0, solde_cents: 600_000, pot_commun: { cents: 300_000, cloture: false },
+      season: 2026, finished: false, shared_cents: 300_000, available_cents: 300_000,
+    },
+  ],
+  seasons: [
+    { year: 2026, label: "2026-2027", over: false, default: false, finished: NOTHING, upcoming: { activities: 1, revenue_cents: 600_000, expenses_cents: 0, shared_cents: 300_000, available_cents: 300_000 }, by_type: [] },
+    {
+      year: 2025, label: "2025-2026", over: true, default: true, finished: LONG_COURSE, upcoming: NOTHING,
+      by_type: [
+        { type: { id: 1, nom: "Formation longue", couleur: "#EF4444" }, ...LONG_COURSE },
+        { type: null, ...NOTHING, activities: 1 },
+      ],
     },
   ],
   liens: { administratif_depenses: "/administratio/expenses" },
@@ -66,6 +86,7 @@ const VIDE: FinancesAcademy = {
   vide: true,
   par_type: [],
   par_activite: [],
+  seasons: [],
 };
 
 const REMPLISSAGE: RemplissageAcademy = {
@@ -160,7 +181,7 @@ describe("Academy, Reporting › Finances", () => {
     expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("href", "/academy/reporting/occupancy");
   });
 
-  it("encaissé, attendu, en retard ; recettes, dépenses, solde ; pot commun et codes promo", async () => {
+  it("encaissé, attendu, en retard ; pot commun et codes promo", async () => {
     stub();
     renderPage("/academy/reporting/finances");
     const statut = await screen.findByTestId("statut");
@@ -169,10 +190,6 @@ describe("Academy, Reporting › Finances", () => {
     expect(within(statut).getByText("Pas encore exigible, TVA comprise.")).toBeInTheDocument();
     expect(within(statut).getByText("En retard").nextSibling).toHaveTextContent("725,00 €");
     expect(within(statut).getByText("1 personne à relancer")).toBeInTheDocument();
-    const totaux = screen.getByTestId("totaux");
-    expect(within(totaux).getByText("Recettes, hors TVA").nextSibling).toHaveTextContent("14 550,00 €");
-    expect(within(totaux).getByText("Dépenses, hors TVA").nextSibling).toHaveTextContent("4 120,00 €");
-    expect(within(totaux).getByText("Solde net, hors TVA").nextSibling).toHaveTextContent("10 430,00 €");
     expect(screen.getByTestId("pot-commun")).toHaveTextContent("Pot commun : rien de versé encore · 5 215,00 € estimés sur 1 bilan à clôturer");
     expect(screen.getByTestId("remises")).toHaveTextContent("Les codes promo ont retiré 50,00 € aux inscriptions (déjà déduits de l'attendu).");
   });
@@ -189,21 +206,39 @@ describe("Academy, Reporting › Finances", () => {
     expect(ligne).toHaveTextContent("6 800,00 €");
   });
 
-  it("les bilans par type et par activité, chaque montant nommé", async () => {
+  it("opens on the last complete season: what it leaves to pay a coordinator, step by step", async () => {
     stub();
     renderPage("/academy/reporting/finances");
-    const types = await screen.findAllByTestId("par-type");
-    expect(types).toHaveLength(2);
-    expect(types[1]).toHaveTextContent("Sans type");
-    const [foret, visite] = screen.getAllByTestId("par-activite");
-    expect(within(foret!).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/participant_lists/3");
-    expect(within(foret!).getByText("Inscriptions").nextSibling).toHaveTextContent("14 250,00 €+ 653,00 € TVAC en attente");
-    expect(within(foret!).getByText("Autres recettes").nextSibling).toHaveTextContent("300,00 €");
-    expect(within(foret!).getByTestId("pot-commun-activite")).toHaveTextContent("Pot commun ≈environ 5 215,00 €");
-    expect(within(visite!).queryByTestId("pot-commun-activite")).toBeNull();
-    expect(within(visite!).getByText("Solde net").nextSibling).toHaveClass("text-texte-discret");
-    expect(screen.getByRole("heading", { level: 2, name: "Par type d'activité" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Par activité" })).toBeInTheDocument();
+    const block = await screen.findByTestId("coordination");
+    expect(within(block).getByRole("heading", { level: 2, name: "De quoi rémunérer la coordination" })).toBeInTheDocument();
+    expect(within(block).getByRole("button", { name: "2025-2026" })).toHaveAttribute("aria-pressed", "true");
+    const available = within(block).getByTestId("available");
+    expect(available).toHaveTextContent("5 215,00 €");
+    expect(available).toHaveTextContent("soit 434,58 € par mois sur un an, hors TVA");
+    expect(within(block).getByText("Recettes").nextSibling).toHaveTextContent("14 550,00 €");
+    expect(within(block).getByText("Dépenses des activités").nextSibling).toHaveTextContent("\u22124 120,00 €");
+    expect(within(block).getByText("Pot commun et partages").nextSibling).toHaveTextContent("\u22125 215,00 €");
+    expect(within(block).queryByTestId("upcoming")).toBeNull();
+    // The money that has not moved stays out of the list.
+    const [course, ...others] = screen.getAllByTestId("par-activite");
+    expect(others).toHaveLength(0);
+    expect(within(course!).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/participant_lists/3");
+    expect(within(course!).getByText("Recettes").nextSibling).toHaveTextContent("14 550,00 €");
+    expect(within(course!).getByText("Disponible").nextSibling).toHaveTextContent("5 215,00 €");
+    expect(screen.getAllByTestId("par-type")[1]).toHaveTextContent("Sans type");
+  });
+
+  it("a season under way: upcoming activities are named, never counted", async () => {
+    stub();
+    const router = renderPage("/academy/reporting/finances");
+    fireEvent.click(await screen.findByRole("button", { name: "2026-2027" }));
+    expect(router.state.location.search).toBe("?season=2026");
+    const block = screen.getByTestId("coordination");
+    expect(within(block).getByTestId("available")).toHaveTextContent("Disponible à ce jour0,00 €");
+    expect(block).not.toHaveTextContent("par mois");
+    expect(within(block).getByTestId("upcoming")).toHaveTextContent("1 activité en cours ou à venir n'est pas comptée : 6 000,00 € de recettes et 0,00 € de dépenses à ce jour.");
+    expect(screen.getByTestId("par-activite")).toHaveTextContent("Focus · pas encore comptée");
+    expect(screen.queryByTestId("par-type")).toBeNull();
   });
 
   it("rien n'a circulé : l'état vide et son lien vers l'Administratif, sans tableaux de zéros", async () => {
@@ -211,7 +246,7 @@ describe("Academy, Reporting › Finances", () => {
     renderPage("/academy/reporting/finances");
     const vide = await screen.findByTestId("vide");
     expect(within(vide).getByRole("link", { name: "Rattacher une dépense dans Administratif" })).toHaveAttribute("href", "/administratio/expenses");
-    expect(screen.queryByTestId("par-type")).toBeNull();
+    expect(screen.queryByTestId("coordination")).toBeNull();
     expect(screen.queryByTestId("par-activite")).toBeNull();
     expect(screen.queryByTestId("reste")).toBeNull();
     expect(screen.queryByTestId("pot-commun")).toBeNull();
