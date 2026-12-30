@@ -4,8 +4,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { OrderPage, OrderRow } from "../../api/myMarketplaceOrders";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // Fictitious people.
 const ME = {
@@ -54,8 +54,8 @@ function stub({ refetched = null as OrderPage | null, page = BUYER, list = { inc
       calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined, key: (init.headers as Record<string, string> | undefined)?.["Idempotency-Key"] ?? null });
       const reply = (r: Reply) => Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.endsWith("/my/marketplace/exchanges")) return reply({ status: 200, body: { marketplace_orders: list } });
       if (url.endsWith("/my/marketplace/exchanges/77/pay") && method === "POST")
         return reply(pay ?? { status: 200, body: { marketplace_order: { id: 77, checkout_url: "https://checkout.exemple.org/s/1" } } });
@@ -127,14 +127,14 @@ describe("Mes échanges", () => {
     stub();
     renderAt("/marketplace/orders");
     fireEvent.click(await screen.findByRole("link", { name: /2 × Figuier greffé/ }));
-    await attendreFocus("heading", { level: 1, name: "2 × Figuier greffé" });
+    await waitFocus("heading", { level: 1, name: "2 × Figuier greffé" });
   });
 
   it("a refetch with changed data (the window coming back) leaves the focus where the person is typing", async () => {
     stub({ page: SELLER, refetched: { ...SELLER, next_step: "Léa attend toujours ta réponse." } });
     renderAt("/marketplace/orders/77");
     const note = await screen.findByRole("textbox", { name: "Un mot pour Léa (facultatif)" });
-    await attendreFocus("heading", { level: 1 });
+    await waitFocus("heading", { level: 1 });
     note.focus();
     focusManager.setFocused(false);
     focusManager.setFocused(true);
@@ -150,7 +150,7 @@ describe("Mes échanges", () => {
     fireEvent.change(note, { target: { value: "Passe samedi." } });
     fireEvent.click(screen.getByRole("button", { name: "Accepter" }));
     await waitFor(() => expect(screen.getByTestId("marketplace-order-flash")).toHaveTextContent("Fait : accept."));
-    await attendreFocus("heading", { level: 1 });
+    await waitFocus("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Accepter" })).not.toBeInTheDocument();
     expect(calls.find((c) => c.method === "PATCH")).toMatchObject({ url: expect.stringMatching(/\/accept$/), body: { seller_note: "Passe samedi." } });
   });
@@ -187,7 +187,7 @@ describe("Mes échanges", () => {
     const confirm = screen.getByTestId("marketplace-order-cancel-confirm");
     expect(confirm).toHaveTextContent("Annuler cet échange ? L'autre personne est prévenue par email.");
     fireEvent.click(within(confirm).getByRole("button", { name: "Garder l'échange" }));
-    await attendreFocus("button", { name: "Annuler l'échange" });
+    await waitFocus("button", { name: "Annuler l'échange" });
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Annuler l'échange" }));

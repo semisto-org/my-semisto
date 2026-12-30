@@ -8,50 +8,50 @@ const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 
 
 export class Md5 {
   private h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
-  private reste = new Uint8Array(64);
-  private enReste = 0;
-  private longueur = 0;
+  private remainder = new Uint8Array(64);
+  private inRemainder = 0;
+  private length = 0;
 
-  update(octets: Uint8Array): this {
-    this.longueur += octets.length;
+  update(bytes: Uint8Array): this {
+    this.length += bytes.length;
     let i = 0;
-    if (this.enReste > 0) {
-      const n = Math.min(64 - this.enReste, octets.length);
-      this.reste.set(octets.subarray(0, n), this.enReste);
-      this.enReste += n;
+    if (this.inRemainder > 0) {
+      const n = Math.min(64 - this.inRemainder, bytes.length);
+      this.remainder.set(bytes.subarray(0, n), this.inRemainder);
+      this.inRemainder += n;
       i = n;
-      if (this.enReste < 64) return this;
-      this.bloc(this.reste, 0);
-      this.enReste = 0;
+      if (this.inRemainder < 64) return this;
+      this.block(this.remainder, 0);
+      this.inRemainder = 0;
     }
-    for (; i + 64 <= octets.length; i += 64) this.bloc(octets, i);
-    if (i < octets.length) {
-      this.reste.set(octets.subarray(i), 0);
-      this.enReste = octets.length - i;
+    for (; i + 64 <= bytes.length; i += 64) this.block(bytes, i);
+    if (i < bytes.length) {
+      this.remainder.set(bytes.subarray(i), 0);
+      this.inRemainder = bytes.length - i;
     }
     return this;
   }
 
   digest(): Uint8Array {
-    const bits = this.longueur * 8;
-    const fin = new Uint8Array(((this.enReste + 8) >> 6) * 64 + 64 - this.enReste);
-    fin[0] = 0x80;
-    const vue = new DataView(fin.buffer);
-    vue.setUint32(fin.length - 8, bits >>> 0, true);
-    vue.setUint32(fin.length - 4, Math.floor(bits / 2 ** 32), true);
-    const longueur = this.longueur;
-    this.update(fin);
-    this.longueur = longueur;
-    const sortie = new Uint8Array(16);
-    const v = new DataView(sortie.buffer);
+    const bits = this.length * 8;
+    const end = new Uint8Array(((this.inRemainder + 8) >> 6) * 64 + 64 - this.inRemainder);
+    end[0] = 0x80;
+    const view = new DataView(end.buffer);
+    view.setUint32(end.length - 8, bits >>> 0, true);
+    view.setUint32(end.length - 4, Math.floor(bits / 2 ** 32), true);
+    const length = this.length;
+    this.update(end);
+    this.length = length;
+    const output = new Uint8Array(16);
+    const v = new DataView(output.buffer);
     this.h.forEach((x, j) => v.setUint32(j * 4, x, true));
-    return sortie;
+    return output;
   }
 
-  private bloc(o: Uint8Array, debut: number) {
+  private block(o: Uint8Array, start: number) {
     const m = new Array<number>(16);
     for (let j = 0; j < 16; j++) {
-      const k = debut + j * 4;
+      const k = start + j * 4;
       m[j] = (o[k]! | (o[k + 1]! << 8) | (o[k + 2]! << 16) | (o[k + 3]! << 24)) >>> 0;
     }
     let [a, b, c, d] = this.h as [number, number, number, number];
@@ -82,12 +82,12 @@ export class Md5 {
   }
 }
 
-export const enBase64 = (octets: Uint8Array) => btoa(String.fromCharCode(...octets));
+export const inBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
 const TRANCHE = 2 * 1024 * 1024;
 
 // `Blob.arrayBuffer` partout où il existe ; FileReader sinon (vieux Safari, jsdom).
-const lire = (b: Blob): Promise<ArrayBuffer> =>
+const read = (b: Blob): Promise<ArrayBuffer> =>
   typeof b.arrayBuffer === "function"
     ? b.arrayBuffer()
     : new Promise((ok, ko) => {
@@ -98,11 +98,11 @@ const lire = (b: Blob): Promise<ArrayBuffer> =>
       });
 
 // Le checksum d'un fichier, tranche par tranche ; `signal` l'interrompt.
-export async function checksumDe(fichier: Blob, signal?: AbortSignal): Promise<string> {
+export async function checksumOf(file: Blob, signal?: AbortSignal): Promise<string> {
   const md5 = new Md5();
-  for (let debut = 0; debut < fichier.size; debut += TRANCHE) {
+  for (let start = 0; start < file.size; start += TRANCHE) {
     if (signal?.aborted) throw new DOMException("Envoi annulé", "AbortError");
-    md5.update(new Uint8Array(await lire(fichier.slice(debut, debut + TRANCHE))));
+    md5.update(new Uint8Array(await read(file.slice(start, start + TRANCHE))));
   }
-  return enBase64(md5.digest());
+  return inBase64(md5.digest());
 }

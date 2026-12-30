@@ -3,8 +3,8 @@ import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useFinancesSemos, useReviewSemosFlag, type FinancesSemos } from "../../api/finances";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { focus } from "../academy/CadreAcademy";
-import { CadreFinances, useLentilleFinances } from "./CadreFinances";
+import { focus } from "../academy/AcademyLayout";
+import { FinanceFrame, useFinanceLens } from "./FinancesLayout";
 
 // « Les Semos » (v1 `financio/semos`, ISC-1606, ISC-1610) : le tableau de bord
 // du groupe de pilotage, pour tout le hub. Des totaux seulement. Ce que le
@@ -12,22 +12,22 @@ import { CadreFinances, useLentilleFinances } from "./CadreFinances";
 // suivante) ou écarter avec un mot que la personne reçoit par email.
 
 const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-encre";
-const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
-const geste = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold ${focus}`;
+const title2Class = "m-0 text-lg font-semibold text-encre";
+const labelClass = "text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
+const actionClass = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold ${focus}`;
 
 export function Semos() {
-  const lentille = useLentilleFinances();
+  const lens = useFinanceLens();
   const [params] = useSearchParams();
-  const requete = useFinancesSemos(params.get("structure_id"), lentille === true);
+  const query = useFinancesSemos(params.get("structure_id"), lens === true);
   return (
-    <CadreFinances titre="Les Semos" lentille={lentille} requete={requete} memeVide>
-      {(page) => <Contenu page={page} />}
-    </CadreFinances>
+    <FinanceFrame titre="Les Semos" lentille={lens} query={query} sameEmpty>
+      {(page) => <Content page={page} />}
+    </FinanceFrame>
   );
 }
 
-function Contenu({ page }: { page: FinancesSemos }) {
+function Content({ page }: { page: FinancesSemos }) {
   if (!page.open)
     return (
       <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="finances-semos-not-open">
@@ -41,7 +41,7 @@ function Contenu({ page }: { page: FinancesSemos }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid={`finances-semos-${k.key}`}>
-            <span className={etiquette}>{k.label}</span>
+            <span className={labelClass}>{k.label}</span>
             <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.good ? "text-ton-succes" : "text-encre"}`}>{k.value}</span>
             {k.sub && <span className="text-sm leading-snug text-texte-discret">{k.sub}</span>}
           </div>
@@ -53,10 +53,10 @@ function Contenu({ page }: { page: FinancesSemos }) {
         {chain.text}
       </p>
 
-      <Relecture flags={flags} />
+      <Review flags={flags} />
 
       <section className={section} aria-labelledby="finances-semos-months-title" data-testid="finances-semos-months">
-        <h2 id="finances-semos-months-title" className={titre2}>
+        <h2 id="finances-semos-months-title" className={title2Class}>
           {months.title}
         </h2>
         <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{months.hint}</p>
@@ -108,7 +108,7 @@ function Contenu({ page }: { page: FinancesSemos }) {
       </section>
 
       <section className={section} aria-labelledby="finances-semos-poles-title" data-testid="finances-semos-poles">
-        <h2 id="finances-semos-poles-title" className={titre2}>
+        <h2 id="finances-semos-poles-title" className={title2Class}>
           {poles.title}
         </h2>
         {poles.items.length === 0 ? (
@@ -130,14 +130,14 @@ function Contenu({ page }: { page: FinancesSemos }) {
 
       {history && (
         <section className={section} aria-labelledby="finances-semos-history-title" data-testid="finances-semos-history">
-          <h2 id="finances-semos-history-title" className={titre2}>
+          <h2 id="finances-semos-history-title" className={title2Class}>
             {history.title}
           </h2>
           <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{history.hint}</p>
           <dl className="m-0 mt-4 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4">
             {history.items.map((h) => (
               <div key={h.label} className="min-w-0">
-                <dt className={etiquette}>{h.label}</dt>
+                <dt className={labelClass}>{h.label}</dt>
                 <dd className="m-0 mt-1 text-xl font-semibold tabular-nums text-encre">{h.value}</dd>
                 {h.sub && <dd className="m-0 text-xs text-texte-discret">{h.sub}</dd>}
               </div>
@@ -150,78 +150,78 @@ function Contenu({ page }: { page: FinancesSemos }) {
 }
 
 // ISC-1610 : relire ce que le contrôle nocturne a retenu.
-function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
+function Review({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
   const L = flags.labels;
   const id = useId();
   const h2 = useRef<HTMLHeadingElement>(null);
-  const champs = useRef(new Map<number, HTMLTextAreaElement>());
+  const fields = useRef(new Map<number, HTMLTextAreaElement>());
   // Le champ qui vient de s'ouvrir prend le focus quand il est rendu.
-  const aOuvrir = useRef<number | null>(null);
-  const [refusMot, setRefusMot] = useState(0);
-  const ecarteurs = useRef(new Map<number, HTMLButtonElement>());
-  const [ouvert, setOuvert] = useState<number | null>(null);
-  const [mots, setMots] = useState<Record<number, string>>({});
-  const [manque, setManque] = useState<number | null>(null);
-  const [dit, annoncer] = useAnnouncer();
-  const [refus, setRefus, refusCle] = useAlertText();
-  const relire = useReviewSemosFlag();
+  const toOpen = useRef<number | null>(null);
+  const [wordRefusal, setWordRefusal] = useState(0);
+  const dismissers = useRef(new Map<number, HTMLButtonElement>());
+  const [open, setOpen] = useState<number | null>(null);
+  const [words, setWords] = useState<Record<number, string>>({});
+  const [missing, setMissing] = useState<number | null>(null);
+  const [says, announce] = useAnnouncer();
+  const [refusal, setRefusal, keyRefusal] = useAlertText();
+  const reread = useReviewSemosFlag();
 
-  const echec = (e: unknown) => {
+  const failure = (e: unknown) => {
     const message = e instanceof ApiError ? (e.details as { error?: { message?: string } }).error?.message : undefined;
-    setRefus(message ?? "La relecture n'a pas abouti. Réessaie dans un instant.");
+    setRefusal(message ?? "La relecture n'a pas abouti. Réessaie dans un instant.");
   };
   // Le refus prend le focus au moment où il est rendu (une référence stable,
   // appelée pour chaque nouvelle alerte puisque la clé change). Les rappels de
   // la mutation arrivent groupés : un minuteur posé là passerait avant le rendu.
   const prendFocus = useCallback((el: HTMLParagraphElement | null) => el?.focus(), []);
-  const reussi = (texte: string) => {
-    setOuvert(null);
-    setManque(null);
-    annoncer(texte);
+  const successful = (text: string) => {
+    setOpen(null);
+    setMissing(null);
+    announce(text);
     h2.current?.focus();
   };
-  const valider = (flagId: number) => {
-    setRefus(null);
-    relire.mutate({ id: flagId, decision: "clear" }, { onSuccess: () => reussi(flags.cleared), onError: echec });
+  const validate = (flagId: number) => {
+    setRefusal(null);
+    reread.mutate({ id: flagId, decision: "clear" }, { onSuccess: () => successful(flags.cleared), onError: failure });
   };
-  const ecarter = (e: FormEvent, flagId: number) => {
+  const dismiss = (e: FormEvent, flagId: number) => {
     e.preventDefault();
-    setRefus(null);
-    const note = (mots[flagId] ?? "").trim();
+    setRefusal(null);
+    const note = (words[flagId] ?? "").trim();
     if (!note) {
-      setManque(flagId);
-      setRefusMot((n) => n + 1);
-      champs.current.get(flagId)?.focus();
+      setMissing(flagId);
+      setWordRefusal((n) => n + 1);
+      fields.current.get(flagId)?.focus();
       return;
     }
-    relire.mutate({ id: flagId, decision: "reject", note }, { onSuccess: () => reussi(flags.rejected), onError: echec });
+    reread.mutate({ id: flagId, decision: "reject", note }, { onSuccess: () => successful(flags.rejected), onError: failure });
   };
 
-  const aRelire = flags.to_review.length > 0;
+  const toReread = flags.to_review.length > 0;
   return (
     <section
       id="semos-flags"
-      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${aRelire ? "border-ton-attention/20 bg-tuile-ble" : "border-encre/10 bg-white"}`}
+      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${toReread ? "border-ton-attention/20 bg-tuile-ble" : "border-encre/10 bg-white"}`}
       aria-labelledby={`${id}-titre`}
       data-testid="finances-semos-flags"
     >
-      <h2 id={`${id}-titre`} ref={h2} tabIndex={-1} className={`${titre2} focus:outline-none`}>
+      <h2 id={`${id}-titre`} ref={h2} tabIndex={-1} className={`${title2Class} focus:outline-none`}>
         {L.title}
       </h2>
       <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-encre-douce">{L.hint}</p>
-      {refus && (
-        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
-          {refus}
+      {refusal && (
+        <p key={keyRefusal} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
+          {refusal}
         </p>
       )}
-      {!aRelire ? (
+      {!toReread ? (
         <p className="mb-0 mt-3 text-sm text-texte-discret" data-testid="finances-semos-flags-empty">
           {L.empty}
         </p>
       ) : (
         <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
           {flags.to_review.map((f) => {
-            const erreur = manque === f.id;
+            const error = missing === f.id;
             return (
               <li key={f.id} className="min-w-0 rounded-xl border border-encre/10 bg-white p-4" data-testid="finances-semos-flag">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -239,11 +239,11 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                   <div className="mt-3 flex flex-wrap gap-3">
                     <button
                       type="button"
-                      aria-disabled={relire.isPending || undefined}
+                      aria-disabled={reread.isPending || undefined}
                       onClick={() => {
-                        if (!relire.isPending) valider(f.id);
+                        if (!reread.isPending) validate(f.id);
                       }}
-                      className={`${geste} bg-vert-action text-white hover:bg-vert-action-fort aria-disabled:opacity-60`}
+                      className={`${actionClass} bg-vert-action text-white hover:bg-vert-action-fort aria-disabled:opacity-60`}
                       data-testid="finances-semos-flag-clear"
                     >
                       {L.clear}
@@ -255,17 +255,17 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                     <button
                       type="button"
                       ref={(b) => {
-                        if (b) ecarteurs.current.set(f.id, b);
-                        else ecarteurs.current.delete(f.id);
+                        if (b) dismissers.current.set(f.id, b);
+                        else dismissers.current.delete(f.id);
                       }}
-                      aria-expanded={ouvert === f.id}
+                      aria-expanded={open === f.id}
                       aria-controls={`${id}-ecarter-${f.id}`}
                       onClick={() => {
-                        setManque(null);
-                        setOuvert(ouvert === f.id ? null : f.id);
-                        aOuvrir.current = ouvert === f.id ? null : f.id;
+                        setMissing(null);
+                        setOpen(open === f.id ? null : f.id);
+                        toOpen.current = open === f.id ? null : f.id;
                       }}
-                      className={`${geste} border border-encre/20 text-encre-douce hover:bg-survol-liste`}
+                      className={`${actionClass} border border-encre/20 text-encre-douce hover:bg-survol-liste`}
                       data-testid="finances-semos-flag-reject"
                     >
                       {L.reject}
@@ -276,15 +276,15 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                     </button>
                   </div>
                 )}
-                {!f.own && ouvert === f.id && (
+                {!f.own && open === f.id && (
                   <form
                     id={`${id}-ecarter-${f.id}`}
                     noValidate
-                    onSubmit={(e) => ecarter(e, f.id)}
+                    onSubmit={(e) => dismiss(e, f.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Escape") {
-                        setOuvert(null);
-                        ecarteurs.current.get(f.id)?.focus();
+                        setOpen(null);
+                        dismissers.current.get(f.id)?.focus();
                       }
                     }}
                     className="mt-3 flex flex-col gap-2"
@@ -295,33 +295,33 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                     <textarea
                       id={`${id}-mot-${f.id}`}
                       ref={(t) => {
-                        if (t) champs.current.set(f.id, t);
-                        else champs.current.delete(f.id);
-                        if (t && aOuvrir.current === f.id) {
-                          aOuvrir.current = null;
+                        if (t) fields.current.set(f.id, t);
+                        else fields.current.delete(f.id);
+                        if (t && toOpen.current === f.id) {
+                          toOpen.current = null;
                           t.focus();
                         }
                       }}
                       rows={2}
-                      value={mots[f.id] ?? ""}
-                      onChange={(e) => setMots({ ...mots, [f.id]: e.target.value })}
-                      aria-invalid={erreur || undefined}
-                      aria-describedby={[erreur ? `${id}-mot-${f.id}-erreur` : null, `${id}-mot-${f.id}-aide`].filter(Boolean).join(" ")}
-                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-encre ${focus} ${erreur ? "border-alerte" : "border-filet-champ"}`}
+                      value={words[f.id] ?? ""}
+                      onChange={(e) => setWords({ ...words, [f.id]: e.target.value })}
+                      aria-invalid={error || undefined}
+                      aria-describedby={[error ? `${id}-mot-${f.id}-erreur` : null, `${id}-mot-${f.id}-aide`].filter(Boolean).join(" ")}
+                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-encre ${focus} ${error ? "border-alerte" : "border-filet-champ"}`}
                     />
                     <span id={`${id}-mot-${f.id}-aide`} className="text-xs text-texte-discret">
                       {L.note_placeholder}
                     </span>
-                    {erreur && (
-                      <span key={refusMot} id={`${id}-mot-${f.id}-erreur`} role="alert" className="text-sm text-alerte">
+                    {error && (
+                      <span key={wordRefusal} id={`${id}-mot-${f.id}-erreur`} role="alert" className="text-sm text-alerte">
                         {flags.note_required}
                       </span>
                     )}
                     <div>
                       <button
                         type="submit"
-                        aria-disabled={relire.isPending || undefined}
-                        className={`${geste} bg-encre-douce text-white hover:bg-encre aria-disabled:opacity-60`}
+                        aria-disabled={reread.isPending || undefined}
+                        className={`${actionClass} bg-encre-douce text-white hover:bg-encre aria-disabled:opacity-60`}
                         data-testid="finances-semos-flag-reject-submit"
                       >
                         {L.reject_submit}
@@ -336,7 +336,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
       )}
       {flags.reviewed.length > 0 && (
         <>
-          <h3 className={`mb-0 mt-5 ${etiquette}`}>{L.reviewed_title}</h3>
+          <h3 className={`mb-0 mt-5 ${labelClass}`}>{L.reviewed_title}</h3>
           <ul className="m-0 mt-2 list-none divide-y divide-encre/7 p-0">
             {flags.reviewed.map((f) => (
               <li key={f.id} className="flex flex-col gap-0.5 py-2 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" data-testid="finances-semos-flag-reviewed">
@@ -350,7 +350,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
         </>
       )}
       <p role="status" className="sr-only" data-testid="finances-semos-status">
-        {dit}
+        {says}
       </p>
     </section>
   );

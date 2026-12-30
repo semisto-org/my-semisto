@@ -33,15 +33,15 @@ import {
 import { useMe } from "../../api/me";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { TextField } from "../../ui/Fields";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
-import { Tiroir } from "../../ui/Tiroir";
-import { Lien } from "../academy/annuaire/Cadre";
-import { ChoixCherche } from "../administratif/ChoixCherche";
+import { SearchableList } from "../../ui/SearchableList";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
+import { SideDrawer } from "../../ui/Drawer";
+import { AppLink } from "../academy/directory/Layout";
+import { SearchedChoice } from "../administration/SearchSelect";
 import { DrawerFoot, DrawerHead } from "../mail/Drawer";
 import { ContactsLens } from "./LensNav";
 import { NetworkMap } from "./NetworkMap";
@@ -64,7 +64,7 @@ export function NetworkLists() {
     <ToastProvider>
       <ContactsLens>
         {lists.isError ? (
-          <Echec quoi="les listes réseau" requete={lists} />
+          <Failure quoi="les listes réseau" query={lists} />
         ) : (
           <Skeleton lignes={6} label="Chargement des listes" />
         )}
@@ -131,7 +131,7 @@ function NetworkPage() {
         </p>
       </div>
     );
-  if (echecInitial(page)) return <Echec quoi="la liste" requete={page} />;
+  if (initialFailure(page)) return <Failure quoi="la liste" query={page} />;
   if (!d) return <Skeleton lignes={6} label="Chargement de la liste" />;
 
   const color = LIST_COLORS[d.list.color];
@@ -152,7 +152,7 @@ function NetworkPage() {
                 aria-label="Modifier la liste"
                 className={`inline-flex size-9 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-encre/5 hover:text-encre ${FOCUS}`}
               >
-                <Icon name="crayon" size={17} />
+                <Icon name="pencil" size={17} />
               </button>
             )}
           </h1>
@@ -168,7 +168,7 @@ function NetworkPage() {
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {d.list.skills.length > 0 && (
           <div className="sm:w-52">
-            <ListeCherchable
+            <SearchableList
               compact
               etiquette="Savoir-faire"
               options={[
@@ -176,12 +176,12 @@ function NetworkPage() {
                 ...d.list.skills.map((s) => ({ valeur: s, libelle: s })),
               ]}
               valeur={address.get("skill") ?? ""}
-              onChoisir={(v) => set({ skill: v || null, entry: null })}
+              onChoose={(v) => set({ skill: v || null, entry: null })}
             />
           </div>
         )}
         <div className="sm:w-48">
-          <ListeCherchable
+          <SearchableList
             compact
             etiquette="Province"
             options={[
@@ -189,11 +189,11 @@ function NetworkPage() {
               ...d.provinces.map((p) => ({ valeur: p, libelle: p })),
             ]}
             valeur={address.get("province") ?? ""}
-            onChoisir={(v) => set({ province: v || null, entry: null })}
+            onChoose={(v) => set({ province: v || null, entry: null })}
           />
         </div>
         <div className="col-span-2 sm:w-96">
-          <ListeCherchable
+          <SearchableList
             compact
             etiquette="Près de la demande"
             options={[
@@ -205,7 +205,7 @@ function NetworkPage() {
               })),
             ]}
             valeur={address.get("request_id") ?? ""}
-            onChoisir={(v) => set({ request_id: v || null, entry: null })}
+            onChoose={(v) => set({ request_id: v || null, entry: null })}
           />
         </div>
       </div>
@@ -332,12 +332,12 @@ function MemberCard({
       )}
       {selected && (
         <div className="relative z-10 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
-          <Lien
+          <AppLink
             url={row.contact.url}
             className={`rounded font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}
           >
             Ouvrir la fiche
-          </Lien>
+          </AppLink>
           <button
             type="button"
             onClick={onChange}
@@ -366,7 +366,7 @@ function Proposal({ page, row }: { page: ContactListPage; row: ListEntry }) {
         aria-hidden="true"
         className="hidden size-9 flex-none items-center justify-center rounded-full bg-white text-encre sm:inline-flex"
       >
-        <Icon name="lien" size={16} />
+        <Icon name="link" size={16} />
       </span>
       <p className="m-0 flex-1 text-[15px] text-encre">
         {row.km !== null ? (
@@ -478,7 +478,7 @@ function AddDrawer({
     );
   };
   return (
-    <Tiroir titreId={titleId} onFermer={onClose}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <form noValidate onSubmit={submit} className="flex h-full flex-col">
         <DrawerHead
           titleId={titleId}
@@ -487,13 +487,13 @@ function AddDrawer({
         />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
           <Field label="Le contact">
-            <ChoixCherche
+            <SearchedChoice
               etiquette="Le contact"
               valeur={contact.id}
               libelle={contact.label}
-              chercher={searchContacts}
-              invalide={tried && !contact.id}
-              onChoisir={(id, label) => setContact({ id, label })}
+              search={searchContacts}
+              invalid={tried && !contact.id}
+              onChoose={(id, label) => setContact({ id, label })}
             />
             {tried && !contact.id && (
               <span className="text-secondaire font-bold text-alerte">
@@ -530,7 +530,7 @@ function AddDrawer({
         </div>
         <DrawerFoot label="Ajouter" busy={add.isPending} onCancel={onClose} />
       </form>
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
@@ -559,7 +559,7 @@ function EntryDrawer({
     );
   };
   return (
-    <Tiroir titreId={titleId} onFermer={onClose}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <form noValidate onSubmit={submit} className="flex h-full flex-col">
         <DrawerHead
           titleId={titleId}
@@ -600,22 +600,22 @@ function EntryDrawer({
         />
       </form>
       {asking && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Retirer ${row.contact.name} de « ${list.name} » ?`}
           libelle="Retirer"
           danger
           envoi={remove.isPending}
-          onAnnuler={() => setAsking(false)}
-          onConfirmer={() =>
+          onCancel={() => setAsking(false)}
+          onConfirm={() =>
             remove.mutate(row.id, {
               onSuccess: () => (toast("Retiré de la liste"), onClose()),
             })
           }
         >
           Sa fiche contact reste telle quelle.
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
@@ -679,7 +679,7 @@ function ListDrawer({
   };
   const others = (lists.data?.lists ?? []).filter((l) => l.id !== list?.id);
   return (
-    <Tiroir titreId={titleId} onFermer={onClose}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <form noValidate onSubmit={submit} className="flex h-full flex-col">
         <DrawerHead
           titleId={titleId}
@@ -764,13 +764,13 @@ function ListDrawer({
         />
       </form>
       {asking && list && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Supprimer « ${list.name} » ?`}
           libelle="Supprimer"
           danger
           envoi={destroy.isPending}
-          onAnnuler={() => setAsking(false)}
-          onConfirmer={() =>
+          onCancel={() => setAsking(false)}
+          onConfirm={() =>
             destroy.mutate(undefined, {
               onSuccess: () => (
                 toast("Liste supprimée"),
@@ -781,8 +781,8 @@ function ListDrawer({
         >
           Ses {list.count} membres gardent leur fiche contact : seule la liste
           disparaît.
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
-    </Tiroir>
+    </SideDrawer>
   );
 }

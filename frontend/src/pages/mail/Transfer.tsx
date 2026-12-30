@@ -36,7 +36,7 @@ export function TransferButton({ conversation, overview, onTransfer, compact }: 
   );
 }
 
-export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, onTransfer }: {
+export function TransferPanel({ mailboxes, overview, assignee: assigned, hint, onCancel, onTransfer }: {
   mailboxes: MailboxEntry[];
   overview: MailOverview;
   /** undefined: several conversations, whose people in charge differ; false: an issue of a newsletter, nobody is. */
@@ -47,12 +47,12 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
 }) {
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState(mailboxes[0]?.id);
-  const [person, setPerson] = useState(assignee || (assignee === false ? null : assignee));
+  const [person, setPerson] = useState(assigned || (assigned === false ? null : assigned));
   const id = useId();
   const words = flat(query.trim());
   const shown = words ? mailboxes.filter((m) => flat(`${m.name} ${m.email_address}`).includes(words)) : mailboxes;
   const mailbox = shown.find((m) => m.id === chosen) ?? shown[0];
-  const go = () => mailbox && onTransfer(assignee === false || person === assignee ? { mailbox } : { mailbox, assignee_id: person?.id ?? null });
+  const go = () => mailbox && onTransfer(assigned === false || person === assigned ? { mailbox } : { mailbox, assignee_id: person?.id ?? null });
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -71,7 +71,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
       <p className="m-0 mt-0.5 text-secondaire text-texte-discret">{hint}</p>
       <label className="relative mt-3 flex items-center">
         <span className="sr-only">Chercher une boîte</span>
-        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={16} /></span>
+        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="search" size={16} /></span>
         <input
           type="text"
           role="combobox"
@@ -107,7 +107,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
         })}
         {shown.length === 0 && <li className="flex h-[42px] items-center px-3.5 text-courant text-texte-discret">Aucune boîte de ce nom</li>}
       </ul>
-      {assignee !== false && <>
+      {assigned !== false && <>
       <p className="m-0 mb-1 mt-3 text-secondaire font-bold text-encre">Attribuer à</p>
       <Popover
         label={`Attribuer à : ${person === undefined ? "sans changement" : (person?.name ?? "personne")}`}
@@ -119,7 +119,7 @@ export function TransferPanel({ mailboxes, overview, assignee, hint, onCancel, o
           <>
             {person && <Avatar name={person.name} size={22} outline={false} />}
             <span className={`min-w-0 flex-1 truncate text-left ${person ? "" : "text-texte-discret"}`}>{person === undefined ? "Sans changement" : person ? person.short_name : "Personne"}</span>
-            <Icon name="chevronBas" size={15} />
+            <Icon name="chevronDown" size={15} />
           </>
         }
       >

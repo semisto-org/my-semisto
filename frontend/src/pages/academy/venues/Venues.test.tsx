@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpenSession, Venue, VenueCard } from "../../../api/academyVenues";
 import { makeQueryClient, routes } from "../../../app/App";
-import { repondreSommaireVide } from "../../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../../test/emptyTableOfContents";
 
 const card = (id: number, name: string, more: Partial<VenueCard> = {}): VenueCard => ({
   id, name, kind: "tiers-lieu", address: "Rue des Tilleuls 1, 5530 Yvoir", town: "Yvoir", point: null, capacity: null, pricing: "", cover_url: null,
@@ -41,7 +41,7 @@ function stub({ grants = ["academio"], sessions = SESSIONS, refuse = false, wide
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
     if (url.endsWith("/me")) return ok({ me: { id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }], grants } });
-    const summary = repondreSommaireVide(url);
+    const summary = answerEmptyTableOfContents(url);
     if (summary) return summary;
     const tabs = { onglets: [], sous_onglets: [] };
     if (method !== "GET" && refuse) return ok({ error: { code: "unprocessable", messages: ["Name est déjà pris"] } }, 422);

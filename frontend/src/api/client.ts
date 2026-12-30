@@ -4,7 +4,7 @@
 // aucun jeton n'est stocké dans le navigateur. Le serveur exige la même
 // origine pour toute écriture, ce que fetch garantit en envoyant `Origin`.
 
-import { noterHeureServeur } from "../lib/horloge";
+import { noteServerHour } from "../lib/clock";
 
 export class ApiError extends Error {
   constructor(
@@ -47,30 +47,30 @@ export function redirectToLogin(
   const last = Number(storage.getItem(RELOAD_KEY) ?? 0);
   if (Date.now() - last < 60_000) return;
   storage.setItem(RELOAD_KEY, String(Date.now()));
-  const membreSeul = doc.querySelector('meta[name="session-kind"]')?.getAttribute("content") === "member_only";
-  if (membreSeul) location.assign("/session/new");
+  const singleMember = doc.querySelector('meta[name="session-kind"]')?.getAttribute("content") === "member_only";
+  if (singleMember) location.assign("/session/new");
   else location.reload();
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   // A file travels as multipart: the browser sets the boundary itself.
-  const fichier = typeof FormData !== "undefined" && options.body instanceof FormData;
-  if (options.body !== undefined && !fichier) headers["Content-Type"] = "application/json";
+  const file = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (options.body !== undefined && !file) headers["Content-Type"] = "application/json";
   if (options.hubId) headers["X-Hub-Id"] = String(options.hubId);
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
-  const envoi = Date.now();
+  const sending = Date.now();
   const response = await fetch(`/api/v1${path}`, {
     method: options.method ?? "GET",
     headers,
-    body: options.body === undefined ? undefined : fichier ? (options.body as FormData) : JSON.stringify(options.body),
+    body: options.body === undefined ? undefined : file ? (options.body as FormData) : JSON.stringify(options.body),
     credentials: "same-origin",
     signal: options.signal,
     keepalive: options.keepalive,
   });
 
-  noterHeureServeur(response.headers?.get?.("Date"), envoi, Date.now());
+  noteServerHour(response.headers?.get?.("Date"), sending, Date.now());
 
   if (response.status === 204) return undefined as T;
   const text = await response.text();

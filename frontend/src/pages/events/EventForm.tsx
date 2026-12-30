@@ -2,12 +2,12 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type React
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { DateTime, EventFields, EventLogistics, MeetingTypeOption, PersonOption, ProjectOption, Scope } from "../../api/events";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { ChampRechercheMultiple } from "../academy/nouvelle/ChampRecherche";
-import { ChoixPersonnes } from "../academy/Reglages";
-import { Riche } from "../academy/Seance";
-import { notesEditables } from "../academy/TypeFiche";
+import { SearchableList } from "../../ui/SearchableList";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { MultipleSearchField } from "../academy/newSession/SearchField";
+import { PeopleChoice } from "../academy/Settings";
+import { Rich } from "../academy/ClassSession";
+import { editableNotes } from "../academy/TypePage";
 
 // The event composer, after the v1 `schedule_entries/_form` partial (new and
 // edit). Its behaviour follows the v1 `schedule_form` and `composer_actions`
@@ -33,10 +33,10 @@ import { notesEditables } from "../academy/TypeFiche";
 // The recurrence is only chosen at creation: the v1 update path never writes it,
 // so the edit page shows it as text.
 
-export const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
-const etiquette = "font-bold text-encre";
-const HEURE = 60 * 60 * 1000;
-const JOURS: [string, string][] = [
+export const field = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const labelClass = "font-bold text-encre";
+const HOUR = 60 * 60 * 1000;
+const DAYS: [string, string][] = [
   ["MO", "lun."],
   ["TU", "mar."],
   ["WE", "mer."],
@@ -50,7 +50,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 // Wall-clock arithmetic: the date and time fields are read as a naive moment,
 // so a duration is kept as the person sees it.
-function lire(m: DateTime): number | null {
+function read(m: DateTime): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return null;
   const [y = 0, mo = 1, d = 1] = m.date.split("-").map(Number);
   const [hh = 0, mm = 0] = (m.time || "00:00").split(":").map(Number);
@@ -58,12 +58,12 @@ function lire(m: DateTime): number | null {
   return Number.isNaN(v) ? null : v;
 }
 
-function ecrire(ms: number): DateTime {
+function write(ms: number): DateTime {
   const d = new Date(ms);
   return { date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` };
 }
 
-const moment = (m: DateTime, journee: boolean) => (m.date ? `${m.date}T${journee ? "00:00" : m.time || "00:00"}` : "");
+const moment = (m: DateTime, day: boolean) => (m.date ? `${m.date}T${day ? "00:00" : m.time || "00:00"}` : "");
 
 export type EventFormValues = {
   title: string;
@@ -82,15 +82,15 @@ export type EventFormValues = {
 };
 
 // Place alone in the field; Meet (or any video URL) rides along on save.
-export function locationPourEnvoi(place: string, videoUrl?: string | null): string {
-  const lieu = place.trim();
-  if (!videoUrl) return lieu;
-  return [lieu || null, videoUrl].filter(Boolean).join(" · ");
+export function locationForSending(place: string, videoUrl?: string | null): string {
+  const venue = place.trim();
+  if (!videoUrl) return venue;
+  return [venue || null, videoUrl].filter(Boolean).join(" · ");
 }
 
 export type Submit = { fields: EventFields; target: string; scope: Scope };
 
-export const LOGISTIQUE_VIDE: EventLogistics = { meeting_point: "", day_program: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] };
+export const EMPTY_LOGISTICS: EventLogistics = { meeting_point: "", day_program: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] };
 
 export function EventForm({
   isNew,
@@ -106,7 +106,7 @@ export function EventForm({
   targetLabel,
   poles = [],
   pole: poleInitial = null,
-  logistics = LOGISTIQUE_VIDE,
+  logistics = EMPTY_LOGISTICS,
   facilitators = [],
   oldVersionUrl,
   submitLabel,
@@ -153,7 +153,7 @@ export function EventForm({
   const [end, setEnd] = useState<DateTime>(initial.ends ?? { date: "", time: "" });
   const [allDay, setAllDay] = useState(initial.allDay);
   const [multiDay, setMultiDay] = useState(false);
-  const duree = useRef<number | null>(null);
+  const duration = useRef<number | null>(null);
   const [target, setTarget] = useState(targetInitial);
   const [pole, setPole] = useState(poleInitial ?? "");
 
@@ -177,12 +177,12 @@ export function EventForm({
   const dayProgram = useRef(logistics.day_program ?? "");
   const accommodation = useRef(logistics.accommodation_info);
   const meals = useRef(logistics.meals_info);
-  const dayProgramEditable = useMemo(() => notesEditables(logistics.day_program ?? ""), [logistics.day_program]);
-  const accommodationEditable = useMemo(() => notesEditables(logistics.accommodation_info), [logistics.accommodation_info]);
-  const mealsEditable = useMemo(() => notesEditables(logistics.meals_info), [logistics.meals_info]);
+  const dayProgramEditable = useMemo(() => editableNotes(logistics.day_program ?? ""), [logistics.day_program]);
+  const accommodationEditable = useMemo(() => editableNotes(logistics.accommodation_info), [logistics.accommodation_info]);
+  const mealsEditable = useMemo(() => editableNotes(logistics.meals_info), [logistics.meals_info]);
   // Comme en v1 (`entry.logistics?`) : la section est repliée tant qu'elle est vide, ouverte dès qu'elle porte quelque chose.
   // Calculée une fois, sur l'état reçu : ce que la personne ouvre ou ferme ensuite lui appartient.
-  const logistiqueOuverte = useMemo(
+  const openLogistics = useMemo(
     () =>
       Boolean(
         logistics.meeting_point.trim() ||
@@ -195,104 +195,104 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const proposables = useMemo(() => facilitators.map((f) => ({ id: f.id, nom: f.name })), [facilitators]);
+  const proposable = useMemo(() => facilitators.map((f) => ({ id: f.id, nom: f.name })), [facilitators]);
   // The logistics belong to an Academy activity: the chosen calendar decides.
   const academy = targets.find((t) => t.value === target)?.academy === true;
   const [titleError, setTitleError] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   // A counter keys the error messages: each refusal mounts a new role=alert,
   // so the same message said twice is announced twice (Compte's useErreurChamp).
-  const [tourErreur, setTourErreur] = useState(0);
+  const [tourError, setTourError] = useState(0);
 
   const titleRef = useRef<HTMLInputElement>(null);
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);
-  const [focusApres, setFocusApres] = useState<"select" | "chip" | "endDate" | null>(null);
+  const [focusAfter, setFocusAfter] = useState<"select" | "chip" | "endDate" | null>(null);
 
   // On a new event the end is laid one hour after the start; on an existing
   // one, its duration is what moving the start carries along.
   useEffect(() => {
-    const s = lire(initial.starts);
-    const e = initial.ends ? lire(initial.ends) : null;
-    duree.current = s !== null && e !== null ? e - s : null;
+    const s = read(initial.starts);
+    const e = initial.ends ? read(initial.ends) : null;
+    duration.current = s !== null && e !== null ? e - s : null;
     if (isNew && s !== null) {
-      setEnd(ecrire(s + (duree.current ?? HEURE)));
-      if (duree.current === null) duree.current = HEURE;
+      setEnd(write(s + (duration.current ?? HOUR)));
+      if (duration.current === null) duration.current = HOUR;
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The focus goes where a gesture sends it once the node is rendered.
   useEffect(() => {
-    if (focusApres === "select") selectRef.current?.focus();
-    if (focusApres === "chip") chipRef.current?.focus();
-    if (focusApres === "endDate") endDateRef.current?.focus();
-    if (focusApres) setFocusApres(null);
-  }, [focusApres]);
+    if (focusAfter === "select") selectRef.current?.focus();
+    if (focusAfter === "chip") chipRef.current?.focus();
+    if (focusAfter === "endDate") endDateRef.current?.focus();
+    if (focusAfter) setFocusAfter(null);
+  }, [focusAfter]);
 
-  const changerDebut = (part: Partial<DateTime>) => {
+  const changeStart = (part: Partial<DateTime>) => {
     const s = { ...start, ...part };
     setStart(s);
-    const ms = lire(s);
+    const ms = read(s);
     if (ms === null) return;
-    setEnd(ecrire(ms + (duree.current ?? HEURE)));
-    if (duree.current === null) duree.current = HEURE;
+    setEnd(write(ms + (duration.current ?? HOUR)));
+    if (duration.current === null) duration.current = HOUR;
   };
 
-  const changerFin = (part: Partial<DateTime>) => {
+  const changeEnd = (part: Partial<DateTime>) => {
     const e = { ...end, ...part };
     if (!e.date && start.date) e.date = start.date;
     setEnd(e);
-    const s = lire(start);
-    const f = lire(e);
-    if (s !== null && f !== null && f - s >= 0) duree.current = f - s;
+    const s = read(start);
+    const f = read(e);
+    if (s !== null && f !== null && f - s >= 0) duration.current = f - s;
   };
 
-  const replie = (!end.date || end.date === start.date) && !multiDay;
+  const folded = (!end.date || end.date === start.date) && !multiDay;
 
-  const choisirOrganisateurs = (ids: number[]) => {
-    const nouveaux = ids.filter((i) => !organizers.includes(i));
+  const chooseOrganizers = (ids: number[]) => {
+    const fresh = ids.filter((i) => !organizers.includes(i));
     setOrganizers(ids);
-    if (nouveaux.length) setParticipants((p) => [...p, ...nouveaux.filter((i) => !p.includes(i))]);
+    if (fresh.length) setParticipants((p) => [...p, ...fresh.filter((i) => !p.includes(i))]);
   };
 
-  const renoncerARepeter = () => {
+  const withdrawToRepeat = () => {
     setRepeatOpen(false);
     setRecurrence("none");
     setInterval("");
     setWeekdays([]);
     setMonthday("");
     setUntil("");
-    setFocusApres("chip");
+    setFocusAfter("chip");
   };
 
-  const envoyer = (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     if (!title.trim()) {
       setTitleError("Donne un titre à l'événement.");
-      setTourErreur((n) => n + 1);
+      setTourError((n) => n + 1);
       titleRef.current?.focus();
       return;
     }
     setTitleError(null);
     if (!start.date) {
       setStartError("Choisis la date de début.");
-      setTourErreur((n) => n + 1);
+      setTourError((n) => n + 1);
       startDateRef.current?.focus();
       return;
     }
     setStartError(null);
-    const finDate = end.date || (end.time ? start.date : "");
+    const endDate = end.date || (end.time ? start.date : "");
     const fields: EventFields = {
       title: title.trim(),
       starts_at: moment(start, allDay),
-      ends_at: moment({ date: finDate, time: end.time }, allDay),
+      ends_at: moment({ date: endDate, time: end.time }, allDay),
       all_day: allDay,
       meeting_mode: meetingMode,
       public_registrations: publicRegistrations,
-      location: locationPourEnvoi(location, initial.videoUrl),
+      location: locationForSending(location, initial.videoUrl),
       // As the v1 form: the organizers travel only when someone is chosen (an
       // occurrence carries none of its series' organizers, and an empty list
       // would clear the series' ones on « et les suivants » or « toute la
@@ -318,24 +318,24 @@ export function EventForm({
     onSubmit({ fields, target, scope });
   };
 
-  const choix = people.map((p) => ({ id: p.id, libelle: p.name }));
+  const choice = people.map((p) => ({ id: p.id, libelle: p.name }));
 
   return (
-    <form onSubmit={envoyer} noValidate className="flex max-w-xl flex-col gap-5" data-testid="event-form">
+    <form onSubmit={send} noValidate className="flex max-w-xl flex-col gap-5" data-testid="event-form">
       {before}
       {targets.length > 1 && (
-        <ListeCherchable
+        <SearchableList
           etiquette={targetLabel}
-          etiquetteVisible={etiquette}
+          visibleLabel={labelClass}
           options={targets.map((t) => ({ valeur: t.value, libelle: t.pole ? `${t.label} (${t.pole})` : t.label }))}
           valeur={target}
-          onChoisir={setTarget}
+          onChoose={setTarget}
           testId="event-target"
         />
       )}
 
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-titre`} className={etiquette}>
+        <label htmlFor={`${id}-titre`} className={labelClass}>
           Titre
         </label>
         <input
@@ -349,30 +349,30 @@ export function EventForm({
           placeholder="Titre de l'événement"
           aria-invalid={Boolean(titleError) || undefined}
           aria-describedby={titleError ? `${id}-titre-erreur` : undefined}
-          className={`${champ} text-lg`}
+          className={`${field} text-lg`}
           data-testid="event-title"
         />
         {titleError && (
-          <p key={tourErreur} id={`${id}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
+          <p key={tourError} id={`${id}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {titleError}
           </p>
         )}
       </div>
 
       {poles.length > 0 && (
-        <ListeCherchable
+        <SearchableList
           etiquette="Pôle (facultatif)"
-          etiquetteVisible={etiquette}
+          visibleLabel={labelClass}
           options={[{ valeur: "", libelle: "Transversal" }, ...poles.map((p) => ({ valeur: p.value, libelle: p.label }))]}
           valeur={pole}
-          onChoisir={setPole}
+          onChoose={setPole}
           testId="event-pole"
         />
       )}
 
       <div className="flex flex-col gap-4">
         <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-          <legend className={`${etiquette} mb-1 p-0`}>Début</legend>
+          <legend className={`${labelClass} mb-1 p-0`}>Début</legend>
           <div className="flex flex-wrap gap-2">
             <input
               ref={startDateRef}
@@ -380,12 +380,12 @@ export function EventForm({
               aria-label="Date de début"
               value={start.date}
               onChange={(e) => {
-                changerDebut({ date: e.target.value });
+                changeStart({ date: e.target.value });
                 setStartError(null);
               }}
               aria-invalid={Boolean(startError) || undefined}
               aria-describedby={startError ? `${id}-debut-erreur` : undefined}
-              className={`${champ} min-w-0 flex-1 basis-40`}
+              className={`${field} min-w-0 flex-1 basis-40`}
               data-testid="event-start-date"
             />
             {!allDay && (
@@ -393,30 +393,30 @@ export function EventForm({
                 type="time"
                 aria-label="Heure de début"
                 value={start.time}
-                onChange={(e) => changerDebut({ time: e.target.value })}
-                className={`${champ} w-32 flex-none`}
+                onChange={(e) => changeStart({ time: e.target.value })}
+                className={`${field} w-32 flex-none`}
                 data-testid="event-start-time"
               />
             )}
           </div>
           {startError && (
-            <p key={tourErreur} id={`${id}-debut-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
+            <p key={tourError} id={`${id}-debut-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {startError}
             </p>
           )}
         </fieldset>
-        {!(replie && allDay) && (
+        {!(folded && allDay) && (
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" data-testid="event-end">
-            <legend className={`${etiquette} mb-1 p-0`}>Fin</legend>
+            <legend className={`${labelClass} mb-1 p-0`}>Fin</legend>
             <div className="flex flex-wrap gap-2">
               <input
                 ref={endDateRef}
                 type="date"
                 aria-label="Date de fin"
                 value={end.date}
-                onChange={(e) => changerFin({ date: e.target.value })}
-                tabIndex={replie ? -1 : undefined}
-                className={`${champ} min-w-0 flex-1 basis-40 ${replie ? "invisible" : ""}`}
+                onChange={(e) => changeEnd({ date: e.target.value })}
+                tabIndex={folded ? -1 : undefined}
+                className={`${field} min-w-0 flex-1 basis-40 ${folded ? "invisible" : ""}`}
                 data-testid="event-end-date"
               />
               {!allDay && (
@@ -424,8 +424,8 @@ export function EventForm({
                   type="time"
                   aria-label="Heure de fin"
                   value={end.time}
-                  onChange={(e) => changerFin({ time: e.target.value })}
-                  className={`${champ} w-32 flex-none`}
+                  onChange={(e) => changeEnd({ time: e.target.value })}
+                  className={`${field} w-32 flex-none`}
                   data-testid="event-end-time"
                 />
               )}
@@ -439,12 +439,12 @@ export function EventForm({
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-5" data-testid="event-all-day" />
           Toute la journée
         </label>
-        {replie && (
+        {folded && (
           <button
             type="button"
             onClick={() => {
               setMultiDay(true);
-              setFocusApres("endDate");
+              setFocusAfter("endDate");
             }}
             className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}
             data-testid="event-multi-day"
@@ -455,7 +455,7 @@ export function EventForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-lieu`} className={etiquette}>
+        <label htmlFor={`${id}-lieu`} className={labelClass}>
           Lieu
         </label>
         <input
@@ -463,21 +463,21 @@ export function EventForm({
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           placeholder="Adresse, salle, lieu de rendez-vous…"
-          className={champ}
+          className={field}
           data-testid="event-location"
         />
       </div>
 
       {isNew && recurrences && (
         <Repetition
-          ouverte={repeatOpen}
+          open={repeatOpen}
           ouvrir={() => {
             setRepeatOpen(true);
             if (!interval) setInterval("1");
             if (!monthday) setMonthday(String(Number(start.date.slice(8, 10)) || 1));
-            setFocusApres("select");
+            setFocusAfter("select");
           }}
-          renoncer={renoncerARepeter}
+          withdraw={withdrawToRepeat}
           chipRef={chipRef}
           selectRef={selectRef}
           recurrences={recurrences}
@@ -537,12 +537,12 @@ export function EventForm({
 
       {meetingMode && meetingTypes.length > 0 && (
         <div className="flex flex-col gap-1" data-testid="event-meeting-type">
-          <ListeCherchable
+          <SearchableList
             etiquette="Type de réunion"
-            etiquetteVisible={etiquette}
+            visibleLabel={labelClass}
             options={[{ valeur: "", libelle: "Aucun type" }, ...meetingTypes.map((t) => ({ valeur: String(t.id), libelle: t.name }))]}
             valeur={meetingType}
-            onChoisir={setMeetingType}
+            onChoose={setMeetingType}
           />
           <p className="m-0 text-sm text-texte-discret">
             À sélectionner seulement pour une réunion qui fait partie d'une série (ex. Semisto Days, Design Morning).{" "}
@@ -562,17 +562,17 @@ export function EventForm({
 
       {people.length > 0 && (
         <>
-          <ChampRechercheMultiple
+          <MultipleSearchField
             libelle="Qui organise ?"
-            options={choix}
+            options={choice}
             valeurs={organizers}
-            onChange={choisirOrganisateurs}
+            onChange={chooseOrganizers}
             placeholder="Ajouter des organisateurs…"
             testid="event-organizers"
           />
-          <ChampRechercheMultiple
+          <MultipleSearchField
             libelle="Participants"
-            options={choix}
+            options={choice}
             valeurs={participants}
             onChange={setParticipants}
             placeholder="Ajouter des participants…"
@@ -583,14 +583,14 @@ export function EventForm({
 
       {academy && (
         <details
-          open={logistiqueOuverte}
+          open={openLogistics}
           className="m-0 min-w-0 rounded-xl border border-encre/10 p-3 sm:p-4"
           data-testid="event-logistics"
         >
           <summary className={`inline-flex min-h-11 cursor-pointer items-center px-1 font-bold text-encre ${focus}`}>Logistique (facultatif)</summary>
           <div className="mt-3 flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-rdv`} className={etiquette}>
+              <label htmlFor={`${id}-rdv`} className={labelClass}>
                 Point de rendez-vous
               </label>
               <input
@@ -598,39 +598,39 @@ export function EventForm({
                 value={meetingPoint}
                 onChange={(e) => setMeetingPoint(e.target.value)}
                 placeholder="ex. 8h30 au parking de la ferme"
-                className={champ}
+                className={field}
                 data-testid="event-meeting-point"
               />
             </div>
-            <Riche
+            <Rich
               id={`${id}-deroule`}
               libelle="Déroulé de la journée"
-              aideTexte="Heure par heure : accueil, ateliers, pauses, repas, clôture."
+              textHelp="Heure par heure : accueil, ateliers, pauses, repas, clôture."
               initial={logistics.day_program ?? ""}
               editable={dayProgramEditable}
-              plusOptions={oldVersionUrl ?? ""}
+              moreOptions={oldVersionUrl ?? ""}
               onChange={(h) => (dayProgram.current = h)}
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Riche
+              <Rich
                 id={`${id}-hebergement`}
                 libelle="Hébergement"
                 initial={logistics.accommodation_info}
                 editable={accommodationEditable}
-                plusOptions={oldVersionUrl ?? ""}
+                moreOptions={oldVersionUrl ?? ""}
                 onChange={(h) => (accommodation.current = h)}
               />
-              <Riche
+              <Rich
                 id={`${id}-repas`}
                 libelle="Repas"
                 initial={logistics.meals_info}
                 editable={mealsEditable}
-                plusOptions={oldVersionUrl ?? ""}
+                moreOptions={oldVersionUrl ?? ""}
                 onChange={(h) => (meals.current = h)}
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-emporter`} className={etiquette}>
+              <label htmlFor={`${id}-emporter`} className={labelClass}>
                 À emporter
               </label>
               <textarea
@@ -640,18 +640,18 @@ export function EventForm({
                 rows={3}
                 placeholder="Une entrée par ligne"
                 aria-describedby={`${id}-emporter-aide`}
-                className={`${champ} py-2`}
+                className={`${field} py-2`}
                 data-testid="event-packing-list"
               />
               <span id={`${id}-emporter-aide`} className="text-sm text-texte-discret">
                 Une entrée par ligne.
               </span>
             </div>
-            <ChoixPersonnes
+            <PeopleChoice
               titre="Animateurs de la session"
-              aideTexte="Les contacts du Réseau Academy qui animent cette séance."
-              proposables={proposables}
-              choisis={facilitatorIds}
+              textHelp="Les contacts du Réseau Academy qui animent cette séance."
+              proposable={proposable}
+              chosen={facilitatorIds}
               onChange={setFacilitatorIds}
             />
           </div>
@@ -686,7 +686,7 @@ export function EventForm({
         <button
           type="submit"
           aria-disabled={submitting || undefined}
-          className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
           data-testid="event-submit"
         >
           {submitting ? "Enregistrement…" : submitLabel}
@@ -710,9 +710,9 @@ export function EventForm({
 }
 
 function Repetition({
-  ouverte,
-  ouvrir,
-  renoncer,
+  open: isOpen,
+  ouvrir: open,
+  withdraw,
   chipRef,
   selectRef,
   recurrences,
@@ -727,9 +727,9 @@ function Repetition({
   until,
   setUntil,
 }: {
-  ouverte: boolean;
+  open: boolean;
   ouvrir: () => void;
-  renoncer: () => void;
+  withdraw: () => void;
   chipRef: React.RefObject<HTMLButtonElement | null>;
   selectRef: React.RefObject<HTMLSelectElement | null>;
   recurrences: { value: string; label: string }[];
@@ -745,13 +745,13 @@ function Repetition({
   setUntil: (v: string) => void;
 }) {
   const id = useId();
-  if (!ouverte)
+  if (!isOpen)
     return (
       <div>
         <button
           ref={chipRef}
           type="button"
-          onClick={ouvrir}
+          onClick={open}
           className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/20 bg-white px-4 font-bold text-encre-douce ${focus}`}
           data-testid="event-repeat-chip"
         >
@@ -759,7 +759,7 @@ function Repetition({
         </button>
       </div>
     );
-  const petit = `min-h-11 w-20 rounded-xl border border-filet-champ bg-white px-2 text-[15px] ${focus}`;
+  const small = `min-h-11 w-20 rounded-xl border border-filet-champ bg-white px-2 text-[15px] ${focus}`;
   return (
     <section
       aria-labelledby={`${id}-titre`}
@@ -772,7 +772,7 @@ function Repetition({
         </h2>
         <button
           type="button"
-          onClick={renoncer}
+          onClick={withdraw}
           aria-label="Retirer la répétition"
           className={`inline-flex size-11 items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste ${focus}`}
           data-testid="event-repeat-remove"
@@ -782,7 +782,7 @@ function Repetition({
       </div>
       <label className="flex flex-col gap-1">
         <span className="font-bold text-encre">Récurrence</span>
-        <select ref={selectRef} value={recurrence} onChange={(e) => setRecurrence(e.target.value)} className={champ} data-testid="event-recurrence-select">
+        <select ref={selectRef} value={recurrence} onChange={(e) => setRecurrence(e.target.value)} className={field} data-testid="event-recurrence-select">
           {recurrences.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
@@ -794,11 +794,11 @@ function Repetition({
         <div className="flex flex-col gap-2" data-testid="event-custom-weekly">
           <label className="flex flex-wrap items-center gap-2 text-encre">
             Tous les
-            <input type="number" min={1} value={interval} onChange={(e) => setInterval(e.target.value)} className={petit} />
+            <input type="number" min={1} value={interval} onChange={(e) => setInterval(e.target.value)} className={small} />
             semaine(s)
           </label>
           <div role="group" aria-label="Jours de la semaine" className="flex flex-wrap gap-2">
-            {JOURS.map(([code, nom]) => (
+            {DAYS.map(([code, name]) => (
               <label
                 key={code}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-encre/20 bg-white px-3 text-sm text-encre-douce has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:font-bold has-[:checked]:text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
@@ -809,7 +809,7 @@ function Repetition({
                   checked={weekdays.includes(code)}
                   onChange={(e) => setWeekdays(e.target.checked ? [...weekdays, code] : weekdays.filter((d) => d !== code))}
                 />
-                {nom}
+                {name}
               </label>
             ))}
           </div>
@@ -818,13 +818,13 @@ function Repetition({
       {recurrence === "monthly_custom" && (
         <label className="flex flex-wrap items-center gap-2 text-encre" data-testid="event-custom-monthly">
           Le jour du mois
-          <input type="number" min={1} max={31} value={monthday} onChange={(e) => setMonthday(e.target.value)} className={petit} />
+          <input type="number" min={1} max={31} value={monthday} onChange={(e) => setMonthday(e.target.value)} className={small} />
         </label>
       )}
       {recurrence !== "none" && (
         <label className="flex flex-wrap items-center gap-2 text-encre" data-testid="event-repeat-until">
           Jusqu'au
-          <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${champ} w-auto`} />
+          <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${field} w-auto`} />
           <span className="text-sm text-texte-discret">(laisser vide pour ne jamais finir)</span>
         </label>
       )}
@@ -834,7 +834,7 @@ function Repetition({
 
 // What a refused write says, in the composer's words.
 // `geste`: what failed, said in the default sentence (« enregistré » or « supprimé »).
-export function refusEvenement(error: unknown, geste: "enregistré" | "supprimé" = "enregistré"): string {
+export function eventRefusal(error: unknown, action: "enregistré" | "supprimé" = "enregistré"): string {
   const code = error instanceof ApiError ? error.code : null;
   switch (code) {
     case "no_project":
@@ -848,6 +848,6 @@ export function refusEvenement(error: unknown, geste: "enregistré" | "supprimé
     case "not_found":
       return "Ce projet n'accepte pas l'événement : choisis-en un autre.";
     default:
-      return `L'événement n'a pas pu être ${geste}. Réessaie dans un instant.`;
+      return `L'événement n'a pas pu être ${action}. Réessaie dans un instant.`;
   }
 }

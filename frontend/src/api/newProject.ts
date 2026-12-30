@@ -6,7 +6,7 @@ import { api } from "./client";
 // POST /projects (projet vierge) ou POST /projects/from_template (modèle), avec
 // le hub du formulaire en X-Hub-Id.
 
-export type FormulaireNouveauProjet = {
+export type NewProjectForm = {
   hub: { id: number; name: string };
   plusieurs_hubs: boolean;
   types: { value: string; label: string }[];
@@ -17,32 +17,32 @@ export type FormulaireNouveauProjet = {
   modeles: { id: number; name: string }[];
 };
 
-export type ProjetCree = { project: { id: number; name: string } };
+export type CreatedProject = { project: { id: number; name: string } };
 
 // `hubId` : le hub où le projet naîtra (`?hub=` de l'adresse, d'où viennent la liste et les redirections
 // de la v1) ; sans lui, le hub courant.
-export function useFormulaireNouveauProjet(hubId: number | null = null) {
-  return useQuery<FormulaireNouveauProjet>({
+export function useNewProjectForm(hubId: number | null = null) {
+  return useQuery<NewProjectForm>({
     queryKey: ["new-project", hubId],
-    queryFn: ({ signal }) => api<{ new_project: FormulaireNouveauProjet }>("/my/projects/new", { signal, hubId }).then((r) => r.new_project),
+    queryFn: ({ signal }) => api<{ new_project: NewProjectForm }>("/my/projects/new", { signal, hubId }).then((r) => r.new_project),
   });
 }
 
-export type ProjetVierge = { hubId: number; name: string; kind: string; time_tracking_enabled: boolean; tools: string[] };
-export type ProjetDuModele = { hubId: number; template_id: number; name: string };
+export type BlankProject = { hubId: number; name: string; kind: string; time_tracking_enabled: boolean; tools: string[] };
+export type TemplateProject = { hubId: number; template_id: number; name: string };
 
-export function useCreerProjet() {
+export function useCreateProject() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ hubId, ...body }: ProjetVierge) => api<ProjetCree>("/projects", { method: "POST", body, hubId }),
+    mutationFn: ({ hubId, ...body }: BlankProject) => api<CreatedProject>("/projects", { method: "POST", body, hubId }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["my-projects"] }),
   });
 }
 
-export function useCreerDepuisModele() {
+export function useCreateFromTemplate() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ hubId, ...body }: ProjetDuModele) => api<ProjetCree>("/projects/from_template", { method: "POST", body, hubId }),
+    mutationFn: ({ hubId, ...body }: TemplateProject) => api<CreatedProject>("/projects/from_template", { method: "POST", body, hubId }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["my-projects"] }),
   });
 }

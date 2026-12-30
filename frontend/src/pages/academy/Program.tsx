@@ -4,12 +4,12 @@ import { useProgramChange, useSessionProgram, type ProgramDay, type ProgramItem,
 import { ApiError } from "../../api/client";
 import { RichText } from "../../components/RichText";
 import { dayName, timeSpan } from "../../lib/program";
-import { Switch } from "../../ui/Champs";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { Tiroir } from "../../ui/Tiroir";
-import { bouton, boutonCreer, carte, focus } from "./CadreAcademy";
-import { EnteteSession, Lien } from "./EnteteSession";
-import { FilSession } from "./Presences";
+import { Switch } from "../../ui/Fields";
+import { SearchableList } from "../../ui/SearchableList";
+import { SideDrawer } from "../../ui/Drawer";
+import { button as buttonClass, createButton as createButtonClass, card as cardClass, focus } from "./AcademyLayout";
+import { SessionHeader, AppLink } from "./SessionHeader";
+import { SessionThread } from "./Attendances";
 import { ProgramItemForm } from "./ProgramItemForm";
 
 // The « Déroulement » tab of a session (asked by the Academy coordination on
@@ -24,10 +24,10 @@ export function Program() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="Déroulement" />
+      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Déroulement" />
       {page.data ? (
         <>
-          <EnteteSession entete={page.data.entete} actif="program" />
+          <SessionHeader entete={page.data.entete} actif="program" />
           <Content program={page.data} />
         </>
       ) : missing ? (
@@ -35,7 +35,7 @@ export function Program() {
       ) : page.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le déroulement.</p>
-          <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
+          <button type="button" onClick={() => void page.refetch()} className={`${buttonClass} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -85,7 +85,7 @@ function Content({ program }: { program: SessionProgram }) {
           <p className="m-0 text-[15px] text-texte-discret">Ce qui se passe, jour par jour : l'heure, le contenu et qui anime.</p>
         </div>
         {writable && (
-          <button type="button" onClick={() => add(days.find((d) => d.in_session && d.items.length === 0) ?? days[0])} className={`${boutonCreer} max-sm:w-full`} data-testid="program-add">
+          <button type="button" onClick={() => add(days.find((d) => d.in_session && d.items.length === 0) ?? days[0])} className={`${createButtonClass} max-sm:w-full`} data-testid="program-add">
             Ajouter un moment
           </button>
         )}
@@ -109,12 +109,12 @@ function Content({ program }: { program: SessionProgram }) {
       )}
 
       {days.length === 0 ? (
-        <div className={`${carte} px-5 py-10 text-center`} data-testid="program-empty">
+        <div className={`${cardClass} px-5 py-10 text-center`} data-testid="program-empty">
           <p className="m-0 text-lg font-black text-encre">Cette session n'a pas encore de date</p>
           <p className="m-0 mt-1 text-[15px] text-texte-discret">
             {writable ? (
               <>
-                Ajoute ses séances dans l'<Lien url={program.overview_url} className={`font-bold text-prune underline ${focus}`}>Aperçu</Lien> : un jour s'ouvre ici pour chacune.
+                Ajoute ses séances dans l'<AppLink url={program.overview_url} className={`font-bold text-prune underline ${focus}`}>Aperçu</AppLink> : un jour s'ouvre ici pour chacune.
               </>
             ) : (
               "Son déroulement viendra avec ses séances."
@@ -132,7 +132,7 @@ function Content({ program }: { program: SessionProgram }) {
       )}
 
       {drawer && (!drawer.item || edited) && (
-        <Tiroir titreId="program-item-title" onFermer={() => setDrawer(null)}>
+        <SideDrawer titleId="program-item-title" onClose={() => setDrawer(null)}>
           <ProgramItemForm
             key={drawer.turn}
             program={program}
@@ -145,7 +145,7 @@ function Content({ program }: { program: SessionProgram }) {
               setDrawer(next ? { item: null, ...next, turn: drawer.turn + 1 } : null);
             }}
           />
-        </Tiroir>
+        </SideDrawer>
       )}
     </div>
   );
@@ -156,11 +156,11 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
   const inSession = program.days.filter((d) => d.in_session);
   const rank = inSession.indexOf(day);
   const titleId = `program-day-${day.date}`;
-  const seances = day.seances.filter((s) => s.title && s.title !== program.entete.session.nom);
+  const classSessions = day.seances.filter((s) => s.title && s.title !== program.entete.session.nom);
   const written = day.seances.filter((s) => s.day_program_html);
 
   return (
-    <section aria-labelledby={titleId} className={`${carte} grid gap-x-6 gap-y-3 p-[18px] sm:p-[22px] lg:grid-cols-[210px_1fr]`} data-testid="program-day">
+    <section aria-labelledby={titleId} className={`${cardClass} grid gap-x-6 gap-y-3 p-[18px] sm:p-[22px] lg:grid-cols-[210px_1fr]`} data-testid="program-day">
       <header className="flex min-w-0 items-start justify-between gap-3 lg:flex-col lg:justify-start">
         <div className="min-w-0">
           <p className={`m-0 text-sur-titre font-black uppercase tracking-[0.1em] ${day.in_session ? "text-texte-discret" : "text-ton-attention"}`}>
@@ -169,14 +169,14 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
           <h3 id={titleId} className="m-0 mt-0.5 text-[19px] font-black leading-tight text-encre">
             {dayName(day.date)}
           </h3>
-          {seances.map((s) => (
+          {classSessions.map((s) => (
             <p key={s.id} className="m-0 mt-1 text-secondaire text-texte-discret [overflow-wrap:anywhere]">
               {s.title}
             </p>
           ))}
         </div>
         {writable && (
-          <button type="button" onClick={onAdd} aria-label={`Ajouter un moment, ${dayName(day.date).toLowerCase()}`} className={`${bouton} flex-none border border-encre/20 bg-white text-encre lg:mt-1`}>
+          <button type="button" onClick={onAdd} aria-label={`Ajouter un moment, ${dayName(day.date).toLowerCase()}`} className={`${buttonClass} flex-none border border-encre/20 bg-white text-encre lg:mt-1`}>
             <span aria-hidden="true">+</span> Ajouter
           </button>
         )}
@@ -187,12 +187,12 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
           <div className="flex flex-col gap-2 rounded-champ bg-tuile-ble px-4 py-3">
             <p className="m-0 text-courant text-encre">Les séances ne couvrent plus ce jour.</p>
             {inSession.length > 0 && (
-              <ListeCherchable
+              <SearchableList
                 etiquette={`Déplacer tout le ${dayName(day.date).toLowerCase()} vers`}
                 compact
                 options={[{ valeur: "", libelle: "Tout déplacer vers…" }, ...inSession.map((d) => ({ valeur: d.date, libelle: dayName(d.date) }))]}
                 valeur=""
-                onChoisir={(to) => to && onMove(to)}
+                onChoose={(to) => to && onMove(to)}
                 className="max-w-xs"
               />
             )}
@@ -203,9 +203,9 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <p className="m-0 text-secondaire font-bold text-encre-douce">Déroulé écrit dans la séance</p>
               {writable && (
-                <Lien url={s.url} className={`inline-flex min-h-11 items-center text-secondaire font-bold text-prune underline md:min-h-0 ${focus}`}>
+                <AppLink url={s.url} className={`inline-flex min-h-11 items-center text-secondaire font-bold text-prune underline md:min-h-0 ${focus}`}>
                   Modifier dans la séance
-                </Lien>
+                </AppLink>
               )}
             </div>
             <RichText html={s.day_program_html!} level={4} className="text-[15px] text-encre" />

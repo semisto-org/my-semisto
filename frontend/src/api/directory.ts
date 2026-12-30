@@ -5,7 +5,7 @@ import { api } from "./client";
 // l'annuaire de l'Espace Membre, les membres qui ont choisi d'y figurer, tous
 // hubs. Réservé aux membres de l'association (403 not_a_member).
 
-export type CarteMembre = {
+export type MemberCard = {
   id: number;
   nom: string;
   lettre: string;
@@ -22,15 +22,15 @@ export type CarteMembre = {
   position: [number, number] | null;
 };
 
-export type Annuaire = {
+export type Directory = {
   stats: { membres: number; communes: number };
   invitation_annuaire: boolean;
   moi: { id: number; commune: string | null; cle_commune: string | null; position: [number, number] | null };
   populaires: { libelle: string; nombre: number; cle: string }[];
-  membres: CarteMembre[];
+  membres: MemberCard[];
 };
 
-export type FicheMembre = CarteMembre & {
+export type MemberRecord = MemberCard & {
   bio_html: string | null;
   email: string;
   telephone: string | null;
@@ -40,18 +40,18 @@ export type FicheMembre = CarteMembre & {
   semos: boolean;
 };
 
-export const cleAnnuaire = ["my-directory"] as const;
+export const directoryKey = ["my-directory"] as const;
 
-export function useAnnuaire() {
-  return useQuery<Annuaire>({
-    queryKey: cleAnnuaire,
-    queryFn: ({ signal }) => api<{ directory: Annuaire }>("/my/directory", { signal }).then((r) => r.directory),
+export function useDirectory() {
+  return useQuery<Directory>({
+    queryKey: directoryKey,
+    queryFn: ({ signal }) => api<{ directory: Directory }>("/my/directory", { signal }).then((r) => r.directory),
   });
 }
 
-export function useFicheMembre(id: number) {
-  return useQuery<FicheMembre>({
-    queryKey: [...cleAnnuaire, id],
-    queryFn: ({ signal }) => api<{ member: FicheMembre }>(`/my/directory/${id}`, { signal }).then((r) => r.member),
+export function useMemberRecord(id: number) {
+  return useQuery<MemberRecord>({
+    queryKey: [...directoryKey, id],
+    queryFn: ({ signal }) => api<{ member: MemberRecord }>(`/my/directory/${id}`, { signal }).then((r) => r.member),
   });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNotebookRequestAction, useNotebookRequestsSettings, type NotebookRequest, type NotebookRequestsSettings } from "../../api/hubReglages";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, CadreReglages, carte, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { useNotebookRequestAction, useNotebookRequestsSettings, type NotebookRequest, type NotebookRequestsSettings } from "../../api/hubSettingsScreens";
+import { SearchableList } from "../../ui/SearchableList";
+import { buttonClass, SettingsFrame, cardClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useFocusAfter, useRefusal } from "./SettingsLayout";
 
 // The topics members ask a carnet about, after v1 `/hub_settings/carnet_requests`:
 // open requests most voted first (fulfilled by an online carnet, closed, or
@@ -9,11 +9,11 @@ import { bouton, CadreReglages, carte, lienDiscret, raison, useAdminDuHub, useFo
 // Every gesture is the API's (`CarnetRequest#fulfill!`, `close!`, `reopen!`).
 
 export function NotebookRequests() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useNotebookRequestsSettings(admin === true);
   const [announcement, setAnnouncement] = useState("");
   return (
-    <CadreReglages titre="Sujets demandés" ecran="notebook_requests" admin={admin} requete={query}>
+    <SettingsFrame titre="Sujets demandés" screen="notebook_requests" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -23,21 +23,21 @@ export function NotebookRequests() {
           <ResolvedRequests settings={d} announce={setAnnouncement} />
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
 function OpenRequests({ settings, announce }: { settings: NotebookRequestsSettings; announce: (t: string) => void }) {
   // A request that is resolved or deleted leaves the list: the list, which
   // stays, moves the focus after the render that removed it.
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
   return (
     <section aria-labelledby="requests-open" className="flex flex-col gap-3">
       <h2 id="requests-open" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
         Demandes ouvertes <span className="font-normal text-texte-discret">({settings.open.length})</span>
       </h2>
       {settings.open.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucune demande ouverte.</p>
+        <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucune demande ouverte.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {settings.open.map((r, i) => {
@@ -60,7 +60,7 @@ function OpenRequests({ settings, announce }: { settings: NotebookRequestsSettin
 
 function OpenRequest({
   request,
-  carnets,
+  carnets: notebooks,
   announce,
   leave,
 }: {
@@ -70,42 +70,42 @@ function OpenRequest({
   leave: () => void;
 }) {
   const act = useNotebookRequestAction();
-  const [carnetId, setCarnetId] = useState("");
+  const [notebookId, setNotebookId] = useState("");
   const [confirming, setConfirming] = useState(false);
   const prefix = `request-${request.id}`;
-  const refusal = useRefus(`${prefix}-error`);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal(`${prefix}-error`);
+  const focusAfter = useFocusAfter();
   const question = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (confirming) question.current?.focus();
   }, [confirming]);
 
-  const run = (action: "fulfill" | "close" | "delete", said: string, carnet_id?: number) => {
+  const run = (action: "fulfill" | "close" | "delete", said: string, notebook_id?: number) => {
     if (act.isPending) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
-    act.mutateAsync({ id: request.id, action, carnet_id }).then(
+    act.mutateAsync({ id: request.id, action, carnet_id: notebook_id }).then(
       () => {
         announce(said);
         leave();
       },
       (x) => {
         setConfirming(false);
-        refusal.poser(`Rien n'a changé : ${raison(x, "réessaie.")}`, action === "fulfill" ? `${prefix}-carnet` : null);
+        refusal.set(`Rien n'a changé : ${reason(x, "réessaie.")}`, action === "fulfill" ? `${prefix}-carnet` : null);
       },
     );
   };
 
   const fulfill = (e: FormEvent) => {
     e.preventDefault();
-    if (!carnetId) return refusal.poser("Choisis le carnet qui répond à la demande.", `${prefix}-carnet`);
-    run("fulfill", "Demande marquée réalisée.", Number(carnetId));
+    if (!notebookId) return refusal.set("Choisis le carnet qui répond à la demande.", `${prefix}-carnet`);
+    run("fulfill", "Demande marquée réalisée.", Number(notebookId));
   };
 
-  const options = [{ valeur: "", libelle: "Réalisée par…" }, ...carnets.map((c) => ({ valeur: String(c.id), libelle: c.title }))];
+  const options = [{ valeur: "", libelle: "Réalisée par…" }, ...notebooks.map((c) => ({ valeur: String(c.id), libelle: c.title }))];
 
   return (
-    <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li aria-labelledby={`${prefix}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex items-start gap-3">
         <span className="flex w-14 flex-none flex-col items-center rounded-xl bg-tuile-lavande py-1 text-encre">
           <span aria-hidden="true" className="text-lg font-bold leading-tight">
@@ -133,7 +133,7 @@ function OpenRequest({
             type="button"
             onClick={() => run("delete", "Demande supprimée.")}
             aria-disabled={act.isPending || undefined}
-            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+            className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}
           >
             {act.isPending ? "Suppression…" : "Supprimer la demande"}
           </button>
@@ -143,27 +143,27 @@ function OpenRequest({
               setConfirming(false);
               focusAfter(`${prefix}-delete`);
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Annuler
           </button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          {carnets.length > 0 && (
+          {notebooks.length > 0 && (
             <form onSubmit={fulfill} noValidate aria-label={`Marquer réalisée ${request.title}`} className="flex flex-wrap items-center gap-2">
               <div className="w-64 max-w-full">
-                <ListeCherchable
+                <SearchableList
                   etiquette={`Le carnet qui répond à « ${request.title} »`}
                   options={options}
-                  valeur={carnetId}
-                  onChoisir={setCarnetId}
+                  valeur={notebookId}
+                  onChoose={setNotebookId}
                   inputId={`${prefix}-carnet`}
-                  invalid={refusal.fautif(`${prefix}-carnet`)}
-                  describedBy={refusal.fautif(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
+                  invalid={refusal.faulty(`${prefix}-carnet`)}
+                  describedBy={refusal.faulty(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
                 />
               </div>
-              <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
+              <button type="submit" aria-disabled={act.isPending || undefined} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
                 Marquer réalisée
               </button>
             </form>
@@ -173,7 +173,7 @@ function OpenRequest({
             onClick={() => run("close", "Demande close.")}
             aria-disabled={act.isPending || undefined}
             aria-label={`Clore ${request.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
+            className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             Clore
           </button>
@@ -181,11 +181,11 @@ function OpenRequest({
             id={`${prefix}-delete`}
             type="button"
             onClick={() => {
-              refusal.poser(null);
+              refusal.set(null);
               setConfirming(true);
             }}
             aria-label={`Supprimer ${request.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
+            className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>
@@ -198,20 +198,20 @@ function OpenRequest({
 
 function ResolvedRequests({ settings, announce }: { settings: NotebookRequestsSettings; announce: (t: string) => void }) {
   const act = useNotebookRequestAction();
-  const focusAfter = useFocusApres();
-  const refusal = useRefus("requests-resolved-error");
+  const focusAfter = useFocusAfter();
+  const refusal = useRefusal("requests-resolved-error");
   if (settings.resolved.length === 0) return null;
 
   const reopen = (id: number) => {
     if (act.isPending) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     act.mutateAsync({ id, action: "reopen" }).then(
       () => {
         announce("Demande rouverte.");
         focusAfter(`request-${id}-title`);
       },
-      (x) => refusal.poser(`Pas rouverte : ${raison(x, "réessaie.")}`),
+      (x) => refusal.set(`Pas rouverte : ${reason(x, "réessaie.")}`),
     );
   };
 
@@ -220,7 +220,7 @@ function ResolvedRequests({ settings, announce }: { settings: NotebookRequestsSe
       <h2 id="requests-resolved" className="m-0 text-lg font-bold text-encre">
         Résolues
       </h2>
-      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
+      <ul className={`${cardClass} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
         {settings.resolved.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-encre-douce">
             <span className="min-w-0 flex-1 break-words">
@@ -231,7 +231,7 @@ function ResolvedRequests({ settings, announce }: { settings: NotebookRequestsSe
               onClick={() => reopen(r.id)}
               aria-disabled={act.isPending || undefined}
               aria-label={`Rouvrir ${r.title}`}
-              className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
+              className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
             >
               Rouvrir
             </button>

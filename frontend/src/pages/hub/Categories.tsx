@@ -1,91 +1,91 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useCategoriesOrigine, useEnregistrerCategories, useReglagesCategories, type ReglagesCategories } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { useCategoriesOrigin, useSaveCategories, useCategorySettings, type CategorySettings } from "../../api/hubSettingsScreens";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useRefusal } from "./SettingsLayout";
 
 // Les Catégories de messages des Réglages du hub, d'après l'écran v1
 // `/hub_settings/message_categories` : la liste que porteront les PROCHAINS
 // projets, enregistrée d'un bloc. Les projets existants et les modèles gardent
 // les leurs. Une liste personnalisée peut revenir aux cinq d'origine. Admins du hub.
 
-type Ligne = { cle: number; emoji: string; name: string };
+type Row = { cle: number; emoji: string; name: string };
 
 export function Categories() {
-  const admin = useAdminDuHub();
-  const requete = useReglagesCategories(admin === true);
-  const [annonce, setAnnonce] = useState("");
+  const admin = useHubAdmin();
+  const query = useCategorySettings(admin === true);
+  const [announcement, setAnnouncement] = useState("");
 
   return (
-    <CadreReglages titre="Catégories de messages" ecran="categories_messages" admin={admin} requete={requete}>
+    <SettingsFrame titre="Catégories de messages" screen="categories_messages" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
-            {annonce}
+            {announcement}
           </p>
-          <Liste d={d} annoncer={setAnnonce} />
-          {d.personnalisees && <Origine d={d} annoncer={setAnnonce} />}
+          <List d={d} announce={setAnnouncement} />
+          {d.personnalisees && <Origin d={d} announce={setAnnouncement} />}
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
-function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) => void }) {
-  const enregistrer = useEnregistrerCategories();
-  const prochaine = useRef(0);
-  const depuis = (cs: ReglagesCategories["categories"]) => cs.map((c) => ({ cle: prochaine.current++, emoji: c.emoji ?? "", name: c.name }));
-  const [lignes, setLignes] = useState<Ligne[]>(() => depuis(d.categories));
-  const aFocaliser = useRef<string | null>(null);
-  const { poser: setErreur, message } = useRefus("categories-erreur");
+function List({ d, announce }: { d: CategorySettings; announce: (t: string) => void }) {
+  const save = useSaveCategories();
+  const next = useRef(0);
+  const from = (cs: CategorySettings["categories"]) => cs.map((c) => ({ cle: next.current++, emoji: c.emoji ?? "", name: c.name }));
+  const [rows, setRows] = useState<Row[]>(() => from(d.categories));
+  const toFocus = useRef<string | null>(null);
+  const { set: setError, message } = useRefusal("categories-erreur");
   // La liste relue (après un enregistrement ou un retour à l'origine) remplace la saisie.
   const signature = JSON.stringify(d.categories);
-  const lue = useRef(signature);
+  const read = useRef(signature);
   useEffect(() => {
-    if (lue.current === signature) return;
-    lue.current = signature;
-    setLignes(depuis(d.categories));
+    if (read.current === signature) return;
+    read.current = signature;
+    setRows(from(d.categories));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
   useEffect(() => {
-    if (!aFocaliser.current) return;
-    document.getElementById(aFocaliser.current)?.focus();
-    aFocaliser.current = null;
+    if (!toFocus.current) return;
+    document.getElementById(toFocus.current)?.focus();
+    toFocus.current = null;
   });
 
-  const modifier = (cle: number, k: "emoji" | "name", v: string) => setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, [k]: v } : l)));
-  const ajouter = () => {
-    const l = { cle: prochaine.current++, emoji: "", name: "" };
-    setLignes((ls) => [...ls, l]);
-    aFocaliser.current = `categorie-${l.cle}-nom`;
+  const edit = (key: number, k: "emoji" | "name", v: string) => setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, [k]: v } : l)));
+  const add = () => {
+    const l = { cle: next.current++, emoji: "", name: "" };
+    setRows((ls) => [...ls, l]);
+    toFocus.current = `categorie-${l.cle}-nom`;
   };
-  const retirer = (i: number) => {
-    const reste = lignes.filter((_, j) => j !== i);
-    setLignes(reste);
-    const voisine = reste[Math.min(i, reste.length - 1)];
-    aFocaliser.current = voisine ? `categorie-${voisine.cle}-nom` : "categories-ajouter";
+  const remove = (i: number) => {
+    const remainder = rows.filter((_, j) => j !== i);
+    setRows(remainder);
+    const neighbourRecord = remainder[Math.min(i, remainder.length - 1)];
+    toFocus.current = neighbourRecord ? `categorie-${neighbourRecord.cle}-nom` : "categories-ajouter";
   };
 
-  const envoyer = (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    if (enregistrer.isPending) return;
-    const categories = lignes.filter((l) => l.name.trim()).map((l) => ({ emoji: l.emoji.trim() || null, name: l.name.trim() }));
+    if (save.isPending) return;
+    const categories = rows.filter((l) => l.name.trim()).map((l) => ({ emoji: l.emoji.trim() || null, name: l.name.trim() }));
     if (categories.length === 0) {
-      setErreur(
+      setError(
         d.personnalisees
           ? "Garde au moins une catégorie. Pour retrouver les cinq d'origine, utilise « Revenir aux catégories d'origine »."
           : "Garde au moins une catégorie.",
       );
       return;
     }
-    setErreur(null);
-    annoncer("");
-    enregistrer.mutate(categories, {
-      onSuccess: () => annoncer("Catégories enregistrées. Elles vaudront pour les prochains projets."),
-      onError: (x) => setErreur(`Pas enregistré : ${raison(x, "réessaie.")}`),
+    setError(null);
+    announce("");
+    save.mutate(categories, {
+      onSuccess: () => announce("Catégories enregistrées. Elles vaudront pour les prochains projets."),
+      onError: (x) => setError(`Pas enregistré : ${reason(x, "réessaie.")}`),
     });
   };
 
   return (
-    <section aria-labelledby="categories-titre" className={`${carte} flex flex-col gap-4 p-4 sm:p-5`}>
+    <section aria-labelledby="categories-titre" className={`${cardClass} flex flex-col gap-4 p-4 sm:p-5`}>
       <div className="flex flex-col gap-1">
         <h2 id="categories-titre" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Catégories des prochains projets
@@ -96,13 +96,13 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
         </p>
         {!d.personnalisees && <p className="m-0 text-sm font-bold text-encre-douce">Ce hub utilise les catégories d'origine.</p>}
       </div>
-      <form onSubmit={envoyer} noValidate aria-labelledby="categories-titre" className="flex flex-col gap-3">
+      <form onSubmit={send} noValidate aria-labelledby="categories-titre" className="flex flex-col gap-3">
         <div aria-hidden="true" className="flex gap-2 text-sm font-bold text-encre">
           <span className="w-16 flex-none text-center">Emoji</span>
           <span>Nom</span>
         </div>
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
-          {lignes.map((l, i) => (
+          {rows.map((l, i) => (
             <li key={l.cle} className="flex items-center gap-2">
               <label htmlFor={`categorie-${l.cle}-emoji`} className="sr-only">
                 {`Emoji de la catégorie ${i + 1}`}
@@ -110,8 +110,8 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
               <input
                 id={`categorie-${l.cle}-emoji`}
                 value={l.emoji}
-                onChange={(e) => modifier(l.cle, "emoji", e.target.value)}
-                className={`${champ.replace("w-full ", "")} w-16 flex-none text-center`}
+                onChange={(e) => edit(l.cle, "emoji", e.target.value)}
+                className={`${fieldClass.replace("w-full ", "")} w-16 flex-none text-center`}
               />
               <label htmlFor={`categorie-${l.cle}-nom`} className="sr-only">
                 {`Nom de la catégorie ${i + 1}`}
@@ -119,15 +119,15 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
               <input
                 id={`categorie-${l.cle}-nom`}
                 value={l.name}
-                onChange={(e) => modifier(l.cle, "name", e.target.value)}
+                onChange={(e) => edit(l.cle, "name", e.target.value)}
                 placeholder="Ajouter une catégorie…"
-                className={`${champ.replace("w-full ", "")} w-0 min-w-0 flex-1`}
+                className={`${fieldClass.replace("w-full ", "")} w-0 min-w-0 flex-1`}
               />
               <button
                 type="button"
-                onClick={() => retirer(i)}
+                onClick={() => remove(i)}
                 aria-label={`Retirer la catégorie ${l.name.trim() || i + 1}`}
-                className={`${bouton} flex-none px-3 text-encre-douce hover:bg-survol-liste`}
+                className={`${buttonClass} flex-none px-3 text-encre-douce hover:bg-survol-liste`}
               >
                 Retirer
               </button>
@@ -135,14 +135,14 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
           ))}
         </ol>
         <div>
-          <button id="categories-ajouter" type="button" onClick={ajouter} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
+          <button id="categories-ajouter" type="button" onClick={add} className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}>
             + Une autre catégorie
           </button>
         </div>
         {message}
         <div>
-          <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-            {enregistrer.isPending ? "Enregistrement…" : "Enregistrer les catégories"}
+          <button type="submit" aria-disabled={save.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
+            {save.isPending ? "Enregistrement…" : "Enregistrer les catégories"}
           </button>
         </div>
       </form>
@@ -150,35 +150,35 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
   );
 }
 
-function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) => void }) {
-  const revenir = useCategoriesOrigine();
-  const [confirmer, setConfirmer] = useState(false);
+function Origin({ d, announce }: { d: CategorySettings; announce: (t: string) => void }) {
+  const back = useCategoriesOrigin();
+  const [confirm, setConfirm] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
-  const declencheur = useRef<HTMLButtonElement>(null);
-  const { poser: setErreur, message } = useRefus("categories-origine-erreur");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { set: setError, message } = useRefusal("categories-origine-erreur");
   useEffect(() => {
-    if (confirmer) question.current?.focus();
-  }, [confirmer]);
+    if (confirm) question.current?.focus();
+  }, [confirm]);
 
-  const lancer = () => {
-    if (revenir.isPending) return;
-    setErreur(null);
-    annoncer("");
+  const launch = () => {
+    if (back.isPending) return;
+    setError(null);
+    announce("");
     // Une promesse : ce bloc disparaît avec la liste relue (plus de personnalisation).
-    revenir.mutateAsync().then(
+    back.mutateAsync().then(
       () => {
-        annoncer("Retour aux catégories d'origine.");
+        announce("Retour aux catégories d'origine.");
         document.getElementById("categories-titre")?.focus();
       },
       (x) => {
-        setConfirmer(false);
-        setErreur(`Rien n'a changé : ${raison(x, "réessaie.")}`);
+        setConfirm(false);
+        setError(`Rien n'a changé : ${reason(x, "réessaie.")}`);
       },
     );
   };
 
   return (
-    <section aria-labelledby="categories-origine" className={`${carte} flex flex-col gap-3 p-4 sm:p-5`}>
+    <section aria-labelledby="categories-origine" className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
       <h2 id="categories-origine" className="m-0 text-lg font-bold text-encre">
         Catégories d'origine
       </h2>
@@ -190,9 +190,9 @@ function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string)
           </li>
         ))}
       </ul>
-      {!confirmer ? (
+      {!confirm ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}>
+          <button ref={trigger} type="button" onClick={() => setConfirm(true)} className={`${buttonClass} border border-encre/10 text-encre hover:bg-survol-liste`}>
             Revenir aux catégories d'origine
           </button>
         </div>
@@ -201,16 +201,16 @@ function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string)
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Revenir aux cinq catégories d'origine ? La liste personnalisée sera oubliée ; les projets existants gardent leurs catégories.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={revenir.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
-            {revenir.isPending ? "Retour…" : "Revenir à l'origine"}
+          <button type="button" onClick={launch} aria-disabled={back.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
+            {back.isPending ? "Retour…" : "Revenir à l'origine"}
           </button>
           <button
             type="button"
             onClick={() => {
-              setConfirmer(false);
-              requestAnimationFrame(() => declencheur.current?.focus());
+              setConfirm(false);
+              requestAnimationFrame(() => trigger.current?.focus());
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Annuler
           </button>

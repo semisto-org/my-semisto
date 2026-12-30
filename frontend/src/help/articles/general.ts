@@ -17,7 +17,7 @@ const SHELL_TOUR: TourStep[] = [
     text: "Tes tâches, ton agenda du jour, tes signets, tes notes et tes heures s'ouvrent ici, par-dessus la page, sans la quitter.",
   },
   {
-    target: ['[data-testid="my-bar"] [data-entree-pour-toi]'],
+    target: ['[data-testid="my-bar"] [data-for-you-entry]'],
     title: "Pour toi",
     text: "La cloche rassemble ce qui t'attend : une mention, une tâche qu'on t'assigne, un rappel de réunion.",
   },

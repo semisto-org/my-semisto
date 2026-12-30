@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../../api/client";
-import { Breadcrumb as FilDAriane } from "../../ui/Navigation";
-import { Skeleton } from "../../ui/Retours";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { Breadcrumb as Breadcrumbs } from "../../ui/Navigation";
+import { Skeleton } from "../../ui/Feedback";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
 
 // Shared bits of the meeting screens: the breadcrumb, the load states and the
 // dates read from the API.
 
 /** Page-section h2: DESIGN.md h2 (19 / 900), same as Accueil. */
-export const titreSection = "m-0 text-h2 font-black leading-tight text-encre";
+export const sectionTitle = "m-0 text-h2 font-black leading-tight text-encre";
 
 /** Quiet empty line for in-page lists (not the full EmptyState block). */
-export function EtatVide({ children }: { children: ReactNode }) {
+export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="m-0 text-sm text-texte-discret">{children}</p>;
 }
 
 /** Meeting-shaped API around the shared breadcrumb (`print:hidden` for paper minutes). */
 export function Breadcrumb({ steps, current }: { steps: { label: string; to: string }[]; current: string }) {
   return (
-    <FilDAriane
+    <Breadcrumbs
       className="print:hidden"
       items={[...steps.map((s) => ({ libelle: s.label, to: s.to })), { libelle: current }]}
     />
@@ -221,34 +221,34 @@ export function refusal(error: unknown): string {
 const FOCUSABLE = "input, button, select, textarea, a[href], [tabindex]";
 
 export function useRefocus() {
-  const cible = useRef<{ name: string; force: boolean } | null>(null);
+  const target = useRef<{ name: string; force: boolean } | null>(null);
   const [, tick] = useState(0);
   useEffect(() => {
     const onFocus = (e: FocusEvent) => {
       const t = e.target as HTMLElement | null;
       // A target not yet reached stays: React itself gives the focus back to a
       // node it has just moved, which is not the person going elsewhere.
-      if (cible.current && !cible.current.force && t?.dataset?.focus !== cible.current.name) cible.current = null;
+      if (target.current && !target.current.force && t?.dataset?.focus !== target.current.name) target.current = null;
     };
     document.addEventListener("focusin", onFocus);
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
   useEffect(() => {
-    const c = cible.current;
+    const c = target.current;
     if (!c) return;
-    const marque = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
-    if (!marque) return;
+    const mark = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
+    if (!mark) return;
     // A mark on a wrapper (a searchable list) gives the focus to its field.
-    const el = marque.matches(FOCUSABLE) ? marque : (marque.querySelector<HTMLElement>(FOCUSABLE) ?? marque);
-    const actif = document.activeElement;
-    const perdu = !actif || actif === document.body || !actif.isConnected;
-    if (actif !== el && (c.force || perdu)) {
+    const el = mark.matches(FOCUSABLE) ? mark : (mark.querySelector<HTMLElement>(FOCUSABLE) ?? mark);
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected;
+    if (active !== el && (c.force || lost)) {
       c.force = false;
       el.focus();
-    } else if (actif === el) c.force = false;
+    } else if (active === el) c.force = false;
   });
   return useCallback((name: string) => {
-    cible.current = { name, force: true };
+    target.current = { name, force: true };
     tick((x) => x + 1);
   }, []);
 }
@@ -259,7 +259,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
   if (links.length === 0) return null;
   return (
     <section aria-labelledby={id} data-testid="meeting-type-links">
-      <h2 id={id} className={titreSection}>
+      <h2 id={id} className={sectionTitle}>
         Liens utiles
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">
@@ -288,17 +288,17 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
 // « Copier le lien » sans l'ouvrir, pour le coller ailleurs (v1
 // `shared/_copy_icon_button` à côté de « Rejoindre »). L'issue s'annonce ; un
 // navigateur qui refuse la copie le dit, sans bloquer le reste.
-export function CopierLeLien({ url, quoi, feedback, testId, focusName }: { url: string; quoi: string; feedback: Feedback; testId: string; focusName?: string }) {
-  const copier = async () => {
+export function CopyLink({ url, quoi: what, feedback, testId, focusName }: { url: string; quoi: string; feedback: Feedback; testId: string; focusName?: string }) {
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      feedback.announce(`Lien ${quoi} copié.`);
+      feedback.announce(`Lien ${what} copié.`);
     } catch {
-      feedback.refuse(`La copie n'a pas abouti : le lien ${quoi} est ${url}`);
+      feedback.refuse(`La copie n'a pas abouti : le lien ${what} est ${url}`);
     }
   };
   return (
-    <button type="button" data-focus={focusName} aria-label={`Copier le lien ${quoi}`} onClick={() => void copier()} className={`${bouton} border border-encre/14 bg-white text-encre-douce`} data-testid={testId}>
+    <button type="button" data-focus={focusName} aria-label={`Copier le lien ${what}`} onClick={() => void copy()} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`} data-testid={testId}>
       Copier le lien
     </button>
   );

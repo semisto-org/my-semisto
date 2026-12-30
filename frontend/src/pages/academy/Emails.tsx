@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useCatchUp, useEmails, type PageEmails } from "../../api/academyEmails";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, carte, focus } from "./CadreAcademy";
-import { EnteteSession, Lien } from "./EnteteSession";
-import { FilSession } from "./Presences";
+import { SearchableList } from "../../ui/SearchableList";
+import { button as buttonClass, card as cardClass, focus } from "./AcademyLayout";
+import { SessionHeader, AppLink } from "./SessionHeader";
+import { SessionThread } from "./Attendances";
 
 // L'onglet « E-mails » d'une session, d'après l'écran v1 `participant_lists/emails`.
 // La question qui amène ici est toujours « je n'ai rien reçu », et elle se répond
@@ -13,13 +13,13 @@ import { FilSession } from "./Presences";
 // s'est inscrit après), le journal de ce qui est parti, la matrice « qui a reçu
 // quoi », puis ce qui va partir, séance par séance, avec l'état des réglages du type.
 
-const titreSection = "m-0 text-lg font-extrabold text-encre outline-none";
-const cellule = "px-4 py-2.5";
-const entete = "border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret";
-const vide = "m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret";
-const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
+const sectionTitleClass = "m-0 text-lg font-extrabold text-encre outline-none";
+const cellClass = "px-4 py-2.5";
+const headerClass = "border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret";
+const emptyClass = "m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret";
+const secondaryClass = `${buttonClass} border border-encre/20 bg-white text-encre`;
 
-export const pastilleStatut: Record<string, string> = {
+export const statusBadge: Record<string, string> = {
   sending: "bg-fond-vide text-encre-douce ring-encre/10",
   sent: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   failed: "bg-tuile-rose text-ton-erreur ring-alerte/30",
@@ -28,20 +28,20 @@ export const pastilleStatut: Record<string, string> = {
 export function Emails() {
   const { id } = useParams();
   const page = useEmails(id);
-  const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
+  const notFound = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="E-mails" />
+      <SessionThread id={id} nom={page.data?.entete.session.nom} page="E-mails" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des e-mails…
         </p>
-      ) : introuvable || !page.data ? (
-        page.isError && !introuvable ? (
+      ) : notFound || !page.data ? (
+        page.isError && !notFound ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les e-mails.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${buttonClass} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
@@ -50,16 +50,16 @@ export function Emails() {
         )
       ) : (
         <>
-          <EnteteSession entete={page.data.entete} actif="emails" />
-          <Contenu page={page.data} />
+          <SessionHeader entete={page.data.entete} actif="emails" />
+          <Content page={page.data} />
         </>
       )}
     </div>
   );
 }
 
-function Contenu({ page }: { page: PageEmails }) {
-  const [annonce, setAnnonce] = useState("");
+function Content({ page }: { page: PageEmails }) {
+  const [announcement, setAnnouncement] = useState("");
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1">
@@ -67,12 +67,12 @@ function Contenu({ page }: { page: PageEmails }) {
         <p className="m-0 text-texte-discret">Ce qui est parti aux inscrit·es, et ce qui va partir. Tout est envoyé automatiquement, sauf le lien de paiement et les renvois.</p>
       </div>
       <p role="status" className="sr-only" data-testid="emails-annonce">
-        {annonce}
+        {announcement}
       </p>
-      <Ecrits page={page} annoncer={setAnnonce} />
+      <Written page={page} announce={setAnnouncement} />
       {page.journal.rows.length === 0 ? (
-        <section aria-labelledby="emails-auto-titre" className={`${carte} flex flex-col gap-2 p-6`} data-testid="emails-vide">
-          <h3 id="emails-auto-titre" className={titreSection}>
+        <section aria-labelledby="emails-auto-titre" className={`${cardClass} flex flex-col gap-2 p-6`} data-testid="emails-vide">
+          <h3 id="emails-auto-titre" className={sectionTitleClass}>
             Aucun e-mail envoyé pour cette formation
           </h3>
           <p className="m-0 text-encre-douce">
@@ -82,50 +82,50 @@ function Contenu({ page }: { page: PageEmails }) {
       ) : (
         <>
           <Journal page={page} />
-          <Matrice page={page} />
+          <Matrix page={page} />
         </>
       )}
-      <AVenir page={page} />
+      <Upcoming page={page} />
     </div>
   );
 }
 
 // ── Les e-mails écrits aux participant·es, et le rattrapage ────────────────
-function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) => void }) {
-  const rattrapage = useCatchUp(page.id);
-  const [enCours, setEnCours] = useState<{ id: number; dismiss: boolean } | null>(null);
-  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
-  const titre = useRef<HTMLHeadingElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
-  const [viser, setViser] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
+function Written({ page, announce }: { page: PageEmails; announce: (t: string) => void }) {
+  const catchUp = useCatchUp(page.id);
+  const [inProgress, setInProgress] = useState<{ id: number; dismiss: boolean } | null>(null);
+  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  const [aim, setAim] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
   useEffect(() => {
-    if (viser) (viser.cible === "titre" ? titre.current : alerte.current)?.focus();
-  }, [viser]);
-  const focusSur = (cible: "titre" | "alerte") => setViser((v) => ({ cible, n: (v?.n ?? 0) + 1 }));
+    if (aim) (aim.cible === "titre" ? title.current : alert.current)?.focus();
+  }, [aim]);
+  const focusOn = (target: "titre" | "alerte") => setAim((v) => ({ cible: target, n: (v?.n ?? 0) + 1 }));
 
-  const geste = (registrationId: number, nom: string, dismiss: boolean) => {
-    if (rattrapage.isPending) return;
-    annoncer("");
-    setEnCours({ id: registrationId, dismiss });
-    rattrapage.mutate(
+  const action = (registrationId: number, name: string, dismiss: boolean) => {
+    if (catchUp.isPending) return;
+    announce("");
+    setInProgress({ id: registrationId, dismiss });
+    catchUp.mutate(
       { registrationId, dismiss },
       {
         onSuccess: (r) => {
-          setErreur(null);
-          annoncer(
+          setError(null);
+          announce(
             dismiss
               ? "C'est noté : on ne le lui proposera plus."
               : r.sent_count === 0
-                ? `Rien à renvoyer à ${nom}.`
+                ? `Rien à renvoyer à ${name}.`
                 : r.sent_count === 1
-                  ? `E-mail renvoyé à ${nom}.`
-                  : `${r.sent_count} e-mails renvoyés à ${nom}.`,
+                  ? `E-mail renvoyé à ${name}.`
+                  : `${r.sent_count} e-mails renvoyés à ${name}.`,
           );
-          focusSur("titre");
+          focusOn("titre");
         },
         onError: (e) => {
           const code = e instanceof ApiError ? e.code : null;
-          setErreur((x) => ({
+          setError((x) => ({
             texte:
               code === "send_failed"
                 ? "Le rattrapage n'est pas parti. Réessaie dans un instant."
@@ -134,9 +134,9 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
                   : "Le geste n'a pas abouti. Réessaie dans un instant.",
             n: (x?.n ?? 0) + 1,
           }));
-          focusSur("alerte");
+          focusOn("alerte");
         },
-        onSettled: () => setEnCours(null),
+        onSettled: () => setInProgress(null),
       },
     );
   };
@@ -144,19 +144,19 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
   return (
     <section aria-labelledby="emails-ecrits-titre" className="flex flex-col gap-3" data-testid="emails-ecrits">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="emails-ecrits-titre" ref={titre} tabIndex={-1} className={titreSection}>
+        <h3 id="emails-ecrits-titre" ref={title} tabIndex={-1} className={sectionTitleClass}>
           E-mails écrits aux participant·es <span className="font-semibold text-texte-discret">({page.messages.length})</span>
         </h3>
         {page.write_url && (
-          <Lien url={page.write_url} className={`${bouton} bg-encre text-white`}>
+          <AppLink url={page.write_url} className={`${buttonClass} bg-encre text-white`}>
             Écrire aux participant·es
-          </Lien>
+          </AppLink>
         )}
       </div>
 
-      {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {erreur.texte}
+      {error && (
+        <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
+          {error.texte}
         </p>
       )}
 
@@ -176,19 +176,19 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      aria-disabled={rattrapage.isPending || undefined}
+                      aria-disabled={catchUp.isPending || undefined}
                       aria-label={`${c.send_label} : ${c.name}`}
-                      onClick={() => geste(c.registration_id, c.name, false)}
-                      className={secondaire}
+                      onClick={() => action(c.registration_id, c.name, false)}
+                      className={secondaryClass}
                     >
-                      {enCours?.id === c.registration_id && !enCours.dismiss ? "Envoi…" : c.send_label}
+                      {inProgress?.id === c.registration_id && !inProgress.dismiss ? "Envoi…" : c.send_label}
                     </button>
                     <button
                       type="button"
-                      aria-disabled={rattrapage.isPending || undefined}
+                      aria-disabled={catchUp.isPending || undefined}
                       aria-label={`Ignorer le rattrapage de ${c.name}`}
-                      onClick={() => geste(c.registration_id, c.name, true)}
-                      className={`${bouton} text-encre-douce hover:bg-survol-liste`}
+                      onClick={() => action(c.registration_id, c.name, true)}
+                      className={`${buttonClass} text-encre-douce hover:bg-survol-liste`}
                     >
                       Ignorer
                     </button>
@@ -204,18 +204,18 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-2xl border border-encre/10 bg-white p-0" data-testid="messages">
           {page.messages.map((m) => (
             <li key={m.id}>
-              <Lien url={m.url} className={`flex min-h-11 flex-wrap items-center justify-between gap-3 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${focus}`}>
+              <AppLink url={m.url} className={`flex min-h-11 flex-wrap items-center justify-between gap-3 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${focus}`}>
                 <span className="min-w-0">
                   <span className="block font-bold [overflow-wrap:anywhere]">{m.subject}</span>
                   <span className="block text-sm text-texte-discret">{m.meta}</span>
                 </span>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${pastilleStatut[m.status]}`}>{m.status_label}</span>
-              </Lien>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusBadge[m.status]}`}>{m.status_label}</span>
+              </AppLink>
             </li>
           ))}
         </ul>
       ) : (
-        <p className={vide}>
+        <p className={emptyClass}>
           Aucun e-mail écrit pour cette session. Les infos pratiques, un changement de lieu, le matériel à emporter : écris-les d'ici, ils partent de formations@.
         </p>
       )}
@@ -228,24 +228,24 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
 function Journal({ page }: { page: PageEmails }) {
   const [params, setParams] = useSearchParams();
   // « Tout voir » disparaît sous le doigt : le focus revient au premier filtre.
-  const premierFiltre = useRef<HTMLSelectElement>(null);
-  const [viserFiltre, setViserFiltre] = useState(0);
+  const firstFilter = useRef<HTMLSelectElement>(null);
+  const [aimFilter, setAimFilter] = useState(0);
   useEffect(() => {
-    if (viserFiltre) premierFiltre.current?.focus();
-  }, [viserFiltre]);
+    if (aimFilter) firstFilter.current?.focus();
+  }, [aimFilter]);
   const kinds = new Set(page.journal.kinds.map((k) => k.value));
   const ids = new Set(page.journal.participants.map((p) => String(p.id)));
   // Une valeur inconnue ne filtre rien plutôt que de vider l'écran sans dire pourquoi.
   const kind = kinds.has(params.get("kind") ?? "") ? (params.get("kind") as string) : "";
-  const personne = ids.has(params.get("participant") ?? "") ? (params.get("participant") as string) : "";
-  const filtre = Boolean(kind || personne);
-  const lignes = page.journal.rows.filter((r) => (!kind || r.kind === kind) && (!personne || String(r.registration_id) === personne));
-  const poser = (cle: string, valeur: string) =>
+  const person = ids.has(params.get("participant") ?? "") ? (params.get("participant") as string) : "";
+  const filter = Boolean(kind || person);
+  const rows = page.journal.rows.filter((r) => (!kind || r.kind === kind) && (!person || String(r.registration_id) === person));
+  const set = (key: string, value: string) =>
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (valeur) n.set(cle, valeur);
-        else n.delete(cle);
+        if (value) n.set(key, value);
+        else n.delete(key);
         return n;
       },
       { replace: true },
@@ -253,13 +253,13 @@ function Journal({ page }: { page: PageEmails }) {
 
   return (
     <section aria-labelledby="emails-journal-titre" className="flex flex-col gap-3" data-testid="emails-journal">
-      <h3 id="emails-journal-titre" className={titreSection}>
+      <h3 id="emails-journal-titre" className={sectionTitleClass}>
         Journal des envois <span className="font-semibold text-texte-discret">({page.journal.rows.length})</span>
       </h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-sm font-bold text-encre-douce">E-mail</span>
-          <select ref={premierFiltre} value={kind} onChange={(e) => poser("kind", e.target.value)} className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] ${focus}`}>
+          <select ref={firstFilter} value={kind} onChange={(e) => set("kind", e.target.value)} className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] ${focus}`}>
             <option value="">Tous les e-mails</option>
             {page.journal.kinds.map((k) => (
               <option key={k.value} value={k.value}>
@@ -269,15 +269,15 @@ function Journal({ page }: { page: PageEmails }) {
           </select>
         </label>
         <div className="flex min-w-0 flex-col gap-1">
-          <ListeCherchable
+          <SearchableList
             etiquette="Participant·e"
             options={[{ valeur: "", libelle: "Tout le monde" }, ...page.journal.participants.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-            valeur={personne}
-            onChoisir={(v) => poser("participant", v)}
+            valeur={person}
+            onChoose={(v) => set("participant", v)}
             testId="filtre-participant"
           />
         </div>
-        {filtre && (
+        {filter && (
           <button
             type="button"
             onClick={() => {
@@ -290,9 +290,9 @@ function Journal({ page }: { page: PageEmails }) {
                 },
                 { replace: true },
               );
-              setViserFiltre((x) => x + 1);
+              setAimFilter((x) => x + 1);
             }}
-            className={secondaire}
+            className={secondaryClass}
           >
             Tout voir
           </button>
@@ -300,43 +300,43 @@ function Journal({ page }: { page: PageEmails }) {
       </div>
       {/* Toujours monté : après « Tout voir », le décompte revenu se dit aussi. */}
       <p role="status" className="m-0 text-sm text-texte-discret" data-testid="journal-affiches">
-        {lignes.length === 0 ? (filtre ? "Aucun envoi ne correspond à ce filtre." : "") : lignes.length === 1 ? "1 envoi affiché" : `${lignes.length} envois affichés`}
+        {rows.length === 0 ? (filter ? "Aucun envoi ne correspond à ce filtre." : "") : rows.length === 1 ? "1 envoi affiché" : `${rows.length} envois affichés`}
       </p>
-      {lignes.length > 0 && (
+      {rows.length > 0 && (
         <div role="region" aria-labelledby="emails-journal-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-encre/10 bg-white ${focus}`}>
           <table className="min-w-full border-collapse text-[15px]">
             <caption className="sr-only">Journal des envois, du plus récent au plus ancien</caption>
             <thead>
-              <tr className={entete}>
-                <th scope="col" className={`${cellule} whitespace-nowrap`}>
+              <tr className={headerClass}>
+                <th scope="col" className={`${cellClass} whitespace-nowrap`}>
                   Date
                 </th>
-                <th scope="col" className={cellule}>
+                <th scope="col" className={cellClass}>
                   Participant·e
                 </th>
-                <th scope="col" className={cellule}>
+                <th scope="col" className={cellClass}>
                   E-mail
                 </th>
-                <th scope="col" className={cellule}>
+                <th scope="col" className={cellClass}>
                   Séance
                 </th>
-                <th scope="col" className={cellule}>
+                <th scope="col" className={cellClass}>
                   Origine
                 </th>
               </tr>
             </thead>
             <tbody>
-              {lignes.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.id} className="border-b border-encre/7 last:border-0" data-testid="envoi">
-                  <td className={`${cellule} whitespace-nowrap tabular-nums text-texte-discret`}>{r.sent_at_label ?? "Sans date"}</td>
-                  <th scope="row" className={`${cellule} text-left font-normal`}>
-                    <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
+                  <td className={`${cellClass} whitespace-nowrap tabular-nums text-texte-discret`}>{r.sent_at_label ?? "Sans date"}</td>
+                  <th scope="row" className={`${cellClass} text-left font-normal`}>
+                    <AppLink url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
                       {r.name}
-                    </Lien>
+                    </AppLink>
                   </th>
-                  <td className={`${cellule} text-encre`}>{r.kind_label}</td>
-                  <td className={`${cellule} text-texte-discret`}>{r.seance ?? "Aucune"}</td>
-                  <td className={`${cellule} whitespace-nowrap`}>
+                  <td className={`${cellClass} text-encre`}>{r.kind_label}</td>
+                  <td className={`${cellClass} text-texte-discret`}>{r.seance ?? "Aucune"}</td>
+                  <td className={`${cellClass} whitespace-nowrap`}>
                     {r.manual ? (
                       <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention ring-1 ring-inset ring-ton-attention/20">À la main</span>
                     ) : (
@@ -354,12 +354,12 @@ function Journal({ page }: { page: PageEmails }) {
 }
 
 // ── Qui a reçu quoi : sur le journal complet, jamais filtré ────────────────
-function Matrice({ page }: { page: PageEmails }) {
+function Matrix({ page }: { page: PageEmails }) {
   if (page.matrix.rows.length === 0) return null;
   return (
     <section aria-labelledby="emails-matrice-titre" className="flex flex-col gap-3" data-testid="emails-matrice">
       <div className="flex flex-col gap-1">
-        <h3 id="emails-matrice-titre" className={titreSection}>
+        <h3 id="emails-matrice-titre" className={sectionTitleClass}>
           Qui a reçu quoi <span className="font-semibold text-texte-discret">({page.matrix.rows.length})</span>
         </h3>
         <p className="m-0 text-sm text-texte-discret">Une coche par e-mail reçu, avec sa date. Les envois à la main comptent comme les autres. Le filtre du journal ne s'applique pas ici.</p>
@@ -368,8 +368,8 @@ function Matrice({ page }: { page: PageEmails }) {
         <table className="min-w-full border-collapse text-[15px]">
           <caption className="sr-only">Qui a reçu quoi : une ligne par personne, une colonne par e-mail</caption>
           <thead>
-            <tr className={entete}>
-              <th scope="col" className={`${cellule} sticky left-0 z-10 bg-fond-vide`}>
+            <tr className={headerClass}>
+              <th scope="col" className={`${cellClass} sticky left-0 z-10 bg-fond-vide`}>
                 Participant·e
               </th>
               {page.matrix.kinds.map((k) => (
@@ -385,10 +385,10 @@ function Matrice({ page }: { page: PageEmails }) {
           <tbody>
             {page.matrix.rows.map((r) => (
               <tr key={r.registration_id} className="border-b border-encre/7 last:border-0" data-testid="matrice-ligne">
-                <th scope="row" className={`${cellule} sticky left-0 z-10 bg-white text-left font-normal`}>
-                  <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
+                <th scope="row" className={`${cellClass} sticky left-0 z-10 bg-white text-left font-normal`}>
+                  <AppLink url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
                     {r.name}
-                  </Lien>
+                  </AppLink>
                 </th>
                 {r.cells.map((c, i) => (
                   <td key={page.matrix.kinds[i]?.value ?? i} className="px-3 py-1.5 text-center" data-kind={page.matrix.kinds[i]?.value}>
@@ -415,11 +415,11 @@ function Matrice({ page }: { page: PageEmails }) {
 }
 
 // ── Ce qui va partir : les dates de la règle du job, et l'état des réglages ──
-function AVenir({ page }: { page: PageEmails }) {
+function Upcoming({ page }: { page: PageEmails }) {
   const u = page.upcoming;
   return (
     <section aria-labelledby="emails-avenir-titre" className="flex flex-col gap-3" data-testid="emails-avenir">
-      <h3 id="emails-avenir-titre" className={titreSection}>
+      <h3 id="emails-avenir-titre" className={sectionTitleClass}>
         Ce qui va partir <span className="font-semibold text-texte-discret">({u.sessions.length})</span>
       </h3>
       <div className="rounded-2xl border border-encre/10 bg-white p-5" data-testid="emails-reglages">
@@ -427,9 +427,9 @@ function AVenir({ page }: { page: PageEmails }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h4 className="m-0 text-[15px] font-bold text-encre">Réglages du type « {u.type.name} »</h4>
             {u.type.url && (
-              <Lien url={u.type.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+              <AppLink url={u.type.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Ouvrir le type d'activité
-              </Lien>
+              </AppLink>
             )}
           </div>
         ) : (
@@ -456,17 +456,17 @@ function AVenir({ page }: { page: PageEmails }) {
             <table className="min-w-full border-collapse text-[15px]">
               <caption className="sr-only">Ce qui va partir, séance par séance</caption>
               <thead>
-                <tr className={entete}>
-                  <th scope="col" className={cellule}>
+                <tr className={headerClass}>
+                  <th scope="col" className={cellClass}>
                     Séance
                   </th>
-                  <th scope="col" className={`${cellule} whitespace-nowrap`}>
+                  <th scope="col" className={`${cellClass} whitespace-nowrap`}>
                     Rappel de séance
                   </th>
-                  <th scope="col" className={`${cellule} whitespace-nowrap`}>
+                  <th scope="col" className={`${cellClass} whitespace-nowrap`}>
                     Relance de solde
                   </th>
-                  <th scope="col" className={`${cellule} whitespace-nowrap`}>
+                  <th scope="col" className={`${cellClass} whitespace-nowrap`}>
                     Demande de retour
                   </th>
                 </tr>
@@ -474,11 +474,11 @@ function AVenir({ page }: { page: PageEmails }) {
               <tbody>
                 {u.sessions.map((s) => (
                   <tr key={s.id} className="border-b border-encre/7 last:border-0" data-testid="a-venir">
-                    <th scope="row" className={`${cellule} min-w-40 text-left font-bold text-encre`}>
+                    <th scope="row" className={`${cellClass} min-w-40 text-left font-bold text-encre`}>
                       {s.label}
                     </th>
                     {s.cells.map((c) => (
-                      <td key={c.kind} data-kind={c.kind} className={`${cellule} whitespace-nowrap tabular-nums ${c.date ? "text-encre" : "text-texte-discret"}`}>
+                      <td key={c.kind} data-kind={c.kind} className={`${cellClass} whitespace-nowrap tabular-nums ${c.date ? "text-encre" : "text-texte-discret"}`}>
                         {c.label}
                       </td>
                     ))}
@@ -489,7 +489,7 @@ function AVenir({ page }: { page: PageEmails }) {
           </div>
         </>
       ) : (
-        <p className={vide}>Aucune séance à venir : plus aucun e-mail automatique n'est prévu pour cette formation.</p>
+        <p className={emptyClass}>Aucune séance à venir : plus aucun e-mail automatique n'est prévu pour cette formation.</p>
       )}
     </section>
   );

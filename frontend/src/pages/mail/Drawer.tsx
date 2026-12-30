@@ -14,7 +14,7 @@ export function DrawerHead({ titleId, title, avatar, children, onClose }: { titl
         {children}
       </div>
       <button type="button" aria-label="Fermer" data-hint="Fermer" onClick={onClose} className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border border-encre/14 bg-white text-encre hover:bg-canevas md:h-9 md:w-9 ${FOCUS}`}>
-        <Icon name="fermer" size={16} />
+        <Icon name="close" size={16} />
       </button>
     </header>
   );

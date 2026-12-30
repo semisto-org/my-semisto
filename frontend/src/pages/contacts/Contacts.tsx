@@ -1,19 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { urlExport, useContacts, useFicheCrm, usePromouvoirContact, type LigneContact, type ListeContacts } from "../../api/contacts";
+import { urlExport, useContacts, useCrmRecord, usePromoteContact, type ContactRow, type ContactList } from "../../api/contacts";
 import { useMe } from "../../api/me";
-import { ecartEnJours, ilYa, jourDe } from "../../lib/dates";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { gapInDays, itYa, dayOf } from "../../lib/dates";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Icon } from "../../ui/Icon";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { Tiroir } from "../../ui/Tiroir";
-import { SegmentedControl } from "../../ui/Champs";
+import { SearchableList } from "../../ui/SearchableList";
+import { SideDrawer } from "../../ui/Drawer";
+import { SegmentedControl } from "../../ui/Fields";
 import { OrganisationLogo } from "../../ui/OrganisationLogo";
-import { Coordonnees, Etiquettes as EtiquettesFiche, Liees, siteName } from "./Fiche";
-import { boutonCreer } from "../academy/CadreAcademy";
-import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
-import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
+import { Coordinates, Labels as RecordLabels, Linked, siteName } from "./Record";
+import { createButton as createButtonClass } from "../academy/AcademyLayout";
+import { button as buttonClass, card as cardClass, ContactCell, focus, AppLink, tableRow as tableRowClass, Pagination, plural, Table, EmptyState } from "../academy/directory/Layout";
+import { FilterBar, Search, useFilters } from "../academy/directory/Filters";
 import { ContactsLens } from "./LensNav";
 
 // v2 (C1) : la liste de la lentille Contacts, d'après l'écran v1
@@ -26,30 +26,30 @@ import { ContactsLens } from "./LensNav";
 const NBSP = "\u00a0";
 
 // « il y a 3 jours », puis la date au-delà d'un mois.
-function depuis(iso: string) {
-  if (-ecartEnJours(jourDe(iso), jourDe(new Date())) <= 31) return ilYa(iso);
+function from(iso: string) {
+  if (-gapInDays(dayOf(iso), dayOf(new Date())) <= 31) return itYa(iso);
   return `le ${new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))}`;
 }
 
 export function Contacts() {
   const me = useMe();
-  const lentille = me.data ? me.data.grants.includes("contacto") : null;
-  const { params: adresse, poser } = useFiltres();
+  const lens = me.data ? me.data.grants.includes("contacto") : null;
+  const { params: address, set } = useFilters();
   // L'aperçu ouvert (?preview=) et l'affichage (?display=) ne relisent pas la liste et ne partent pas dans l'export.
-  const sansApercu = (() => {
-    const p = new URLSearchParams(adresse);
+  const withoutPreview = (() => {
+    const p = new URLSearchParams(address);
     p.delete("preview");
     p.delete("display");
     return p.toString();
   })();
-  const params = useMemo(() => new URLSearchParams(sansApercu), [sansApercu]);
-  const apercu = Number(adresse.get("preview"));
-  const [, setAdresse] = useSearchParams();
+  const params = useMemo(() => new URLSearchParams(withoutPreview), [withoutPreview]);
+  const preview = Number(address.get("preview"));
+  const [, setAddress] = useSearchParams();
   // Ouvrir ou fermer l'aperçu garde la page, la recherche et les filtres.
-  const poserApercu = (id: number | null) =>
-    setAdresse(
-      (avant) => {
-        const p = new URLSearchParams(avant);
+  const setPreview = (id: number | null) =>
+    setAddress(
+      (before) => {
+        const p = new URLSearchParams(before);
         if (id) p.set("preview", String(id));
         else p.delete("preview");
         return p;
@@ -57,45 +57,45 @@ export function Contacts() {
       { replace: true },
     );
   // The organisations open as cards, their logo first; `?display=list` is the table.
-  const table = adresse.get("display") === "list";
-  const poserTable = (on: boolean) =>
-    setAdresse(
-      (avant) => {
-        const p = new URLSearchParams(avant);
+  const table = address.get("display") === "list";
+  const setTable = (on: boolean) =>
+    setAddress(
+      (before) => {
+        const p = new URLSearchParams(before);
         if (on) p.set("display", "list");
         else p.delete("display");
         return p;
       },
       { replace: true },
     );
-  const requete = useContacts(params, lentille === true);
-  const titre = useRef<HTMLHeadingElement>(null);
+  const query = useContacts(params, lens === true);
+  const title = useRef<HTMLHeadingElement>(null);
   // Arriving after a deletion (the Shell shows the message): focus goes to the
   // page title once the list is read, never to the body.
   const location = useLocation();
   const [arrivalMessage] = useState(() => (location.state as { message?: string } | null)?.message ?? "");
   const arrivalFocused = useRef(false);
   useEffect(() => {
-    if (!arrivalMessage || !requete.data || arrivalFocused.current) return;
+    if (!arrivalMessage || !query.data || arrivalFocused.current) return;
     arrivalFocused.current = true;
-    titre.current?.focus();
-  }, [arrivalMessage, requete.data]);
-  const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
-  const d = requete.data;
+    title.current?.focus();
+  }, [arrivalMessage, query.data]);
+  const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
+  const d = query.data;
 
   return (
     <ContactsLens>
     <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+          <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Contacts
           </h1>
         </div>
         {d && !refuse && (
           <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             {d.total <= d.export_max ? (
-              <a href={urlExport(params)} download className={`${bouton} border border-encre/20 text-encre`} data-testid="contacts-export">
+              <a href={urlExport(params)} download className={`${buttonClass} border border-encre/20 text-encre`} data-testid="contacts-export">
                 Exporter en CSV
               </a>
             ) : (
@@ -103,45 +103,45 @@ export function Contacts() {
                 L'export CSV est limité à {d.export_max.toLocaleString("fr-BE")} contacts : affine la recherche ou les filtres pour exporter.
               </p>
             )}
-            <Lien url={d.liens.doublons} className={`${bouton} border border-encre/20 text-encre`}>
+            <AppLink url={d.liens.doublons} className={`${buttonClass} border border-encre/20 text-encre`}>
               Doublons
-            </Lien>
-            <Lien url={d.liens.fusion} className={`${bouton} border border-encre/20 text-encre`}>
+            </AppLink>
+            <AppLink url={d.liens.fusion} className={`${buttonClass} border border-encre/20 text-encre`}>
               Fusionner
-            </Lien>
-            <Lien url={d.liens.nouveau} className={boutonCreer} data-testid="contacts-nouveau">
+            </AppLink>
+            <AppLink url={d.liens.nouveau} className={createButtonClass} data-testid="contacts-nouveau">
               <span aria-hidden="true">+</span>Nouveau contact
-            </Lien>
+            </AppLink>
           </div>
         )}
       </header>
 
       {refuse ? (
-        <div role="alert" className={`${carte} p-6`}>
+        <div role="alert" className={`${cardClass} p-6`}>
           <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
           <p className="mb-0 mt-2 text-encre-douce">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
-      ) : requete.isPending ? (
+      ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des contacts…
         </p>
-      ) : requete.isError && !d ? (
+      ) : query.isError && !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les contacts.</p>
           <button
             type="button"
             onClick={() => {
-              void requete.refetch().then(() => titre.current?.focus());
+              void query.refetch().then(() => title.current?.focus());
             }}
-            className={`${bouton} bg-encre text-white`}
+            className={`${buttonClass} bg-encre text-white`}
           >
             Réessayer
           </button>
         </div>
       ) : d ? (
-        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} onApercu={poserApercu} table={table} onTable={poserTable} />
+        <Content d={d} params={params} set={set} chargement={query.isPlaceholderData} onPreview={setPreview} table={table} onTable={setTable} />
       ) : null}
-      {lentille === true && Number.isInteger(apercu) && apercu > 0 && <Apercu id={apercu} onFermer={() => poserApercu(null)} />}
+      {lens === true && Number.isInteger(preview) && preview > 0 && <Preview id={preview} onClose={() => setPreview(null)} />}
     </div>
     </ContactsLens>
   );
@@ -150,126 +150,126 @@ export function Contacts() {
 // Les liens qui changent la famille ou le tri gardent la recherche et
 // l'étiquette ; la page repart de 1, le filtre Accès (propre aux personnes)
 // tombe en changeant de famille, comme en v1.
-function avec(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
   const p = new URLSearchParams(params);
   p.delete("page");
-  Object.entries(changements).forEach(([cle, valeur]) => (valeur ? p.set(cle, valeur) : p.delete(cle)));
+  Object.entries(changements).forEach(([key, value]) => (value ? p.set(key, value) : p.delete(key)));
   const s = p.toString();
   return s ? `?${s}` : "?";
 }
 
-function Contenu({
+function Content({
   d,
   params,
-  poser,
-  chargement,
-  onApercu,
+  set,
+  chargement: loading,
+  onPreview,
   table,
   onTable,
 }: {
-  d: ListeContacts;
+  d: ContactList;
   params: URLSearchParams;
-  poser: (cle: string, valeur: string) => void;
+  set: (key: string, value: string) => void;
   chargement: boolean;
-  onApercu: (id: number) => void;
+  onPreview: (id: number) => void;
   table: boolean;
   onTable: (on: boolean) => void;
 }) {
   const f = d.filtres;
   // Every link of the page keeps the chosen display.
-  const lien = (changements: Record<string, string | null>) => avec(params, { ...changements, display: table ? "list" : null });
-  const personnes = d.type === "person";
-  const filtre = Boolean(f.q || f.tag_id || f.acces);
-  const promouvoir = usePromouvoirContact();
-  const [annonce, setAnnonce] = useState("");
-  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
-  const [promu, setPromu] = useState<{ id: number; avant: ListeContacts } | null>(null);
+  const link = (changements: Record<string, string | null>) => withIt(params, { ...changements, display: table ? "list" : null });
+  const people = d.type === "person";
+  const filter = Boolean(f.q || f.tag_id || f.acces);
+  const promote = usePromoteContact();
+  const [announcement, setAnnouncement] = useState("");
+  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [promoted, setPromoted] = useState<{ id: number; avant: ContactList } | null>(null);
   // La promotion se confirme dans la cellule (plus de `window.confirm`).
-  const [aConfirmer, setAConfirmer] = useState<number | null>(null);
+  const [toConfirm, setToConfirm] = useState<number | null>(null);
   const location = useLocation();
-  const familleFocalisee = useRef<string | null>(null);
-  const statut = useRef<HTMLParagraphElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
+  const focusedFamily = useRef<string | null>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
 
-  const annoncer = (texte: string) => setAnnonce((a) => (a === texte ? `${texte}${NBSP}` : texte));
+  const announce = (text: string) => setAnnouncement((a) => (a === text ? `${text}${NBSP}` : text));
 
   // Après la promotion, une fois la liste relue, le focus va au nom de la
   // personne (la cellule Accès a changé) : jamais perdu sur la page.
   useEffect(() => {
-    if (promu === null || chargement || d === promu.avant) return;
-    const lien = document.querySelector<HTMLElement>(`[data-contact-id="${promu.id}"] [data-testid=contact-nom]`);
-    (lien ?? statut.current)?.focus();
-    setPromu(null);
-  }, [promu, chargement, d]);
+    if (promoted === null || loading || d === promoted.avant) return;
+    const link = document.querySelector<HTMLElement>(`[data-contact-id="${promoted.id}"] [data-testid=contact-nom]`);
+    (link ?? status.current)?.focus();
+    setPromoted(null);
+  }, [promoted, loading, d]);
 
   useEffect(() => {
-    if (erreur) alerte.current?.focus();
-  }, [erreur]);
+    if (error) alert.current?.focus();
+  }, [error]);
 
   // Après le lien « n organisations correspondent aussi », le lien disparaît :
   // le focus va à l'onglet de la famille ouverte, une fois la liste relue.
   useEffect(() => {
-    const voulu = (location.state as { famille?: string } | null)?.famille;
-    if (!voulu || chargement || d.type !== voulu || familleFocalisee.current === location.key) return;
-    familleFocalisee.current = location.key;
-    document.querySelector<HTMLElement>(`[data-testid=contacts-type-${voulu}]`)?.focus();
-  }, [location, chargement, d.type]);
+    const wanted = (location.state as { famille?: string } | null)?.famille;
+    if (!wanted || loading || d.type !== wanted || focusedFamily.current === location.key) return;
+    focusedFamily.current = location.key;
+    document.querySelector<HTMLElement>(`[data-testid=contacts-type-${wanted}]`)?.focus();
+  }, [location, loading, d.type]);
 
-  const lancerPromotion = (c: LigneContact) => {
-    if (promouvoir.isPending) return;
-    setErreur(null);
-    promouvoir.mutate(c.id, {
-      onSettled: () => setAConfirmer(null),
+  const launchPromotion = (c: ContactRow) => {
+    if (promote.isPending) return;
+    setError(null);
+    promote.mutate(c.id, {
+      onSettled: () => setToConfirm(null),
       onSuccess: (r) => {
-        annoncer(r.already_member ? `${c.nom} était déjà membre de l'ASBL.` : `${c.nom} est maintenant membre de l'ASBL.`);
-        setPromu({ id: c.id, avant: d });
+        announce(r.already_member ? `${c.nom} était déjà membre de l'ASBL.` : `${c.nom} est maintenant membre de l'ASBL.`);
+        setPromoted({ id: c.id, avant: d });
       },
       onError: (e) => {
         const code = e instanceof ApiError ? e.code : "";
-        const texte =
+        const text =
           code === "email_required"
             ? `${c.nom} n'a pas d'e-mail : ajoute-le sur sa fiche pour ouvrir l'accès à My Semisto.`
             : e instanceof ApiError && e.status === 403
               ? "Seul·e un·e admin du hub peut promouvoir un contact."
               : "La promotion n'a pas abouti. Réessaie.";
-        setErreur((avant) => ({ texte, n: (avant?.n ?? 0) + 1 }));
+        setError((before) => ({ texte: text, n: (before?.n ?? 0) + 1 }));
       },
     });
   };
 
-  const tri = (cle: "nom" | "maj") => {
-    const actif = f.tri === cle;
-    const prochain = actif && f.sens === "asc" ? "desc" : "asc";
+  const sort = (key: "nom" | "maj") => {
+    const active = f.tri === key;
+    const next = active && f.sens === "asc" ? "desc" : "asc";
     return {
-      actif,
-      aria: (actif ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
-      url: lien({ sort: cle, direction: prochain }),
-      fleche: actif ? (f.sens === "desc" ? "▾" : "▴") : "",
+      actif: active,
+      aria: (active ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
+      url: link({ sort: key, direction: next }),
+      arrow: active ? (f.sens === "desc" ? "▾" : "▴") : "",
     };
   };
-  const enTete = (cle: "nom" | "maj", libelle: string) => {
-    const t = tri(cle);
+  const header = (key: "nom" | "maj", label: string) => {
+    const t = sort(key);
     return (
       <Link
         to={t.url}
         className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-encre ${t.actif ? "text-prune" : ""} ${focus}`}
-        data-testid={`contacts-tri-${cle}`}
+        data-testid={`contacts-tri-${key}`}
       >
-        {libelle}
-        <span aria-hidden="true">{t.fleche}</span>
+        {label}
+        <span aria-hidden="true">{t.arrow}</span>
         {t.actif && <span className="sr-only">{f.sens === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
       </Link>
     );
   };
 
-  const cards = !personnes && !table;
-  const autre = personnes ? "organisation" : "person";
-  const entetes = [
-    { libelle: enTete("nom", "Contact"), tri: tri("nom").aria },
-    ...(personnes ? [{ libelle: "Organisations" }] : [{ libelle: "Site web" }, { libelle: "Personnes" }]),
+  const cards = !people && !table;
+  const other = people ? "organisation" : "person";
+  const headers = [
+    { libelle: header("nom", "Contact"), tri: sort("nom").aria },
+    ...(people ? [{ libelle: "Organisations" }] : [{ libelle: "Site web" }, { libelle: "Personnes" }]),
     { libelle: "Étiquettes" },
-    ...(personnes ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
-    { libelle: enTete("maj", "Mise à jour"), tri: tri("maj").aria, droite: true },
+    ...(people ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
+    { libelle: header("maj", "Mise à jour"), tri: sort("maj").aria, right: true },
     { libelle: <span className="sr-only">Aperçu</span> },
   ];
 
@@ -282,35 +282,35 @@ function Contenu({
               ["person", "Personnes"],
               ["organisation", "Organisations"],
             ] as const
-          ).map(([type, libelle]) => (
+          ).map(([type, label]) => (
             <li key={type}>
               <Link
-                to={lien({ type: type === "person" ? null : type, access: null })}
+                to={link({ type: type === "person" ? null : type, access: null })}
                 aria-current={d.type === type ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] no-underline ${focus} ${
                   d.type === type ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
                 data-testid={`contacts-type-${type}`}
               >
-                {libelle}
+                {label}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
 
-      <BarreFiltres actifs={filtre} garder={["type", "display"]}>
-        <Recherche onChercher={(q) => poser("q", q)} testId="contacts-q" />
-        <ListeCherchable
+      <FilterBar actifs={filter} keep={["type", "display"]}>
+        <Search onSearch={(q) => set("q", q)} testId="contacts-q" />
+        <SearchableList
           etiquette="Filtrer par étiquette"
           testId="contacts-etiquette"
           className="w-full sm:w-64"
           valeur={f.tag_id ? String(f.tag_id) : ""}
           options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...d.etiquettes.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
-          onChoisir={(v) => poser("tag_id", v)}
+          onChoose={(v) => set("tag_id", v)}
         />
-        {personnes && (
-          <ListeCherchable
+        {people && (
+          <SearchableList
             etiquette="Filtrer par accès à My Semisto"
             testId="contacts-acces"
             className="w-full sm:w-56"
@@ -320,23 +320,23 @@ function Contenu({
               { valeur: "on", libelle: "Accès activé" },
               { valeur: "off", libelle: "Accès désactivé" },
             ]}
-            onChoisir={(v) => poser("access", v)}
+            onChoose={(v) => set("access", v)}
           />
         )}
-      </BarreFiltres>
+      </FilterBar>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={chargement} data-testid="contacts-compte">
-          {personnes ? pluriel(d.total, "personne", "personnes", "Aucune personne") : pluriel(d.total, "organisation", "organisations", "Aucune organisation")}
+        <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={loading} data-testid="contacts-compte">
+          {people ? plural(d.total, "personne", "personnes", "Aucune personne") : plural(d.total, "organisation", "organisations", "Aucune organisation")}
         </p>
         {d.autre_famille ? (
           <Link
-            to={lien({ type: autre === "person" ? null : autre, access: null })}
-            state={{ famille: autre }}
+            to={link({ type: other === "person" ? null : other, access: null })}
+            state={{ famille: other }}
             className={`inline-flex min-h-11 items-center text-sm text-prune underline underline-offset-2 ${focus}`}
             data-testid="contacts-autre-famille"
           >
-            {autre === "organisation"
+            {other === "organisation"
               ? d.autre_famille === 1
                 ? `1 organisation correspond aussi à « ${f.q} »`
                 : `${d.autre_famille} organisations correspondent aussi à « ${f.q} »`
@@ -345,7 +345,7 @@ function Contenu({
                 : `${d.autre_famille} personnes correspondent aussi à « ${f.q} »`}
           </Link>
         ) : null}
-        {!personnes && (
+        {!people && (
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
             {cards && d.lignes.length > 1 && (
               <p className="m-0 flex items-center gap-3 text-sm text-texte-discret">
@@ -355,15 +355,15 @@ function Contenu({
                     ["nom", "nom", "asc"],
                     ["maj", "mise à jour", "desc"],
                   ] as const
-                ).map(([cle, libelle, sens]) => (
+                ).map(([key, label, direction]) => (
                   <Link
-                    key={cle}
-                    to={lien({ sort: cle, direction: sens })}
-                    aria-current={f.tri === cle ? "true" : undefined}
-                    className={`inline-flex min-h-11 items-center underline-offset-4 ${f.tri === cle ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
-                    data-testid={`contacts-cartes-tri-${cle}`}
+                    key={key}
+                    to={link({ sort: key, direction: direction })}
+                    aria-current={f.tri === key ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center underline-offset-4 ${f.tri === key ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
+                    data-testid={`contacts-cartes-tri-${key}`}
                   >
-                    {libelle}
+                    {label}
                   </Link>
                 ))}
               </p>
@@ -381,106 +381,106 @@ function Contenu({
         )}
       </div>
       <p
-        ref={statut}
+        ref={status}
         tabIndex={-1}
         role="status"
-        className={`m-0 text-sm font-semibold text-ton-succes focus:outline-none ${annonce ? "" : "sr-only"}`}
+        className={`m-0 text-sm font-semibold text-ton-succes focus:outline-none ${announcement ? "" : "sr-only"}`}
         data-testid="contacts-annonce"
       >
-        {annonce}
+        {announcement}
       </p>
-      {erreur && (
+      {error && (
         <p
-          key={erreur.n}
-          ref={alerte}
+          key={error.n}
+          ref={alert}
           tabIndex={-1}
           role="alert"
           className="m-0 text-sm font-semibold text-encre focus:outline-none"
           data-testid="contacts-erreur"
         >
-          {erreur.texte}
+          {error.texte}
         </p>
       )}
 
       {d.lignes.length > 0 ? (
         cards ? (
           <>
-            <OrganisationCards contacts={d.lignes} onPreview={onApercu} />
+            <OrganisationCards contacts={d.lignes} onPreview={onPreview} />
             <Pagination page={d.page} pages={d.pages} />
           </>
         ) : (
         <>
-          <Tableau nom={personnes ? "Personnes" : "Organisations"} testId="contacts-tableau" entetes={entetes}>
+          <Table nom={people ? "Personnes" : "Organisations"} testId="contacts-tableau" headers={headers}>
             {d.lignes.map((c) => (
-              <tr key={c.id} className={ligneTableau} data-testid="contacts-ligne" data-contact-id={c.id}>
-                <CelluleContact
+              <tr key={c.id} className={tableRowClass} data-testid="contacts-ligne" data-contact-id={c.id}>
+                <ContactCell
                   contact={c}
-                  avant={personnes ? undefined : <OrganisationLogo name={c.nom} src={c.logo_url} size={44} />}
-                  action={<PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
+                  avant={people ? undefined : <OrganisationLogo name={c.nom} src={c.logo_url} size={44} />}
+                  action={<PreviewButton name={c.nom} onClick={() => onPreview(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
                 />
-                {personnes && (
+                {people && (
                   <td className="px-3 py-2 align-middle text-sm text-encre-douce" data-testid="contact-organisations">
-                    {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
+                    {c.organisations.length > 0 ? c.organisations.join(", ") : <No />}
                   </td>
                 )}
-                {!personnes && (
+                {!people && (
                   <>
                     <td className="px-3 py-2 align-middle text-sm" data-testid="organisation-site">
-                      {c.site ? <SiteLink url={c.site} /> : <Aucun dit="aucun" />}
+                      {c.site ? <SiteLink url={c.site} /> : <No says="aucun" />}
                     </td>
-                    <td className="px-3 py-2 align-middle text-sm tabular-nums text-encre-douce">{c.personnes ? c.personnes : <Aucun />}</td>
+                    <td className="px-3 py-2 align-middle text-sm tabular-nums text-encre-douce">{c.personnes ? c.personnes : <No />}</td>
                   </>
                 )}
                 <td className="px-3 py-2 align-middle" data-testid="contact-etiquettes">
-                  <Etiquettes noms={c.etiquettes} />
+                  <Labels noms={c.etiquettes} />
                 </td>
-                {personnes && (
+                {people && (
                   <>
                     <td className="px-3 py-2 align-middle" data-testid="contact-acces">
-                      <Acces
+                      <Access
                         c={c}
-                        enCours={promouvoir.isPending ? promouvoir.variables : null}
-                        ouvert={aConfirmer === c.id}
-                        onOuvrir={() => setAConfirmer((o) => (o === c.id ? null : c.id))}
-                        onAnnuler={() => {
-                          setAConfirmer(null);
+                        inProgress={promote.isPending ? promote.variables : null}
+                        ouvert={toConfirm === c.id}
+                        onOpen={() => setToConfirm((o) => (o === c.id ? null : c.id))}
+                        onCancel={() => {
+                          setToConfirm(null);
                           document.querySelector<HTMLElement>(`[data-contact-id="${c.id}"] [data-testid=contact-promouvoir]`)?.focus();
                         }}
-                        onPromouvoir={() => lancerPromotion(c)}
+                        onPromote={() => launchPromotion(c)}
                       />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-middle text-xs" data-testid="contact-connexion">
                       {c.derniere_visite ? (
                         <time dateTime={c.derniere_visite} className="text-encre-douce">
-                          {depuis(c.derniere_visite)}
+                          {from(c.derniere_visite)}
                         </time>
                       ) : c.jamais_venu ? (
                         <span className="text-texte-discret">Jamais</span>
                       ) : (
-                        <Aucun dit="pas d'accès" />
+                        <No says="pas d'accès" />
                       )}
                     </td>
                   </>
                 )}
                 <td className="whitespace-nowrap px-3 py-2 text-right align-middle text-xs text-texte-discret" data-testid="contact-maj">
-                  <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
+                  <time dateTime={c.mis_a_jour}>{from(c.mis_a_jour)}</time>
                 </td>
                 <td className="px-1 py-1 text-right align-middle">
-                  <PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="max-sm:hidden" testId="contact-apercu" />
+                  <PreviewButton name={c.nom} onClick={() => onPreview(c.id)} className="max-sm:hidden" testId="contact-apercu" />
                 </td>
               </tr>
             ))}
-          </Tableau>
+          </Table>
           <Pagination page={d.page} pages={d.pages} />
         </>
         )
-      ) : filtre ? (
-        <Vide
+      ) : filter ? (
+        <EmptyState
           titre="Aucun contact trouvé"
           texte={f.q ? `Aucun contact ne correspond à « ${f.q} ». Essaie un autre terme.` : "Aucun contact ne correspond à ces filtres."}
         />
       ) : (
-        <Vide titre="Aucun contact" texte="Ajoute tes premiers contacts pour construire le carnet du hub." />
+        <EmptyState titre="Aucun contact" texte="Ajoute tes premiers contacts pour construire le carnet du hub." />
       )}
     </>
   );
@@ -489,33 +489,33 @@ function Contenu({
 // The wall of the organisations: the logo first, whole on white, then the name,
 // the town, the people linked to it and the website. The whole card opens the
 // record; the eye, its preview (not on a phone, where it would cover the logo).
-function OrganisationCards({ contacts, onPreview }: { contacts: LigneContact[]; onPreview: (id: number) => void }) {
+function OrganisationCards({ contacts, onPreview }: { contacts: ContactRow[]; onPreview: (id: number) => void }) {
   return (
     <ul
       aria-label="Organisations"
       tabIndex={-1}
-      data-pagination-cible
+      data-pagination-target
       className="m-0 grid list-none grid-cols-2 gap-3 p-0 focus:outline-none sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-4"
       data-testid="organisation-cards"
     >
       {contacts.map((c) => (
         <li
           key={c.id}
-          className={`${carte} group relative flex min-w-0 flex-col overflow-hidden transition-shadow focus-within:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] hover:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] motion-reduce:transition-none`}
+          className={`${cardClass} group relative flex min-w-0 flex-col overflow-hidden transition-shadow focus-within:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] hover:shadow-[0_2px_4px_rgba(26,26,26,.06),0_14px_32px_rgba(43,40,64,.12)] motion-reduce:transition-none`}
           data-contact-id={c.id}
           data-testid="organisation-card"
         >
           <OrganisationLogo name={c.nom} src={c.logo_url} size={128} shape="banner" />
           <div className="flex flex-1 flex-col gap-1 border-t border-encre/8 px-4 pb-4 pt-3">
-            <Lien
+            <AppLink
               url={c.url}
               className="line-clamp-2 font-black leading-snug text-encre no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[22px] after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune"
               data-testid="contact-nom"
             >
               {c.nom}
-            </Lien>
+            </AppLink>
             {(c.ville || !!c.personnes) && (
-              <span className="text-sm text-encre-douce">{[c.ville, c.personnes ? pluriel(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
+              <span className="text-sm text-encre-douce">{[c.ville, c.personnes ? plural(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
             )}
             {c.site && (
               <span className="relative z-10 min-w-0 self-start max-sm:hidden">
@@ -524,7 +524,7 @@ function OrganisationCards({ contacts, onPreview }: { contacts: LigneContact[]; 
             )}
             {c.etiquettes.length > 0 && (
               <span className="mt-auto pt-2">
-                <Etiquettes noms={c.etiquettes} />
+                <Labels noms={c.etiquettes} />
               </span>
             )}
           </div>
@@ -553,35 +553,35 @@ const SiteLink = ({ url }: { url: string }) => (
 );
 
 // Une cellule vide : un tiret pour l'œil, une phrase pour le lecteur d'écran.
-function Aucun({ dit = "aucune" }: { dit?: string }) {
+function No({ says = "aucune" }: { says?: string }) {
   return (
     <>
       <span aria-hidden="true" className="text-texte-discret">
         -
       </span>
-      <span className="sr-only">{dit}</span>
+      <span className="sr-only">{says}</span>
     </>
   );
 }
 
 // Deux étiquettes, puis « +n » (leur vraie maison est le filtre) ; le lecteur
 // d'écran les entend toutes.
-function Etiquettes({ noms }: { noms: string[] }) {
-  if (noms.length === 0) return <Aucun />;
-  const reste = noms.slice(2);
+function Labels({ noms: names }: { noms: string[] }) {
+  if (names.length === 0) return <No />;
+  const remainder = names.slice(2);
   return (
     <span className="flex flex-wrap items-center gap-1">
-      {noms.slice(0, 2).map((e) => (
+      {names.slice(0, 2).map((e) => (
         <span key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
           {e}
         </span>
       ))}
-      {reste.length > 0 && (
+      {remainder.length > 0 && (
         <>
           <span aria-hidden="true" className="text-xs text-texte-discret">
-            +{reste.length}
+            +{remainder.length}
           </span>
-          <span className="sr-only">, {reste.join(", ")}</span>
+          <span className="sr-only">, {remainder.join(", ")}</span>
         </>
       )}
     </span>
@@ -590,20 +590,20 @@ function Etiquettes({ noms }: { noms: string[] }) {
 
 // La cellule « Accès My Semisto » (v1 `contacts/_portal_toggle`) : l'état
 // d'adhésion, ou la promotion, pour les admins du hub seulement.
-function Acces({
+function Access({
   c,
-  enCours,
-  ouvert,
-  onOuvrir,
-  onAnnuler,
-  onPromouvoir,
+  inProgress,
+  ouvert: open,
+  onOpen,
+  onCancel,
+  onPromote,
 }: {
-  c: LigneContact;
-  enCours: number | null | undefined;
+  c: ContactRow;
+  inProgress: number | null | undefined;
   ouvert: boolean;
-  onOuvrir: () => void;
-  onAnnuler: () => void;
-  onPromouvoir: () => void;
+  onOpen: () => void;
+  onCancel: () => void;
+  onPromote: () => void;
 }) {
   if (c.acces === "membre") {
     return (
@@ -622,48 +622,48 @@ function Acces({
     );
   }
   if (c.acces === "promouvoir") {
-    const pendant = enCours === c.id;
+    const during = inProgress === c.id;
     return (
       <div className="flex flex-col items-start gap-2">
         <button
           type="button"
-          aria-disabled={enCours != null}
-          aria-expanded={ouvert}
+          aria-disabled={inProgress != null}
+          aria-expanded={open}
           onClick={() => {
-            if (enCours == null) onOuvrir();
+            if (inProgress == null) onOpen();
           }}
           className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-encre/20 px-3 text-xs font-semibold text-encre-douce hover:border-prune hover:text-encre aria-disabled:opacity-60 ${focus}`}
           data-testid="contact-promouvoir"
         >
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-texte-discret" />
-          {pendant ? "Promotion…" : "Promouvoir en membre"}
+          {during ? "Promotion…" : "Promouvoir en membre"}
           <span className="sr-only"> : {c.nom}</span>
         </button>
-        {ouvert && (
-          <ConfirmationEnLigne
+        {open && (
+          <ConfirmationOnline
             texte={`Promouvoir ${c.nom} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`}
             libelle="Promouvoir"
-            envoi={pendant}
-            onConfirmer={onPromouvoir}
-            onAnnuler={onAnnuler}
+            envoi={during}
+            onConfirm={onPromote}
+            onCancel={onCancel}
             testId="contact-promouvoir-confirmer"
           />
         )}
       </div>
     );
   }
-  return <Aucun dit="réservé aux admins du hub" />;
+  return <No says="réservé aux admins du hub" />;
 }
 
 // L'aperçu d'une fiche, sans quitter la liste : coordonnées, étiquettes,
 // organisations ou personnes liées, puis la fiche complète ou sa modification.
-function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
-  const requete = useFicheCrm(id);
-  const titreId = useId();
-  const d = requete.data;
-  const introuvable = requete.error instanceof ApiError && (requete.error.status === 404 || requete.error.status === 403);
+function Preview({ id, onClose }: { id: number; onClose: () => void }) {
+  const query = useCrmRecord(id);
+  const titleId = useId();
+  const d = query.data;
+  const notFound = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403);
   return (
-    <Tiroir titreId={titreId} onFermer={onFermer}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <article className="flex flex-col gap-4 px-6 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="contacts-apercu">
         <div className="flex items-start justify-between gap-3">
           {d?.contact.organisation && <OrganisationLogo name={d.contact.nom} src={d.contact.logo_url} size={64} />}
@@ -671,13 +671,13 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">
               {d ? (d.contact.organisation ? "Organisation" : "Personne") : "Aperçu"}
             </p>
-            <h2 id={titreId} className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">
+            <h2 id={titleId} className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">
               {d?.contact.nom ?? "Aperçu du contact"}
             </h2>
           </div>
           <button
             type="button"
-            onClick={onFermer}
+            onClick={onClose}
             className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full border border-encre/20 text-encre ${focus}`}
             data-testid="contacts-apercu-fermer"
           >
@@ -685,38 +685,38 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
             <span className="sr-only">Fermer l'aperçu</span>
           </button>
         </div>
-        {introuvable ? (
+        {notFound ? (
           <p role="alert" className="m-0 text-encre-douce">
             Ce contact n'existe pas, ou plus, dans ce hub.
           </p>
-        ) : requete.isPending ? (
+        ) : query.isPending ? (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de l'aperçu…
           </p>
         ) : !d ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger l'aperçu.</p>
-            <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-encre text-white`}>
+            <button type="button" onClick={() => void query.refetch()} className={`${buttonClass} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
           <>
-            <Coordonnees c={d.contact} />
-            <EtiquettesFiche noms={d.contact.etiquettes} />
-            <Liees liees={d.contact.liees} titreId={`${titreId}-liees`} organisations={!d.contact.organisation} />
+            <Coordinates c={d.contact} />
+            <RecordLabels noms={d.contact.etiquettes} />
+            <Linked liees={d.contact.liees} titleId={`${titleId}-liees`} organisations={!d.contact.organisation} />
             <div className="flex flex-wrap gap-2">
-              <Lien url={`/app/contacts/${d.contact.id}`} className={`${bouton} bg-encre text-white`} data-testid="contacts-apercu-fiche">
+              <AppLink url={`/app/contacts/${d.contact.id}`} className={`${buttonClass} bg-encre text-white`} data-testid="contacts-apercu-fiche">
                 Ouvrir la fiche
-              </Lien>
-              <Lien url={d.liens.modifier} className={`${bouton} border border-encre/20 text-encre`}>
+              </AppLink>
+              <AppLink url={d.liens.modifier} className={`${buttonClass} border border-encre/20 text-encre`}>
                 Modifier
-              </Lien>
+              </AppLink>
             </div>
           </>
         )}
       </article>
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
@@ -726,14 +726,14 @@ function PreviewButton({ name, onClick, className, testId }: { name: string; onC
   return (
     <button
       type="button"
-      data-ouvre-tiroir
+      data-opens-drawer
       onClick={onClick}
       aria-label={`Aperçu de ${name}`}
       title="Aperçu"
       className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste hover:text-encre ${focus} ${className}`}
       data-testid={testId}
     >
-      <Icon name="oeil" />
+      <Icon name="eye" />
     </button>
   );
 }

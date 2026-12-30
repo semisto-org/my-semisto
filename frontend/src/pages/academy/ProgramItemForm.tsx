@@ -2,13 +2,13 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { useProgramChange, type ProgramItem, type ProgramItemInput, type SessionProgram } from "../../api/academyProgram";
 import { ApiError } from "../../api/client";
 import { dayName } from "../../lib/program";
-import { TextField } from "../../ui/Champs";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { focus } from "./CadreAcademy";
-import { danger, principal, secondaire, verifier } from "./PrixCommun";
-import { ChoixPersonnes } from "./Reglages";
-import { Riche } from "./Seance";
+import { TextField } from "../../ui/Fields";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { SearchableList } from "../../ui/SearchableList";
+import { focus } from "./AcademyLayout";
+import { danger, main as mainClass, secondary as secondaryClass, check } from "./PriceShared";
+import { PeopleChoice } from "./Settings";
+import { Rich } from "./ClassSession";
 
 // The drawer that adds a moment to the programme, or corrects one. « Ajouter et
 // continuer » keeps it open on the next moment, starting where this one ends: a
@@ -58,7 +58,7 @@ export function ProgramItemForm({
   const send = (goOn: boolean) => {
     if (change.isPending) return;
     setRefusal(null);
-    const found = verifier([
+    const found = check([
       [`${ids}-title`, title.trim() ? null : "Indique ce qui se passe."],
       [`${ids}-day`, day ? null : "Choisis un jour."],
       [`${ids}-starts`, ends && !starts ? "Indique d'abord l'heure de début." : null],
@@ -103,7 +103,7 @@ export function ProgramItemForm({
       <TextField id={`${ids}-title`} label="Que se passe-t-il ?" value={title} onChange={(e) => setTitle(e.target.value)} erreur={errors.title} maxLength={160} autoComplete="off" autoFocus={!item} />
 
       {days.length > 0 ? (
-        <ListeCherchable etiquette="Jour" etiquetteVisible="text-libelle font-black text-encre" compact options={days} valeur={day} onChoisir={setDay} inputId={`${ids}-day`} />
+        <SearchableList etiquette="Jour" visibleLabel="text-libelle font-black text-encre" compact options={days} valeur={day} onChoose={setDay} inputId={`${ids}-day`} />
       ) : (
         <TextField id={`${ids}-day`} label="Jour" type="date" value={day} onChange={(e) => setDay(e.target.value)} erreur={errors.day} />
       )}
@@ -117,21 +117,21 @@ export function ProgramItemForm({
       </div>
 
       <div className="[&_input]:max-w-none [&_legend]:text-libelle [&_legend]:font-black [&_legend]:text-encre">
-        <ChoixPersonnes titre="Qui anime ? (facultatif)" aideTexte="Les contacts de l'annuaire Academy." proposables={program.facilitator_candidates} choisis={people} onChange={setPeople} />
+        <PeopleChoice titre="Qui anime ? (facultatif)" textHelp="Les contacts de l'annuaire Academy." proposable={program.facilitator_candidates} chosen={people} onChange={setPeople} />
       </div>
       {errors.facilitator_ids && <p className="m-0 text-secondaire font-bold text-alerte">{errors.facilitator_ids}</p>}
 
-      <Riche id={`${ids}-details`} libelle="Détails (facultatif)" initial={details.current} editable onChange={(html) => (details.current = html)} />
+      <Rich id={`${ids}-details`} libelle="Détails (facultatif)" initial={details.current} editable onChange={(html) => (details.current = html)} />
 
       <div className="mt-auto">
         {removing ? (
-          <ConfirmationEnLigne
+          <ConfirmationOnline
             danger
             envoi={change.isPending}
             libelle="Supprimer"
             texte="Supprimer ce moment du déroulement ?"
-            onConfirmer={remove}
-            onAnnuler={() => {
+            onConfirm={remove}
+            onCancel={() => {
               setRemoving(false);
               window.setTimeout(() => remover.current?.focus(), 0);
             }}
@@ -143,16 +143,16 @@ export function ProgramItemForm({
                 <button type="button" ref={remover} onClick={() => setRemoving(true)} className={`${danger} mr-auto`}>
                   Supprimer
                 </button>
-                <button type="button" onClick={onClose} className={secondaire}>
+                <button type="button" onClick={onClose} className={secondaryClass}>
                   Annuler
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => send(true)} aria-disabled={change.isPending || undefined} className={secondaire}>
+              <button type="button" onClick={() => send(true)} aria-disabled={change.isPending || undefined} className={secondaryClass}>
                 Ajouter et continuer
               </button>
             )}
-            <button type="submit" aria-disabled={change.isPending || undefined} className={principal}>
+            <button type="submit" aria-disabled={change.isPending || undefined} className={mainClass}>
               {change.isPending ? "Enregistrement…" : item ? "Enregistrer" : "Ajouter"}
             </button>
           </div>

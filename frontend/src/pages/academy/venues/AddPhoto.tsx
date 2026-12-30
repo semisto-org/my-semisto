@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAddVenuePhoto } from "../../../api/academyVenues";
-import { classesBouton, ContenuBouton } from "../../../ui/Button";
+import { classesButton, ButtonContent } from "../../../ui/Button";
 import { Icon } from "../../../ui/Icon";
-import { Modale } from "../../../ui/Modale";
-import { useToast } from "../../../ui/Retours";
-import { focus } from "../CadreAcademy";
+import { Modal } from "../../../ui/Modal";
+import { useToast } from "../../../ui/Feedback";
+import { focus } from "../AcademyLayout";
 import { MAX_CAPTION, PHOTO_TYPES, photoProblem, uploadPhoto } from "./photos";
 
 // One photo and its caption, from the sheet: on site, with a phone, without
@@ -61,14 +61,14 @@ export function AddPhoto({ venue, onClose }: { venue: { id: number; name: string
   };
 
   return (
-    <Modale titreId={`${id}-title`} onFermer={onClose}>
+    <Modal titleId={`${id}-title`} onClose={onClose}>
       <div className="flex min-h-[calc(100dvh-24px-1rem)] flex-col gap-4 pb-5 text-encre sm:min-h-0">
         <div className="flex items-center justify-between gap-3">
           <h2 id={`${id}-title`} className="m-0 text-[26px] font-black leading-tight text-encre tracking-[-.02em]">
             Ajouter une photo
           </h2>
           <button type="button" onClick={onClose} aria-label="Fermer" className={`flex size-11 flex-none items-center justify-center rounded-full text-encre hover:bg-canevas ${focus}`}>
-            <Icon name="fermer" size={18} />
+            <Icon name="close" size={18} />
           </button>
         </div>
         <input
@@ -90,7 +90,7 @@ export function AddPhoto({ venue, onClose }: { venue: { id: number; name: string
         {preview ? (
           <div className="relative">
             <img src={preview} alt="Photo choisie" className="block h-[280px] w-full rounded-carte object-cover sm:h-[340px]" />
-            <button type="button" onClick={() => input.current?.click()} aria-disabled={sending !== null || undefined} className={`${classesBouton("secondary")} absolute bottom-2.5 right-2.5 !h-11`}>
+            <button type="button" onClick={() => input.current?.click()} aria-disabled={sending !== null || undefined} className={`${classesButton("secondary")} absolute bottom-2.5 right-2.5 !h-11`}>
               Changer
             </button>
           </div>
@@ -145,11 +145,11 @@ export function AddPhoto({ venue, onClose }: { venue: { id: number; name: string
           type="button"
           onClick={() => void send()}
           aria-disabled={!file || sending !== null || undefined}
-          className={`${classesBouton("primary")} mt-auto !h-12 !justify-between !pl-5 !pr-2 !text-[15px] aria-disabled:opacity-60 sm:self-end`}
+          className={`${classesButton("primary")} mt-auto !h-12 !justify-between !pl-5 !pr-2 !text-[15px] aria-disabled:opacity-60 sm:self-end`}
         >
-          <ContenuBouton variante="primary">{sending !== null ? `Envoi… ${Math.round(sending * 100)} %` : "Ajouter à la fiche"}</ContenuBouton>
+          <ButtonContent variant="primary">{sending !== null ? `Envoi… ${Math.round(sending * 100)} %` : "Ajouter à la fiche"}</ButtonContent>
         </button>
       </div>
-    </Modale>
+    </Modal>
   );
 }

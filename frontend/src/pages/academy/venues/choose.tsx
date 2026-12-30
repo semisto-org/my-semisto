@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useSetSessionVenue, type OpenSession } from "../../../api/academyVenues";
-import { ContenuBouton, classesBouton } from "../../../ui/Button";
-import { useToast } from "../../../ui/Retours";
-import { plageCourte } from "../../../lib/dates";
-import { sansAccents } from "../nouvelle/ChampRecherche";
-import { focus } from "../CadreAcademy";
+import { ButtonContent, classesButton } from "../../../ui/Button";
+import { useToast } from "../../../ui/Feedback";
+import { shortRange } from "../../../lib/dates";
+import { withoutAccents } from "../newSession/SearchField";
+import { focus } from "../AcademyLayout";
 
 // « Choisir ce lieu »: for a session that exists, it is written at once and can
 // be undone; for a new activity, its form opens with the venue filled in.
@@ -59,7 +59,7 @@ export function ChooseButton({ venue, session, sessions, up = false, className =
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  const found = sessions.filter((s) => sansAccents(s.name).includes(sansAccents(query.trim())));
+  const found = sessions.filter((s) => withoutAccents(s.name).includes(withoutAccents(query.trim())));
   const pick = (s: OpenSession | null) => {
     setOpen(false);
     button.current?.focus();
@@ -94,9 +94,9 @@ export function ChooseButton({ venue, session, sessions, up = false, className =
           setQuery("");
           setOpen(!open);
         }}
-        className={`${classesBouton("primary", !up)} ${up ? "!h-12 w-full !justify-between !pl-5 !pr-2 !text-[15px]" : ""}`}
+        className={`${classesButton("primary", !up)} ${up ? "!h-12 w-full !justify-between !pl-5 !pr-2 !text-[15px]" : ""}`}
       >
-        <ContenuBouton variante="primary" enTete={!up}>Choisir ce lieu</ContenuBouton>
+        <ButtonContent variant="primary" enTete={!up}>Choisir ce lieu</ButtonContent>
       </button>
       {open && (
         <div className={`absolute right-0 z-30 w-[18.5rem] max-w-[calc(100vw-24px)] rounded-[14px] bg-white p-1.5 shadow-menu ${up ? "bottom-full mb-2 !w-full" : "top-full mt-1.5"}`}>
@@ -115,7 +115,7 @@ export function ChooseButton({ venue, session, sessions, up = false, className =
           <ul className="m-0 max-h-72 list-none overflow-y-auto p-0">
             {!query.trim() && choice(null, "Une nouvelle activité")}
             {found.map((s) => {
-              const dates = plageCourte(s.starts_on, s.ends_on);
+              const dates = shortRange(s.starts_on, s.ends_on);
               return choice(s, <>{s.name}{dates && <span className="block text-[13px] font-normal text-texte-discret">{dates}</span>}</>);
             })}
             {query.trim() && !found.length && <li className="px-3 py-2 text-sm text-texte-discret">Aucune session à ce nom.</li>}

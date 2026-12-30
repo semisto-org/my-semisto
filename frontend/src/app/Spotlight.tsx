@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useMe } from "../api/me";
-import { rubriqueDe, visitesRecentes } from "../lib/visites";
-import { useRecherche, type Conversation, type Criteres, type Outil, type Periode, type Resultat, type Segment, type Tri } from "../api/mySearch";
-import { FUSEAU } from "../lib/dates";
-import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
+import { sectionOf, recentVisits } from "../lib/visits";
+import { useSearch, type Conversation, type Criteria, type Tool, type Period, type Result, type Segment, type Sort } from "../api/mySearch";
+import { TIMEZONE } from "../lib/dates";
+import { openProject, openRecording } from "../lib/v1";
 import { Icon } from "../ui/Icon";
 
 // Spotlight over the current screen (team shell). Same search as the old page
@@ -12,68 +12,68 @@ import { Icon } from "../ui/Icon";
 // `/search` is only a deep link: the shell opens this overlay and the query
 // stays in the address (`?q=` and the filters a shared link already carried).
 
-const ATTENTE_FRAPPE = 250;
+const KEYSTROKE_WAITING = 250;
 // A close restores focus on the next frame. A spotlight opened in between
 // (the rail, right after Escape) must not be overwritten by that late frame.
 let generationSpotlight = 0;
-const OUTILS: readonly Outil[] = ["messages", "todos", "cards", "files", "events", "checkins", "chats", "comments"];
+const TOOLS: readonly Tool[] = ["messages", "todos", "cards", "files", "events", "checkins", "chats", "comments"];
 
-const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, ...options });
-const jourMois = fmt({ day: "numeric", month: "short" });
-const heures = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const jourLong = fmt({ day: "numeric", month: "long", year: "numeric" });
+const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: TIMEZONE, ...options });
+const monthDay = fmt({ day: "numeric", month: "short" });
+const hours = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const longDay = fmt({ day: "numeric", month: "long", year: "numeric" });
 
-function dateHeure(iso: string): string {
-  const parties = heures.formatToParts(new Date(iso));
-  const h = parties.find((p) => p.type === "hour")?.value ?? "";
-  const m = parties.find((p) => p.type === "minute")?.value ?? "";
-  return `${jourMois.format(new Date(iso))} ${h}h${m}`;
+function hourDate(iso: string): string {
+  const parts = hours.formatToParts(new Date(iso));
+  const h = parts.find((p) => p.type === "hour")?.value ?? "";
+  const m = parts.find((p) => p.type === "minute")?.value ?? "";
+  return `${monthDay.format(new Date(iso))} ${h}h${m}`;
 }
 
 // An event says its full date, year included (« 19 mai 2026 · 09h30 », Michael 2026-12-16):
 // a search spans years, « 19 mai » alone does not say which one.
-function quand(e: NonNullable<Resultat["evenement"]>): string | null {
+function when(e: NonNullable<Result["evenement"]>): string | null {
   if (!e.debut) return null;
-  const jour = jourLong.format(new Date(e.debut));
-  if (e.toute_la_journee) return `${jour} · Toute la journée`;
-  const parties = heures.formatToParts(new Date(e.debut));
-  const h = parties.find((p) => p.type === "hour")?.value ?? "";
-  const m = parties.find((p) => p.type === "minute")?.value ?? "";
-  return `${jour} · ${h}h${m}`;
+  const day = longDay.format(new Date(e.debut));
+  if (e.toute_la_journee) return `${day} · Toute la journée`;
+  const parts = hours.formatToParts(new Date(e.debut));
+  const h = parts.find((p) => p.type === "hour")?.value ?? "";
+  const m = parts.find((p) => p.type === "minute")?.value ?? "";
+  return `${day} · ${h}h${m}`;
 }
 
-const ids = (valeur: string | null) => (valeur ?? "").split(",").filter((v) => /^\d{1,12}$/.test(v)).slice(0, 20);
+const ids = (value: string | null) => (value ?? "").split(",").filter((v) => /^\d{1,12}$/.test(v)).slice(0, 20);
 
-function estOutil(v: string | null): v is Outil {
-  return !!v && (OUTILS as readonly string[]).includes(v);
+function isTool(v: string | null): v is Tool {
+  return !!v && (TOOLS as readonly string[]).includes(v);
 }
 
-function useValeurDifferee(valeur: string, delai: number) {
-  const [differee, setDifferee] = useState(valeur);
+function useDeferredValue(value: string, delay: number) {
+  const [deferred, setDeferred] = useState(value);
   useEffect(() => {
-    const t = window.setTimeout(() => setDifferee(valeur), delai);
+    const t = window.setTimeout(() => setDeferred(value), delay);
     return () => window.clearTimeout(t);
-  }, [valeur, delai]);
-  return differee;
+  }, [value, delay]);
+  return deferred;
 }
 
 // The address wins for a deep link. A spotlight opened from the rail keeps
 // its own query and never rewrites the page the person is reading.
-function criteresDe(q: string, params: URLSearchParams | null, periodeLocale: Periode | null): Criteres {
+function criteriaOf(q: string, params: URLSearchParams | null, localPeriod: Period | null): Criteria {
   if (!params) {
-    return { q, outil: null, tri: "best_match", periode: periodeLocale ?? "last_12_months", personne: "", sansChats: false, archives: false, projets: [], hub: "" };
+    return { q, outil: null, tri: "best_match", periode: localPeriod ?? "last_12_months", personne: "", sansChats: false, archives: false, projets: [], hub: "" };
   }
-  const outil = params.get("tool");
-  const tri: Tri = params.get("sort") === "most_recent" ? "most_recent" : "best_match";
-  const periode: Periode = params.get("period") === "all_time" ? "all_time" : "last_12_months";
-  const personne = /^\d{1,12}$/.test(params.get("person") ?? "") ? (params.get("person") ?? "") : "";
+  const tool = params.get("tool");
+  const sort: Sort = params.get("sort") === "most_recent" ? "most_recent" : "best_match";
+  const period: Period = params.get("period") === "all_time" ? "all_time" : "last_12_months";
+  const person = /^\d{1,12}$/.test(params.get("person") ?? "") ? (params.get("person") ?? "") : "";
   const hub = /^\d{1,12}$/.test(params.get("hub") ?? "") ? (params.get("hub") ?? "") : "";
   return {
     q,
-    outil: estOutil(outil) ? outil : null,
-    tri,
-    periode,
-    personne,
+    outil: isTool(tool) ? tool : null,
+    tri: sort,
+    periode: period,
+    personne: person,
     sansChats: params.get("without_chats") === "1",
     archives: params.get("archived") === "1",
     projets: ids(params.get("projects")),
@@ -81,58 +81,58 @@ function criteresDe(q: string, params: URLSearchParams | null, periodeLocale: Pe
   };
 }
 
-function filtresActifs(c: Criteres) {
+function activeFilters(c: Criteria) {
   return !!c.outil || !!c.personne || c.sansChats || c.archives || c.projets.length > 0 || !!c.hub || c.tri !== "best_match" || c.periode !== "last_12_months";
 }
 
-type Lien = {
+type AppLink = {
   cle: string;
   id: string;
   href: string;
   interne: string | null;
   titre: string;
-  noeud: ReactNode;
+  node: ReactNode;
 };
 
-type Groupe = { titre: string; liens: Lien[] };
+type Group = { titre: string; liens: AppLink[] };
 
-function cheminConversation(url: string) {
-  const sansBase = url.replace(/^\/app(?=\/)/, "");
-  return sansBase.startsWith("/") ? sansBase : `/${sansBase}`;
+function conversationPath(url: string) {
+  const withoutBase = url.replace(/^\/app(?=\/)/, "");
+  return withoutBase.startsWith("/") ? withoutBase : `/${withoutBase}`;
 }
 
-export function SpotlightRecherche({
-  lierAdresse,
-  onFermer,
+export function SpotlightSearch({
+  linkAddress,
+  onClose,
   onRelacher,
 }: {
-  lierAdresse: boolean;
-  onFermer: () => void;
+  linkAddress: boolean;
+  onClose: () => void;
   // A result that navigates inside the app: drop the overlay, let the link move.
   onRelacher: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const base = useId();
-  const dialogue = useRef<HTMLDialogElement>(null);
-  const champ = useRef<HTMLInputElement>(null);
-  const [saisie, setSaisie] = useState(() => (lierAdresse ? (params.get("q") ?? "") : ""));
-  const [periodeLocale, setPeriodeLocale] = useState<Periode | null>(null);
-  const [typeChoisi, setTypeChoisi] = useState<string | null>(null);
-  const differee = useValeurDifferee(saisie, ATTENTE_FRAPPE);
-  const q = differee.trim();
-  const criteres = criteresDe(q, lierAdresse ? params : null, periodeLocale);
-  const requete = useRecherche(criteres);
-  const donnees = q ? requete.data : undefined;
-  const moi = useMe().data?.id;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState(() => (linkAddress ? (params.get("q") ?? "") : ""));
+  const [localPeriod, setLocalPeriod] = useState<Period | null>(null);
+  const [chosenType, setChosenType] = useState<string | null>(null);
+  const deferred = useDeferredValue(input, KEYSTROKE_WAITING);
+  const q = deferred.trim();
+  const criteria = criteriaOf(q, linkAddress ? params : null, localPeriod);
+  const query = useSearch(criteria);
+  const data = q ? query.data : undefined;
+  const me = useMe().data?.id;
   const { pathname, search } = useLocation();
-  const ici = `${pathname}${search}`;
-  const fermer = useRef(onFermer);
-  fermer.current = onFermer;
+  const here = `${pathname}${search}`;
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
-    if (!lierAdresse) return;
-    const actuel = params.get("q") ?? "";
-    if (q === actuel) return;
+    if (!linkAddress) return;
+    const current = params.get("q") ?? "";
+    if (q === current) return;
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -142,12 +142,12 @@ export function SpotlightRecherche({
       },
       { replace: true },
     );
-  }, [q, lierAdresse, params, setParams]);
+  }, [q, linkAddress, params, setParams]);
 
   useLayoutEffect(() => {
-    const d = dialogue.current;
-    const moi = ++generationSpotlight;
-    const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const d = dialog.current;
+    const me = ++generationSpotlight;
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (d) {
       try {
         if (typeof d.showModal === "function") {
@@ -157,113 +157,113 @@ export function SpotlightRecherche({
         d.setAttribute("open", "");
       }
     }
-    champ.current?.focus();
-    const garde = document.body.style.overflow;
+    field.current?.focus();
+    const guard = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = garde;
+      document.body.style.overflow = guard;
       if (d?.open && typeof d.close === "function") d.close();
       requestAnimationFrame(() => {
-        if (generationSpotlight !== moi) return;
-        const ici = document.activeElement;
-        if (ici && ici !== document.body && ici !== document.documentElement) return;
-        if (avant?.isConnected && avant !== document.body) avant.focus();
+        if (generationSpotlight !== me) return;
+        const here = document.activeElement;
+        if (here && here !== document.body && here !== document.documentElement) return;
+        if (before?.isConnected && before !== document.body) before.focus();
       });
     };
   }, []);
 
   useEffect(() => {
-    const d = dialogue.current;
+    const d = dialog.current;
     if (!d) return;
-    const annuler = (e: Event) => {
+    const cancel = (e: Event) => {
       e.preventDefault();
-      fermer.current();
+      close.current();
     };
-    d.addEventListener("cancel", annuler);
-    return () => d.removeEventListener("cancel", annuler);
+    d.addEventListener("cancel", cancel);
+    return () => d.removeEventListener("cancel", cancel);
   }, []);
 
-  const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
-  const nomDuHub = (id: number) => (plusieursHubs && !donnees?.hub_id ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
-  const resultats = donnees?.resultats ?? [];
-  const projets = donnees?.projets_trouves ?? [];
-  const conversations = donnees?.conversations ?? [];
-  const contacts = donnees?.contacts ?? [];
-  const total = resultats.length + projets.length + conversations.length + contacts.length;
+  const severalHubs = (data?.hubs.length ?? 0) > 1;
+  const hubName = (id: number) => (severalHubs && !data?.hub_id ? (data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
+  const results = data?.resultats ?? [];
+  const projects = data?.projets_trouves ?? [];
+  const conversations = data?.conversations ?? [];
+  const contacts = data?.contacts ?? [];
+  const total = results.length + projects.length + conversations.length + contacts.length;
   const cite = `«\u00a0${q}\u00a0»`;
-  const filtres = filtresActifs(criteres);
-  const annonce =
-    !q || (!donnees && !requete.isError)
+  const filters = activeFilters(criteria);
+  const announcement =
+    !q || (!data && !query.isError)
       ? ""
-      : requete.isError && !donnees
+      : query.isError && !data
         ? "Impossible de lancer la recherche."
-        : donnees?.tronque
-          ? `${resultats.length} premiers résultats pour ${cite}, précise ta recherche.`
+        : data?.tronque
+          ? `${results.length} premiers résultats pour ${cite}, précise ta recherche.`
           : total === 0
             ? `Aucun résultat pour ${cite}.`
             : `${total} résultat${total > 1 ? "s" : ""} pour ${cite}.`;
 
-  const idDe = (cle: string) => `${base}-${cle}`;
+  const idOf = (key: string) => `${base}-${key}`;
   // Champ vide : les dernières pages ouvertes, pour y revenir sans chercher.
-  const recentes = q ? [] : visitesRecentes(moi, ici);
-  const groupes: Groupe[] = [
+  const recent = q ? [] : recentVisits(me, here);
+  const groups: Group[] = [
     {
       titre: "Récemment visités",
-      liens: recentes.map((v) => ({
+      liens: recent.map((v) => ({
         cle: `visite-${v.chemin}`,
-        id: idDe(`visite-${v.chemin}`),
+        id: idOf(`visite-${v.chemin}`),
         href: v.chemin,
         interne: v.chemin,
         titre: v.titre,
-        noeud: <Corps titre={v.titre} badges={[rubriqueDe(v.chemin) === v.titre ? null : rubriqueDe(v.chemin)]} />,
+        node: <Body titre={v.titre} badges={[sectionOf(v.chemin) === v.titre ? null : sectionOf(v.chemin)]} />,
       })),
     },
     {
       titre: "Projets",
-      liens: projets.map((p) => ({
+      liens: projects.map((p) => ({
         cle: `projet-${p.id}`,
-        id: idDe(`projet-${p.id}`),
-        href: ouvrirProjet(p.id),
+        id: idOf(`projet-${p.id}`),
+        href: openProject(p.id),
         interne: null,
         titre: p.name,
-        noeud: <Corps titre={p.name} badges={[nomDuHub(p.hub_id)]} />,
+        node: <Body titre={p.name} badges={[hubName(p.hub_id)]} />,
       })),
     },
     {
       titre: "Contenus",
-      liens: resultats.map((r) => ({
+      liens: results.map((r) => ({
         cle: `contenu-${r.id}`,
-        id: idDe(`contenu-${r.id}`),
-        href: ouvrirRecording(r.id),
+        id: idOf(`contenu-${r.id}`),
+        href: openRecording(r.id),
         interne: null,
         titre: r.title || "Sans titre",
-        noeud: <CorpsResultat r={r} hub={nomDuHub(r.hub_id)} />,
+        node: <ResultBody r={r} hub={hubName(r.hub_id)} />,
       })),
     },
     {
       titre: "Conversations",
       liens: conversations.map((c) => ({
         cle: `conversation-${c.url}`,
-        id: idDe(`conversation-${c.url}`),
-        href: cheminConversation(c.url),
-        interne: cheminConversation(c.url),
+        id: idOf(`conversation-${c.url}`),
+        href: conversationPath(c.url),
+        interne: conversationPath(c.url),
         titre: c.lieu,
-        noeud: <CorpsConversation c={c} hub={nomDuHub(c.hub_id)} />,
+        node: <ConversationBody c={c} hub={hubName(c.hub_id)} />,
       })),
     },
     {
       titre: "Contacts",
       liens: contacts.map((c) => ({
         cle: `contact-${c.hub_id}-${c.id}`,
-        id: idDe(`contact-${c.hub_id}-${c.id}`),
+        id: idOf(`contact-${c.hub_id}-${c.id}`),
         href: "",
         interne: null,
         titre: c.nom,
-        noeud: (
+        node: (
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
             {c.email && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{c.email}</span>}
-            {nomDuHub(c.hub_id) && <Pastille>{nomDuHub(c.hub_id)}</Pastille>}
+            {hubName(c.hub_id) && <Badge>{hubName(c.hub_id)}</Badge>}
           </span>
         ),
       })),
@@ -272,45 +272,45 @@ export function SpotlightRecherche({
   // Show only one kind of result (Michael 2026-12-16): « Tout » by default, then one chip per kind present
   // (Projets, each content type, Conversations, Contacts). Filtered here, on what the search returned.
   const types: { cle: string; libelle: string; n: number }[] = [];
-  const compter = (cle: string, libelle: string) => {
-    const t = types.find((x) => x.cle === cle);
+  const count = (key: string, label: string) => {
+    const t = types.find((x) => x.cle === key);
     if (t) t.n += 1;
-    else types.push({ cle, libelle, n: 1 });
+    else types.push({ cle: key, libelle: label, n: 1 });
   };
   if (q) {
-    projets.forEach(() => compter("projets", "Projets"));
-    resultats.forEach((r) => compter(`contenu:${r.type}`, r.type_label));
-    conversations.forEach(() => compter("conversations", "Conversations"));
-    contacts.forEach(() => compter("contacts", "Contacts"));
+    projects.forEach(() => count("projets", "Projets"));
+    results.forEach((r) => count(`contenu:${r.type}`, r.type_label));
+    conversations.forEach(() => count("conversations", "Conversations"));
+    contacts.forEach(() => count("contacts", "Contacts"));
   }
-  const typeRetenu = typeChoisi && types.some((t) => t.cle === typeChoisi) ? typeChoisi : null;
-  const groupesVus = !typeRetenu
-    ? groupes
-    : typeRetenu.startsWith("contenu:")
-      ? groupes
+  const retainedType = chosenType && types.some((t) => t.cle === chosenType) ? chosenType : null;
+  const seenGroups = !retainedType
+    ? groups
+    : retainedType.startsWith("contenu:")
+      ? groups
           .filter((g) => g.titre === "Contenus")
           .map((g) => {
-            const garde = new Set(resultats.filter((r) => `contenu:${r.type}` === typeRetenu).map((r) => `contenu-${r.id}`));
-            return { ...g, liens: g.liens.filter((l) => garde.has(l.cle)) };
+            const guard = new Set(results.filter((r) => `contenu:${r.type}` === retainedType).map((r) => `contenu-${r.id}`));
+            return { ...g, liens: g.liens.filter((l) => guard.has(l.cle)) };
           })
-      : groupes.filter((g) => g.titre.toLowerCase() === typeRetenu);
-  const liens = groupesVus.flatMap((g) => g.liens);
-  const signature = liens.map((l) => l.cle).join("\n");
-  const [suivi, setSuivi] = useState({ signature, index: 0 });
-  if (signature !== suivi.signature) setSuivi({ signature, index: 0 });
-  const index = liens.length === 0 ? -1 : Math.min(signature === suivi.signature ? suivi.index : 0, liens.length - 1);
-  const actifId = index >= 0 ? liens[index]?.id : undefined;
+      : groups.filter((g) => g.titre.toLowerCase() === retainedType);
+  const links = seenGroups.flatMap((g) => g.liens);
+  const signature = links.map((l) => l.cle).join("\n");
+  const [followed, setFollowed] = useState({ signature, index: 0 });
+  if (signature !== followed.signature) setFollowed({ signature, index: 0 });
+  const index = links.length === 0 ? -1 : Math.min(signature === followed.signature ? followed.index : 0, links.length - 1);
+  const activeId = index >= 0 ? links[index]?.id : undefined;
 
   useEffect(() => {
-    if (!actifId) return;
-    const el = document.getElementById(actifId);
+    if (!activeId) return;
+    const el = document.getElementById(activeId);
     if (typeof el?.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
-  }, [actifId]);
+  }, [activeId]);
 
-  const choisir = (i: number) => setSuivi({ signature, index: i });
+  const choose = (i: number) => setFollowed({ signature, index: i });
 
-  const etendrePeriode = () => {
-    if (lierAdresse) {
+  const extendPeriod = () => {
+    if (linkAddress) {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -319,73 +319,73 @@ export function SpotlightRecherche({
         },
         { replace: true },
       );
-    } else setPeriodeLocale("all_time");
-    champ.current?.focus();
+    } else setLocalPeriod("all_time");
+    field.current?.focus();
   };
 
-  const effacerFiltres = () => {
-    setPeriodeLocale(null);
+  const clearFilters = () => {
+    setLocalPeriod(null);
     setParams(
       (prev) => {
-        const garde = prev.get("q");
+        const guard = prev.get("q");
         const next = new URLSearchParams();
-        if (garde) next.set("q", garde);
+        if (guard) next.set("q", guard);
         return next;
       },
       { replace: true },
     );
-    champ.current?.focus();
+    field.current?.focus();
   };
 
-  const suivreModificateur = (e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }) =>
+  const followModifier = (e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }) =>
     e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 
-  const touche = (e: ReactKey<HTMLDialogElement>) => {
+  const pressedKey = (e: ReactKey<HTMLDialogElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
-      if (liens.length === 0) return;
+      if (links.length === 0) return;
       e.preventDefault();
       const cur = index < 0 ? 0 : index;
-      if (e.key === "ArrowDown") choisir(Math.min(cur + 1, liens.length - 1));
-      else if (e.key === "ArrowUp") choisir(Math.max(cur - 1, 0));
-      else if (e.key === "Home") choisir(0);
-      else choisir(liens.length - 1);
+      if (e.key === "ArrowDown") choose(Math.min(cur + 1, links.length - 1));
+      else if (e.key === "ArrowUp") choose(Math.max(cur - 1, 0));
+      else if (e.key === "Home") choose(0);
+      else choose(links.length - 1);
       return;
     }
     if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") {
       e.preventDefault();
-      if (actifId) document.getElementById(actifId)?.click();
+      if (activeId) document.getElementById(activeId)?.click();
       return;
     }
     if (e.key !== "Tab") return;
-    const root = dialogue.current;
+    const root = dialog.current;
     if (!root) return;
     const items = [...root.querySelectorAll<HTMLElement>("a[href], button, input, textarea, select")].filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1);
     if (items.length === 0) return;
     const first = items[0]!;
     const last = items[items.length - 1]!;
-    const ici = document.activeElement;
-    if (e.shiftKey && (ici === first || !root.contains(ici))) {
+    const here = document.activeElement;
+    if (e.shiftKey && (here === first || !root.contains(here))) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && (ici === last || !root.contains(ici))) {
+    } else if (!e.shiftKey && (here === last || !root.contains(here))) {
       e.preventDefault();
       first.focus();
     }
   };
 
-  const enAttente = !!q && !donnees && !requete.isError;
-  const optionCls = (actif: boolean) =>
-    `flex min-h-11 w-full scroll-my-2 flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left no-underline outline-none ${actif ? "bg-fond-vide" : "hover:bg-fond-vide/70"}`;
+  const pending = !!q && !data && !query.isError;
+  const optionCls = (active: boolean) =>
+    `flex min-h-11 w-full scroll-my-2 flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left no-underline outline-none ${active ? "bg-fond-vide" : "hover:bg-fond-vide/70"}`;
 
   return (
     <dialog
-      ref={dialogue}
+      ref={dialog}
       id="recherche-spotlight"
       aria-label="Recherche"
       aria-modal="true"
-      onKeyDown={touche}
+      onKeyDown={pressedKey}
       onClick={(e) => {
-        if (e.target === dialogue.current) onFermer();
+        if (e.target === dialog.current) onClose();
       }}
       className="mx-auto mt-[8vh] mb-auto flex h-fit max-h-[min(36rem,calc(100dvh-4rem))] w-[min(40rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-encre/10 bg-surface p-0 text-encre shadow-tiroir backdrop:bg-encre/40 focus:outline-none print:hidden"
     >
@@ -395,20 +395,20 @@ export function SpotlightRecherche({
             Chercher dans tous tes hubs
           </label>
           <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texte-discret">
-            <Icon name="recherche" size={18} />
+            <Icon name="search" size={18} />
           </span>
           <input
-            ref={champ}
+            ref={field}
             id={`${base}-q`}
             type="search"
             role="combobox"
-            aria-expanded={liens.length > 0}
-            aria-controls={liens.length > 0 ? `${base}-liste` : undefined}
-            aria-activedescendant={actifId}
+            aria-expanded={links.length > 0}
+            aria-controls={links.length > 0 ? `${base}-liste` : undefined}
+            aria-activedescendant={activeId}
             aria-autocomplete="list"
             aria-haspopup="listbox"
-            value={saisie}
-            onChange={(e) => setSaisie(e.target.value)}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
             placeholder="Une tâche, un message, un document…"
             autoComplete="off"
             spellCheck={false}
@@ -417,7 +417,7 @@ export function SpotlightRecherche({
         </form>
         <button
           type="button"
-          onClick={onFermer}
+          onClick={onClose}
           className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-bold text-encre-douce hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
         >
           Fermer
@@ -425,47 +425,47 @@ export function SpotlightRecherche({
       </div>
 
       <p role="status" className="sr-only">
-        {annonce}
+        {announcement}
       </p>
 
       {types.length > 1 && (
         <div role="group" aria-label="Type de résultat" className="flex gap-1.5 overflow-x-auto border-b border-encre/10 px-3 py-2 [scrollbar-width:none]" data-testid="recherche-types">
           {[{ cle: null as string | null, libelle: "Tout", n: total }, ...types].map((t) => {
-            const actif = typeRetenu === t.cle;
+            const active = retainedType === t.cle;
             return (
               <button
                 key={t.cle ?? "tout"}
                 type="button"
-                aria-pressed={actif}
+                aria-pressed={active}
                 onClick={() => {
-                  setTypeChoisi(t.cle);
-                  champ.current?.focus();
+                  setChosenType(t.cle);
+                  field.current?.focus();
                 }}
                 className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune max-md:h-11 ${
-                  actif ? "bg-prune text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:text-encre"
+                  active ? "bg-prune text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:text-encre"
                 }`}
               >
                 {t.libelle}
-                <span className={`tabular-nums ${actif ? "text-white/80" : "text-texte-discret"}`}>{t.n}</span>
+                <span className={`tabular-nums ${active ? "text-white/80" : "text-texte-discret"}`}>{t.n}</span>
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-busy={requete.isFetching || undefined}>
-        {!q && liens.length === 0 ? (
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-busy={query.isFetching || undefined}>
+        {!q && links.length === 0 ? (
           <p className="m-0 px-3 py-6 text-sm text-encre-douce">
             Tape un mot pour chercher dans les tâches, messages, documents, fichiers et événements de tous tes hubs.
           </p>
-        ) : enAttente ? (
+        ) : pending ? (
           <p className="m-0 px-3 py-6 text-sm text-texte-discret">Recherche en cours…</p>
-        ) : requete.isError && !donnees ? (
+        ) : query.isError && !data ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 px-3 py-6">
             <p className="m-0 text-sm">Impossible de lancer la recherche.</p>
             <button
               type="button"
-              onClick={() => void requete.refetch()}
+              onClick={() => void query.refetch()}
               className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
             >
               Réessayer
@@ -476,12 +476,12 @@ export function SpotlightRecherche({
             <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
               Aucun résultat pour «{"\u00a0"}
               {q}
-              {"\u00a0"}»{filtres || criteres.periode === "last_12_months" ? " avec ces filtres." : "."}
+              {"\u00a0"}»{filters || criteria.periode === "last_12_months" ? " avec ces filtres." : "."}
             </p>
-            {criteres.periode === "last_12_months" && (
+            {criteria.periode === "last_12_months" && (
               <button
                 type="button"
-                onClick={etendrePeriode}
+                onClick={extendPeriod}
                 className="inline-flex min-h-11 items-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-prune focus-visible:outline-2 focus-visible:outline-prune"
               >
                 Chercher sur toute la période
@@ -490,42 +490,42 @@ export function SpotlightRecherche({
           </div>
         ) : (
           <ul id={`${base}-liste`} role="listbox" aria-label="Résultats" className="m-0 flex list-none flex-col gap-1 p-0">
-            {groupesVus.map((g) => (
+            {seenGroups.map((g) => (
               <li key={g.titre} role="presentation">
                 <h2 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold text-encre-douce">
                   {q ? `${g.titre} (${g.liens.length})` : g.titre}
                 </h2>
                 <ul role="group" aria-label={q ? `${g.titre} (${g.liens.length})` : g.titre} className="m-0 flex list-none flex-col p-0">
-                  {g.liens.map((lien) => {
-                    const i = liens.findIndex((l) => l.cle === lien.cle);
-                    const actif = i === index;
-                    const commun = {
-                      id: lien.id,
+                  {g.liens.map((link) => {
+                    const i = links.findIndex((l) => l.cle === link.cle);
+                    const active = i === index;
+                    const shared = {
+                      id: link.id,
                       role: "option" as const,
-                      "aria-selected": actif,
+                      "aria-selected": active,
                       tabIndex: -1 as const,
-                      className: optionCls(actif),
-                      onMouseEnter: () => choisir(i),
+                      className: optionCls(active),
+                      onMouseEnter: () => choose(i),
                     };
                     return (
-                      <li key={lien.cle} role="presentation">
-                        {lien.interne ? (
+                      <li key={link.cle} role="presentation">
+                        {link.interne ? (
                           <Link
-                            to={lien.interne}
-                            {...commun}
+                            to={link.interne}
+                            {...shared}
                             onClick={(e) => {
-                              if (suivreModificateur(e)) return;
+                              if (followModifier(e)) return;
                               onRelacher();
                             }}
                           >
-                            {lien.noeud}
+                            {link.node}
                           </Link>
-                        ) : lien.href ? (
-                          <a href={lien.href} {...commun}>
-                            {lien.noeud}
+                        ) : link.href ? (
+                          <a href={link.href} {...shared}>
+                            {link.node}
                           </a>
                         ) : (
-                          <div {...commun}>{lien.noeud}</div>
+                          <div {...shared}>{link.node}</div>
                         )}
                       </li>
                     );
@@ -535,14 +535,14 @@ export function SpotlightRecherche({
             ))}
           </ul>
         )}
-        {donnees?.tronque && <p className="m-0 px-3 pt-2 text-sm text-encre-douce">{resultats.length} premiers résultats, précise ta recherche.</p>}
-        {donnees?.personne_ignoree && (
+        {data?.tronque && <p className="m-0 px-3 pt-2 text-sm text-encre-douce">{results.length} premiers résultats, précise ta recherche.</p>}
+        {data?.personne_ignoree && (
           <p className="m-0 px-3 pt-2 text-sm text-encre-douce">Cette personne n'est pas dans les hubs de la recherche : le filtre par auteur est ignoré.</p>
         )}
-        {lierAdresse && filtres && (
+        {linkAddress && filters && (
           <p className="m-0 flex flex-wrap items-center gap-2 px-3 pt-2 text-sm text-encre-douce">
             Filtres de l'adresse appliqués.
-            <button type="button" onClick={effacerFiltres} className="font-bold text-prune underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune">
+            <button type="button" onClick={clearFilters} className="font-bold text-prune underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune">
               Effacer les filtres
             </button>
           </p>
@@ -561,22 +561,22 @@ export function SpotlightRecherche({
   );
 }
 
-function Pastille({ children }: { children: ReactNode }) {
+function Badge({ children }: { children: ReactNode }) {
   return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">{children}</span>;
 }
 
-function Corps({ titre, badges }: { titre: string; badges: (string | null)[] }) {
+function Body({ titre: title, badges }: { titre: string; badges: (string | null)[] }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{titre}</span>
+      <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{title}</span>
       {badges.filter(Boolean).map((b) => (
-        <Pastille key={b}>{b}</Pastille>
+        <Badge key={b}>{b}</Badge>
       ))}
     </span>
   );
 }
 
-function Extrait({ segments }: { segments: Segment[] }) {
+function Excerpt({ segments }: { segments: Segment[] }) {
   return (
     <span className="line-clamp-2 text-sm text-encre-douce [overflow-wrap:anywhere]">
       {segments.map((m, i) =>
@@ -592,20 +592,20 @@ function Extrait({ segments }: { segments: Segment[] }) {
   );
 }
 
-function CorpsResultat({ r, hub }: { r: Resultat; hub: string | null }) {
+function ResultBody({ r, hub }: { r: Result; hub: string | null }) {
   return (
     <span className="flex w-full flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">{r.type_label}</span>
-        {hub && <Pastille>{hub}</Pastille>}
+        {hub && <Badge>{hub}</Badge>}
         {r.annule && <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold tracking-wide text-encre-douce uppercase">Annulé</span>}
       </span>
       <span className={`text-[15px] font-bold [overflow-wrap:anywhere] ${r.annule ? "text-texte-discret line-through" : "text-encre"}`}>
         {r.title || "Sans titre"}
         {r.annule && <span className="sr-only"> (annulé)</span>}
       </span>
-      {r.extrait && <Extrait segments={r.extrait} />}
-      {r.evenement && quand(r.evenement) && <span className="text-sm text-encre-douce">{quand(r.evenement)}</span>}
+      {r.extrait && <Excerpt segments={r.extrait} />}
+      {r.evenement && when(r.evenement) && <span className="text-sm text-encre-douce">{when(r.evenement)}</span>}
       {r.tache && (
         <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">
           {r.tache.faite ? "Faite" : "À faire"}
@@ -617,24 +617,24 @@ function CorpsResultat({ r, hub }: { r: Resultat; hub: string | null }) {
         {r.contenant && ` · ${r.contenant}`}
         {r.auteur && ` · ${r.auteur}`}
         {" · "}
-        <time dateTime={r.date}>{dateHeure(r.date)}</time>
+        <time dateTime={r.date}>{hourDate(r.date)}</time>
       </span>
     </span>
   );
 }
 
-function CorpsConversation({ c, hub }: { c: Conversation; hub: string | null }) {
+function ConversationBody({ c, hub }: { c: Conversation; hub: string | null }) {
   return (
     <span className="flex w-full flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">{c.label}</span>
-        {hub && <Pastille>{hub}</Pastille>}
+        {hub && <Badge>{hub}</Badge>}
       </span>
       <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{c.lieu}</span>
-      <Extrait segments={c.extrait} />
+      <Excerpt segments={c.extrait} />
       <span className="text-xs text-texte-discret">
         {c.auteur && `${c.auteur} · `}
-        <time dateTime={c.date}>{dateHeure(c.date)}</time>
+        <time dateTime={c.date}>{hourDate(c.date)}</time>
       </span>
     </span>
   );

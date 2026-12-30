@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import type { OpenSession } from "../../../api/academyVenues";
-import { plageCourte } from "../../../lib/dates";
+import { shortRange } from "../../../lib/dates";
 import { Icon } from "../../../ui/Icon";
 import { SearchSelect } from "../../../ui/SearchSelect";
-import { focus } from "../CadreAcademy";
+import { focus } from "../AcademyLayout";
 import type { Criteria } from "./criteria";
 import { NEEDS } from "./fit";
 
@@ -17,7 +17,7 @@ export function CriteriaFields({ criteria: c, sessions }: { criteria: Criteria; 
     { valeur: "", libelle: NEW_ACTIVITY },
     ...sessions.map((s) => ({
       valeur: String(s.id),
-      libelle: [s.name, plageCourte(s.starts_on, s.ends_on)].filter(Boolean).join(" · "),
+      libelle: [s.name, shortRange(s.starts_on, s.ends_on)].filter(Boolean).join(" · "),
       groupe: s.venue_id === null ? "Sans lieu" : "Avec un lieu",
     })),
   ].sort((a, b) => Number(a.valeur !== "") - Number(b.valeur !== "") || Number(("groupe" in a && a.groupe) === "Avec un lieu") - Number(("groupe" in b && b.groupe) === "Avec un lieu"));
@@ -27,10 +27,10 @@ export function CriteriaFields({ criteria: c, sessions }: { criteria: Criteria; 
       <div className="min-w-0 flex-[1_1_300px]">
         <SearchSelect
           etiquette="Je cherche un lieu pour"
-          etiquetteVisible={`${label} !mb-[3px]`}
+          visibleLabel={`${label} !mb-[3px]`}
           options={options}
           valeur={c.session ? String(c.session) : ""}
-          onChoisir={(v) => c.setSession(sessions.find((s) => String(s.id) === v) ?? null)}
+          onChoose={(v) => c.setSession(sessions.find((s) => String(s.id) === v) ?? null)}
           testId="venue-session"
         />
       </div>
@@ -89,7 +89,7 @@ function People({ id, value, onChange }: { id: string; value: number; onChange: 
         className={`w-10 border-0 bg-transparent p-0 text-center text-base font-black text-encre ${focus} focus-visible:-outline-offset-2`}
       />
       <button type="button" aria-label="Une personne de plus" onClick={() => onChange(value + 1)} className={step}>
-        <Icon name="ajouter" size={15} />
+        <Icon name="add" size={15} />
       </button>
     </div>
   );

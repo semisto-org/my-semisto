@@ -637,11 +637,11 @@ function useSaveMailContact<T>(save: (input: T) => Promise<{ contact: SavedConta
 export const useCreateMailContact = () => useSaveMailContact((fields: MailContactFields) => api("/mail/contacts", { method: "POST", body: fields }));
 export const useAddContactEmail = () => useSaveMailContact(({ id, email }: { id: number; email: string }) => api(`/mail/contacts/${id}/emails`, { method: "POST", body: { email } }));
 
-const usePlaces = (path: string) =>
+const useSeats = (path: string) =>
   useQuery({ queryKey: [KEY, path], queryFn: ({ signal }) => api<{ places: MailPlace[] }>(`/mail/${path}`, { signal }).then((r) => r.places) });
 
-export const useMailTaskPlaces = () => usePlaces("task-places");
-export const useMailFilingPlaces = () => usePlaces("filing-places");
+export const useMailTaskSeats = () => useSeats("task-places");
+export const useMailFilingSeats = () => useSeats("filing-places");
 
 /** Who may be given a task there. */
 export const useMailTaskPeople = (place: string) =>
@@ -722,8 +722,8 @@ export function useMailPresence(id: number, writing: boolean) {
     const say = () => {
       if (document.visibilityState !== "visible") return;
       void api<{ presences: MailPresence[]; notifications_read: number }>(`/mail/conversations/${id}/presence`, { method: "PUT", body: { writing } })
-        .then(({ presences, notifications_read }) => {
-          client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences });
+        .then(({ presences: attendances, notifications_read }) => {
+          client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences: attendances });
           // What the bell said about it has been seen.
           if (notifications_read > 0) void Promise.all([client.invalidateQueries({ queryKey: ["my-notifications"] }), client.invalidateQueries({ queryKey: homeQueryKey })]);
         })

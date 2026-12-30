@@ -9,89 +9,89 @@ import {
   type EventComposerNew,
   type Scope,
 } from "../../api/events";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { SearchableList } from "../../ui/SearchableList";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
 import { Breadcrumb, LoadState } from "../meetings/Common";
-import { EventForm, refusEvenement, type Submit } from "./EventForm";
-import { champsPourLaSerie } from "./serie";
+import { EventForm, eventRefusal, type Submit } from "./EventForm";
+import { fieldsForSeries } from "./series";
 
 // The pages of the event composer: /events/new (v1 `/calendar/new`) and
 // /events/:eventId/edit (v1 `/schedule_entries/:id/edit`), with the delete
 // gesture of the v1 event menu, scoped on a series.
 
-const titre = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre outline-none";
+const titleClass = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre outline-none";
 
 // The heading takes the focus on arrival, as on the other v2 screens.
-function useTitreFocus(pret: boolean) {
+function useFocusTitle(ready: boolean) {
   const ref = useRef<HTMLHeadingElement>(null);
-  const fait = useRef(false);
+  const done = useRef(false);
   useEffect(() => {
-    if (pret && !fait.current) {
-      fait.current = true;
+    if (ready && !done.current) {
+      done.current = true;
       ref.current?.focus();
     }
-  }, [pret]);
+  }, [ready]);
   return ref;
 }
 
 // A refusal said again, even word for word, mounts a new role=alert (its key
 // is the turn), so a screen reader announces it again.
-function useErreur() {
-  const [erreur, setEtat] = useState<{ texte: string; tour: number } | null>(null);
+function useError() {
+  const [error, setState] = useState<{ texte: string; tour: number } | null>(null);
   const tours = useRef(0);
-  const setErreur = (texte: string | null) => setEtat(texte === null ? null : { texte, tour: ++tours.current });
-  return [erreur, setErreur] as const;
+  const setError = (text: string | null) => setState(text === null ? null : { texte: text, tour: ++tours.current });
+  return [error, setError] as const;
 }
 
 // « Annuler » revient là d'où l'on vient (v1 : le calendrier du projet). Le chemin de retour est borné à une
 // adresse interne : l'app React (`/app/…`, jamais `//`, `..` ni schéma) ou le calendrier du hub (`/calendar…`).
-export function retourBorne(brut: string | null): string | null {
-  if (!brut || !/^\/(app\/|calendar(\?|$))[^\s\\]*$/.test(brut) || brut.includes("..") || brut.includes("//")) return null;
-  return brut.startsWith("/app/") ? brut.slice(4) : brut;
+export function boundBack(raw: string | null): string | null {
+  if (!raw || !/^\/(app\/|calendar(\?|$))[^\s\\]*$/.test(raw) || raw.includes("..") || raw.includes("//")) return null;
+  return raw.startsWith("/app/") ? raw.slice(4) : raw;
 }
 
 // Deep links (`/app/events/new`) open the composer on the Agenda in a panel.
 export function EventNew() {
   const [params] = useSearchParams();
-  const suivant = new URLSearchParams();
+  const next = new URLSearchParams();
   const date = params.get("date");
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) suivant.set("date", date);
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) next.set("date", date);
   const hub = params.get("hub");
-  if (hub && /^\d{1,12}$/.test(hub)) suivant.set("hub", hub);
+  if (hub && /^\d{1,12}$/.test(hub)) next.set("hub", hub);
   const target = params.get("target_project_id");
-  if (target) suivant.set("target_project_id", target);
+  if (target) next.set("target_project_id", target);
   const nextFrom = params.get("next_from");
-  if (nextFrom && /^\d+$/.test(nextFrom)) suivant.set("next_from", nextFrom);
-  const retour = params.get("return_to");
-  if (retour) suivant.set("return_to", retour);
-  suivant.set("new", "1");
-  return <Navigate to={`/agenda?${suivant}`} replace />;
+  if (nextFrom && /^\d+$/.test(nextFrom)) next.set("next_from", nextFrom);
+  const back = params.get("return_to");
+  if (back) next.set("return_to", back);
+  next.set("new", "1");
+  return <Navigate to={`/agenda?${next}`} replace />;
 }
 
-export function NouveauEvenementContenu({
+export function NewContentEvent({
   c,
   onHubChange,
   onSuccess,
   onCancel,
-  retour = "/agenda",
+  retour: back = "/agenda",
 }: {
   c: EventComposerNew;
   onHubChange: (id: string) => void;
-  onSuccess: (jour: string) => void;
+  onSuccess: (day: string) => void;
   onCancel: () => void;
   retour?: string;
 }) {
-  const annulerParLien = retour.startsWith("/calendar");
-  const creer = useCreateEvent();
-  const [erreur, setErreur] = useErreur();
-  const choixDuHub =
+  const cancelByLink = back.startsWith("/calendar");
+  const create = useCreateEvent();
+  const [error, setError] = useError();
+  const hubChoice =
     c.hubs.length > 1 ? (
-      <ListeCherchable
+      <SearchableList
         etiquette="Hub"
-        etiquetteVisible="font-bold text-encre"
+        visibleLabel="font-bold text-encre"
         options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
         valeur={String(c.hub.id)}
-        onChoisir={onHubChange}
+        onChoose={onHubChange}
         testId="event-hub"
       />
     ) : null;
@@ -99,7 +99,7 @@ export function NouveauEvenementContenu({
   if (c.no_project)
     return (
       <div className="flex flex-col gap-4">
-        {choixDuHub}
+        {hubChoice}
         <p className="m-0 text-encre" data-testid="event-no-project">
           Crée d'abord un projet pour y ajouter un événement.
         </p>
@@ -109,13 +109,13 @@ export function NouveauEvenementContenu({
       </div>
     );
 
-  const envoyer = ({ fields, target }: Submit) => {
-    setErreur(null);
-    creer.mutate(
+  const send = ({ fields, target }: Submit) => {
+    setError(null);
+    create.mutate(
       { hubId: c.hub.id, target, fields },
       {
         onSuccess: () => onSuccess(fields.starts_at.slice(0, 10)),
-        onError: (e) => setErreur(refusEvenement(e)),
+        onError: (e) => setError(eventRefusal(e)),
       },
     );
   };
@@ -123,7 +123,7 @@ export function NouveauEvenementContenu({
   return (
     <EventForm
       isNew
-      before={choixDuHub}
+      before={hubChoice}
       initial={{
         title: c.prefill?.title ?? "",
         // The next edition's date is left empty on purpose: the composer asks for it.
@@ -149,11 +149,11 @@ export function NouveauEvenementContenu({
       pole={c.pole_id}
       facilitators={c.facilitators}
       submitLabel="Ajouter l'événement"
-      submitting={creer.isPending}
-      error={erreur}
-      cancelTo={retour}
-      onCancel={annulerParLien ? undefined : onCancel}
-      onSubmit={envoyer}
+      submitting={create.isPending}
+      error={error}
+      cancelTo={back}
+      onCancel={cancelByLink ? undefined : onCancel}
+      onSubmit={send}
     />
   );
 }
@@ -161,26 +161,26 @@ export function NouveauEvenementContenu({
 export function EventEdit() {
   const { eventId } = useParams();
   const composer = useEventComposerEdit(eventId);
-  const h1 = useTitreFocus(Boolean(composer.data));
+  const h1 = useFocusTitle(Boolean(composer.data));
   const e = composer.data;
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }, ...(e ? [{ label: e.title, to: `/events/${e.id}` }] : [])]} current="Modifier l'événement" />
-      <h1 ref={h1} tabIndex={-1} className={titre}>
+      <h1 ref={h1} tabIndex={-1} className={titleClass}>
         Modifier l'événement
       </h1>
       <LoadState query={composer} what="Cet événement">
-        {e && <Edition e={e} />}
+        {e && <Editing e={e} />}
       </LoadState>
     </div>
   );
 }
 
-function Edition({ e }: { e: EventComposerEdit }) {
+function Editing({ e }: { e: EventComposerEdit }) {
   const navigate = useNavigate();
-  const modifier = useUpdateEvent(e.id);
-  const [erreur, setErreur] = useErreur();
-  const retour = `/events/${e.id}`;
+  const edit = useUpdateEvent(e.id);
+  const [error, setError] = useError();
+  const back = `/events/${e.id}`;
 
   if (!e.can_write)
     return (
@@ -188,31 +188,31 @@ function Edition({ e }: { e: EventComposerEdit }) {
         <p className="m-0 text-encre" data-testid="event-read-only">
           Tu ne fais que lire ce projet : l'événement ne se change pas d'ici.
         </p>
-        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to={back} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'événement
         </Link>
       </div>
     );
 
-  const envoyer = ({ fields: saisis, target, scope }: Submit) => {
-    setErreur(null);
-    const pourLaSerie = champsPourLaSerie(saisis, scope, e, e.series_starts && { starts: e.series_starts });
-    if ("erreur" in pourLaSerie) {
-      setErreur(pourLaSerie.erreur);
+  const send = ({ fields: entered, target, scope }: Submit) => {
+    setError(null);
+    const forSeries = fieldsForSeries(entered, scope, e, e.series_starts && { starts: e.series_starts });
+    if ("erreur" in forSeries) {
+      setError(forSeries.erreur);
       return;
     }
-    const { fields } = pourLaSerie;
+    const { fields } = forSeries;
     // Calendrier unique : l'événement ne change plus de projet (la liste n'en propose qu'un, ou aucun).
-    const deplace = e.projects.length > 1 && target !== String(e.project_id);
-    modifier.mutate(
-      { hubId: e.hub_id, scope, targetProjectId: deplace ? target : undefined, fields },
+    const moved = e.projects.length > 1 && target !== String(e.project_id);
+    edit.mutate(
+      { hubId: e.hub_id, scope, targetProjectId: moved ? target : undefined, fields },
       {
         onSuccess: () => {
-          const projet = e.projects.find((p) => p.value === target)?.label;
-          const message = deplace && projet ? `Événement mis à jour et déplacé dans « ${projet} ».` : "Événement mis à jour.";
-          void navigate(`/agenda?date=${saisis.starts_at.slice(0, 10)}`, { state: { message } });
+          const project = e.projects.find((p) => p.value === target)?.label;
+          const message = moved && project ? `Événement mis à jour et déplacé dans « ${project} ».` : "Événement mis à jour.";
+          void navigate(`/agenda?date=${entered.starts_at.slice(0, 10)}`, { state: { message } });
         },
-        onError: (err) => setErreur(refusEvenement(err)),
+        onError: (err) => setError(eventRefusal(err)),
       },
     );
   };
@@ -248,12 +248,12 @@ function Edition({ e }: { e: EventComposerEdit }) {
         facilitators={e.facilitators}
         oldVersionUrl={`/schedule_entries/${e.id}/edit?ancienne=1`}
         submitLabel="Enregistrer"
-        submitting={modifier.isPending}
-        error={erreur}
-        cancelTo={retour}
-        onSubmit={envoyer}
+        submitting={edit.isPending}
+        error={error}
+        cancelTo={back}
+        onSubmit={send}
       />
-      <Suppression e={e} />
+      <Deletion e={e} />
     </div>
   );
 }
@@ -262,26 +262,26 @@ function Edition({ e }: { e: EventComposerEdit }) {
 // of a series, « Cet événement », « Celui-ci et les suivants » and « Toute la
 // série ». Each asks first, as the v1 confirmation does; the question takes
 // the focus, and Annuler gives it back to the entry pressed.
-function Suppression({ e }: { e: EventComposerEdit }) {
+function Deletion({ e }: { e: EventComposerEdit }) {
   const navigate = useNavigate();
-  const supprimer = useDeleteEvent(e.id);
-  const [demande, setDemande] = useState<Scope | null>(null);
-  const [erreur, setErreur] = useErreur();
+  const remove = useDeleteEvent(e.id);
+  const [request, setRequest] = useState<Scope | null>(null);
+  const [error, setError] = useError();
   const question = useRef<HTMLParagraphElement>(null);
-  const boutons = useRef<Partial<Record<Scope, HTMLButtonElement | null>>>({});
-  const [rendreA, setRendreA] = useState<Scope | null>(null);
+  const buttons = useRef<Partial<Record<Scope, HTMLButtonElement | null>>>({});
+  const [renderA, setRenderA] = useState<Scope | null>(null);
 
   useEffect(() => {
-    if (demande) question.current?.focus();
-  }, [demande]);
+    if (request) question.current?.focus();
+  }, [request]);
   useEffect(() => {
-    if (rendreA && !demande) {
-      boutons.current[rendreA]?.focus();
-      setRendreA(null);
+    if (renderA && !request) {
+      buttons.current[renderA]?.focus();
+      setRenderA(null);
     }
-  }, [rendreA, demande]);
+  }, [renderA, request]);
 
-  const entrees: [Scope, string][] = e.in_series
+  const entries: [Scope, string][] = e.in_series
     ? [
         ["this", "Cet événement"],
         ["following", "Celui-ci et les suivants"],
@@ -289,20 +289,20 @@ function Suppression({ e }: { e: EventComposerEdit }) {
       ]
     : [["this", "Supprimer"]];
 
-  const annuler = () => {
-    const s = demande;
-    setDemande(null);
-    setRendreA(s);
+  const cancel = () => {
+    const s = request;
+    setRequest(null);
+    setRenderA(s);
   };
 
-  const confirmer = () => {
-    if (!demande || supprimer.isPending) return;
-    setErreur(null);
-    supprimer.mutate(
-      { hubId: e.hub_id, scope: demande },
+  const confirm = () => {
+    if (!request || remove.isPending) return;
+    setError(null);
+    remove.mutate(
+      { hubId: e.hub_id, scope: request },
       {
         onSuccess: () => void navigate("/agenda", { state: { message: "Événement supprimé." } }),
-        onError: (err) => setErreur(refusEvenement(err, "supprimé")),
+        onError: (err) => setError(eventRefusal(err, "supprimé")),
       },
     );
   };
@@ -312,7 +312,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
       <h2 id="event-delete-title" className="m-0 text-xl font-extrabold text-encre">
         Supprimer
       </h2>
-      {demande ? (
+      {request ? (
         <div
           role="group"
           aria-labelledby="event-delete-question"
@@ -320,49 +320,49 @@ function Suppression({ e }: { e: EventComposerEdit }) {
           onKeyDown={(k) => {
             if (k.key === "Escape") {
               k.preventDefault();
-              annuler();
+              cancel();
             }
           }}
         >
           <p id="event-delete-question" ref={question} tabIndex={-1} className="m-0 font-bold text-alerte outline-none">
-            {demande === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
+            {request === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              aria-disabled={supprimer.isPending || undefined}
-              onClick={confirmer}
-              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              aria-disabled={remove.isPending || undefined}
+              onClick={confirm}
+              className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
               data-testid="event-delete-confirm"
             >
-              {supprimer.isPending ? "Suppression…" : "Oui, supprimer"}
+              {remove.isPending ? "Suppression…" : "Oui, supprimer"}
             </button>
-            <button type="button" onClick={annuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
+            <button type="button" onClick={cancel} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}>
               Annuler
             </button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {entrees.map(([scope, libelle]) => (
+          {entries.map(([scope, label]) => (
             <button
               key={scope}
               ref={(el) => {
-                boutons.current[scope] = el;
+                buttons.current[scope] = el;
               }}
               type="button"
-              onClick={() => setDemande(scope)}
-              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
+              onClick={() => setRequest(scope)}
+              className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}
               data-testid={`event-delete-${scope}`}
             >
-              {libelle}
+              {label}
             </button>
           ))}
         </div>
       )}
-      {erreur && (
-        <p key={erreur.tour} role="alert" className="m-0 font-bold text-alerte">
-          {erreur.texte}
+      {error && (
+        <p key={error.tour} role="alert" className="m-0 font-bold text-alerte">
+          {error.texte}
         </p>
       )}
     </section>

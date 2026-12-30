@@ -2,15 +2,15 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
 import {
   useDeliverPaymentPlan,
-  useEcheancePayee,
+  usePaidDueDate,
   useRemovePaymentPlan,
   useSavePaymentPlan,
   useUnmarkInstallment,
-  type Inscription,
+  type RegistrationDetails,
   type PaymentPlanRow,
 } from "../../api/academySession";
-import { lireMontantPositif, versSaisieCourte } from "../../lib/montantSaisi";
-import { euros } from "./EnteteSession";
+import { readPositifAmount, toShortInput } from "../../lib/enteredAmount";
+import { euros } from "./SessionHeader";
 
 // The payment plan of one registration, in its « Encaisser » panel, after the
 // v1 `participant_lists/_payment_plan`. You can:
@@ -19,7 +19,7 @@ import { euros } from "./EnteteSession";
 // - send the plan to the person, or remove it after confirming;
 // - pose or rewrite it: one row per installment (amount, date, optional
 //   label), with the total against what is due.
-// Amounts are read like everywhere (`lireMontantPositif`, the twin of the
+// Amounts are read like everywhere (`readPositifAmount`, the twin of the
 // server's `MontantSaisi`). The server refuses what does not read with the row
 // named; the screen says it first, on that field. Rewriting a plan never
 // touches what is already paid: it covers the new installments in order.
@@ -40,19 +40,19 @@ const PILL: Record<string, string> = {
 const longDay = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
+const IMPERSONATION_REFUSAL = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
 
 // What the server says when it refuses, in words for the person.
-export function planErrorText(e: unknown, outil = false): string {
+export function planErrorText(e: unknown, tool = false): string {
   if (e instanceof ApiError) {
     const message = (e.details as { error?: { message?: string } } | undefined)?.error?.message;
-    if (e.code === "impersonation_refused") return message || REFUS_PRISE_D_IDENTITE;
+    if (e.code === "impersonation_refused") return message || IMPERSONATION_REFUSAL;
     if (e.code === "invalid_payment_plan" && message) return message;
     if (e.code === "no_email") return "Rien n'est parti : pas d'adresse e-mail, ou l'inscription est annulée.";
     if (e.code === "no_payment_plan") return "Cette inscription n'a plus d'échéancier.";
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "not_unmarkable") return message ?? "Seul un paiement coché à la main se décoche ici.";
-    if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
+    if (e.code === "read_only_project") return `Tu ne fais que lire ${tool ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
   }
   return "Ça n'a pas marché : réessaie.";
 }
@@ -61,7 +61,7 @@ type Row = { key: number; amount: string; dueOn: string; label: string };
 type Fault = { row: number; field: "amount" | "due_on"; text: string; n: number };
 
 export type PaymentPlanProps = {
-  registration: Inscription;
+  registration: RegistrationDetails;
   listId: number;
   reminderDays: { before: number; after: number };
   // The Academy inbox that gets a copy of the plan and its reminders (AcademyMailer::ACADEMY_INBOX).
@@ -74,9 +74,9 @@ export type PaymentPlanProps = {
   outil?: boolean;
 };
 
-export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, outil = false }: PaymentPlanProps) {
+export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, outil: tool = false }: PaymentPlanProps) {
   const plan = r.echeancier;
-  const markPaid = useEcheancePayee(listId);
+  const markPaid = usePaidDueDate(listId);
   const unmark = useUnmarkInstallment(listId);
   const deliver = useDeliverPaymentPlan(listId);
   const remove = useRemovePaymentPlan(listId);
@@ -109,14 +109,14 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
         announce(said);
         focusAfterReread(what, from);
       },
-      (e) => setError(planErrorText(e, outil)),
+      (e) => setError(planErrorText(e, tool)),
     );
   };
 
   return (
     <div className="flex flex-col gap-3 sm:col-span-2" data-testid="payment-plan">
       <div className="flex flex-col gap-1">
-        <h4 id={`${prefix}-heading`} data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce outline-none">
+        <h4 id={`${prefix}-heading`} data-schedule-title tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce outline-none">
           Échéancier
         </h4>
         <p className="m-0 text-xs text-texte-discret">
@@ -151,7 +151,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                 {e.prelevement?.etat === "processing" && !e.payee ? null : !e.payee ? (
                   <button
                     type="button"
-                    data-marquer-payee
+                    data-mark-paid
                     aria-disabled={busy || undefined}
                     aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
                     onClick={() =>
@@ -215,7 +215,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                     },
                     (e) => {
                       setConfirming(false);
-                      setError(planErrorText(e, outil));
+                      setError(planErrorText(e, tool));
                       focusAfter(`${prefix}-remove`);
                     },
                   );
@@ -245,7 +245,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setError(null);
                   deliver.mutateAsync({ registrationId: r.id }).then(
                     (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à ${ccEmail}.`),
-                    (e) => setError(planErrorText(e, outil)),
+                    (e) => setError(planErrorText(e, tool)),
                   );
                 }}
                 className={secondary}
@@ -293,7 +293,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           registration={r}
           listId={listId}
           autoFocus={!!plan}
-          outil={outil}
+          outil={tool}
           onSaved={(from) => {
             announce(`Échéancier de ${r.nom} enregistré.`);
             setEditing(false);
@@ -322,13 +322,13 @@ function PlanForm({
   registration: r,
   listId,
   autoFocus,
-  outil,
+  outil: tool,
   onSaved,
   onCancel,
 }: {
   id: string;
   prefix: string;
-  registration: Inscription;
+  registration: RegistrationDetails;
   listId: number;
   autoFocus: boolean;
   outil: boolean;
@@ -338,7 +338,7 @@ function PlanForm({
   const save = useSavePaymentPlan(listId);
   const plan = r.echeancier;
   const [rows, setRows] = useState<Row[]>(() =>
-    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: versSaisieCourte(e.montant_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
+    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: toShortInput(e.montant_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
   );
   const [fault, setFault] = useState<Fault | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -358,7 +358,7 @@ function PlanForm({
   };
 
   // The total of what reads, against what is due: said under the rows.
-  const readable = rows.map((row) => lireMontantPositif(row.amount));
+  const readable = rows.map((row) => readPositifAmount(row.amount));
   const total = readable.reduce<number>((sum, c) => sum + (c ?? 0), 0);
   const due = r.paiement.du_cents;
 
@@ -385,8 +385,8 @@ function PlanForm({
         onError: (x) => {
           const field = x instanceof ApiError ? (x.details as { error?: { field?: string } } | undefined)?.error?.field : undefined;
           const match = field?.match(/^installments\.(\d+)\.(amount|due_on)$/);
-          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x, outil) });
-          else setServerError(planErrorText(x, outil));
+          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x, tool) });
+          else setServerError(planErrorText(x, tool));
         },
       },
     );

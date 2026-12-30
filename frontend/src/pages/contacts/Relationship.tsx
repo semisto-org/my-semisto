@@ -14,10 +14,10 @@ import {
   useNoteInteraction,
   useRelationship,
   useRemoveInteraction,
-  useSetReferent,
+  useSetLead,
   useSetRole,
   useTaskPeople,
-  useTaskPlaces,
+  useTaskSeats,
   type FeedInteraction,
   type FeedItem,
   type InteractionKind,
@@ -28,25 +28,25 @@ import {
   useAskNovaSummary,
   useNovaSummary,
 } from "../../api/contactRelationship";
-import type { FicheContactCrm } from "../../api/contacts";
-import type { Mentionnable } from "../../api/messagerie";
+import type { CrmContactRecord } from "../../api/contacts";
+import type { Mentionable } from "../../api/messaging";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS, IconButton } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { TextField } from "../../ui/Fields";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { OrganisationLogo } from "../../ui/OrganisationLogo";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { SearchableList } from "../../ui/SearchableList";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
-import { Tiroir } from "../../ui/Tiroir";
-import { carte, Lien } from "../academy/annuaire/Cadre";
+import { SideDrawer } from "../../ui/Drawer";
+import { card as cardClass, AppLink } from "../academy/directory/Layout";
 import { DrawerFoot, DrawerHead } from "../mail/Drawer";
 import { NovaMark } from "../mail/Nova";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { Coordonnees } from "./Fiche";
+import { RichEditor, type EditorHandle } from "../messaging/RichEditor";
+import { Coordinates } from "./Record";
 
 // The « Relation » tab of a contact's card (CRM lot 1, mock-up of 2026-12-24):
 // what was said with the person, typed and dated, in one feed with the emails
@@ -64,10 +64,10 @@ export const KINDS: Record<
   InteractionKind,
   { label: string; icon: IconName; title: string }
 > = {
-  call: { label: "Appel", icon: "telephone", title: "Appel" },
-  meeting: { label: "Rencontre", icon: "rencontre", title: "Rencontre" },
+  call: { label: "Appel", icon: "phone", title: "Appel" },
+  meeting: { label: "Rencontre", icon: "meeting", title: "Rencontre" },
   email: { label: "E-mail", icon: "mail", title: "E-mail" },
-  visit: { label: "Visite", icon: "lieu", title: "Visite" },
+  visit: { label: "Visite", icon: "place", title: "Visite" },
   linkedin: { label: "LinkedIn", icon: "linkedin", title: "LinkedIn" },
   note: { label: "Note", icon: "notes", title: "Note" },
 };
@@ -151,9 +151,9 @@ const dueLabel = (due: string | null) =>
     ? `avant le ${new Date(`${due}T12:00:00`).toLocaleDateString("fr-BE", { day: "numeric", month: "short" })}`
     : "sans échéance";
 
-export function RelationshipTab({ d }: { d: FicheContactCrm }) {
+export function RelationshipTab({ d }: { d: CrmContactRecord }) {
   const query = useRelationship(d.contact.id);
-  if (echecInitial(query)) return <Echec quoi="la relation" requete={query} />;
+  if (initialFailure(query)) return <Failure quoi="la relation" query={query} />;
   if (!query.data)
     return <Skeleton lignes={6} label="Chargement de la relation" />;
   return (
@@ -163,10 +163,10 @@ export function RelationshipTab({ d }: { d: FicheContactCrm }) {
   );
 }
 
-function RelationshipView({ r, d }: { r: Relationship; d: FicheContactCrm }) {
+function RelationshipView({ r, d }: { r: Relationship; d: CrmContactRecord }) {
   const [planning, setPlanning] = useState(false);
   const open = r.tasks.filter((t) => !t.done);
-  const mentionables = useMemo<Mentionnable[]>(
+  const mentionables = useMemo<Mentionable[]>(
     () =>
       r.people
         .filter((p) => p.id !== r.me)
@@ -198,24 +198,24 @@ function RelationshipView({ r, d }: { r: Relationship; d: FicheContactCrm }) {
         aria-label="Suivi"
         className="flex min-w-0 flex-col gap-4 [grid-area:side]"
       >
-        <ReferentCard r={r} />
+        <CardLead r={r} />
         {r.organisations.length > 0 && <OrganisationsCard r={r} />}
         <section
           aria-labelledby="t-coordonnees"
-          className={`${carte} flex flex-col gap-3 p-5`}
+          className={`${cardClass} flex flex-col gap-3 p-5`}
         >
           <div className="flex items-center justify-between gap-2">
             <h2 id="t-coordonnees" className={SECTION}>
               Coordonnées
             </h2>
-            <Lien
+            <AppLink
               url={`/app/contacts/${r.contact.id}?tab=fiche`}
               className={`text-secondaire ${LINK}`}
             >
               Voir la fiche
-            </Lien>
+            </AppLink>
           </div>
-          <Coordonnees c={d.contact} column />
+          <Coordinates c={d.contact} column />
         </section>
       </aside>
       {planning && (
@@ -273,14 +273,14 @@ function Composer({
   onPlan,
 }: {
   contactId: number;
-  mentionables: Mentionnable[];
+  mentionables: Mentionable[];
   onPlan: () => void;
 }) {
   const [kind, setKind] = useState<InteractionKind>("call");
   const [day, setDay] = useState(today);
   const [plan, setPlan] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const editor = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const note = useNoteInteraction(contactId);
   const toast = useToast();
   const name = useId();
@@ -299,7 +299,7 @@ function Composer({
       { kind, occurred_at: day || today(), body },
       {
         onSuccess: () => {
-          editor.current?.vider();
+          editor.current?.empty();
           setDay(today());
           toast("Échange noté");
           if (plan) {
@@ -322,13 +322,13 @@ function Composer({
       onSubmit={submit}
       noValidate
       aria-label="Noter un échange"
-      className={`${carte} flex flex-col gap-3 p-4 sm:p-5`}
+      className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <KindPicker value={kind} onChange={setKind} name={name} />
         <DayField value={day} onChange={setDay} />
       </div>
-      <EditeurRiche
+      <RichEditor
         ref={editor}
         id={`${name}-body`}
         label="Ce qui s'est dit"
@@ -336,7 +336,7 @@ function Composer({
         initial=""
         mentionnables={mentionables}
         hauteur="min-h-20"
-        barreFixe
+        fixedBar
         invalid={!!error}
         describedBy={error ? `${name}-error` : undefined}
       />
@@ -413,7 +413,7 @@ function Feed({
   mentionables,
 }: {
   r: Relationship;
-  mentionables: Mentionnable[];
+  mentionables: Mentionable[];
 }) {
   const groups = byPeriod(r.feed);
   return (
@@ -506,7 +506,7 @@ function FeedRow({
 }: {
   item: FeedItem;
   contactId: number;
-  mentionables: Mentionnable[];
+  mentionables: Mentionable[];
 }) {
   switch (item.type) {
     case "interaction":
@@ -533,12 +533,12 @@ function FeedRow({
             {item.title && item.snippet && " : "}
             {item.snippet}
           </p>
-          <Lien
+          <AppLink
             url={item.url}
             className={`mt-1 inline-flex min-h-11 items-center text-secondaire md:min-h-0 ${LINK}`}
           >
             Ouvrir la conversation dans Mail
-          </Lien>
+          </AppLink>
         </Row>
       );
     case "registration":
@@ -555,9 +555,9 @@ function FeedRow({
               ? `Session du ${new Date(`${item.from}T12:00:00`).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" })}, `
               : ""}
             {item.status.toLowerCase()}.{" "}
-            <Lien url={item.url} className={LINK}>
+            <AppLink url={item.url} className={LINK}>
               Voir la session
-            </Lien>
+            </AppLink>
           </p>
         </Row>
       );
@@ -565,12 +565,12 @@ function FeedRow({
       return (
         <Row
           tone={TONES.request}
-          icon="drapeau"
+          icon="flag"
           title={`Demande ouverte : ${item.title}`}
           at={item.at}
           automatic
         >
-          <Lien
+          <AppLink
             url={item.url}
             className={`mt-1.5 flex flex-wrap items-center gap-2 rounded-2xl border border-encre/10 bg-white px-3.5 py-2.5 no-underline hover:border-encre/25 ${FOCUS}`}
           >
@@ -587,7 +587,7 @@ function FeedRow({
                 <Avatar name={item.owner.name} size={22} outline={false} />
               )}
             </span>
-          </Lien>
+          </AppLink>
         </Row>
       );
     case "created":
@@ -611,7 +611,7 @@ function InteractionRow({
 }: {
   item: FeedInteraction;
   contactId: number;
-  mentionables: Mentionnable[];
+  mentionables: Mentionable[];
 }) {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -639,13 +639,13 @@ function InteractionRow({
       {item.mine &&
         (removing ? (
           <div className="mt-2">
-            <ConfirmationEnLigne
+            <ConfirmationOnline
               texte="Supprimer cet échange ?"
               libelle="Supprimer"
               danger
               envoi={remove.isPending}
-              onAnnuler={() => setRemoving(false)}
-              onConfirmer={() =>
+              onCancel={() => setRemoving(false)}
+              onConfirm={() =>
                 remove.mutate(item.interaction_id, {
                   onSuccess: () => toast("Échange supprimé"),
                 })
@@ -682,13 +682,13 @@ function InteractionEditor({
 }: {
   item: FeedInteraction;
   contactId: number;
-  mentionables: Mentionnable[];
+  mentionables: Mentionable[];
   onDone: () => void;
 }) {
   const [kind, setKind] = useState(item.kind);
   const [day, setDay] = useState(dayOf(item.at));
   const [error, setError] = useState<string | null>(null);
-  const editor = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const correct = useCorrectInteraction(contactId);
   const name = useId();
   const submit = (e: FormEvent) => {
@@ -716,20 +716,20 @@ function InteractionEditor({
         onSubmit={submit}
         noValidate
         aria-label="Corriger l'échange"
-        className={`${carte} flex flex-col gap-3 p-4`}
+        className={`${cardClass} flex flex-col gap-3 p-4`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <KindPicker value={kind} onChange={setKind} name={name} />
           <DayField value={day} onChange={setDay} />
         </div>
-        <EditeurRiche
+        <RichEditor
           ref={editor}
           id={`${name}-body`}
           label="Ce qui s'est dit"
           initial={item.body_source_html}
           mentionnables={mentionables}
           hauteur="min-h-20"
-          barreFixe
+          fixedBar
         />
         {error && (
           <p role="alert" className="m-0 text-secondaire font-bold text-alerte">
@@ -776,7 +776,7 @@ function NovaSummaryCard({ r }: { r: Relationship }) {
   return (
     <section
       aria-labelledby="t-nova"
-      className={`${carte} flex flex-col gap-2 p-5`}
+      className={`${cardClass} flex flex-col gap-2 p-5`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="t-nova" className={`${SECTION} flex items-center gap-2`}>
@@ -830,23 +830,23 @@ function NextActionCard({
   return (
     <section
       aria-labelledby="t-prochaine"
-      className={`flex flex-col gap-3 rounded-[22px] p-5 ${next ? "bg-post-it" : `${carte}`}`}
+      className={`flex flex-col gap-3 rounded-[22px] p-5 ${next ? "bg-post-it" : `${cardClass}`}`}
     >
       <h2
         id="t-prochaine"
         className={`${SECTION} flex items-center gap-1.5 ${next ? "text-encre" : ""}`}
       >
-        <Icon name="heures" size={14} />
+        <Icon name="hours" size={14} />
         Prochaine action
       </h2>
       {next ? (
         <>
-          <Lien
+          <AppLink
             url={next.url}
             className={`text-[17px] font-black leading-snug text-encre no-underline hover:underline ${FOCUS}`}
           >
             {next.title}
-          </Lien>
+          </AppLink>
           <div className="flex flex-wrap items-center justify-between gap-2 text-secondaire text-encre-douce">
             <span className="inline-flex items-center gap-2">
               {next.assignee && <Avatar name={next.assignee.name} size={22} />}
@@ -859,7 +859,7 @@ function NextActionCard({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
-              icone={<Icon name="check" size={15} />}
+              icon={<Icon name="check" size={15} />}
               aria-disabled={complete.isPending || undefined}
               onClick={() =>
                 complete.mutate(next.id, {
@@ -878,9 +878,9 @@ function NextActionCard({
             <ul className="m-0 flex list-none flex-col gap-1 border-t border-encre/10 p-0 pt-2 text-secondaire">
               {later.map((t) => (
                 <li key={t.id}>
-                  <Lien url={t.url} className={LINK}>
+                  <AppLink url={t.url} className={LINK}>
                     {t.title}
-                  </Lien>{" "}
+                  </AppLink>{" "}
                   <span className="text-encre-douce">
                     · {dueLabel(t.due_on)}
                   </span>
@@ -905,30 +905,30 @@ function NextActionCard({
   );
 }
 
-function ReferentCard({ r }: { r: Relationship }) {
+function CardLead({ r }: { r: Relationship }) {
   const [changing, setChanging] = useState(false);
-  const set = useSetReferent(r.contact.id);
+  const set = useSetLead(r.contact.id);
   const toast = useToast();
   const ref = r.referent;
   return (
     <section
       aria-labelledby="t-referent"
-      className={`${carte} flex flex-col gap-3 p-5`}
+      className={`${cardClass} flex flex-col gap-3 p-5`}
     >
       <h2 id="t-referent" className={SECTION}>
         Référent·e
       </h2>
       {changing ? (
-        <ListeCherchable
+        <SearchableList
           etiquette="Qui suit la relation"
-          etiquetteVisible={LABEL}
+          visibleLabel={LABEL}
           compact
           options={[
             { valeur: NOBODY, libelle: "Personne" },
             ...r.people.map((p) => ({ valeur: String(p.id), libelle: p.name })),
           ]}
           valeur={ref ? String(ref.id) : NOBODY}
-          onChoisir={(v) =>
+          onChoose={(v) =>
             set.mutate(v === NOBODY ? null : Number(v), {
               onSuccess: () => {
                 setChanging(false);
@@ -973,7 +973,7 @@ function OrganisationsCard({ r }: { r: Relationship }) {
   return (
     <section
       aria-labelledby="t-organisation"
-      className={`${carte} flex flex-col gap-2 p-5`}
+      className={`${cardClass} flex flex-col gap-2 p-5`}
     >
       <h2 id="t-organisation" className={SECTION}>
         {r.organisations.length > 1 ? "Organisations" : "Organisation"}
@@ -1042,12 +1042,12 @@ function OrganisationRow({
     <li className="flex items-center gap-3">
       <OrganisationLogo name={o.name} src={o.logo_url} size={40} />
       <span className="min-w-0 flex-1">
-        <Lien
+        <AppLink
           url={o.url}
           className={`block font-bold text-encre no-underline hover:underline ${FOCUS}`}
         >
           {o.name}
-        </Lien>
+        </AppLink>
         <span className="block text-secondaire text-encre-douce">
           {[o.role, others].filter(Boolean).join(" · ") || "Rôle à préciser"}
         </span>
@@ -1061,7 +1061,7 @@ function OrganisationRow({
         onClick={() => setEditing(true)}
         className="flex-none"
       >
-        <Icon name="crayon" size={15} />
+        <Icon name="pencil" size={15} />
       </IconButton>
     </li>
   );
@@ -1094,31 +1094,31 @@ function NextActionDrawer({
   r: Relationship;
   onClose: () => void;
 }) {
-  const places = useTaskPlaces();
+  const seats = useTaskSeats();
   const titleId = useId();
   const [changed, setChanged] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const close = () => (changed ? setLeaving(true) : onClose());
   return (
-    <Tiroir titreId={titleId} onFermer={close}>
+    <SideDrawer titleId={titleId} onClose={close}>
       <div className="flex h-full flex-col">
         <DrawerHead
           titleId={titleId}
           title="Prochaine action"
           onClose={close}
         />
-        {echecInitial(places) ? (
+        {initialFailure(seats) ? (
           <div className="px-4 py-5 md:px-7">
-            <Echec quoi="les projets et les listes" requete={places} />
+            <Failure quoi="les projets et les listes" query={seats} />
           </div>
-        ) : !places.data ? (
+        ) : !seats.data ? (
           <div className="px-4 py-5 md:px-7">
             <Skeleton lignes={5} label="Chargement" />
           </div>
         ) : (
           <NextActionForm
             r={r}
-            places={places.data}
+            places={seats.data}
             onChanged={() => setChanged(true)}
             onCancel={close}
             onCreated={onClose}
@@ -1126,22 +1126,22 @@ function NextActionDrawer({
         )}
       </div>
       {leaving && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre="Fermer sans fixer l'action ?"
           libelle="Fermer"
-          onConfirmer={onClose}
-          onAnnuler={() => setLeaving(false)}
+          onConfirm={onClose}
+          onCancel={() => setLeaving(false)}
         >
           Ce que tu as écrit sera perdu.
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
 function NextActionForm({
   r,
-  places,
+  places: seats,
   onChanged,
   onCancel,
   onCreated,
@@ -1158,14 +1158,14 @@ function NextActionForm({
       : `Relancer ${r.contact.first_name}`,
   );
   const [place, setPlace] = useState(MINE);
-  const [assignee, setAssignee] = useState(String(r.me));
+  const [assigned, setAssigned] = useState(String(r.me));
   const [dueOn, setDueOn] = useState("");
   const [tried, setTried] = useState(false);
   const people = useTaskPeople(place);
   const create = useCreateNextAction(r.contact.id);
   const toast = useToast();
-  const given = people.data?.some((p) => String(p.id) === assignee)
-    ? assignee
+  const given = people.data?.some((p) => String(p.id) === assigned)
+    ? assigned
     : NOBODY;
   const error = refusal(create.error);
   const submit = (e: FormEvent) => {
@@ -1203,30 +1203,30 @@ function NextActionForm({
             tried && !title.trim() ? "Écris ce qu'il y a à faire." : undefined
           }
         />
-        <ListeCherchable
+        <SearchableList
           etiquette="Où"
-          etiquetteVisible={LABEL}
+          visibleLabel={LABEL}
           compact
-          options={places.map((p) => ({
+          options={seats.map((p) => ({
             valeur: p.value,
             libelle: p.name ?? "Mes tâches",
             groupe: GROUPS[p.kind],
           }))}
           valeur={place}
-          onChoisir={(v) => {
+          onChoose={(v) => {
             setPlace(v);
             onChanged();
           }}
         />
         {place !== MINE &&
-          (echecInitial(people) ? (
-            <Echec quoi="les personnes" requete={people} />
+          (initialFailure(people) ? (
+            <Failure quoi="les personnes" query={people} />
           ) : !people.data ? (
             <Skeleton lignes={1} label="Chargement des personnes" />
           ) : (
-            <ListeCherchable
+            <SearchableList
               etiquette="Pour qui"
-              etiquetteVisible={LABEL}
+              visibleLabel={LABEL}
               compact
               options={[
                 { valeur: NOBODY, libelle: "Personne pour l'instant" },
@@ -1236,8 +1236,8 @@ function NextActionForm({
                 })),
               ]}
               valeur={given}
-              onChoisir={(v) => {
-                setAssignee(v);
+              onChoose={(v) => {
+                setAssigned(v);
                 onChanged();
               }}
             />

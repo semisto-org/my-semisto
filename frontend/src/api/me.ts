@@ -47,12 +47,12 @@ export const meQueryKey = ["me"] as const;
 
 // Le serveur dit, dans le HTML, que la session est celle du portail (balise
 // `session-kind`) : la barre se choisit avant que /me n'ait répondu.
-export function sessionMembreSeuleDeLaPage(doc: Document = document) {
+export function pageSingleMemberSession(doc: Document = document) {
   return doc.querySelector('meta[name="session-kind"]')?.getAttribute("content") === "member_only";
 }
 
-export function estSessionMembreSeule(me: Me | undefined, doc: Document = document) {
-  return me ? me.session_kind === "member_only" : sessionMembreSeuleDeLaPage(doc);
+export function isSingleMemberSession(me: Me | undefined, doc: Document = document) {
+  return me ? me.session_kind === "member_only" : pageSingleMemberSession(doc);
 }
 
 export function useMe() {
@@ -65,7 +65,7 @@ export function useMe() {
 
 // « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub (Réglages
 // du hub, Administratif, Academy…). Tout ce qui est en cache vient de l'ancien hub : on le relit.
-export function useChoisirHub() {
+export function useChooseHub() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (hubId: number) => api<{ current_hub: { id: number; name: string } }>("/my/current_hub", { method: "PUT", body: { hub_id: hubId } }),

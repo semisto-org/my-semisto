@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnteteSessionApi } from "./academyPresences";
+import type { ApiSessionHeader } from "./academyAttendances";
 import { api } from "./client";
 
 // L'onglet « E-mails » d'une session Academy (GET /my/academy/sessions/:id/emails,
@@ -10,11 +10,11 @@ import { api } from "./client";
 // (POST /participants/:id/catch_up_messages) et relancer un envoi en échec
 // (POST /participant_lists/:id/messages/:id/retry).
 
-export type CelluleMatrice = { sent_at: string; label: string } | null;
+export type MatrixCell = { sent_at: string; label: string } | null;
 
 export type PageEmails = {
   id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   can_write: boolean;
   write_url: string | null;
   messages: { id: number; subject: string; status: "sending" | "sent" | "failed"; status_label: string; meta: string; url: string }[];
@@ -26,7 +26,7 @@ export type PageEmails = {
   };
   matrix: {
     kinds: { value: string; label: string; short: string }[];
-    rows: { registration_id: number; name: string; url: string; cells: CelluleMatrice[] }[];
+    rows: { registration_id: number; name: string; url: string; cells: MatrixCell[] }[];
   };
   upcoming: {
     type: { name: string; url: string | null } | null;
@@ -38,7 +38,7 @@ export type PageEmails = {
 
 export type PageMessage = {
   id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   emails_url: string;
   can_retry: boolean;
   subject: string;
@@ -57,10 +57,10 @@ export type PageMessage = {
 
 // Le formulaire « Écrire aux participant·es » (GET /my/academy/sessions/:id/messages/new,
 // v1 `messages#new`) ; `from` : un e-mail d'une autre session d'où repartir.
-export type FichierProche = { id: number; name: string; size: number; size_label: string };
-export type FormulaireMessage = {
+export type NearFile = { id: number; name: string; size: number; size_label: string };
+export type MessageForm = {
   id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   emails_url: string;
   channel: string;
   candidates: { registration_id: number; name: string | null; email: string | null; checked: boolean }[];
@@ -72,12 +72,12 @@ export type FormulaireMessage = {
   footer_hint: string;
   max_bytes: number;
   files_hint: string;
-  documents: FichierProche[];
+  documents: NearFile[];
   reusable: { id: number; label: string }[];
-  source: { id: number; subject: string; body_html: string; recipients_mode: "bcc" | "visible"; reused_from: string; files: FichierProche[] } | null;
+  source: { id: number; subject: string; body_html: string; recipients_mode: "bcc" | "visible"; reused_from: string; files: NearFile[] } | null;
 };
 
-export type EnvoiMessage = {
+export type MessageSending = {
   subject: string;
   body: string;
   recipients_mode: string;
@@ -89,11 +89,11 @@ export type EnvoiMessage = {
   carried_file_ids: number[];
 };
 
-const cleSession = (id: string | number) => ["academy", "session", String(id)];
+const sessionKey = (id: string | number) => ["academy", "session", String(id)];
 
 export function useEmails(id: string | undefined) {
   return useQuery({
-    queryKey: [...cleSession(id ?? ""), "emails"],
+    queryKey: [...sessionKey(id ?? ""), "emails"],
     queryFn: () => api<{ academy_session_emails: PageEmails }>(`/my/academy/sessions/${id}/emails`).then((r) => r.academy_session_emails),
     enabled: Boolean(id),
   });
@@ -102,34 +102,34 @@ export function useEmails(id: string | undefined) {
 // Un envoi encore en file se relit seul, comme la page v1 se rechargeait.
 export function useMessage(id: string | undefined, messageId: string | undefined) {
   return useQuery({
-    queryKey: [...cleSession(id ?? ""), "messages", messageId ?? ""],
+    queryKey: [...sessionKey(id ?? ""), "messages", messageId ?? ""],
     queryFn: () => api<{ academy_session_message: PageMessage }>(`/my/academy/sessions/${id}/messages/${messageId}`).then((r) => r.academy_session_message),
     enabled: Boolean(id && messageId),
     refetchInterval: (q) => (q.state.data?.status === "sending" ? 4000 : false),
   });
 }
 
-export function useFormulaireMessage(id: string | undefined, from: string | null) {
+export function useMessageForm(id: string | undefined, from: string | null) {
   return useQuery({
-    queryKey: [...cleSession(id ?? ""), "messages", "new", from ?? ""],
+    queryKey: [...sessionKey(id ?? ""), "messages", "new", from ?? ""],
     queryFn: () =>
-      api<{ academy_session_message_form: FormulaireMessage }>(`/my/academy/sessions/${id}/messages/new${from ? `?from=${encodeURIComponent(from)}` : ""}`).then(
+      api<{ academy_session_message_form: MessageForm }>(`/my/academy/sessions/${id}/messages/new${from ? `?from=${encodeURIComponent(from)}` : ""}`).then(
         (r) => r.academy_session_message_form,
       ),
     enabled: Boolean(id),
     // Un formulaire en cours ne se recharge pas sous les doigts ; repartir d'un
     // autre e-mail garde l'écran en place le temps du chargement.
     staleTime: Infinity,
-    placeholderData: (avant) => avant,
+    placeholderData: (before) => before,
     refetchOnWindowFocus: false,
   });
 }
 
-export function useEcrire(sessionId: number) {
+export function useWrite(sessionId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: EnvoiMessage) => api<{ message: { id: number } }>(`/participant_lists/${sessionId}/messages`, { method: "POST", body: corps }),
-    onSuccess: () => client.invalidateQueries({ queryKey: [...cleSession(sessionId), "emails"] }),
+    mutationFn: (body: MessageSending) => api<{ message: { id: number } }>(`/participant_lists/${sessionId}/messages`, { method: "POST", body: body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [...sessionKey(sessionId), "emails"] }),
   });
 }
 
@@ -138,7 +138,7 @@ export function useCatchUp(sessionId: number) {
   return useMutation({
     mutationFn: ({ registrationId, dismiss }: { registrationId: number; dismiss: boolean }) =>
       api<{ sent_count: number; dismissed?: boolean }>(`/participants/${registrationId}/catch_up_messages`, { method: "POST", body: dismiss ? { dismiss: true } : {} }),
-    onSettled: () => client.invalidateQueries({ queryKey: cleSession(sessionId) }),
+    onSettled: () => client.invalidateQueries({ queryKey: sessionKey(sessionId) }),
   });
 }
 
@@ -146,6 +146,6 @@ export function useRetry(sessionId: number, messageId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api(`/participant_lists/${sessionId}/messages/${messageId}/retry`, { method: "POST" }),
-    onSettled: () => client.invalidateQueries({ queryKey: cleSession(sessionId) }),
+    onSettled: () => client.invalidateQueries({ queryKey: sessionKey(sessionId) }),
   });
 }

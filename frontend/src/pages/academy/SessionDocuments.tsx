@@ -10,12 +10,12 @@ import {
   type SessionDocument,
   type SessionDocumentsPage,
 } from "../../api/academySessionDocuments";
-import { tailleLisible } from "../../api/envoiDirect";
+import { readableSize } from "../../api/directUpload";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton, boutonCreer, carte, focus } from "./CadreAcademy";
-import { EnteteSession } from "./EnteteSession";
-import { FilSession } from "./Presences";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { button as buttonClass, createButton as createButtonClass, card as cardClass, focus } from "./AcademyLayout";
+import { SessionHeader } from "./SessionHeader";
+import { SessionThread } from "./Attendances";
 
 // L'onglet « Documents » d'une session, d'après l'écran v1 `training_documents/index` :
 // les documents GÉNÉRAUX d'abord (plan d'accès, liste de matériel), puis une
@@ -24,7 +24,7 @@ import { FilSession } from "./Presences";
 // la même action. Sur une ligne : télécharger, renommer en place, retirer (la
 // corbeille du projet, après une confirmation qui nomme le document).
 
-const secondary = `${bouton} border border-encre/20 bg-white text-encre`;
+const secondary = `${buttonClass} border border-encre/20 bg-white text-encre`;
 const small = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold ${focus}`;
 const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
@@ -51,7 +51,7 @@ export function SessionDocuments() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="Documents" />
+      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Documents" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des documents…
@@ -60,7 +60,7 @@ export function SessionDocuments() {
         page.isError && !notFound ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les documents.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${buttonClass} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
@@ -69,7 +69,7 @@ export function SessionDocuments() {
         )
       ) : (
         <>
-          <EnteteSession entete={page.data.entete} actif="documents" />
+          <SessionHeader entete={page.data.entete} actif="documents" />
           <Tab d={page.data} />
         </>
       )}
@@ -118,7 +118,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             aria-expanded={open}
             aria-controls={open ? "session-document-deposit" : undefined}
             onClick={() => (open ? close(false) : setOpen(true))}
-            className={boutonCreer}
+            className={createButtonClass}
             data-testid="new-document"
           >
             <span aria-hidden="true">+</span>Ajouter des documents
@@ -153,7 +153,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
           {d.can_write && (
             <>
               <p className="m-0 max-w-xl text-texte-discret">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
-              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={boutonCreer} data-testid="new-document">
+              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={createButtonClass} data-testid="new-document">
                 <span aria-hidden="true">+</span>Ajouter des documents
               </button>
             </>
@@ -199,7 +199,7 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
       announceProgress(`Envoi : ${reached * 25} %`);
     }
   };
-  const limit = tailleLisible(d.max_bytes);
+  const limit = readableSize(d.max_bytes);
 
   useEffect(() => input.current?.focus(), []);
 
@@ -234,7 +234,7 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
   };
 
   return (
-    <section id="session-document-deposit" aria-labelledby="session-document-deposit-title" className={`${carte} p-5`}>
+    <section id="session-document-deposit" aria-labelledby="session-document-deposit-title" className={`${cardClass} p-5`}>
       <h3 id="session-document-deposit-title" className="m-0 text-lg font-black text-encre">
         Ajouter des documents
       </h3>
@@ -300,10 +300,10 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
           {deposit.isPending ? progressAnnouncement : ""}
         </p>
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
-          <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {deposit.isPending ? "Dépôt en cours…" : "Déposer"}
           </button>
-          <button type="button" onClick={onCancel} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
+          <button type="button" onClick={onCancel} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>
@@ -327,7 +327,7 @@ function Group({
 }) {
   const titleId = `documents-${group.key}`;
   return (
-    <section aria-labelledby={titleId} className={`${carte} overflow-hidden`} data-testid="documents-group">
+    <section aria-labelledby={titleId} className={`${cardClass} overflow-hidden`} data-testid="documents-group">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-encre/7 px-4 py-3">
         <h3 id={titleId} className="m-0 text-base font-extrabold text-encre">
           {group.title}
@@ -364,7 +364,7 @@ function Row({
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const team = doc.origin === "team";
-  const meta = [doc.bytes !== null ? tailleLisible(doc.bytes) : null, doc.uploaded_on ? shortDate(doc.uploaded_on) : null].filter(Boolean);
+  const meta = [doc.bytes !== null ? readableSize(doc.bytes) : null, doc.uploaded_on ? shortDate(doc.uploaded_on) : null].filter(Boolean);
 
   const stopRenaming = () => {
     setRenaming(false);
@@ -455,17 +455,17 @@ function Row({
 
       {confirming && (
         <div className="mt-3">
-          <ConfirmationEnLigne
+          <ConfirmationOnline
             texte={`Retirer « ${doc.name} » ? Le document part à la corbeille du projet et disparaît de My Semisto ; tu peux l'y restaurer.`}
             libelle="Retirer"
             danger
             envoi={remove.isPending}
             testId="document-remove-confirm"
-            onAnnuler={() => {
+            onCancel={() => {
               setConfirming(false);
               requestAnimationFrame(() => removeButton.current?.focus());
             }}
-            onConfirmer={() =>
+            onConfirm={() =>
               remove.mutate(doc.recording_id, {
                 onSuccess: () => {
                   onAnnounce("Document retiré : il est dans la corbeille du projet.");
@@ -551,7 +551,7 @@ function RenameForm({
       <button type="submit" aria-disabled={pending || undefined} className={`${secondary} aria-disabled:cursor-wait aria-disabled:opacity-70`}>
         {pending ? "En cours…" : "Renommer"}
       </button>
-      <button type="button" onClick={onCancel} className={`${bouton} text-encre-douce`}>
+      <button type="button" onClick={onCancel} className={`${buttonClass} text-encre-douce`}>
         Annuler
       </button>
       {error && (

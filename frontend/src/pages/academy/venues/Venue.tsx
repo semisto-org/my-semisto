@@ -2,14 +2,14 @@ import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useVenue, type Venue as VenueData, type VenuePhoto, type VenueSheet } from "../../../api/academyVenues";
 import { RichText } from "../../../components/RichText";
-import { moisAnnee } from "../../../lib/dates";
-import { useEcranLarge } from "../../../lib/ecranLarge";
-import { lienItineraireTexte } from "../../../lib/itineraire";
-import { classesBouton } from "../../../ui/Button";
+import { yearMonth } from "../../../lib/dates";
+import { useWideScreen } from "../../../lib/wideScreen";
+import { textDirectionsLink } from "../../../lib/directions";
+import { classesButton } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { Icon, type IconName } from "../../../ui/Icon";
 import { Breadcrumb } from "../../../ui/Navigation";
-import { carte, focus, Lien, useLentille } from "../CadreAcademy";
+import { card as cardClass, focus, AppLink, useLens } from "../AcademyLayout";
 import { AddPhoto } from "./AddPhoto";
 import { ChooseButton } from "./choose";
 import { useCriteria, VENUES } from "./criteria";
@@ -22,7 +22,7 @@ import { Reserved } from "./Reserved";
 
 export function Venue() {
   const id = Number(useParams().id);
-  const allowed = useLentille();
+  const allowed = useLens();
   const request = useVenue(Number.isInteger(id) ? id : 0, allowed === true);
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-4 md:gap-6">
@@ -45,7 +45,7 @@ function subtitle(v: VenueData) {
 function Sheet({ d }: { d: VenueSheet }) {
   const v = d.venue;
   const c = useCriteria();
-  const wide = useEcranLarge();
+  const wide = useWideScreen();
   const [adding, setAdding] = useState(false);
   const session = d.sessions.find((s) => s.id === c.session) ?? null;
   const edit = `${VENUES}/${v.id}/edit`;
@@ -58,7 +58,7 @@ function Sheet({ d }: { d: VenueSheet }) {
           <Breadcrumb items={[{ libelle: "Lieux", to: c.to() }, { libelle: v.name }]} />
         ) : (
           <Link to={c.to()} className={`-mt-2 inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-prune no-underline ${focus}`}>
-            <Icon name="chevronGauche" size={18} />
+            <Icon name="chevronLeft" size={18} />
             Lieux
           </Link>
         )}
@@ -69,8 +69,8 @@ function Sheet({ d }: { d: VenueSheet }) {
           </div>
           {wide && (
             <div data-page-actions="" className="flex flex-wrap gap-2">
-              <Link to={edit} className={classesBouton("secondary", true)}>
-                <Icon name="crayon" size={15} />
+              <Link to={edit} className={classesButton("secondary", true)}>
+                <Icon name="pencil" size={15} />
                 Modifier
               </Link>
               <ChooseButton venue={v} session={session} sessions={d.sessions} />
@@ -84,17 +84,17 @@ function Sheet({ d }: { d: VenueSheet }) {
       {!wide && (
         <div className="flex gap-2">
           {v.address && (
-            <a href={lienItineraireTexte(v.address)} target="_blank" rel="noopener noreferrer" className={`${classesBouton("secondary")} !h-[46px] flex-1 !px-2`}>
-              <Icon name="lieu" size={17} />
+            <a href={textDirectionsLink(v.address)} target="_blank" rel="noopener noreferrer" className={`${classesButton("secondary")} !h-[46px] flex-1 !px-2`}>
+              <Icon name="place" size={17} />
               Itinéraire
             </a>
           )}
-          <button type="button" onClick={() => setAdding(true)} className={`${classesBouton("secondary")} !h-[46px] flex-1 !px-2`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${classesButton("secondary")} !h-[46px] flex-1 !px-2`}>
             <Icon name="camera" size={17} />
             Ajouter une photo
           </button>
-          <Link to={edit} aria-label="Modifier" className={`${classesBouton("secondary")} !h-[46px] !w-[46px] flex-none !px-0`}>
-            <Icon name="crayon" size={17} />
+          <Link to={edit} aria-label="Modifier" className={`${classesButton("secondary")} !h-[46px] !w-[46px] flex-none !px-0`}>
+            <Icon name="pencil" size={17} />
           </Link>
         </div>
       )}
@@ -108,7 +108,7 @@ function Sheet({ d }: { d: VenueSheet }) {
           <History history={v.history} />
         </div>
         <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 max-md:basis-full md:gap-6">
-          <section aria-labelledby="venue-way" className={`${carte} overflow-hidden`}>
+          <section aria-labelledby="venue-way" className={`${cardClass} overflow-hidden`}>
             {v.point && <PointMap point={v.point} label={v.address || v.name} className="h-[190px]" />}
             <div className="px-5 py-[18px]">
               <h2 id="venue-way" className="m-0 mb-1.5 text-[17px] font-black">
@@ -121,14 +121,14 @@ function Sheet({ d }: { d: VenueSheet }) {
                 </p>
               )}
               {v.address && wide && (
-                <a href={lienItineraireTexte(v.address)} target="_blank" rel="noopener noreferrer" className={`${classesBouton("secondary")} mt-3`}>
-                  <Icon name="lieu" size={15} />
+                <a href={textDirectionsLink(v.address)} target="_blank" rel="noopener noreferrer" className={`${classesButton("secondary")} mt-3`}>
+                  <Icon name="place" size={15} />
                   Itinéraire
                 </a>
               )}
             </div>
           </section>
-          <section aria-labelledby="venue-cost" className={`${carte} px-5 py-[18px]`}>
+          <section aria-labelledby="venue-cost" className={`${cardClass} px-5 py-[18px]`}>
             <h2 id="venue-cost" className="m-0 mb-2 text-[17px] font-black">
               Coût
             </h2>
@@ -152,7 +152,7 @@ function Sheet({ d }: { d: VenueSheet }) {
             )}
           </section>
           {(types.length > 0 || v.booking_contact || v.website_url) && (
-            <section aria-labelledby="venue-for" className={`${carte} px-5 py-[18px]`}>
+            <section aria-labelledby="venue-for" className={`${cardClass} px-5 py-[18px]`}>
               <h2 id="venue-for" className="m-0 mb-2.5 text-[17px] font-black">
                 {types.length > 0 ? "Convient pour" : "Contact"}
               </h2>
@@ -180,7 +180,7 @@ function Sheet({ d }: { d: VenueSheet }) {
             </section>
           )}
           {v.old_photo_urls.length > 0 && (
-            <section aria-labelledby="venue-links" className={`${carte} px-5 py-[18px]`}>
+            <section aria-labelledby="venue-links" className={`${cardClass} px-5 py-[18px]`}>
               <h2 id="venue-links" className="m-0 mb-2 text-[17px] font-black">
                 Liens vers des photos
               </h2>
@@ -211,7 +211,7 @@ function Sheet({ d }: { d: VenueSheet }) {
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className={`${carte} px-[18px] py-[18px] md:px-6 md:py-[22px]`}>
+    <section aria-label={title} className={`${cardClass} px-[18px] py-[18px] md:px-6 md:py-[22px]`}>
       <h2 className="m-0 text-lg font-black md:text-[19px]">{title}</h2>
       {hint && <p className="m-0 mt-0.5 text-[13px] text-texte-discret">{hint}</p>}
       <div className="mt-3">{children}</div>
@@ -288,7 +288,7 @@ function History({ history }: { history: VenueData["history"] }) {
   const shown = all ? history : history.slice(0, SHOWN_HISTORY);
   const when = (h: VenueData["history"][number]) => {
     const people = h.cancelled ? "annulée" : `${h.people} ${h.upcoming ? "inscrit·e" : "participant·e"}${h.people > 1 ? "s" : ""}`;
-    return [h.starts_on ? capital(moisAnnee(h.starts_on)) : "Sans date", people].join(" · ");
+    return [h.starts_on ? capital(yearMonth(h.starts_on)) : "Sans date", people].join(" · ");
   };
   return (
     <Card title="Nos activités ici">
@@ -298,9 +298,9 @@ function History({ history }: { history: VenueData["history"] }) {
         <ul className="m-0 list-none p-0">
           {shown.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-1 border-t border-encre/8 py-[11px]">
-              <Lien url={h.url} className={`text-[15px] font-bold text-encre underline-offset-2 hover:underline [&:not(:hover)]:no-underline ${focus}`}>
+              <AppLink url={h.url} className={`text-[15px] font-bold text-encre underline-offset-2 hover:underline [&:not(:hover)]:no-underline ${focus}`}>
                 {h.name}
-              </Lien>
+              </AppLink>
               <span className="text-sm text-texte-discret">{when(h)}</span>
             </li>
           ))}
@@ -329,8 +329,8 @@ function Contact({ text }: { text: string }) {
 
 // ── The photos ─────────────────────────────────────────────────────────────
 
-// The app's own viewer enlarges any image that carries `data-agrandir`.
-const enlarge = (p: VenuePhoto) => ({ tabIndex: 0, role: "button", "data-agrandir": "", "aria-label": p.caption ? `Agrandir la photo : ${p.caption}` : "Agrandir la photo" });
+// The app's own viewer enlarges any image that carries `data-enlarge`.
+const enlarge = (p: VenuePhoto) => ({ tabIndex: 0, role: "button", "data-enlarge": "", "aria-label": p.caption ? `Agrandir la photo : ${p.caption}` : "Agrandir la photo" });
 const named = (p: VenuePhoto, name: string) => p.caption || `Photo de ${name}`;
 
 function NoPhoto({ onAdd }: { onAdd: () => void }) {
@@ -362,13 +362,13 @@ function Gallery({ photos, name, onAdd }: { photos: VenuePhoto[]; name: string; 
         {photos.length > 1 && (
           <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-white p-1">
             <button type="button" aria-label="Photo précédente" onClick={() => turn(-1)} className={arrow}>
-              <Icon name="chevronGauche" size={18} />
+              <Icon name="chevronLeft" size={18} />
             </button>
             <span role="status" className="text-[13px] font-bold">
               {i + 1} sur {photos.length}
             </span>
             <button type="button" aria-label="Photo suivante" onClick={() => turn(1)} className={arrow}>
-              <Icon name="chevronDroite" size={18} />
+              <Icon name="chevronRight" size={18} />
             </button>
           </div>
         )}

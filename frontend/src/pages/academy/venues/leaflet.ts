@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "../../../styles/carte.css";
+import "../../../styles/card.css";
 
 // Leaflet as the other maps load it: on first use only.
 export type Leaflet = typeof import("../../../../../vendor/javascript/leaflet.js");

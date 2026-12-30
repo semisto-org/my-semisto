@@ -5,13 +5,13 @@ import { api } from "./client";
 // (`GET /api/v1/my/academy/sessions/:id`, `:id` = recording de la liste).
 // Types écrits d'après l'entrée OpenAPI `/my/academy/sessions/{id}`.
 
-export type OngletSession = { cle: string; libelle: string; url: string; compte: number | null; solde_cents: number | null };
+export type SessionTab = { cle: string; libelle: string; url: string; compte: number | null; solde_cents: number | null };
 
-export type EtatPaiement = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
+export type PaymentState = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
 
 export type PaymentMethodKey = "bancontact" | "card" | "transfer" | "sepa_debit" | "cash" | "gift_voucher" | "online" | "other";
 
-export type Echeance = {
+export type DueDate = {
   id: number;
   libelle: string | null;
   montant_cents: number;
@@ -25,7 +25,7 @@ export type Echeance = {
   prelevement?: { etat: "processing" | "failed" | "succeeded"; libelle: string; motif: string | null } | null;
 };
 
-export type Inscription = {
+export type RegistrationDetails = {
   id: number;
   participant_id: number;
   nom: string;
@@ -43,7 +43,7 @@ export type Inscription = {
   question: string | null;
   reponse: string | null;
   paiement: {
-    etat: EtatPaiement;
+    etat: PaymentState;
     libelle: string | null;
     attente_jours: number | null;
     place_liberee: boolean;
@@ -59,15 +59,15 @@ export type Inscription = {
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
     trop_percu_cents: number;
   };
-  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number;
-    retard: RetardEcheancier | null;
+  echeancier: { echeances: DueDate[]; reste_cents: number; total_cents: number;
+    retard: ScheduleDelay | null;
     self_service?: boolean;
     prelevement_auto?: { moyen: string | null } | null;
   } | null;
 };
 
 // Où en est le retard d'un échéancier : montant en retard, depuis quand, relances parties et prochaine.
-export type RetardEcheancier = {
+export type ScheduleDelay = {
   en_retard_cents: number;
   echeances: number;
   depuis: string;
@@ -98,7 +98,7 @@ export type PageSession = {
     // Les canaux de la Messagerie du projet de la session ([] si je ne peux pas les lire).
     salons?: { nom: string; url: string }[];
   };
-  onglets: OngletSession[];
+  onglets: SessionTab[];
   reglages: string | null;
   places: { prises: number; capacite: number | null; libres: number | null; en_attente_acompte: number };
   prix: { base_cents: number | null; acompte_cents: number | null; tva: number | null; autres_tarifs: number; packs: number; modifier: string | null };
@@ -113,10 +113,10 @@ export type PageSession = {
     reste_partiel: number;
     reste_sans_paiement: number;
   };
-  inscriptions: Inscription[];
-  a_traiter: Inscription[];
-  liste_attente: Inscription[];
-  annulees: Inscription[];
+  inscriptions: RegistrationDetails[];
+  a_traiter: RegistrationDetails[];
+  liste_attente: RegistrationDetails[];
+  annulees: RegistrationDetails[];
   jours_a_traiter: number;
   inscription_publique: {
     mode: "" | "open" | "invite" | "closed" | "past";
@@ -127,7 +127,7 @@ export type PageSession = {
   emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
   formulaire: {
     tarifs: { id: number; libelle: string }[];
-    statuts: { cle: Inscription["statut"]; libelle: string }[];
+    statuts: { cle: RegistrationDetails["statut"]; libelle: string }[];
     genres_paiement: { cle: string; libelle: string }[];
     // How a payment recorded by hand can have come in.
     payment_methods: { key: PaymentMethodKey; label: string }[];
@@ -138,11 +138,11 @@ export type PageSession = {
 
 // `outil` : la liste d'un outil Participants hors session (`/my/participant_lists/:id`), même forme, même clé de cache
 // (l'id est celui du recording de la liste) : les gestes relisent la page de la même façon.
-export function usePageSession(id: string | undefined, outil = false) {
+export function usePageSession(id: string | undefined, tool = false) {
   return useQuery({
     queryKey: ["academy", "session", id],
     queryFn: ({ signal }) =>
-      api<{ academy_session: PageSession }>(`/my/${outil ? "participant_lists" : "academy/sessions"}/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.academy_session),
+      api<{ academy_session: PageSession }>(`/my/${tool ? "participant_lists" : "academy/sessions"}/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.academy_session),
     enabled: !!id && /^\d+$/.test(id),
     retry: false,
   });
@@ -152,36 +152,36 @@ export function usePageSession(id: string | undefined, outil = false) {
 // leurs gardes : membre du projet qui ÉCRIT (`read_only_project` sinon).
 // Chacun relit la page une fois fait.
 
-function useRelire(listeId: number) {
+function useReread(listId: number) {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: ["academy", "session", String(listeId)] });
+  return () => client.invalidateQueries({ queryKey: ["academy", "session", String(listId)] });
 }
 
-export type NouvelleInscription = { first_name: string; last_name: string; email: string; participant_category_id: number | null; status: string };
+export type NewRegistration = { first_name: string; last_name: string; email: string; participant_category_id: number | null; status: string };
 
 // `Participant.register_manually!` : la personne du hub retrouvée par e-mail, ou créée.
-export function useInscrire(listeId: number) {
-  const relire = useRelire(listeId);
+export function useRegister(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
-    mutationFn: (n: NouvelleInscription) =>
-      api<{ participant: { recording_id: number } }>(`/participant_lists/${listeId}/participants`, { method: "POST", body: n }),
-    onSuccess: relire,
+    mutationFn: (n: NewRegistration) =>
+      api<{ participant: { recording_id: number } }>(`/participant_lists/${listId}/participants`, { method: "POST", body: n }),
+    onSuccess: reread,
   });
 }
 
-export function useChangerStatut(listeId: number) {
-  const relire = useRelire(listeId);
+export function useChangeStatus(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { id: number; status: string }) => api(`/participants/${c.id}`, { method: "PATCH", body: { status: c.status } }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 // « Encaisser » de la v1 : un seul appel. `status: "paid"` fait enregistrer et
 // marquer payé côté serveur (`Payment#mark_paid!`) dans la même transaction :
 // jamais de paiement en attente laissé derrière par un second appel raté.
-export function useEncaisser(listeId: number) {
-  const relire = useRelire(listeId);
+export function useCollect(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: async (c: { participantId: number; montantCents: number; genre: string; methode: PaymentMethodKey }) => {
       const r = await api<{ payment: { id: number } }>(`/payments`, {
@@ -190,38 +190,38 @@ export function useEncaisser(listeId: number) {
       });
       return r.payment;
     },
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 // Annuler un lien de paiement encore ouvert (POST /payments/:id/cancel) : sa
 // page publique et Stripe le refusent ensuite.
-export function useAnnulerLien(listeId: number) {
-  const relire = useRelire(listeId);
+export function useCancelLink(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (paymentId: number) => api(`/payments/${paymentId}/cancel`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
 // « Relancer l'acompte » de la v1 (#1077) : la relance part tout de suite, une
 // fois par jour et par personne (409 `deposit_reminder_already_today`), et
 // seulement s'il reste un acompte à réclamer (422 `nothing_to_remind`).
-export function useRelancerAcompte(listeId: number) {
-  const relire = useRelire(listeId);
+export function useRemindDeposit(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { inscriptionId: number }) =>
       api<{ sent_to: string }>(`/participants/${c.inscriptionId}/remind_deposit`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
-export function useEcheancePayee(listeId: number) {
-  const relire = useRelire(listeId);
+export function usePaidDueDate(listId: number) {
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { inscriptionId: number; echeanceId: number }) =>
       api(`/participants/${c.inscriptionId}/payment_plan/installments/${c.echeanceId}/mark_paid`, { method: "POST" }),
-    onSettled: relire,
+    onSettled: reread,
   });
 }
 
@@ -232,7 +232,7 @@ export function useEcheancePayee(listeId: number) {
 export type PaymentPlanRow = { amount_cents?: number; amount_euros?: ""; due_on: string; label: string };
 
 export function useSavePaymentPlan(listId: number) {
-  const reread = useRelire(listId);
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { registrationId: number; installments: PaymentPlanRow[] }) =>
       api(`/participants/${c.registrationId}/payment_plan`, { method: "POST", body: { installments: c.installments } }),
@@ -241,7 +241,7 @@ export function useSavePaymentPlan(listId: number) {
 }
 
 export function useDeliverPaymentPlan(listId: number) {
-  const reread = useRelire(listId);
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { registrationId: number }) => api<{ sent_to: string }>(`/participants/${c.registrationId}/payment_plan/deliver`, { method: "POST" }),
     onSettled: reread,
@@ -249,7 +249,7 @@ export function useDeliverPaymentPlan(listId: number) {
 }
 
 export function useRemovePaymentPlan(listId: number) {
-  const reread = useRelire(listId);
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { registrationId: number }) => api(`/participants/${c.registrationId}/payment_plan`, { method: "DELETE" }),
     onSettled: reread,
@@ -257,7 +257,7 @@ export function useRemovePaymentPlan(listId: number) {
 }
 
 export function useUnmarkInstallment(listId: number) {
-  const reread = useRelire(listId);
+  const reread = useReread(listId);
   return useMutation({
     mutationFn: (c: { registrationId: number; installmentId: number }) =>
       api(`/participants/${c.registrationId}/payment_plan/installments/${c.installmentId}/unmark_paid`, { method: "POST" }),
@@ -268,7 +268,7 @@ export function useUnmarkInstallment(listId: number) {
 // Weekly Academy 2026-12-16 : le parcours d'inscription d'une session
 // (`GET /api/v1/my/academy/sessions/:id/funnel`) : visiteurs de sa page
 // semisto.org et de son formulaire (Plausible), inscriptions (My Semisto), sources.
-export type ParcoursInscription = {
+export type RegistrationJourney = {
   configured: boolean;
   since: string;
   form_tracked_since: string;
@@ -279,10 +279,10 @@ export type ParcoursInscription = {
   error: "unavailable" | null;
 };
 
-export function useParcoursInscription(id: string | undefined) {
+export function useRegistrationJourney(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "session", id, "funnel"],
-    queryFn: ({ signal }) => api<ParcoursInscription>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/funnel`, { signal }),
+    queryFn: ({ signal }) => api<RegistrationJourney>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/funnel`, { signal }),
     enabled: !!id && /^\d+$/.test(id),
     retry: false,
     staleTime: 5 * 60 * 1000,

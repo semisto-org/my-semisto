@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { counter, horodatage } from "./MeetingVoices";
+import { counter, timestamp } from "./MeetingVoices";
 
 const ME = {
   me: {
@@ -41,13 +41,13 @@ function serve(refuse: Record<string, [number, string]> = {}, canWrite = true) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       if (method !== "GET") calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return ok({ error: { code: refusal[1] } }, refusal[0]);
       if (path === "/recordings/40/transcript/attribution") return ok({ attribution: ATTRIBUTION });
       if (path === "/my/meetings/40") return ok({ meeting: { id: 40, title: "Réunion d'équipe", can_write: canWrite } });
       if (method === "PATCH" && path === "/recordings/40/transcript/voices") return ok({ transcript: ATTRIBUTION.transcript });
@@ -74,8 +74,8 @@ afterEach(() => {
 
 describe("Attribuer les voix", () => {
   it("formats the timestamps and the counter", () => {
-    expect(horodatage(83)).toBe("1:23");
-    expect(horodatage(3725)).toBe("1:02:05");
+    expect(timestamp(83)).toBe("1:23");
+    expect(timestamp(3725)).toBe("1:02:05");
     expect(counter(1, 3)).toBe("1 voix sur 3 attribuée");
     expect(counter(2, 3)).toBe("2 voix sur 3 attribuées");
   });
@@ -87,9 +87,9 @@ describe("Attribuer les voix", () => {
     expect(screen.getByTestId("voices-counter")).toHaveTextContent("0 voix sur 2 attribuée");
     expect(screen.getByTestId("voices-player")).toBeInTheDocument();
     const rows = screen.getAllByTestId("voices-row") as [HTMLElement, HTMLElement];
-    const champ = within(rows[0]).getByRole("combobox", { name: /Voix A/ });
-    fireEvent.click(champ);
-    fireEvent.change(champ, { target: { value: "tom" } });
+    const field = within(rows[0]).getByRole("combobox", { name: /Voix A/ });
+    fireEvent.click(field);
+    fireEvent.change(field, { target: { value: "tom" } });
     const options = within(rows[0]).getAllByRole("option");
     expect(options).toHaveLength(1);
     fireEvent.click(options[0]!);
@@ -104,8 +104,8 @@ describe("Attribuer les voix", () => {
     serve({ "PATCH /recordings/40/transcript/voices": [422, "not_a_participant"] });
     renderPage();
     const rows = (await screen.findAllByTestId("voices-row")) as [HTMLElement, HTMLElement];
-    const champ = within(rows[0]).getByRole("combobox", { name: /Voix A/ });
-    fireEvent.click(champ);
+    const field = within(rows[0]).getByRole("combobox", { name: /Voix A/ });
+    fireEvent.click(field);
     fireEvent.click(within(rows[0]).getByRole("option", { name: /Léa Martin/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Cette personne ne fait pas partie du hub.");
     expect(screen.getByTestId("voices-counter")).toHaveTextContent("0 voix sur 2 attribuée");
@@ -117,11 +117,11 @@ describe("Attribuer les voix", () => {
     const rows = (await screen.findAllByTestId("voices-row")) as [HTMLElement, HTMLElement];
     const form = within(within(rows[1] as HTMLElement).getByTestId("voices-add-person"));
     fireEvent.click(form.getByRole("button", { name: "Ajouter et attribuer" }));
-    const nom = form.getByLabelText("Nom et prénom");
-    expect(nom).toHaveAttribute("aria-invalid", "true");
-    expect(nom).toHaveFocus();
+    const name = form.getByLabelText("Nom et prénom");
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveFocus();
     expect(calls).toHaveLength(0);
-    fireEvent.change(nom, { target: { value: "Jean Exemple" } });
+    fireEvent.change(name, { target: { value: "Jean Exemple" } });
     fireEvent.change(form.getByLabelText("E-mail (facultatif)"), { target: { value: "jean@exemple.org" } });
     fireEvent.click(form.getByRole("button", { name: "Ajouter et attribuer" }));
     await waitFor(() => expect(calls).toHaveLength(1));

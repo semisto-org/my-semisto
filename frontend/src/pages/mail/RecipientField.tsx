@@ -58,7 +58,7 @@ export function RecipientField({ label, value, onChange, autoFocus = false, chil
           <span key={p.email} title={p.email ?? undefined} className="inline-flex h-8 max-w-full items-center rounded-full bg-tuile-lavande pl-3 text-secondaire font-bold text-encre @min-[44rem]/mail:h-[26px]">
             <span className="truncate">{addressName(p)}</span>
             <button type="button" aria-label={`Retirer ${addressName(p)}`} onClick={() => onChange(value.filter((q) => q.email !== p.email))} className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-prune hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:h-[26px] @min-[44rem]/mail:w-[26px]">
-              <Icon name="fermer" size={12} />
+              <Icon name="close" size={12} />
             </button>
           </span>
         ))}

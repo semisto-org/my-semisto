@@ -6,7 +6,7 @@ import { api } from "./client";
 // experience_session_screen.rb). Les phrases et les montants arrivent écrits
 // par le serveur, dans les clés i18n de la v1.
 
-export type CarteExperience = {
+export type ExperienceCard = {
   id: number;
   name: string;
   cancelled: string | null;
@@ -16,9 +16,9 @@ export type CarteExperience = {
   href: string;
 };
 
-export type EspaceExperience = {
+export type ExperienceSpace = {
   subtitle: string;
-  sections: { key: "upcoming" | "past"; label: string; sessions: CarteExperience[] }[];
+  sections: { key: "upcoming" | "past"; label: string; sessions: ExperienceCard[] }[];
   pending_label: string;
   pending: { id: number; title: string; date: string; status: string }[];
   empty: string | null;
@@ -69,18 +69,18 @@ export type SessionExperience = {
   };
 };
 
-export function useEspaceExperience() {
-  return useQuery<EspaceExperience>({
+export function useExperienceSpace() {
+  return useQuery<ExperienceSpace>({
     queryKey: ["my-experience"],
-    queryFn: ({ signal }) => api<{ experience: EspaceExperience }>("/my/experience", { signal }).then((r) => r.experience),
+    queryFn: ({ signal }) => api<{ experience: ExperienceSpace }>("/my/experience", { signal }).then((r) => r.experience),
   });
 }
 
-const cleSession = (id: string | undefined) => ["my-experience", id] as const;
+const sessionKey = (id: string | undefined) => ["my-experience", id] as const;
 
 export function useSessionExperience(id: string | undefined) {
   return useQuery<SessionExperience>({
-    queryKey: cleSession(id),
+    queryKey: sessionKey(id),
     enabled: !!id,
     queryFn: ({ signal }) =>
       api<{ experience_session: SessionExperience }>(`/my/experience/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.experience_session),
@@ -88,18 +88,18 @@ export function useSessionExperience(id: string | undefined) {
 }
 
 // « Écrire aux inscrits » : la réponse porte la session relue (historique compris).
-export function useEcrireAuxInscrits(id: string | undefined) {
+export function useWriteToRegistrants(id: string | undefined) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { subject: string; body: string }) =>
       api<{ experience_session: SessionExperience; notice: string }>(`/my/experience/${encodeURIComponent(id ?? "")}/email`, { method: "POST", body: v }),
-    onSuccess: (r) => client.setQueryData(cleSession(id), r.experience_session),
+    onSuccess: (r) => client.setQueryData(sessionKey(id), r.experience_session),
   });
 }
 
 // Le fil relais avec UN inscrit (GET /my/experience/:id/messages/:relayId,
 // app/models/experience_conversation_screen.rb). Aucune adresse n'y apparaît.
-export type FilExperience = {
+export type ExperienceThread = {
   id: number;
   activity_id: number;
   title: string;
@@ -118,34 +118,34 @@ export type FilExperience = {
   form: { title: string; hint: string; subject_label: string; body_label: string; send_label: string; no_email: string | null };
 };
 
-const cleFil = (id: string | undefined, relayId: string | undefined) => ["my-experience", id, "messages", relayId] as const;
-const cheminFil = (id: string | undefined, relayId: string | undefined) =>
+const threadKey = (id: string | undefined, relayId: string | undefined) => ["my-experience", id, "messages", relayId] as const;
+const threadPath = (id: string | undefined, relayId: string | undefined) =>
   `/my/experience/${encodeURIComponent(id ?? "")}/messages/${encodeURIComponent(relayId ?? "")}`;
 
-export function useFilExperience(id: string | undefined, relayId: string | undefined) {
-  return useQuery<FilExperience>({
-    queryKey: cleFil(id, relayId),
+export function useExperienceThread(id: string | undefined, relayId: string | undefined) {
+  return useQuery<ExperienceThread>({
+    queryKey: threadKey(id, relayId),
     enabled: !!id && !!relayId,
-    queryFn: ({ signal }) => api<{ experience_conversation: FilExperience }>(cheminFil(id, relayId), { signal }).then((r) => r.experience_conversation),
+    queryFn: ({ signal }) => api<{ experience_conversation: ExperienceThread }>(threadPath(id, relayId), { signal }).then((r) => r.experience_conversation),
   });
 }
 
 // Écrire à cet inscrit : la réponse porte le fil relu ; la session (compteurs) est relue aussi.
-export function useEcrireAuRelais(id: string | undefined, relayId: string | undefined) {
+export function useWriteToRelay(id: string | undefined, relayId: string | undefined) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { subject: string; body: string }) =>
-      api<{ experience_conversation: FilExperience; notice: string }>(cheminFil(id, relayId), { method: "POST", body: v }),
+      api<{ experience_conversation: ExperienceThread; notice: string }>(threadPath(id, relayId), { method: "POST", body: v }),
     onSuccess: (r) => {
-      client.setQueryData(cleFil(id, relayId), r.experience_conversation);
-      void client.invalidateQueries({ queryKey: cleSession(id), exact: true });
+      client.setQueryData(threadKey(id, relayId), r.experience_conversation);
+      void client.invalidateQueries({ queryKey: sessionKey(id), exact: true });
     },
   });
 }
 
 // Les présences d'une session (GET/PUT /my/experience/:id/attendance,
 // app/models/experience_attendance_screen.rb) : une colonne par séance, une ligne par inscrit.
-export type PresencesExperience = {
+export type ExperienceAttendanceData = {
   activity_id: number;
   title: string;
   subtitle: string;
@@ -159,30 +159,30 @@ export type PresencesExperience = {
   save_label: string;
 };
 
-const clePresences = (id: string | undefined) => ["my-experience", id, "attendance"] as const;
-const cheminPresences = (id: string | undefined) => `/my/experience/${encodeURIComponent(id ?? "")}/attendance`;
+const attendanceKey = (id: string | undefined) => ["my-experience", id, "attendance"] as const;
+const attendancePath = (id: string | undefined) => `/my/experience/${encodeURIComponent(id ?? "")}/attendance`;
 
-export function usePresencesExperience(id: string | undefined) {
-  return useQuery<PresencesExperience>({
-    queryKey: clePresences(id),
+export function useExperienceAttendances(id: string | undefined) {
+  return useQuery<ExperienceAttendanceData>({
+    queryKey: attendanceKey(id),
     enabled: !!id,
-    queryFn: ({ signal }) => api<{ experience_attendance: PresencesExperience }>(cheminPresences(id), { signal }).then((r) => r.experience_attendance),
+    queryFn: ({ signal }) => api<{ experience_attendance: ExperienceAttendanceData }>(attendancePath(id), { signal }).then((r) => r.experience_attendance),
   });
 }
 
 // Enregistrer : `present` liste les cases cochées (« séance-inscrit ») ; la réponse porte les présences relues.
-export function useEnregistrerPresences(id: string | undefined) {
+export function useSaveAttendances(id: string | undefined) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (present: string[]) =>
-      api<{ experience_attendance: PresencesExperience; notice: string }>(cheminPresences(id), { method: "PUT", body: { present } }),
-    onSuccess: (r) => client.setQueryData(clePresences(id), r.experience_attendance),
+      api<{ experience_attendance: ExperienceAttendanceData; notice: string }>(attendancePath(id), { method: "PUT", body: { present } }),
+    onSuccess: (r) => client.setQueryData(attendanceKey(id), r.experience_attendance),
   });
 }
 
 // Les frais du formateur pour une session (GET/POST /my/experience/:id/expenses,
 // DELETE …/expenses/:expenseId ; app/models/experience_expenses_screen.rb).
-export type FraisExperience = {
+export type ExperienceExpenses = {
   activity_id: number;
   title: string;
   subtitle: string;
@@ -213,39 +213,39 @@ export type FraisExperience = {
   };
 };
 
-export type NouveauFrais = { planned_cost: string; name: string; supplier: string; invoice_date: string; amount: string; document: string };
+export type NewFees = { planned_cost: string; name: string; supplier: string; invoice_date: string; amount: string; document: string };
 
-const cleFrais = (id: string | undefined) => ["my-experience", id, "expenses"] as const;
-const cheminFrais = (id: string | undefined) => `/my/experience/${encodeURIComponent(id ?? "")}/expenses`;
+const feesKey = (id: string | undefined) => ["my-experience", id, "expenses"] as const;
+const feesPath = (id: string | undefined) => `/my/experience/${encodeURIComponent(id ?? "")}/expenses`;
 
-export function useFraisExperience(id: string | undefined) {
-  return useQuery<FraisExperience>({
-    queryKey: cleFrais(id),
+export function useExperienceFees(id: string | undefined) {
+  return useQuery<ExperienceExpenses>({
+    queryKey: feesKey(id),
     enabled: !!id,
-    queryFn: ({ signal }) => api<{ experience_expenses: FraisExperience }>(cheminFrais(id), { signal }).then((r) => r.experience_expenses),
+    queryFn: ({ signal }) => api<{ experience_expenses: ExperienceExpenses }>(feesPath(id), { signal }).then((r) => r.experience_expenses),
   });
 }
 
 // Encoder un frais : le justificatif est déjà parti (`document` = son signed_id).
 // La réponse porte les frais relus ; la session (son décompte) est relue aussi.
-export function useEncoderFrais(id: string | undefined) {
+export function useEncodeFees(id: string | undefined) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: NouveauFrais) => api<{ experience_expenses: FraisExperience; notice: string }>(cheminFrais(id), { method: "POST", body: v }),
+    mutationFn: (v: NewFees) => api<{ experience_expenses: ExperienceExpenses; notice: string }>(feesPath(id), { method: "POST", body: v }),
     onSuccess: (r) => {
-      client.setQueryData(cleFrais(id), r.experience_expenses);
-      void client.invalidateQueries({ queryKey: cleSession(id), exact: true });
+      client.setQueryData(feesKey(id), r.experience_expenses);
+      void client.invalidateQueries({ queryKey: sessionKey(id), exact: true });
     },
   });
 }
 
-export function useRetirerFrais(id: string | undefined) {
+export function useRemoveFees(id: string | undefined) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (expenseId: number) => api<{ experience_expenses: FraisExperience; notice: string }>(`${cheminFrais(id)}/${expenseId}`, { method: "DELETE" }),
+    mutationFn: (expenseId: number) => api<{ experience_expenses: ExperienceExpenses; notice: string }>(`${feesPath(id)}/${expenseId}`, { method: "DELETE" }),
     onSuccess: (r) => {
-      client.setQueryData(cleFrais(id), r.experience_expenses);
-      void client.invalidateQueries({ queryKey: cleSession(id), exact: true });
+      client.setQueryData(feesKey(id), r.experience_expenses);
+      void client.invalidateQueries({ queryKey: sessionKey(id), exact: true });
     },
   });
 }

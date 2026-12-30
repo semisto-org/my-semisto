@@ -24,15 +24,15 @@ export type SubscriptionData = {
 };
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const secondaire = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-prune bg-white px-4 text-sm font-bold text-prune aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
+const secondaryClass = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-prune bg-white px-4 text-sm font-bold text-prune aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
 
-const normaliser = (s: string) =>
+const normalize = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-function refus(e: unknown): string {
+function refusal(e: unknown): string {
   const code = e instanceof ApiError ? e.code : null;
   if (code === "read_only_project") return "Tu ne fais que lire ce projet : les abonnements ne se changent pas d'ici.";
   if (code === "not_subscribable") return "Cette personne ne voit pas ce contenu : elle ne peut pas être abonnée.";
@@ -54,48 +54,48 @@ export function SubscriptionBlock({
   announce: (text: string) => void;
 }) {
   const client = useQueryClient();
-  const panneau = useId();
-  const [ouvert, setOuvert] = useState(false);
-  const [filtre, setFiltre] = useState("");
-  const [erreur, setErreur, cle] = useAlertText();
-  const [focusAlerte, setFocusAlerte] = useState(0);
-  const alerte = useRef<HTMLParagraphElement>(null);
-  const declencheur = useRef<HTMLButtonElement>(null);
-  const champ = useRef<HTMLInputElement>(null);
+  const panel = useId();
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [error, setError, key] = useAlertText();
+  const [focusAlert, setFocusAlert] = useState(0);
+  const alert = useRef<HTMLParagraphElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
 
-  const geste = useMutation({
+  const action = useMutation({
     mutationFn: (g: { follow: boolean; userId?: number }) =>
       api(`/recordings/${recordingId}/subscription`, { method: g.follow ? "POST" : "DELETE", body: g.userId ? { user_id: g.userId } : undefined, hubId }),
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
-  const occupe = geste.isPending;
+  const busy = action.isPending;
 
   useEffect(() => {
-    if (focusAlerte) alerte.current?.focus();
-  }, [focusAlerte]);
+    if (focusAlert) alert.current?.focus();
+  }, [focusAlert]);
 
   useEffect(() => {
-    if (ouvert) champ.current?.focus();
-  }, [ouvert]);
+    if (open) field.current?.focus();
+  }, [open]);
 
-  const changer = (follow: boolean, dire: string, userId?: number) => {
-    if (occupe) return;
-    setErreur(null);
-    geste.mutate(
+  const change = (follow: boolean, say: string, userId?: number) => {
+    if (busy) return;
+    setError(null);
+    action.mutate(
       { follow, userId },
       {
-        onSuccess: () => announce(dire),
+        onSuccess: () => announce(say),
         onError: (e) => {
-          setErreur(refus(e));
-          setFocusAlerte((n) => n + 1);
+          setError(refusal(e));
+          setFocusAlert((n) => n + 1);
         },
       },
     );
   };
 
-  const cherche = normaliser(filtre.trim());
-  const visibles = cherche ? s.candidates.filter((p) => normaliser(p.name).includes(cherche)) : s.candidates;
-  const gererPersonnes = s.can_subscribe && s.can_manage_people !== false;
+  const searched = normalize(filter.trim());
+  const visible = searched ? s.candidates.filter((p) => normalize(p.name).includes(searched)) : s.candidates;
+  const managePeople = s.can_subscribe && s.can_manage_people !== false;
   const optOut = s.can_subscribe && s.can_opt_out !== false;
 
   return (
@@ -116,19 +116,19 @@ export function SubscriptionBlock({
         </p>
       </div>
 
-      {(gererPersonnes || optOut) && (
+      {(managePeople || optOut) && (
         <div className="flex flex-wrap items-center gap-2">
-          {gererPersonnes && (
+          {managePeople && (
             <button
-              ref={declencheur}
+              ref={trigger}
               type="button"
-              aria-expanded={ouvert}
-              aria-controls={panneau}
+              aria-expanded={open}
+              aria-controls={panel}
               onClick={() => {
-                setOuvert((o) => !o);
-                setFiltre("");
+                setOpen((o) => !o);
+                setFilter("");
               }}
-              className={secondaire}
+              className={secondaryClass}
             >
               Ajouter/retirer des personnes…
             </button>
@@ -136,9 +136,9 @@ export function SubscriptionBlock({
           {optOut && (
             <button
               type="button"
-              aria-disabled={occupe || undefined}
-              onClick={() => changer(!s.subscribed, s.subscribed ? "Tu ne recevras plus les nouvelles de ce fil." : "Tu recevras les nouvelles de ce fil.")}
-              className={secondaire}
+              aria-disabled={busy || undefined}
+              onClick={() => change(!s.subscribed, s.subscribed ? "Tu ne recevras plus les nouvelles de ce fil." : "Tu recevras les nouvelles de ce fil.")}
+              className={secondaryClass}
             >
               {s.subscribed ? "Ne pas me notifier" : "Me notifier"}
             </button>
@@ -146,35 +146,35 @@ export function SubscriptionBlock({
         </div>
       )}
 
-      {gererPersonnes && (
+      {managePeople && (
         <div
-          id={panneau}
-          hidden={!ouvert}
+          id={panel}
+          hidden={!open}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.preventDefault();
-              setOuvert(false);
-              declencheur.current?.focus();
+              setOpen(false);
+              trigger.current?.focus();
             }
           }}
           className="flex max-w-md flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3"
         >
-          {ouvert && (
+          {open && (
             <>
-              <label htmlFor={`${panneau}-q`} className="text-sm font-bold text-encre-douce">
+              <label htmlFor={`${panel}-q`} className="text-sm font-bold text-encre-douce">
                 Chercher une personne
               </label>
               <input
-                ref={champ}
-                id={`${panneau}-q`}
+                ref={field}
+                id={`${panel}-q`}
                 type="search"
-                value={filtre}
-                onChange={(e) => setFiltre(e.target.value)}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
                 className={`min-h-11 min-w-0 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
               />
-              {visibles.length > 0 ? (
+              {visible.length > 0 ? (
                 <ul aria-label="Qui est prévenu" className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto p-0">
-                  {visibles.map((p) => (
+                  {visible.map((p) => (
                     <li key={p.id}>
                       {p.locked ? (
                         <div
@@ -195,8 +195,8 @@ export function SubscriptionBlock({
                         <button
                           type="button"
                           aria-pressed={p.subscribed}
-                          aria-disabled={occupe || undefined}
-                          onClick={() => changer(!p.subscribed, p.subscribed ? `${p.name} ne recevra plus les nouvelles de ce fil.` : `${p.name} recevra les nouvelles de ce fil.`, p.id)}
+                          aria-disabled={busy || undefined}
+                          onClick={() => change(!p.subscribed, p.subscribed ? `${p.name} ne recevra plus les nouvelles de ce fil.` : `${p.name} recevra les nouvelles de ce fil.`, p.id)}
                           className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-encre hover:bg-survol-liste ${focus}`}
                         >
                           <span aria-hidden="true" className="w-4 flex-none text-center text-encre">
@@ -219,9 +219,9 @@ export function SubscriptionBlock({
         </div>
       )}
 
-      {erreur && (
-        <p ref={alerte} key={cle} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
-          {erreur}
+      {error && (
+        <p ref={alert} key={key} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
+          {error}
         </p>
       )}
     </section>

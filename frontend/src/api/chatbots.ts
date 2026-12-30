@@ -15,33 +15,33 @@ export type Chatbot = {
   webhook_url?: string;
 };
 
-export type ChatbotsDuChat = {
+export type ChatChatbots = {
   chatbots: Chatbot[];
   campfire?: { id: number; title: string; href: string; project: { id: number; name: string; href: string } };
 };
 
-const cle = (id: string | undefined) => ["chatbots", id] as const;
-const chemin = (id: string | undefined) => `/recordings/${encodeURIComponent(id ?? "")}/chatbots`;
+const key = (id: string | undefined) => ["chatbots", id] as const;
+const path = (id: string | undefined) => `/recordings/${encodeURIComponent(id ?? "")}/chatbots`;
 
 export function useChatbots(id: string | undefined) {
-  return useQuery<ChatbotsDuChat>({ queryKey: cle(id), enabled: !!id, queryFn: ({ signal }) => api<ChatbotsDuChat>(chemin(id), { signal }) });
+  return useQuery<ChatChatbots>({ queryKey: key(id), enabled: !!id, queryFn: ({ signal }) => api<ChatChatbots>(path(id), { signal }) });
 }
 
 // Chaque geste relit la liste : l'écran montre toujours ce que le serveur garde.
-function useGeste<V>(id: string | undefined, faire: (v: V) => Promise<unknown>) {
+function useAction<V>(id: string | undefined, perform: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: faire, onSuccess: () => client.invalidateQueries({ queryKey: cle(id), exact: true }) });
+  return useMutation({ mutationFn: perform, onSuccess: () => client.invalidateQueries({ queryKey: key(id), exact: true }) });
 }
 
-export const useAjouterChatbot = (id: string | undefined) =>
-  useGeste(id, (v: { name: string; service: string }) => api<{ chatbot: Chatbot }>(chemin(id), { method: "POST", body: v }));
+export const useAddChatbot = (id: string | undefined) =>
+  useAction(id, (v: { name: string; service: string }) => api<{ chatbot: Chatbot }>(path(id), { method: "POST", body: v }));
 
-export const useModifierChatbot = (id: string | undefined) =>
-  useGeste(id, ({ bot, ...v }: { bot: number; name?: string; active?: boolean }) =>
-    api<{ chatbot: Chatbot }>(`${chemin(id)}/${bot}`, { method: "PATCH", body: v }),
+export const useEditChatbot = (id: string | undefined) =>
+  useAction(id, ({ bot, ...v }: { bot: number; name?: string; active?: boolean }) =>
+    api<{ chatbot: Chatbot }>(`${path(id)}/${bot}`, { method: "PATCH", body: v }),
   );
 
-export const useRegenererChatbot = (id: string | undefined) =>
-  useGeste(id, (bot: number) => api<{ chatbot: Chatbot }>(`${chemin(id)}/${bot}/regenerate`, { method: "POST" }));
+export const useRegenerateChatbot = (id: string | undefined) =>
+  useAction(id, (bot: number) => api<{ chatbot: Chatbot }>(`${path(id)}/${bot}/regenerate`, { method: "POST" }));
 
-export const useSupprimerChatbot = (id: string | undefined) => useGeste(id, (bot: number) => api<void>(`${chemin(id)}/${bot}`, { method: "DELETE" }));
+export const useDeleteChatbot = (id: string | undefined) => useAction(id, (bot: number) => api<void>(`${path(id)}/${bot}`, { method: "DELETE" }));

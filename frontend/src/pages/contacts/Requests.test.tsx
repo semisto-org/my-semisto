@@ -14,7 +14,7 @@ import type {
   ContactRequestDetail,
   RequestList,
 } from "../../api/contactRequests";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const me = {
   me: {
@@ -110,11 +110,11 @@ function stub() {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       calls.push({ url, method, body });
-      const ok = (corps: unknown, s = 200) =>
-        Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/my/contact-requests/follow-ups"))
         return ok({
           contact_follow_ups: {

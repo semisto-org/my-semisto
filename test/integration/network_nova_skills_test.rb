@@ -306,7 +306,7 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     connecter_superadmin
     get network_root_path
     assert_redirected_to "/app/network/hubs"
-    assert_includes File.read(Rails.root.join("frontend/src/pages/network/Reseau.tsx")), %(to="/network/nova")
+    assert_includes File.read(Rails.root.join("frontend/src/pages/network/Network.tsx")), %(to="/network/nova")
   end
 
   # --- Dépôts : adresse GitHub exigée, un dépôt une fois ; corps assaini -----

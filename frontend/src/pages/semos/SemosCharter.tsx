@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useCharterGesture, useSemosCharter, type CharterArticle, type SemosCharter as Charter } from "../../api/mySemosCharter";
-import { montant } from "../../lib/semos";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { amount } from "../../lib/semos";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Breadcrumb } from "../../ui/Navigation";
-import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { useFocusToArrival } from "../project/arrivalAnnouncement";
 
 // La charte des Semos v2, d'après l'écran My Semisto : la page « Relire la
 // charte » (app/views/my_semisto/semos/charter.html.erb) et les deux formulaires
@@ -14,64 +14,64 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // case « J'ai lu la charte » est obligatoire ; la version lue part avec le
 // geste. Après le geste, retour à « Mes Semos » avec le message de la v1.
 
-const INSECABLE = " ";
-const bouton =
+const NON_BREAKING = " ";
+const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
-const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
-const titreSection = "m-0 text-xl font-black text-encre";
+const cardClass = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const linkClass = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const sectionTitleClass = "m-0 text-xl font-black text-encre";
 
 export function SemosCharter() {
-  const requete = useSemosCharter();
-  const titre = useRef<HTMLHeadingElement>(null);
-  const c = requete.data;
-  const code = requete.error instanceof ApiError ? requete.error.code : null;
-  const echec = echecInitial(requete);
+  const query = useSemosCharter();
+  const title = useRef<HTMLHeadingElement>(null);
+  const c = query.data;
+  const code = query.error instanceof ApiError ? query.error.code : null;
+  const failure = initialFailure(query);
   // Le focus va au titre une fois la charte (ou son échec) arrivée ; pendant
   // « Réessayer », l'échec reste monté (`ui/Echec`) et le focus avec lui.
-  useFocusALArrivee(c ? "charte" : echec ? "echec" : null, titre);
-  const activer = c?.gesture === "activate";
+  useFocusToArrival(c ? "charte" : failure ? "echec" : null, title);
+  const enable = c?.gesture === "activate";
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
           { libelle: "Mes Semos", to: "/semos" },
-          { libelle: activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos") },
+          { libelle: enable ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos") },
         ]}
       />
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
-          {activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos")}
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+          {enable ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos")}
         </h1>
-        {c && <p className="m-0 text-encre-douce">{activer ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}
+        {c && <p className="m-0 text-encre-douce">{enable ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}
       </header>
 
       {c ? (
-        <Contenu c={c} />
-      ) : !echec ? (
+        <Content c={c} />
+      ) : !failure ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de la charte…
         </p>
       ) : code === "asbl_members_only" ? (
-        <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
+        <p className={`${cardClass} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
       ) : code === "not_open" ? (
-        <p className={`${carte} m-0 text-encre-douce`} data-testid="semos-charter-not-open">
+        <p className={`${cardClass} m-0 text-encre-douce`} data-testid="semos-charter-not-open">
           Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.
         </p>
       ) : (
-        <Echec quoi="la charte" requete={requete} testId="semos-charter-echec" />
+        <Failure quoi="la charte" query={query} testId="semos-charter-echec" />
       )}
     </div>
   );
 }
 
-function Contenu({ c }: { c: Charter }) {
+function Content({ c }: { c: Charter }) {
   return (
     <>
       {c.gesture === "accept" && (
-        <section aria-labelledby="t-nouvelle" className={`${carte} flex flex-col gap-2 border-point-miel`} data-testid="semos-new-charter">
-          <h2 id="t-nouvelle" className={titreSection}>
+        <section aria-labelledby="t-nouvelle" className={`${cardClass} flex flex-col gap-2 border-point-miel`} data-testid="semos-new-charter">
+          <h2 id="t-nouvelle" className={sectionTitleClass}>
             Une nouvelle version de la charte (version {c.version})
           </h2>
           <p className="m-0 text-encre-douce">La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.</p>
@@ -79,12 +79,12 @@ function Contenu({ c }: { c: Charter }) {
       )}
       {c.gesture === "activate" && (
         <p className="m-0 leading-relaxed text-encre-douce">
-          {`Pour ouvrir ton portefeuille, lis la charte ci-dessous. L'activer, c'est l'accepter${INSECABLE}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
+          {`Pour ouvrir ton portefeuille, lis la charte ci-dessous. L'activer, c'est l'accepter${NON_BREAKING}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
         </p>
       )}
 
-      <section aria-labelledby="t-charte" className={`${carte} flex flex-col gap-4`}>
-        <h2 id="t-charte" className={titreSection}>
+      <section aria-labelledby="t-charte" className={`${cardClass} flex flex-col gap-4`}>
+        <h2 id="t-charte" className={sectionTitleClass}>
           {c.gesture === "activate" ? c.title : "Les articles"}
         </h2>
         <Articles articles={c.articles} />
@@ -93,11 +93,11 @@ function Contenu({ c }: { c: Charter }) {
             {c.accepted.text}
           </p>
         )}
-        {c.gesture && <Accord c={c} gesture={c.gesture} />}
+        {c.gesture && <Agreement c={c} gesture={c.gesture} />}
       </section>
 
       <p className="m-0 text-sm">
-        <Link to="/semos/guide" className={lien}>
+        <Link to="/semos/guide" className={linkClass}>
           Lire le guide des Semos
         </Link>
       </p>
@@ -127,79 +127,79 @@ export function Articles({ articles }: { articles: CharterArticle[] }) {
   );
 }
 
-function Accord({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) {
-  const geste = useCharterGesture();
+function Agreement({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) {
+  const action = useCharterGesture();
   const navigate = useNavigate();
-  const [lu, setLu] = useState(false);
-  const [erreur, setErreur] = useState<{ texte: string; champ: boolean; n: number } | null>(null);
-  const caseRef = useRef<HTMLInputElement>(null);
-  const alerteRef = useRef<HTMLParagraphElement>(null);
-  const n = erreur?.n ?? 0;
+  const [read, setRead] = useState(false);
+  const [error, setError] = useState<{ texte: string; champ: boolean; n: number } | null>(null);
+  const checkboxRef = useRef<HTMLInputElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  const n = error?.n ?? 0;
   useEffect(() => {
-    if (!erreur) return;
-    (erreur.champ ? caseRef : alerteRef).current?.focus();
+    if (!error) return;
+    (error.champ ? checkboxRef : alertRef).current?.focus();
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const refuser = (texte: string, champ = false) => setErreur((e) => ({ texte, champ, n: (e?.n ?? 0) + 1 }));
+  const refuse = (text: string, field = false) => setError((e) => ({ texte: text, champ: field, n: (e?.n ?? 0) + 1 }));
 
-  const envoyer = (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    if (geste.isPending) return;
-    if (!lu) return refuser("Coche la case « J'ai lu la charte » avant de continuer.", true);
-    setErreur(null);
-    geste.mutate(
+    if (action.isPending) return;
+    if (!read) return refuse("Coche la case « J'ai lu la charte » avant de continuer.", true);
+    setError(null);
+    action.mutate(
       { gesture, version: c.version },
       {
         onSuccess: (r) => void navigate("/semos", { state: { message: r.message } }),
         onError: (x) => {
-          if (x instanceof ApiError && x.code === "screen_only") return refuser("Ce geste se fait depuis l'écran de My Semisto.");
+          if (x instanceof ApiError && x.code === "screen_only") return refuse("Ce geste se fait depuis l'écran de My Semisto.");
           const message = x instanceof ApiError ? (x.details.error as { message?: string } | undefined)?.message : undefined;
-          refuser(message ?? "Ton accord n'a pas pu être enregistré. Réessaie dans un instant.");
+          refuse(message ?? "Ton accord n'a pas pu être enregistré. Réessaie dans un instant.");
         },
       },
     );
   };
 
-  const libelle = gesture === "activate" ? "Activer mon portefeuille" : "J'accepte la nouvelle version";
+  const label = gesture === "activate" ? "Activer mon portefeuille" : "J'accepte la nouvelle version";
   return (
-    <form noValidate onSubmit={envoyer} className="flex flex-col gap-4 border-t border-encre/10 pt-4" data-testid="semos-accept-form">
+    <form noValidate onSubmit={send} className="flex flex-col gap-4 border-t border-encre/10 pt-4" data-testid="semos-accept-form">
       {gesture === "activate" && c.initial_credit_cents !== null && (
-        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre">À l'activation, tu reçois {montant(c.initial_credit_cents)} Semos pour commencer.</p>
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre">À l'activation, tu reçois {amount(c.initial_credit_cents)} Semos pour commencer.</p>
       )}
       <div>
         <label className="flex min-h-11 items-start gap-3 text-sm text-encre">
           <input
-            ref={caseRef}
+            ref={checkboxRef}
             type="checkbox"
-            checked={lu}
+            checked={read}
             onChange={(e) => {
-              setLu(e.target.checked);
-              if (erreur?.champ) setErreur(null);
+              setRead(e.target.checked);
+              if (error?.champ) setError(null);
             }}
-            aria-invalid={erreur?.champ || undefined}
-            aria-describedby={erreur?.champ ? "semos-accept-error" : undefined}
+            aria-invalid={error?.champ || undefined}
+            aria-describedby={error?.champ ? "semos-accept-error" : undefined}
             className="mt-0.5 h-5 w-5 flex-none accent-prune"
             data-testid="semos-accept-checkbox"
           />
           <span>J'ai lu la charte des Semos (version {c.version}) et je l'accepte.</span>
         </label>
-        {erreur?.champ && (
-          <p key={erreur.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
-            {erreur.texte}
+        {error?.champ && (
+          <p key={error.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
+            {error.texte}
           </p>
         )}
       </div>
-      {erreur && !erreur.champ && (
-        <p key={erreur.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
-          {erreur.texte}
+      {error && !error.champ && (
+        <p key={error.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
+          {error.texte}
         </p>
       )}
       <p role="status" className="sr-only">
-        {geste.isPending ? "Enregistrement en cours…" : ""}
+        {action.isPending ? "Enregistrement en cours…" : ""}
       </p>
       <p className="m-0">
-        <button type="submit" aria-disabled={geste.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
-          {geste.isPending ? "Enregistrement…" : libelle}
+        <button type="submit" aria-disabled={action.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          {action.isPending ? "Enregistrement…" : label}
         </button>
       </p>
     </form>

@@ -32,7 +32,7 @@ export function ContactsLens({ children }: { children: ReactNode }) {
   const suggestions = useSuggestions(lens);
   const d = requests.data;
   const network = lists.data?.lists ?? [];
-  const places: Place[] = [
+  const seats: Place[] = [
     {
       to: "/contacts",
       label: "Tous les contacts",
@@ -42,19 +42,19 @@ export function ContactsLens({ children }: { children: ReactNode }) {
     {
       to: "/contacts/to-complete",
       label: "À compléter",
-      icon: "crayon",
+      icon: "pencil",
       count: suggestions.data?.rows.length,
     },
     {
       to: "/contacts/requests",
       label: "Demandes",
-      icon: "drapeau",
+      icon: "flag",
       count: d?.counts.open,
     },
     {
       to: "/contacts/follow-ups",
       label: "À relancer",
-      icon: "cloche",
+      icon: "bell",
       count: d?.follow_ups,
       alert: true,
     },
@@ -71,7 +71,7 @@ export function ContactsLens({ children }: { children: ReactNode }) {
         className="lg:sticky lg:top-6 lg:w-60 lg:flex-none"
       >
         <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1 lg:hidden">
-          {places.map((p) => (
+          {seats.map((p) => (
             <li key={p.to} className="flex-none">
               <NavLink
                 to={p.to}
@@ -102,14 +102,14 @@ export function ContactsLens({ children }: { children: ReactNode }) {
         </ul>
         {network.length > 0 && <MobileLists lists={network} />}
         <div className="hidden flex-col gap-1 lg:flex">
-          <Item p={places[0]!} />
-          <Item p={places[1]!} />
+          <Item p={seats[0]!} />
+          <Item p={seats[1]!} />
           <p className="m-0 mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-texte-discret">
             Suivi
           </p>
-          <Item p={places[2]!} />
-          <Item p={places[3]!} />
-          <Item p={places[4]!} />
+          <Item p={seats[2]!} />
+          <Item p={seats[3]!} />
+          <Item p={seats[4]!} />
           {network.length > 0 && (
             <>
               <p className="m-0 mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-texte-discret">
@@ -139,7 +139,7 @@ export function ContactsLens({ children }: { children: ReactNode }) {
                   to={`/contacts/lists/${network[0]!.id}?edit=new`}
                   className={`flex h-10 items-center gap-2.5 rounded-xl px-3 text-[15px] font-semibold text-encre-douce no-underline hover:bg-encre/5 hover:text-encre ${FOCUS}`}
                 >
-                  <Icon name="ajouter" size={16} />
+                  <Icon name="add" size={16} />
                   Nouvelle liste
                 </NavLink>
               )}

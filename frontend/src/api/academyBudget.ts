@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnteteSessionApi } from "./academyPresences";
+import type { ApiSessionHeader } from "./academyAttendances";
 import { api } from "./client";
 
 // The « Budget » tab of an Academy session (GET /my/academy/sessions/:id/budget):
@@ -49,7 +49,7 @@ export type BudgetScenario = {
 export type SessionBudget = {
   id: number;
   project_id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   writable: boolean;
   scenarios: BudgetScenario[];
   default_scenario: BudgetScenario["key"];

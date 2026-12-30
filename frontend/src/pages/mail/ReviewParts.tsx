@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useReviewGesture, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { Icon } from "../../ui/Icon";
 import { compare } from "./diff";
 import { Inline } from "./FormattedText";
@@ -33,7 +33,7 @@ export function ReviewButton({ overview, busy, onAsk }: { overview: MailOverview
   const others = overview.people.filter((p) => p.id !== overview.me);
   if (others.length === 0) return null;
   return (
-    <Popover label="Faire relire" side="top" align="right" width="w-80" sheet="phone" className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-encre/15 bg-white px-[13px] text-secondaire font-bold text-encre hover:bg-canevas" trigger={<><Icon name="oeil" size={16} />Faire relire</>}>
+    <Popover label="Faire relire" side="top" align="right" width="w-80" sheet="phone" className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-encre/15 bg-white px-[13px] text-secondaire font-bold text-encre hover:bg-canevas" trigger={<><Icon name="eye" size={16} />Faire relire</>}>
       {(close) => (
         <ReviewChoices
           me={overview.me}
@@ -121,7 +121,7 @@ export function ReviewBanner({ review: r, corrections, onCorrections, onDropped 
       {asked && r.note && <p className="m-0 mt-1.5 whitespace-pre-wrap text-courant leading-normal [overflow-wrap:anywhere]">« {r.note} »</p>}
       {dropping && (
         <div className="mt-2">
-          <ConfirmationEnLigne texte={`Supprimer ${what(r)} ?`} libelle="Supprimer" danger nommeeParLaQuestion envoi={drop.isPending} onConfirmer={() => drop.mutate({ gesture: "drop" }, { onSuccess: onDropped })} onAnnuler={() => setDropping(false)} />
+          <ConfirmationOnline texte={`Supprimer ${what(r)} ?`} libelle="Supprimer" danger namedByQuestion envoi={drop.isPending} onConfirm={() => drop.mutate({ gesture: "drop" }, { onSuccess: onDropped })} onCancel={() => setDropping(false)} />
           {drop.isError && <p role="alert" className="m-0 mt-1 text-secondaire font-bold text-alerte">Ça n'a pas marché. Réessaie.</p>}
         </div>
       )}
@@ -149,10 +149,10 @@ export function Corrections({ review: r }: { review: MailReview }) {
         <div key={label}>
           {label !== "Texte" && <p className="m-0 text-secondaire text-texte-discret">{label}</p>}
           <p className="text-corps leading-normal text-encre">
-            {compare(before, after).map((piece, i, all) => {
-              const words = label === "Texte" ? <Inline text={piece.text} /> : piece.text;
-              return piece.kind === "same" ? <span key={i}>{words}</span>
-              : piece.kind === "added" ? <ins key={i} className={`rounded-[4px] bg-tuile-pousse no-underline ${/\S$/.test(all[i - 1]?.kind === "removed" ? all[i - 1]!.text : "") ? "ml-1" : ""}`}><span className="sr-only">ajouté : </span>{words}</ins>
+            {compare(before, after).map((record, i, all) => {
+              const words = label === "Texte" ? <Inline text={record.text} /> : record.text;
+              return record.kind === "same" ? <span key={i}>{words}</span>
+              : record.kind === "added" ? <ins key={i} className={`rounded-[4px] bg-tuile-pousse no-underline ${/\S$/.test(all[i - 1]?.kind === "removed" ? all[i - 1]!.text : "") ? "ml-1" : ""}`}><span className="sr-only">ajouté : </span>{words}</ins>
               : <del key={i} className="rounded-[4px] bg-alerte/8 text-alerte line-through"><span className="sr-only">retiré : </span>{words}</del>;
             })}
           </p>

@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -63,38 +63,38 @@ const EVENT: MeetingPage = {
   },
 };
 
-type Appel = { url: string; method: string; body?: string };
+type Call = { url: string; method: string; body?: string };
 
 // `apres` : la fiche relue après une écriture réussie.
-function stub(meeting: MeetingPage, ecritures: Record<string, unknown> = {}, apres?: MeetingPage) {
-  const calls: Appel[] = [];
-  let lue = meeting;
+function stub(meeting: MeetingPage, writings: Record<string, unknown> = {}, after?: MeetingPage) {
+  const calls: Call[] = [];
+  let read = meeting;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ url, method, body: typeof init?.body === "string" ? init.body : undefined });
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const chemin = url.replace(/^\/api\/v1/, "");
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      const path = url.replace(/^\/api\/v1/, "");
       if (method !== "GET") {
-        if (!(chemin in ecritures)) return ok({ error: { code: "not_found" } }, 404);
-        const corps = ecritures[chemin];
-        if (corps && typeof corps === "object" && "error" in corps) return ok(corps, 502);
-        if (apres) lue = apres;
-        return ok(corps, 201);
+        if (!(path in writings)) return ok({ error: { code: "not_found" } }, 404);
+        const body = writings[path];
+        if (body && typeof body === "object" && "error" in body) return ok(body, 502);
+        if (after) read = after;
+        return ok(body, 201);
       }
-      if (chemin === "/my/meetings/40") return ok({ meeting: lue });
+      if (path === "/my/meetings/40") return ok({ meeting: read });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
   return { calls };
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -110,16 +110,16 @@ afterEach(() => {
 
 describe("La fiche d'un événement (v2)", () => {
   it("lien direct #comment-<id> (LienV2) : défilement et focus sur le commentaire du fil", async () => {
-    const defile = vi.fn();
-    Element.prototype.scrollIntoView = defile;
-    const commentaire = (id: number, author: string) => ({
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const comment = (id: number, author: string) => ({
       id, body_html: "<div>Bravo</div>", boosts: [], can_boost: false, can_edit: false, can_trash: false, bookmarked: false, notified: [],
       author, created_at: "2026-12-01T10:00:00Z", created_label: "1 déc.", voice_note: false,
     });
-    stub({ ...EVENT, comments: [commentaire(501, "Julie Exemple"), commentaire(502, "Léa Martin")] });
+    stub({ ...EVENT, comments: [comment(501, "Julie Exemple"), comment(502, "Léa Martin")] });
     renderPage("/events/40#comment-502");
     await waitFor(() => expect(document.activeElement?.id).toBe("comment-502"));
-    expect(defile).toHaveBeenCalledTimes(1);
+    expect(scrolled).toHaveBeenCalledTimes(1);
   });
 
   it("se lit comme un événement : fil d'Ariane, date, Google Agenda, inscriptions, sans .ics", async () => {
@@ -176,7 +176,7 @@ describe("La fiche d'un événement (v2)", () => {
   });
 
   it("heures pointées : les rattachées et les présumées restent séparées, Modifier seulement sur les siennes", async () => {
-    const ligne = (id: number, user_id: number, who: string, extra: object = {}) => ({
+    const row = (id: number, user_id: number, who: string, extra: object = {}) => ({
       id, user_id, who, date_label: "12 déc. 2026", worked_on: "2026-12-12", on_event_day: true, note: null, hours: 2, hours_label: "2 h",
       nature: "billable" as const, nature_label: "facturable", kilometers: 0, kilometers_label: null, mine: false, ...extra,
     });
@@ -184,8 +184,8 @@ describe("La fiche d'un événement (v2)", () => {
       ...EVENT,
       timesheets: {
         section: true, linked_in_participants: false, count: 2, hours_label: "3,5 h", total_label: "2 lignes · 3,5 h",
-        linked: [ligne(1, 1, "Léa Martin", { mine: true, note: "Chantier" }), ligne(2, 2, "Sam Exemple", { hours_label: "1,5 h", nature_label: "bénévole", kilometers_label: "12 km" })],
-        presumed: [ligne(3, 2, "Sam Exemple", { hours_label: "8 h", note: "Ailleurs", mine: false })],
+        linked: [row(1, 1, "Léa Martin", { mine: true, note: "Chantier" }), row(2, 2, "Sam Exemple", { hours_label: "1,5 h", nature_label: "bénévole", kilometers_label: "12 km" })],
+        presumed: [row(3, 2, "Sam Exemple", { hours_label: "8 h", note: "Ailleurs", mine: false })],
         presumed_hint: "1 ligne présumée : même projet, même jour, rattachée à aucun événement. Une présomption, pas un lien.",
         delete_hint: "Supprimer cet événement ne supprime aucune heure.",
         people: [],
@@ -194,21 +194,21 @@ describe("La fiche d'un événement (v2)", () => {
     renderPage("/events/40");
     const section = await screen.findByTestId("event-timesheets-section");
     expect(section).toHaveTextContent("2 lignes · 3,5 h");
-    const lignes = within(screen.getByTestId("event-timesheets-linked")).getAllByTestId("event-timesheet-row");
-    expect(lignes).toHaveLength(2);
-    expect(lignes[0]).toHaveTextContent("Léa Martin");
-    expect(lignes[1]).toHaveTextContent("12 km");
+    const rows = within(screen.getByTestId("event-timesheets-linked")).getAllByTestId("event-timesheet-row");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Léa Martin");
+    expect(rows[1]).toHaveTextContent("12 km");
     expect(within(section).getAllByTestId("event-timesheet-edit")).toHaveLength(1);
-    expect(within(lignes[0]!).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/timesheets/1/edit?return_to=40");
-    const presumees = screen.getByTestId("event-timesheets-presumed");
-    expect(presumees).toHaveTextContent("Une présomption, pas un lien");
-    expect(within(presumees).getAllByTestId("event-timesheet-presumed-row")).toHaveLength(1);
+    expect(within(rows[0]!).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/timesheets/1/edit?return_to=40");
+    const presumed = screen.getByTestId("event-timesheets-presumed");
+    expect(presumed).toHaveTextContent("Une présomption, pas un lien");
+    expect(within(presumed).getAllByTestId("event-timesheet-presumed-row")).toHaveLength(1);
     expect(screen.getByTestId("event-timesheets-delete-hint")).toHaveTextContent("ne supprime aucune heure");
   });
 
   it("heures pointées : un événement passé sans ligne le dit, et un événement à venir n'affiche rien", async () => {
-    const vide = { section: true, linked_in_participants: false, count: 0, hours_label: "0 h", total_label: null, linked: [], presumed: [], presumed_hint: null, delete_hint: "x", people: [] };
-    stub({ ...EVENT, timesheets: vide });
+    const empty = { section: true, linked_in_participants: false, count: 0, hours_label: "0 h", total_label: null, linked: [], presumed: [], presumed_hint: null, delete_hint: "x", people: [] };
+    stub({ ...EVENT, timesheets: empty });
     renderPage("/events/40");
     expect(await screen.findByTestId("event-timesheets-empty")).toHaveTextContent("Aucune ligne d'heures n'est rattachée");
     cleanup();
@@ -233,25 +233,25 @@ describe("La fiche d'un événement (v2)", () => {
       },
     });
     renderPage("/events/40");
-    const bloc = await screen.findByTestId("meeting-participants-hours");
-    const gens = within(bloc).getAllByTestId("meeting-participant");
-    expect(gens[0]).toHaveTextContent("2 h");
-    expect(gens[0]).toHaveTextContent("bénévole");
-    expect(gens[0]).not.toHaveTextContent("12 déc. 2026");
-    expect(within(gens[0]!).getByRole("link", { name: "Modifier ces heures (2 h, bénévole)" })).toHaveAttribute("href", "/timesheets/5/edit?return_to=40");
-    expect(gens[1]).toHaveTextContent("Aussi là");
-    expect(within(gens[1]!).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées");
+    const block = await screen.findByTestId("meeting-participants-hours");
+    const people = within(block).getAllByTestId("meeting-participant");
+    expect(people[0]).toHaveTextContent("2 h");
+    expect(people[0]).toHaveTextContent("bénévole");
+    expect(people[0]).not.toHaveTextContent("12 déc. 2026");
+    expect(within(people[0]!).getByRole("link", { name: "Modifier ces heures (2 h, bénévole)" })).toHaveAttribute("href", "/timesheets/5/edit?return_to=40");
+    expect(people[1]).toHaveTextContent("Aussi là");
+    expect(within(people[1]!).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées");
     expect(screen.queryByTestId("event-timesheets-section")).toBeNull();
   });
 
   it("heures pointées : réunion terminée, le total n'est pas répété au-dessus des seules présumées", async () => {
-    const ligne = { id: 9, user_id: 2, who: "Sam Exemple", date_label: "13 déc. 2026", worked_on: "2026-12-13", on_event_day: false, note: "Ailleurs", hours: 8, hours_label: "8 h", nature: "billable" as const, nature_label: "facturable", kilometers: 0, kilometers_label: null, mine: false };
+    const row = { id: 9, user_id: 2, who: "Sam Exemple", date_label: "13 déc. 2026", worked_on: "2026-12-13", on_event_day: false, note: "Ailleurs", hours: 8, hours_label: "8 h", nature: "billable" as const, nature_label: "facturable", kilometers: 0, kilometers_label: null, mine: false };
     stub({
       ...EVENT,
       meeting_mode: true,
       status: "ended",
       timesheets: {
-        section: true, linked_in_participants: true, linked: [], presumed: [ligne], count: 1, hours_label: "2 h", total_label: "1 ligne · 2 h",
+        section: true, linked_in_participants: true, linked: [], presumed: [row], count: 1, hours_label: "2 h", total_label: "1 ligne · 2 h",
         presumed_hint: "1 ligne présumée", delete_hint: "x",
         people: [{ user_id: 1, name: "Léa Martin", invited: true, organizer: true, attended: true, timesheets: [] }],
       },
@@ -278,9 +278,9 @@ describe("La fiche d'un événement (v2)", () => {
       },
     });
     renderPage("/events/40");
-    const gens = within(await screen.findByTestId("meeting-participants-hours")).getAllByTestId("meeting-participant");
-    expect(gens).toHaveLength(2);
-    gens.forEach((g) => expect(within(g).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées"));
+    const people = within(await screen.findByTestId("meeting-participants-hours")).getAllByTestId("meeting-participant");
+    expect(people).toHaveLength(2);
+    people.forEach((g) => expect(within(g).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées"));
     expect(screen.queryByTestId("event-timesheets-section")).toBeNull();
   });
 
@@ -376,29 +376,29 @@ describe("La fiche d'un événement (v2)", () => {
       },
     });
     renderPage("/events/40");
-    const bloc = await screen.findByTestId("event-logistics");
+    const block = await screen.findByTestId("event-logistics");
     expect(screen.getByRole("heading", { level: 2, name: "Logistique" })).toBeInTheDocument();
-    expect(bloc).toHaveTextContent("Point de rendez-vousParking du verger");
-    expect(bloc).toHaveTextContent("HébergementGîte sur place");
-    expect(bloc).not.toHaveTextContent("Repas");
-    expect(bloc).toHaveTextContent("À emporterBottesGants");
-    expect(bloc).toHaveTextContent("AnimateursPaul Exemple");
+    expect(block).toHaveTextContent("Point de rendez-vousParking du verger");
+    expect(block).toHaveTextContent("HébergementGîte sur place");
+    expect(block).not.toHaveTextContent("Repas");
+    expect(block).toHaveTextContent("À emporterBottesGants");
+    expect(block).toHaveTextContent("AnimateursPaul Exemple");
   });
 
   it("annuler l'événement depuis ··· : un motif facultatif, puis Organisation reprend le focus", async () => {
-    const annule = { ...EVENT, cancelled: { reason: "Météo", by: "Léa Martin" }, event: { ...EVENT.event, can_cancel: false, can_reinstate: true } };
-    const { calls } = stub({ ...EVENT, event: { ...EVENT.event, can_cancel: true } }, { "/recordings/40/cancel": { recording: { id: 40 } } }, annule);
+    const cancelled = { ...EVENT, cancelled: { reason: "Météo", by: "Léa Martin" }, event: { ...EVENT.event, can_cancel: false, can_reinstate: true } };
+    const { calls } = stub({ ...EVENT, event: { ...EVENT.event, can_cancel: true } }, { "/recordings/40/cancel": { recording: { id: 40 } } }, cancelled);
     renderPage("/events/40");
     fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Annuler l'événement…" }));
-    const motif = screen.getByRole("textbox", { name: "Motif (facultatif)" });
-    await waitFor(() => expect(motif).toHaveFocus());
-    expect(motif).toHaveAttribute("maxLength", "200");
-    fireEvent.change(motif, { target: { value: "Météo" } });
+    const reason = screen.getByRole("textbox", { name: "Motif (facultatif)" });
+    await waitFor(() => expect(reason).toHaveFocus());
+    expect(reason).toHaveAttribute("maxLength", "200");
+    fireEvent.change(reason, { target: { value: "Météo" } });
     fireEvent.click(screen.getByRole("button", { name: "Oui, annuler l'événement" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Organisation et rangement" })).toHaveFocus());
-    const appel = calls.find((c) => c.method === "POST" && c.url === "/api/v1/recordings/40/cancel");
-    expect(JSON.parse(appel?.body ?? "{}")).toEqual({ reason: "Météo" });
+    const call = calls.find((c) => c.method === "POST" && c.url === "/api/v1/recordings/40/cancel");
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "Météo" });
     expect(screen.getByTestId("meeting-cancelled")).toHaveTextContent("Cet événement est annulé.");
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("L'événement est annulé."));
   });
@@ -416,13 +416,13 @@ describe("La fiche d'un événement (v2)", () => {
   });
 
   it("rétablir un événement annulé se confirme depuis ···", async () => {
-    const annule = { ...EVENT, cancelled: { reason: null, by: "Léa Martin" }, event: { ...EVENT.event, can_reinstate: true } };
-    const { calls } = stub(annule, { "/recordings/40/cancel": { recording: { id: 40 } } }, { ...EVENT, event: { ...EVENT.event, can_cancel: true } });
+    const cancelled = { ...EVENT, cancelled: { reason: null, by: "Léa Martin" }, event: { ...EVENT.event, can_reinstate: true } };
+    const { calls } = stub(cancelled, { "/recordings/40/cancel": { recording: { id: 40 } } }, { ...EVENT, event: { ...EVENT.event, can_cancel: true } });
     renderPage("/events/40");
     fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Rétablir l'événement" }));
-    const groupe = screen.getByRole("group", { name: "Rétablir cet événement ? Les rappels repartiront." });
-    fireEvent.click(within(groupe).getByRole("button", { name: "Rétablir l'événement" }));
+    const group = screen.getByRole("group", { name: "Rétablir cet événement ? Les rappels repartiront." });
+    fireEvent.click(within(group).getByRole("button", { name: "Rétablir l'événement" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Organisation et rangement" })).toHaveFocus());
     expect(calls.some((c) => c.method === "DELETE" && c.url === "/api/v1/recordings/40/cancel")).toBe(true);
   });
@@ -445,9 +445,9 @@ describe("La fiche d'un événement (v2)", () => {
     renderPage("/events/40");
     fireEvent.click(await screen.findByRole("button", { name: "Organisation et rangement" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Renvoyer vers Google Agenda" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Google Agenda n'a pas répondu. Réessaie dans un instant.");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Google Agenda n'a pas répondu. Réessaie dans un instant.");
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it("un événement inconnu le dit comme un événement", async () => {

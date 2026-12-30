@@ -1,12 +1,12 @@
 import { useContext, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { useCocher, useCocherRappel, useMaJournee, useOuvertes, type Tache } from "../../api/myTasks";
+import { useCheck, useCheckReminder, useMyDay, useOpen, type Task } from "../../api/myTasks";
 import { useAnnouncer } from "../../lib/announce";
-import { ecartEnJours } from "../../lib/dates";
+import { gapInDays } from "../../lib/dates";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
-import { ouvrirRecording } from "../../lib/v1";
-import { NouvelleTache } from "../../pages/MesTachesGestes";
+import { openRecording } from "../../lib/v1";
+import { NewTask } from "../../pages/MyTasksActions";
 import { PanelActions, meta } from "./Panel";
 import { dueLabel } from "./time";
 
@@ -22,16 +22,16 @@ import { dueLabel } from "./time";
 // its title row, so a long « Toutes » list stays reachable.
 
 export type TaskTab = "today" | "overdue" | "week" | "all";
-type Line = { kind: "task"; t: Tache } | { kind: "reminder"; r: { id: number; title: string; due_on: string | null; hub_id: number } };
+type Line = { kind: "task"; t: Task } | { kind: "reminder"; r: { id: number; title: string; due_on: string | null; hub_id: number } };
 
 const dueOf = (l: Line) => (l.kind === "task" ? l.t.due_on : l.r.due_on);
 const keyOf = (l: Line) => (l.kind === "task" ? `t${l.t.id}` : `r${l.r.id}`);
-const priorityTask = (l: Line): l is { kind: "task"; t: Tache } => l.kind === "task" && l.t.prioritaire;
+const priorityTask = (l: Line): l is { kind: "task"; t: Task } => l.kind === "task" && l.t.prioritaire;
 
 export function inTab(l: Line, tab: TaskTab, today: string): boolean {
   if (tab === "all") return true;
   const due = dueOf(l);
-  const gap = due ? ecartEnJours(due, today) : null;
+  const gap = due ? gapInDays(due, today) : null;
   if (tab === "overdue") return gap !== null && gap < 0;
   if (tab === "week") return gap !== null && gap > 0 && gap <= 7;
   return gap !== null && gap <= 0;
@@ -62,7 +62,7 @@ const EMPTY: Record<TaskTab, string> = {
 };
 
 export function TasksPanel({ onDone }: { onDone: () => void }) {
-  const open = useOuvertes();
+  const open = useOpen();
   const [tab, setTab] = useState<TaskTab>("today");
   const [creating, setCreating] = useState(false);
   const [announce, setAnnounce] = useAnnouncer();
@@ -102,10 +102,10 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
         )}
       {creating && (
         <div className="mt-3">
-          <NouvelleTache
+          <NewTask
             id={formId}
-            annoncer={setAnnounce}
-            onFermer={() => {
+            announce={setAnnounce}
+            onClose={() => {
               // Move focus out before the form unmounts. Otherwise focus falls
               // on the page and My Bar treats that as leaving the panel.
               newTask.current?.focus();
@@ -186,14 +186,14 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
 }
 
 function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: string; hub: string | null; announce: (m: string) => void; onDone: () => void }) {
-  const tick = useCocher();
-  const tickReminder = useCocherRappel();
+  const tick = useCheck();
+  const tickReminder = useCheckReminder();
   const { completing, begin, cancel } = useTaskCheckOff();
   const flourish = completingClasses(completing, true);
   const id = useId();
   const title = line.kind === "task" ? line.t.title : line.r.title;
   const due = dueOf(line);
-  const late = due ? ecartEnJours(due, today) < 0 : false;
+  const late = due ? gapInDays(due, today) < 0 : false;
   const completable = line.kind === "reminder" || line.t.completable;
   const pending = tick.isPending || tickReminder.isPending;
   const where = [line.kind === "task" ? line.t.project : "Rappel", hub].filter(Boolean).join(" · ");
@@ -227,7 +227,7 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
         {title}
       </Link>
     ) : (
-      <a href={ouvrirRecording(line.t.id)} className={titleClass}>
+      <a href={openRecording(line.t.id)} className={titleClass}>
         {title}
       </a>
     );
@@ -261,16 +261,16 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
 }
 
 // The v1 ↑ / ↓ of « Tâches prioritaires » (POST or DELETE /recordings/:id/up_next).
-function Promote({ task, announce, onDone }: { task: Tache; announce: (m: string) => void; onDone: () => void }) {
-  const move = useMaJournee();
+function Promote({ task, announce, onDone }: { task: Task; announce: (m: string) => void; onDone: () => void }) {
+  const move = useMyDay();
   const inside = task.prioritaire;
-  const phrase = inside ? `Retirer « ${task.title} » des tâches prioritaires` : `Mettre « ${task.title} » dans les tâches prioritaires`;
+  const sentence = inside ? `Retirer « ${task.title} » des tâches prioritaires` : `Mettre « ${task.title} » dans les tâches prioritaires`;
   return (
     <button
       type="button"
       disabled={move.isPending}
       aria-pressed={inside}
-      aria-label={phrase}
+      aria-label={sentence}
       title={inside ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
       onClick={() => {
         if (move.isPending) return;

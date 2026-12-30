@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 import { everyMailbox, useMailConversation, useMailMessage, type MailConversation, type MailDelivery, type MailForward, type MailMessage, type MailOverview } from "../../api/mail";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { FOCUS } from "../../ui/Button";
 import { Composer } from "./Composer";
 import { addressName, commentDate, everyone, longDate } from "./format";
@@ -16,9 +16,9 @@ import { pathOf } from "./paths";
 export function ForwardScreen({ conversationId, messageId, overview, onSent, onClose }: { conversationId: number; messageId: number; overview: MailOverview; onSent: (delivery: MailDelivery) => void; onClose: () => void }) {
   const opened = useMailConversation(conversationId);
   const original = useMailMessage(messageId, true);
-  const failed = echecInitial(opened) ? opened : echecInitial(original) ? original : null;
+  const failed = initialFailure(opened) ? opened : initialFailure(original) ? original : null;
   const conversation = opened.data?.conversation;
-  if (failed) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Echec quoi="l'email à faire suivre" requete={failed} /></div>;
+  if (failed) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Failure quoi="l'email à faire suivre" query={failed} /></div>;
   if (!conversation || !original.data) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Skeleton lignes={5} label="Chargement de l'email" /></div>;
   return <Composer overview={overview} forward={{ message: original.data, conversation }} onSent={onSent} onPassed={() => undefined} onClose={onClose} />;
 }

@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Decision, DecisionRegister } from "../api/decisions";
 import { makeQueryClient, routes } from "../app/App";
-import { repondreSommaireVide } from "../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -39,7 +39,7 @@ function serve() {
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      const empty = repondreSommaireVide(url);
+      const empty = answerEmptyTableOfContents(url);
       if (empty) return empty;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";

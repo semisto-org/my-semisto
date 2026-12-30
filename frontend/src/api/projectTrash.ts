@@ -9,32 +9,32 @@ import { api } from "./client";
 // « Projets archivés » du hub : GET /api/v1/my/project_archives
 // (app/models/archives_des_projets.rb). Désarchiver : PATCH /projects/:id.
 
-export type ElementJete = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
-export type ElementArchive = { id: number; title: string; kind: string; archived_at: string | null; avec_parent: string | null };
-type Projet = { id: number; name: string; hub_id: number };
+export type DiscardedItem = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
+export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; avec_parent: string | null };
+type Project = { id: number; name: string; hub_id: number };
 
-export type CorbeilleDuProjet = { projet: Projet; retention_jours: number; tronque: boolean; elements: ElementJete[] };
-export type ArchivesDuProjet = { projet: Projet; tronque: boolean; elements: ElementArchive[] };
+export type ProjectTrash = { projet: Project; retention_jours: number; tronque: boolean; elements: DiscardedItem[] };
+export type ProjectArchives = { projet: Project; tronque: boolean; elements: ArchiveItem[] };
 
-export function useCorbeilleDuProjet(id: number) {
-  return useQuery<CorbeilleDuProjet>({
+export function useProjectTrash(id: number) {
+  return useQuery<ProjectTrash>({
     queryKey: ["project-trash", id],
-    queryFn: ({ signal }) => api<{ project_trash: CorbeilleDuProjet }>(`/my/projects/${id}/trash`, { signal }).then((r) => r.project_trash),
+    queryFn: ({ signal }) => api<{ project_trash: ProjectTrash }>(`/my/projects/${id}/trash`, { signal }).then((r) => r.project_trash),
     enabled: Number.isInteger(id) && id > 0,
     retry: false,
   });
 }
 
-export function useArchivesDuProjet(id: number) {
-  return useQuery<ArchivesDuProjet>({
+export function useProjectArchives(id: number) {
+  return useQuery<ProjectArchives>({
     queryKey: ["project-archived", id],
-    queryFn: ({ signal }) => api<{ project_archived: ArchivesDuProjet }>(`/my/projects/${id}/archived`, { signal }).then((r) => r.project_archived),
+    queryFn: ({ signal }) => api<{ project_archived: ProjectArchives }>(`/my/projects/${id}/archived`, { signal }).then((r) => r.project_archived),
     enabled: Number.isInteger(id) && id > 0,
     retry: false,
   });
 }
 
-export function useRestaurer(id: number, hubId: number) {
+export function useRestore(id: number, hubId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (recordingId: number) => api(`/recordings/${recordingId}/restore`, { method: "POST", hubId }),
@@ -47,29 +47,29 @@ export function useRestaurer(id: number, hubId: number) {
   });
 }
 
-export type LigneProjet = { id: number; name: string; dossier: string | null; pole_color: string; peut_desarchiver: boolean };
-export type ArchivesDesProjets = {
+export type ProjectRow = { id: number; name: string; dossier: string | null; pole_color: string; peut_desarchiver: boolean };
+export type ArchivedProjects = {
   hub: { id: number; name: string };
   dossier: { id: number; name: string } | null;
   admin_du_hub: boolean;
   corbeille_jours: number;
-  archives: LigneProjet[];
-  corbeille: (LigneProjet & { trashed_at: string | null })[];
+  archives: ProjectRow[];
+  corbeille: (ProjectRow & { trashed_at: string | null })[];
 };
 
 // `hubId` : le hub dont on veut les archives (X-Hub-Id), sinon le hub courant.
-export function useArchivesDesProjets(dossier: string | null, hubId: number | null = null) {
-  return useQuery<ArchivesDesProjets>({
-    queryKey: ["project-archives", dossier, hubId],
+export function useArchivedProjects(folder: string | null, hubId: number | null = null) {
+  return useQuery<ArchivedProjects>({
+    queryKey: ["project-archives", folder, hubId],
     queryFn: ({ signal }) =>
-      api<{ project_archives: ArchivesDesProjets }>(`/my/project_archives${dossier ? `?folder_id=${encodeURIComponent(dossier)}` : ""}`, { signal, hubId }).then(
+      api<{ project_archives: ArchivedProjects }>(`/my/project_archives${folder ? `?folder_id=${encodeURIComponent(folder)}` : ""}`, { signal, hubId }).then(
         (r) => r.project_archives,
       ),
     retry: false,
   });
 }
 
-export function useDesarchiver(hubId: number) {
+export function useUnarchive(hubId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api(`/projects/${id}`, { method: "PATCH", body: { status: "active" }, hubId }),

@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { PageType } from "../../api/academyTypes";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const me = (grants: string[]) => ({
   me: {
@@ -15,11 +15,11 @@ const me = (grants: string[]) => ({
   },
 });
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
 
 const PAGE: PageType = {
-  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("tasks", "Tâches", "/app/academy/tasks")],
-  sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types")],
+  onglets: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/app/academy/tasks")],
+  sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types")],
   type: {
     id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", description: "Trois jours pour dessiner sa forêt comestible.",
     site_web: "https://exemple.org/foret-comestible", notes_html: "<h3>Matériel</h3><p>Prévoir les <strong>bottes</strong>.</p>", etapes: 9,
@@ -52,28 +52,28 @@ const PAGE: PageType = {
   ],
 };
 
-type Appel = { url: string; method: string };
+type Call = { url: string; method: string };
 
-function stub({ grants = ["academio"], statut = 200, page = PAGE }: { grants?: string[]; statut?: number; page?: PageType } = {}) {
-  const appels: Appel[] = [];
+function stub({ grants = ["academio"], statut: status = 200, page = PAGE }: { grants?: string[]; statut?: number; page?: PageType } = {}) {
+  const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      appels.push({ url, method: init?.method ?? "GET" });
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      calls.push({ url, method: init?.method ?? "GET" });
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(grants));
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      if (statut !== 200) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      if (status !== 200) return ok({ error: { code: status === 403 ? "insufficient_scope" : "not_found" } }, status);
       if (url.endsWith("/my/academy/types/4/sessions")) return ok({ academy_type_sessions: page });
       return ok({});
     }),
   );
-  return appels;
+  return calls;
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -98,58 +98,58 @@ describe("Academy › la page d'un type d'activité", () => {
     expect(within(ariane).getByText("Concevoir sa forêt comestible")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Trois jours pour dessiner sa forêt comestible.")).toBeInTheDocument();
 
-    const autour = screen.getByRole("list", { name: "Autour du type d'activité" });
-    const site = within(autour).getByRole("link", { name: "Page sur le site (nouvel onglet)" });
+    const around = screen.getByRole("list", { name: "Autour du type d'activité" });
+    const site = within(around).getByRole("link", { name: "Page sur le site (nouvel onglet)" });
     expect(site).toHaveAttribute("href", "https://exemple.org/foret-comestible");
     expect(site).toHaveAttribute("target", "_blank");
-    expect(within(autour).getByRole("link", { name: "Modifier la fiche" })).toHaveAttribute("href", "/academy/types/4?return_to=activite");
-    expect(within(autour).getByRole("link", { name: "Workflow, 9 étapes" })).toHaveAttribute("href", "/academy/types/4/workflow");
-    const couts = within(autour).getByRole("link", { name: /Modèle de coûts/ });
-    expect(couts).toHaveAttribute("href", "/academy/types/4/costs");
-    expect(couts.textContent).toMatch(/^Modèle de coûts, 310\s€ TVAC$/);
-    expect(couts.children).toHaveLength(1);
+    expect(within(around).getByRole("link", { name: "Modifier la fiche" })).toHaveAttribute("href", "/academy/types/4?return_to=activite");
+    expect(within(around).getByRole("link", { name: "Workflow, 9 étapes" })).toHaveAttribute("href", "/academy/types/4/workflow");
+    const costs = within(around).getByRole("link", { name: /Modèle de coûts/ });
+    expect(costs).toHaveAttribute("href", "/academy/types/4/costs");
+    expect(costs.textContent).toMatch(/^Modèle de coûts, 310\s€ TVAC$/);
+    expect(costs.children).toHaveLength(1);
 
-    const organiser = screen.getByRole("link", { name: "Organiser une session" });
-    expect(organiser).toHaveAttribute("href", "/academy/sessions/new?type=4");
-    expect(organiser).toHaveClass("bg-vert-action", "rounded-icone");
-    expect(organiser).not.toHaveClass("bg-encre");
+    const organize = screen.getByRole("link", { name: "Organiser une session" });
+    expect(organize).toHaveAttribute("href", "/academy/sessions/new?type=4");
+    expect(organize).toHaveClass("bg-vert-action", "rounded-icone");
+    expect(organize).not.toHaveClass("bg-encre");
 
     // Les onglets de la lentille : « Activités › Types d'activité ».
-    const sous = screen.getByRole("navigation", { name: "Activités" });
-    expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
+    const under = screen.getByRole("navigation", { name: "Activités" });
+    expect(within(under).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
   });
 
   it("liste les sessions à venir, replie les passées", async () => {
     stub();
     renderPage("/academy/types/4/sessions");
     const sessions = await screen.findByRole("region", { name: /Sessions/ });
-    const lignes = within(sessions).getAllByTestId("session");
-    expect(lignes[0]).toHaveTextContent("Forêt comestible, printemps");
-    expect(lignes[0]).toHaveAttribute("href", "/academy/sessions/3");
-    expect(lignes[0]).toHaveTextContent("Les 4 Sources");
-    expect(lignes[0]).toHaveTextContent("1 à traiter");
+    const rows = within(sessions).getAllByTestId("session");
+    expect(rows[0]).toHaveTextContent("Forêt comestible, printemps");
+    expect(rows[0]).toHaveAttribute("href", "/academy/sessions/3");
+    expect(rows[0]).toHaveTextContent("Les 4 Sources");
+    expect(rows[0]).toHaveTextContent("1 à traiter");
 
-    const passees = screen.getByTestId("sessions-passees");
-    expect(passees).not.toHaveAttribute("open");
-    expect(within(passees).getByText("Voir les 2 sessions passées")).toBeInTheDocument();
-    expect(within(passees).getByText("Annulée")).toBeInTheDocument();
-    fireEvent.click(within(passees).getByText("Voir les 2 sessions passées"));
-    expect(passees).toHaveAttribute("open");
+    const past = screen.getByTestId("sessions-passees");
+    expect(past).not.toHaveAttribute("open");
+    expect(within(past).getByText("Voir les 2 sessions passées")).toBeInTheDocument();
+    expect(within(past).getByText("Annulée")).toBeInTheDocument();
+    fireEvent.click(within(past).getByText("Voir les 2 sessions passées"));
+    expect(past).toHaveAttribute("open");
   });
 
   it("montre les prochaines séances et les notes de l'équipe", async () => {
     stub();
     renderPage("/academy/types/4/sessions");
-    const prochaines = await screen.findByRole("region", { name: "Prochaines sessions" });
-    const [premiere, seconde] = within(prochaines).getAllByTestId("prochaine");
-    expect(premiere).toHaveAttribute("href", "/academy/sessions/3");
-    expect(premiere).toHaveTextContent("Jour 1, lecture du terrain");
-    expect(premiere).toHaveTextContent("Forêt comestible, printemps");
-    expect(premiere).toHaveTextContent("15 mars");
-    expect(premiere).toHaveTextContent("09:30");
+    const next = await screen.findByRole("region", { name: "Prochaines sessions" });
+    const [first, second] = within(next).getAllByTestId("prochaine");
+    expect(first).toHaveAttribute("href", "/academy/sessions/3");
+    expect(first).toHaveTextContent("Jour 1, lecture du terrain");
+    expect(first).toHaveTextContent("Forêt comestible, printemps");
+    expect(first).toHaveTextContent("15 mars");
+    expect(first).toHaveTextContent("09:30");
     // Une séance d'une journée entière ne dit pas d'heure (v1).
-    expect(seconde).toHaveTextContent("16 mars");
-    expect(seconde!.textContent).not.toMatch(/\d\d:\d\d/);
+    expect(second).toHaveTextContent("16 mars");
+    expect(second!.textContent).not.toMatch(/\d\d:\d\d/);
 
     const notes = screen.getByRole("region", { name: "Notes" });
     expect(within(notes).getByRole("heading", { level: 3, name: "Matériel" })).toBeInTheDocument();
@@ -162,9 +162,9 @@ describe("Academy › la page d'un type d'activité", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune session pour l'instant" })).toBeInTheDocument();
     const organisers = screen.getAllByRole("link", { name: "Organiser une session" });
     expect(organisers).toHaveLength(2);
-    for (const lien of organisers) {
-      expect(lien).toHaveClass("bg-vert-action", "rounded-icone");
-      expect(lien).not.toHaveClass("bg-encre");
+    for (const link of organisers) {
+      expect(link).toHaveClass("bg-vert-action", "rounded-icone");
+      expect(link).not.toHaveClass("bg-encre");
     }
     expect(screen.queryByRole("link", { name: /Page sur le site/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Workflow à définir" })).toBeInTheDocument();
@@ -181,10 +181,10 @@ describe("Academy › la page d'un type d'activité", () => {
   });
 
   it("sans la lentille : accès réservé, aucune requête", async () => {
-    const appels = stub({ grants: [] });
+    const calls = stub({ grants: [] });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
+    expect(calls.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
   });
 
   it("un refus du serveur (403) dit l'accès réservé", async () => {

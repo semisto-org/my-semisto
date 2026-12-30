@@ -9,16 +9,16 @@ import type { Mission } from "./memberMissions";
 // i18n de la v1. Chaque geste rend la mission relue : l'écran de la mission
 // n'a rien à recharger.
 
-const cle = ["member-missions"] as const;
+const key = ["member-missions"] as const;
 
-type Libelle = { key: string; label: string };
-export type PersonneDeMission = { id: number; name: string };
+type Label = { key: string; label: string };
+export type MissionPerson = { id: number; name: string };
 
-export type LigneResultat = { id?: number; title: string; achieved: boolean };
-export type LigneIndicateur = { id?: number; name: string; unit: string; target: number | null; value: number };
-export type LignePhoto = { id: number; caption: string; url: string };
+export type ResultRow = { id?: number; title: string; achieved: boolean };
+export type IndicatorRow = { id?: number; name: string; unit: string; target: number | null; value: number };
+export type PhotoRow = { id: number; caption: string; url: string };
 
-export type ValeursMission = {
+export type MissionValues = {
   id: number | null;
   hub_id: number;
   title: string;
@@ -34,26 +34,26 @@ export type ValeursMission = {
   location: string;
   first_step: boolean;
   referent_id: number | null;
-  outcomes: Required<LigneResultat>[];
-  indicators: Required<LigneIndicateur>[];
-  photos: LignePhoto[];
+  outcomes: Required<ResultRow>[];
+  indicators: Required<IndicatorRow>[];
+  photos: PhotoRow[];
 };
 
-export type FormulaireMission = {
-  mission: ValeursMission;
+export type MissionForm = {
+  mission: MissionValues;
   hubs: { id: number; name: string }[];
-  candidates: (PersonneDeMission & { hub_id: number })[];
-  default_referents: Record<string, PersonneDeMission | null>;
-  statuses: Libelle[];
-  categories: Libelle[];
-  duration_kinds: Libelle[];
-  location_kinds: Libelle[];
+  candidates: (MissionPerson & { hub_id: number })[];
+  default_referents: Record<string, MissionPerson | null>;
+  statuses: Label[];
+  categories: Label[];
+  duration_kinds: Label[];
+  location_kinds: Label[];
   limits: { max_photos: number; places: number };
 };
 
 // Ce que l'écran envoie : les listes remplacent les listes ; une photo nouvelle
 // porte `image`, le `signed_id` de son envoi direct.
-export type CorpsMission = {
+export type MissionBody = {
   mission: {
     hub_id?: number;
     title: string;
@@ -69,63 +69,63 @@ export type CorpsMission = {
     location: string;
     first_step: boolean;
     referent_id: number | null;
-    outcomes: LigneResultat[];
+    outcomes: ResultRow[];
     indicators: { id?: number; name: string; unit: string; target: string | null; value: string }[];
     photos: { id?: number; caption: string; image?: string }[];
   };
   default_referent: boolean;
 };
 
-export type Reponse = { mission: Mission; notice: string };
+export type Answer = { mission: Mission; notice: string };
 
-export function useFormulaireMission(id: string | null) {
-  return useQuery<FormulaireMission>({
-    queryKey: [...cle, "form", id ?? "new"],
+export function useMissionForm(id: string | null) {
+  return useQuery<MissionForm>({
+    queryKey: [...key, "form", id ?? "new"],
     queryFn: ({ signal }) =>
-      api<{ mission_form: FormulaireMission }>(id ? `/my/missions/${id}/form` : "/my/missions/new/form", { signal }).then((r) => r.mission_form),
+      api<{ mission_form: MissionForm }>(id ? `/my/missions/${id}/form` : "/my/missions/new/form", { signal }).then((r) => r.mission_form),
     // Un formulaire ouvert est relu à chaque visite : on ne ressert pas un état périmé.
     gcTime: 0,
   });
 }
 
-function rangerMission(client: ReturnType<typeof useQueryClient>, r: { member_mission: Mission; notice: string }): Reponse {
-  client.setQueryData([...cle, "one", String(r.member_mission.id)], r.member_mission);
-  void client.invalidateQueries({ queryKey: [...cle, "list"] });
+function fileMission(client: ReturnType<typeof useQueryClient>, r: { member_mission: Mission; notice: string }): Answer {
+  client.setQueryData([...key, "one", String(r.member_mission.id)], r.member_mission);
+  void client.invalidateQueries({ queryKey: [...key, "list"] });
   return { mission: r.member_mission, notice: r.notice };
 }
 
-export function useEnregistrerMission(id: string | null) {
+export function useSaveMission(id: string | null) {
   const client = useQueryClient();
-  return useMutation<Reponse, Error, CorpsMission>({
-    mutationFn: (corps) =>
-      api<{ member_mission: Mission; notice: string }>(id ? `/my/missions/${id}` : "/my/missions", { method: id ? "PATCH" : "POST", body: corps }).then((r) => {
-        void client.invalidateQueries({ queryKey: [...cle, "team", String(r.member_mission.id)] });
-        return rangerMission(client, r);
+  return useMutation<Answer, Error, MissionBody>({
+    mutationFn: (body) =>
+      api<{ member_mission: Mission; notice: string }>(id ? `/my/missions/${id}` : "/my/missions", { method: id ? "PATCH" : "POST", body: body }).then((r) => {
+        void client.invalidateQueries({ queryKey: [...key, "team", String(r.member_mission.id)] });
+        return fileMission(client, r);
       }),
   });
 }
 
-export function useDecisionIdee(id: number) {
+export function useDecisionIdea(id: number) {
   const client = useQueryClient();
-  return useMutation<Reponse, Error, { decision: "accept" | "decline"; note: string }>({
+  return useMutation<Answer, Error, { decision: "accept" | "decline"; note: string }>({
     mutationFn: ({ decision, note }) =>
       api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/${decision}`, { method: "POST", body: { note } }).then((r) => {
-        void client.invalidateQueries({ queryKey: [...cle, "team", String(id)] });
-        return rangerMission(client, r);
+        void client.invalidateQueries({ queryKey: [...key, "team", String(id)] });
+        return fileMission(client, r);
       }),
   });
 }
 
 // ── L'équipe, les heures, l'enveloppe ───────────────────────────────────────
 
-export type EquipeDeMission = {
+export type MissionTeam = {
   mission: { id: number; title: string; role: boolean; project: { id: number; name: string } | null };
   admin: boolean;
   can_review: boolean;
   places: number;
   free_places: number;
-  team: { id: number; status: "pending" | "active"; member: PersonneDeMission }[];
-  candidates?: PersonneDeMission[];
+  team: { id: number; status: "pending" | "active"; member: MissionPerson }[];
+  candidates?: MissionPerson[];
   projects?: { id: number; name: string }[];
   hours?: {
     envelope: number | null;
@@ -135,14 +135,14 @@ export type EquipeDeMission = {
   };
 };
 
-export function useEquipeMission(id: string) {
-  return useQuery<EquipeDeMission>({
-    queryKey: [...cle, "team", id],
-    queryFn: ({ signal }) => api<{ mission_team: EquipeDeMission }>(`/my/missions/${id}/team`, { signal }).then((r) => r.mission_team),
+export function useMissionTeam(id: string) {
+  return useQuery<MissionTeam>({
+    queryKey: [...key, "team", id],
+    queryFn: ({ signal }) => api<{ mission_team: MissionTeam }>(`/my/missions/${id}/team`, { signal }).then((r) => r.mission_team),
   });
 }
 
-export type GesteEquipe =
+export type TeamAction =
   | { geste: "assign"; member_id: number }
   | { geste: "unassign"; assignment_id: number }
   | { geste: "project"; project_id: number }
@@ -150,12 +150,12 @@ export type GesteEquipe =
   | { geste: "clear_flag"; flag_id: number }
   | { geste: "envelope"; hours_envelope: string };
 
-export function useGesteEquipe(id: string) {
+export function useTeamAction(id: string) {
   const client = useQueryClient();
-  return useMutation<Reponse, Error, GesteEquipe>({
+  return useMutation<Answer, Error, TeamAction>({
     mutationFn: async (g) => {
       const base = `/my/missions/${id}`;
-      const [chemin, method, body] = ((): [string, "POST" | "DELETE" | "PATCH", unknown] => {
+      const [path, method, body] = ((): [string, "POST" | "DELETE" | "PATCH", unknown] => {
         switch (g.geste) {
           case "assign":
             return [`${base}/assignments`, "POST", { member_id: g.member_id }];
@@ -171,16 +171,16 @@ export function useGesteEquipe(id: string) {
             return [`${base}/envelope`, "PATCH", { hours_envelope: g.hours_envelope }];
         }
       })();
-      const r = await api<{ member_mission: Mission; mission_team: EquipeDeMission; notice: string }>(chemin, { method, body });
-      client.setQueryData([...cle, "team", id], r.mission_team);
-      return rangerMission(client, r);
+      const r = await api<{ member_mission: Mission; mission_team: MissionTeam; notice: string }>(path, { method, body });
+      client.setQueryData([...key, "team", id], r.mission_team);
+      return fileMission(client, r);
     },
   });
 }
 
 // ── L'engagement ────────────────────────────────────────────────────────────
 
-export type Engagement = {
+export type Commitment = {
   mission: { id: number; title: string };
   title: string;
   intro: string;
@@ -191,20 +191,20 @@ export type Engagement = {
   accepted: string | null;
 };
 
-export function useEngagement(id: string) {
-  return useQuery<Engagement>({
-    queryKey: [...cle, "engagement", id],
-    queryFn: ({ signal }) => api<{ engagement: Engagement }>(`/my/missions/${id}/engagement`, { signal }).then((r) => r.engagement),
+export function useCommitment(id: string) {
+  return useQuery<Commitment>({
+    queryKey: [...key, "engagement", id],
+    queryFn: ({ signal }) => api<{ engagement: Commitment }>(`/my/missions/${id}/engagement`, { signal }).then((r) => r.engagement),
   });
 }
 
-export function useAccepterEngagement(id: string) {
+export function useAcceptCommitment(id: string) {
   const client = useQueryClient();
-  return useMutation<Reponse, Error, void>({
+  return useMutation<Answer, Error, void>({
     mutationFn: () =>
       api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/engagement`, { method: "POST", body: { engagement: true } }).then((r) => {
-        void client.invalidateQueries({ queryKey: [...cle, "engagement", id] });
-        return rangerMission(client, r);
+        void client.invalidateQueries({ queryKey: [...key, "engagement", id] });
+        return fileMission(client, r);
       }),
   });
 }

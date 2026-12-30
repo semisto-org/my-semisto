@@ -5,9 +5,9 @@ import { api } from "./client";
 // L'épingle passe par le geste du projet (PATCH/DELETE /projects/:id/star),
 // avec le hub du projet en X-Hub-Id.
 
-export type PoleProjet = { key: string; label: string; color: string };
+export type PoleProject = { key: string; label: string; color: string };
 
-export type Projet = {
+export type Project = {
   id: number;
   name: string;
   hub_id: number;
@@ -20,7 +20,7 @@ export type Projet = {
   featured: boolean;
   // Ouvert à tout le hub (sinon sur invitation) : le badge « Ouvert à tous » de l'annuaire.
   ouvert: boolean;
-  pole: PoleProjet | null;
+  pole: PoleProject | null;
   resume: string | null;
   archived: boolean;
   hq: boolean;
@@ -33,40 +33,40 @@ export type Projet = {
   nouveau: boolean;
 };
 
-export type VueProjets = "miens" | "tous";
+export type ProjectView = "miens" | "tous";
 
 // Ce que l'accueil v1 montre au-dessus des listes, hub par hub (app/models/projets_personnels.rb).
-export type AccueilDesProjets = {
-  qg: Projet[];
-  mis_en_avant: Projet[];
+export type ProjectHome = {
+  qg: Project[];
+  mis_en_avant: Project[];
   actifs: { hub_id: number; total: number; personnes: { id: number; name: string }[] }[];
   modeles: { id: number; name: string; hub_id: number }[];
   // « Récemment visités » : les projets que j'ai ouverts (dix au plus, du plus récent), hors épinglés, QG et mis en avant.
   recents: { id: number; name: string; hub_id: number }[];
 };
 
-export type MesProjets = {
-  vue: VueProjets;
+export type MyProjects = {
+  vue: ProjectView;
   hubs: { id: number; name: string }[];
   // Les types dans l'ordre de l'annuaire, et les dossiers de mes hubs dans l'ordre posé à la main.
   types: { key: string; label: string }[];
   dossiers: { id: number; hub_id: number; name: string; icon: string | null }[];
-  projets: Projet[];
-  accueil: AccueilDesProjets;
+  projets: Project[];
+  accueil: ProjectHome;
 };
 
 const base = ["my-projects"] as const;
 
-export function useMesProjets(vue: VueProjets, options?: { enabled?: boolean }) {
-  return useQuery<MesProjets>({
-    queryKey: [...base, vue],
-    queryFn: ({ signal }) => api<{ my_projects: MesProjets }>(`/my/projects?view=${vue}`, { signal }).then((r) => r.my_projects),
-    placeholderData: (precedent) => precedent,
+export function useMyProjects(view: ProjectView, options?: { enabled?: boolean }) {
+  return useQuery<MyProjects>({
+    queryKey: [...base, view],
+    queryFn: ({ signal }) => api<{ my_projects: MyProjects }>(`/my/projects?view=${view}`, { signal }).then((r) => r.my_projects),
+    placeholderData: (previous) => previous,
     enabled: options?.enabled ?? true,
   });
 }
 
-export function useEpingler() {
+export function usePin() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (p: { id: number; hubId: number; epingle: boolean }) =>

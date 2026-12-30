@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { PoleProjet } from "./myProjects";
+import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/projects/:id/home : la page d'accueil d'un projet, résolue
 // dans le hub du projet (app/models/accueil_du_projet.rb).
 
-export type LigneApercu = {
+export type PreviewRow = {
   id: number;
   title: string | null;
   detail?: string | null; // l'auteur d'un message
@@ -28,7 +28,7 @@ export type LigneApercu = {
 // « Pour toi » on a Tâches card: my incomplete to-dos in that tool, soonest due first.
 export type TodoForMe = { id: number; title: string | null; due_on: string | null };
 
-export type OutilAccueil = {
+export type HomeTool = {
   id: number;
   kind: string;
   name: string;
@@ -37,17 +37,17 @@ export type OutilAccueil = {
   url: string | null;
   // Où mène la carte d'un outil Participants (page de la session ou écran de l'outil), null sans écran React.
   chemin?: string | null;
-  apercu: LigneApercu[];
+  apercu: PreviewRow[];
   for_me?: TodoForMe[]; // todoset only
 };
 
-export type AccueilDuProjet = {
+export type ProjectHome = {
   projet: {
     id: number;
     name: string;
     hub_id: number;
     kind: string;
-    pole: PoleProjet | null;
+    pole: PoleProject | null;
     description: string | null;
     archived: boolean;
     read_only: boolean;
@@ -69,23 +69,23 @@ export type AccueilDuProjet = {
   };
   // Le bouton « Chat » : offert par le hub, allumé ou non, ses salons (id du RECORDING, ouvert dans la Messagerie).
   chat: { offert: boolean; actif: boolean; peut_gerer: boolean; salons: { id: number; nom: string; non_lus: number }[] };
-  outils: OutilAccueil[];
+  outils: HomeTool[];
   mis_en_avant: { id: number; title: string | null; type: string }[];
   membres: { id: number; name: string }[];
 };
 
 export const projectHomeKey = (id: number) => ["project-home", id] as const;
 
-export function useAccueilDuProjet(id: number) {
-  return useQuery<AccueilDuProjet>({
+export function useProjectHome(id: number) {
+  return useQuery<ProjectHome>({
     queryKey: projectHomeKey(id),
-    queryFn: ({ signal }) => api<{ project_home: AccueilDuProjet }>(`/my/projects/${id}/home`, { signal }).then((r) => r.project_home),
+    queryFn: ({ signal }) => api<{ project_home: ProjectHome }>(`/my/projects/${id}/home`, { signal }).then((r) => r.project_home),
     enabled: Number.isInteger(id) && id > 0,
   });
 }
 
 // Après chaque geste, l'accueil du projet et la liste des projets se relisent.
-function useRelire(id: number) {
+function useReread(id: number) {
   const client = useQueryClient();
   return () =>
     Promise.all([
@@ -96,35 +96,35 @@ function useRelire(id: number) {
 }
 
 // L'étoile du titre : l'épingle personnelle, la même que celle de la liste des projets.
-export function useEtoileDuProjet(id: number, hubId: number) {
-  const relire = useRelire(id);
+export function useProjectStar(id: number, hubId: number) {
+  const reread = useReread(id);
   return useMutation({
-    mutationFn: (epingle: boolean) => api(`/projects/${id}/star`, { method: epingle ? "PATCH" : "DELETE", hubId }),
-    onSettled: relire,
+    mutationFn: (pinned: boolean) => api(`/projects/${id}/star`, { method: pinned ? "PATCH" : "DELETE", hubId }),
+    onSettled: reread,
   });
 }
 
 // Le Chat du projet, allumé ou éteint (un réglage du projet : admins du projet et du hub).
-export function useChatDuProjet(id: number, hubId: number) {
-  const relire = useRelire(id);
+export function useProjectChat(id: number, hubId: number) {
+  const reread = useReread(id);
   return useMutation({
     mutationFn: (enabled: boolean) => api(`/projects/${id}/chat`, { method: "PATCH", body: { enabled }, hubId }),
-    onSuccess: relire,
+    onSuccess: reread,
   });
 }
 
 // « Enregistrer comme modèle » : une COPIE du projet, rangée dans les modèles du hub ; l'original ne bouge pas.
-export function useEnregistrerCommeModele(id: number, hubId: number) {
+export function useSaveAsTemplate(id: number, hubId: number) {
   return useMutation({
     mutationFn: () => api<{ project: { id: number; name: string } }>(`/projects/${id}/template`, { method: "POST", hubId }).then((r) => r.project),
   });
 }
 
 // « Quitter ce projet » : me retirer de ses personnes.
-export function useQuitterLeProjet(id: number, hubId: number) {
+export function useLeaveProject(id: number, hubId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (moi: number) => api(`/projects/${id}/people/${moi}`, { method: "DELETE", hubId }),
+    mutationFn: (me: number) => api(`/projects/${id}/people/${me}`, { method: "DELETE", hubId }),
     onSuccess: () => {
       client.removeQueries({ queryKey: ["project-home", id] });
       return client.invalidateQueries({ queryKey: ["my-projects"] });
@@ -133,19 +133,19 @@ export function useQuitterLeProjet(id: number, hubId: number) {
 }
 
 // « Partager au réseau Nova » (admin du hub) : POST, ou DELETE pour retirer le projet du réseau.
-export function useNovaDuProjet(id: number, hubId: number) {
-  const relire = useRelire(id);
+export function useProjectNova(id: number, hubId: number) {
+  const reread = useReread(id);
   return useMutation({
-    mutationFn: (partager: boolean) => api(`/projects/${id}/nova_sharing`, { method: partager ? "POST" : "DELETE", hubId }),
-    onSuccess: relire,
+    mutationFn: (share: boolean) => api(`/projects/${id}/nova_sharing`, { method: share ? "POST" : "DELETE", hubId }),
+    onSuccess: reread,
   });
 }
 
 // « Désarchiver » depuis la pastille « Archivé » : le projet redevient actif (un réglage du projet).
-export function useDesarchiverLeProjet(id: number, hubId: number) {
-  const relire = useRelire(id);
+export function useUnarchiveProject(id: number, hubId: number) {
+  const reread = useReread(id);
   return useMutation({
     mutationFn: () => api(`/projects/${id}`, { method: "PATCH", body: { status: "active" }, hubId }),
-    onSuccess: relire,
+    onSuccess: reread,
   });
 }

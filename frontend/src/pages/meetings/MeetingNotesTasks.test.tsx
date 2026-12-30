@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingAction, MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -64,16 +64,16 @@ function serve(refuse: Record<string, [number, string]> = {}, base: MeetingPage 
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       if (method !== "GET") calls.push({ method, path, body });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return ok({ error: { code: refusal[1] } }, refusal[0]);
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
       if (method === "POST" && path === "/recordings/40/meeting_notes") {
         state.my_note = { id: 6, html: body.body, updated_label: "3 décembre 2026 à 14:00" };
@@ -135,20 +135,20 @@ describe("Meeting notes", () => {
   it("my note is written in the rich editor and autosaved after a pause; others' notes are read", async () => {
     const calls = serve();
     renderPage();
-    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
+    const editor = await screen.findByRole("textbox", { name: "Mes notes" });
     expect(screen.getByTestId("meeting-note-status")).toHaveTextContent("Tape, c'est enregistré tout seul.");
     expect(screen.getByTestId("meeting-note-status")).not.toHaveTextContent("Visible par les participants");
     expect(screen.queryByRole("button", { name: "Enregistrer maintenant" })).not.toBeInTheDocument();
-    const aide = screen.getByRole("button", { name: "À propos des notes de séance" });
-    fireEvent.click(aide);
+    const help = screen.getByRole("button", { name: "À propos des notes de séance" });
+    fireEvent.click(help);
     expect(screen.getByTestId("aide-contextuelle-contenu")).toHaveTextContent(
       "Les notes de chaque participant sont visibles par tout le monde. Tes notes ne sont pas privées.",
     );
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("aide-contextuelle-contenu")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Notes de Tom Exemple" })).toBeInTheDocument();
-    editeur.innerHTML = "<p>On garde l'enveloppe.</p>";
-    fireEvent.input(editeur);
+    editor.innerHTML = "<p>On garde l'enveloppe.</p>";
+    fireEvent.input(editor);
     expect(screen.getByText(/Pas encore enregistré/)).toBeInTheDocument();
     await waitFor(() => expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_notes", body: { body: "<p>On garde l'enveloppe.</p>" } }), { timeout: 3000 });
     expect(screen.getByTestId("meeting-note-status")).toHaveTextContent("Enregistré à l'instant.");
@@ -160,8 +160,8 @@ describe("Meeting notes", () => {
   it("leaving the page with a note I did not touch writes nothing, so nothing can empty it", async () => {
     const calls = serve({}, { ...BASE, my_note: { id: 6, html: "<p>Prévoir le second devis.</p>", updated_label: "1 décembre 2026 à 10:12" } });
     renderPage();
-    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
-    expect(editeur).toHaveTextContent("Prévoir le second devis.");
+    const editor = await screen.findByRole("textbox", { name: "Mes notes" });
+    expect(editor).toHaveTextContent("Prévoir le second devis.");
     cleanup();
     await new Promise((r) => setTimeout(r, 400));
     expect(calls.filter((c) => c.path === "/recordings/40/meeting_notes")).toEqual([]);
@@ -170,27 +170,27 @@ describe("Meeting notes", () => {
   it("leaving with typing still pending sends those last words, not an empty note", async () => {
     const calls = serve({}, { ...BASE, my_note: { id: 6, html: "<p>Avant.</p>", updated_label: "1 décembre 2026 à 10:12" } });
     renderPage();
-    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
-    editeur.innerHTML = "<p>Avant, puis la suite.</p>";
-    fireEvent.input(editeur);
+    const editor = await screen.findByRole("textbox", { name: "Mes notes" });
+    editor.innerHTML = "<p>Avant, puis la suite.</p>";
+    fireEvent.input(editor);
     cleanup();
     await waitFor(() => expect(calls.filter((c) => c.path === "/recordings/40/meeting_notes").length).toBeGreaterThan(0));
-    const envoyes = calls.filter((c) => c.path === "/recordings/40/meeting_notes").map((c) => (c.body as { body: string }).body);
-    expect(envoyes.every((b) => b.includes("la suite"))).toBe(true);
+    const sent = calls.filter((c) => c.path === "/recordings/40/meeting_notes").map((c) => (c.body as { body: string }).body);
+    expect(sent.every((b) => b.includes("la suite"))).toBe(true);
   });
 
   it("typing saves on its own after a pause; a failure is said without taking the caret", async () => {
     const calls = serve({ "POST /recordings/40/meeting_notes": [500, "unknown"] });
     renderPage();
-    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
-    editeur.focus();
-    editeur.innerHTML = "<p>Premier jet</p>";
-    fireEvent.input(editeur);
+    const editor = await screen.findByRole("textbox", { name: "Mes notes" });
+    editor.focus();
+    editor.innerHTML = "<p>Premier jet</p>";
+    fireEvent.input(editor);
     await waitFor(() => expect(calls).toHaveLength(1), { timeout: 3000 });
-    const alerte = await screen.findByTestId("meeting-note-error");
-    expect(alerte).toHaveTextContent("Ta note n'a pas pu être enregistrée");
-    expect(document.activeElement).toBe(editeur);
-    expect(editeur).toHaveAttribute("aria-describedby", expect.stringContaining("my-note-error"));
+    const alert = await screen.findByTestId("meeting-note-error");
+    expect(alert).toHaveTextContent("Ta note n'a pas pu être enregistrée");
+    expect(document.activeElement).toBe(editor);
+    expect(editor).toHaveAttribute("aria-describedby", expect.stringContaining("my-note-error"));
   });
 
   it("a reader reads every note and gets no editor", async () => {
@@ -207,31 +207,31 @@ describe("Meeting tasks", () => {
     const calls = serve();
     renderPage();
     expect(await screen.findByRole("heading", { name: "Tâches à ranger" })).toBeInTheDocument();
-    const ajouter = screen.getByRole("button", { name: "Ajouter une tâche" });
-    expect(ajouter).toHaveClass("bg-vert-action", "rounded-icone");
-    press(ajouter);
+    const add = screen.getByRole("button", { name: "Ajouter une tâche" });
+    expect(add).toHaveClass("bg-vert-action", "rounded-icone");
+    press(add);
     const form = within(screen.getByTestId("task-add-form"));
-    const champ = form.getByRole("textbox", { name: "Description de la tâche" });
-    await waitFor(() => expect(document.activeElement).toBe(champ));
+    const field = form.getByRole("textbox", { name: "Description de la tâche" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
     press(form.getByRole("button", { name: "Ajouter" }));
-    const premiere = await form.findByRole("alert");
-    expect(premiere).toHaveTextContent("Décris la tâche.");
-    expect(champ).toHaveAttribute("aria-invalid", "true");
-    expect(champ).toHaveAttribute("aria-describedby", premiere.id);
+    const first = await form.findByRole("alert");
+    expect(first).toHaveTextContent("Décris la tâche.");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAttribute("aria-describedby", first.id);
     press(form.getByRole("button", { name: "Ajouter" }));
-    await waitFor(() => expect(form.getByRole("alert")).not.toBe(premiere));
+    await waitFor(() => expect(form.getByRole("alert")).not.toBe(first));
 
-    fireEvent.change(champ, { target: { value: "Commander les plants" } });
-    expect(champ).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(field, { target: { value: "Commander les plants" } });
+    expect(field).not.toHaveAttribute("aria-invalid");
     choose(form, "Projet (optionnel)", "Bureau");
     choose(form, "Porteur (optionnel)", "Tom Exemple");
     press(form.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Commander les plants » est ajoutée aux tâches."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_actions", body: { body: "Commander les plants", assignee_ids: [2], project_id: 12 } });
-    expect(champ).toHaveValue("");
-    expect(document.activeElement).toBe(champ);
+    expect(field).toHaveValue("");
+    expect(document.activeElement).toBe(field);
     expect(await within(screen.getByTestId("meeting-tasks")).findByText("Commander les plants")).toBeInTheDocument();
-    fireEvent.keyDown(champ, { key: "Escape" });
+    fireEvent.keyDown(field, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Ajouter une tâche"));
   });
 
@@ -265,11 +265,11 @@ describe("Meeting tasks", () => {
     const form2 = within(screen.getByTestId("task-file-form"));
     press(form2.getByRole("radio", { name: "Dans une nouvelle liste" }));
     press(form2.getByRole("button", { name: "Ranger ici" }));
-    const nom = form2.getByRole("textbox", { name: "Nom de la liste" });
+    const name = form2.getByRole("textbox", { name: "Nom de la liste" });
     expect(await form2.findByRole("alert")).toHaveTextContent("Donne un nom à la nouvelle liste.");
-    expect(nom).toHaveAttribute("aria-invalid", "true");
-    await waitFor(() => expect(document.activeElement).toBe(nom));
-    fireEvent.change(nom, { target: { value: "Rentrée 2026" } });
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    fireEvent.change(name, { target: { value: "Rentrée 2026" } });
     choose(form2, "Dans quel projet ?", "Bureau");
     press(form2.getByRole("button", { name: "Ranger ici" }));
     await waitFor(() => expect(said()).toHaveTextContent("la nouvelle liste « Rentrée 2026 »"));
@@ -305,11 +305,11 @@ describe("Meeting tasks", () => {
     const calls = serve();
     renderPage();
     press(await screen.findByRole("button", { name: "Supprimer « Demander un second devis »" }));
-    const groupe = screen.getByRole("group", { name: "Supprimer cette tâche ?" });
-    expect(within(groupe).getByText("La tâche créée dans Coordination · Réunion sera mise à la corbeille.")).toBeInTheDocument();
-    const oui = within(groupe).getByRole("button", { name: "Oui, supprimer « Demander un second devis »" });
-    await waitFor(() => expect(document.activeElement).toBe(oui));
-    fireEvent.keyDown(oui, { key: "Escape" });
+    const group = screen.getByRole("group", { name: "Supprimer cette tâche ?" });
+    expect(within(group).getByText("La tâche créée dans Coordination · Réunion sera mise à la corbeille.")).toBeInTheDocument();
+    const yes = within(group).getByRole("button", { name: "Oui, supprimer « Demander un second devis »" });
+    await waitFor(() => expect(document.activeElement).toBe(yes));
+    fireEvent.keyDown(yes, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Supprimer « Demander un second devis »"));
     press(screen.getByRole("button", { name: "Supprimer « Demander un second devis »" }));
     press(await screen.findByRole("button", { name: "Oui, supprimer « Demander un second devis »" }));
@@ -322,13 +322,13 @@ describe("Meeting tasks", () => {
     serve({ "PATCH /recordings/40/meeting_actions/8/todo": [422, "project_off_limits"] });
     renderPage();
     press(await screen.findByRole("button", { name: "Ranger la tâche « Demander un second devis »" }));
-    const ranger = () => within(screen.getByTestId("task-file-form")).getByRole("button", { name: "Ranger ici" });
-    press(ranger());
-    const alerte = await screen.findByTestId("meeting-alert");
-    expect(alerte).toHaveTextContent("Ce projet n'accepte pas de tâche de ta part");
-    expect(document.activeElement).toBe(alerte);
-    press(ranger());
-    await waitFor(() => expect(screen.getByTestId("meeting-alert")).not.toBe(alerte));
+    const file = () => within(screen.getByTestId("task-file-form")).getByRole("button", { name: "Ranger ici" });
+    press(file());
+    const alert = await screen.findByTestId("meeting-alert");
+    expect(alert).toHaveTextContent("Ce projet n'accepte pas de tâche de ta part");
+    expect(document.activeElement).toBe(alert);
+    press(file());
+    await waitFor(() => expect(screen.getByTestId("meeting-alert")).not.toBe(alert));
     expect(document.activeElement).toBe(screen.getByTestId("meeting-alert"));
   });
 });

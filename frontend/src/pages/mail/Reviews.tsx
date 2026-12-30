@@ -4,9 +4,9 @@ import { ApiError } from "../../api/client";
 import { everyMailbox, useMailReview, useReviewGesture, useReviewSeen, type MailDelivery, type MailOverview, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { Comments, CommentBox } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
@@ -31,7 +31,7 @@ export function ReviewCard({ review: r, me }: { review: MailReview; me: number }
     <article aria-label={state} data-review={r.id} className="flex flex-none gap-2.5 @min-[44rem]/mail:gap-3">
       <span className="flex-none"><Avatar name={r.author?.name ?? "Ancien membre"} size={36} outline={false} /></span>
       <div className="min-w-0 flex-1 rounded-champ border border-dashed border-encre/25 px-3.5 py-3">
-        <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="oeil" size={15} /><span className="min-w-0">{state}</span></p>
+        <p className="m-0 flex items-center gap-1.5 text-secondaire font-bold text-texte-discret"><Icon name="eye" size={15} /><span className="min-w-0">{state}</span></p>
         {mine && asked && r.note && <p className="m-0 mt-1 whitespace-pre-wrap text-secondaire text-encre-douce [overflow-wrap:anywhere]">« {r.note} »</p>}
         {r.conversation_id === null && <p className="m-0 mt-1.5 text-secondaire text-texte-discret [overflow-wrap:anywhere]">{everyone(r) || "Sans destinataire pour l'instant"}</p>}
         <FormattedText body={r.body} files={r.files} className="mt-1.5 text-corps leading-normal" />
@@ -76,7 +76,7 @@ export function ReviewList({ overview, openId }: { overview: MailOverview; /** �
                     <span className="mt-2 flex h-[22px] items-center gap-2">
                       {box && <MailboxPill mailbox={box} onTint={open} />}
                       <span className="flex-1" />
-                      {other && <Avatar name={other.name} size={22} outline={false} annoncer />}
+                      {other && <Avatar name={other.name} size={22} outline={false} announce />}
                     </span>
                   </Link>
                 </li>
@@ -132,14 +132,14 @@ export function ReviewScreen({ id, overview, back, onSent, onPassed, onDropped }
     <>
       <div className="flex flex-none items-center gap-2 pb-2.5 @min-[44rem]/mail:hidden">
         <Link to={back.to} className="inline-flex h-11 min-w-0 flex-1 items-center gap-1 rounded-ligne text-corps font-bold text-prune no-underline focus-visible:outline-2 focus-visible:outline-prune">
-          <Icon name="chevronGauche" size={20} />
+          <Icon name="chevronLeft" size={20} />
           <span className="truncate">{back.label}</span>
         </Link>
       </div>
       <div className="flex min-h-0 flex-1 flex-col rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:rounded-none @min-[44rem]/mail:shadow-none">
-        {echecInitial(opened) ? (
+        {initialFailure(opened) ? (
           <div className="p-6">
-            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cet email n'est plus en relecture.</p> : <Echec quoi="l'email" requete={opened} />}
+            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cet email n'est plus en relecture.</p> : <Failure quoi="l'email" query={opened} />}
           </div>
         ) : !review || !mailbox ? (
           <div className="p-6"><Skeleton lignes={5} label="Chargement de l'email" /></div>

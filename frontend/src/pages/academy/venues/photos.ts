@@ -1,5 +1,5 @@
 import { ApiError } from "../../../api/client";
-import { envoyerFichier } from "../../../api/envoiDirect";
+import { sendFile } from "../../../api/directUpload";
 
 // What the server accepts (`TrainingLocationPhoto`). An iPhone turns its HEIC
 // photos into JPEG by itself when only these are asked for.
@@ -8,7 +8,7 @@ export const MAX_PHOTOS = 20;
 export const MAX_CAPTION = 200;
 
 export const uploadPhoto = (file: File, progress?: (fraction: number) => void, signal?: AbortSignal) =>
-  envoyerFichier(file, { hubId: null, usage: "venue_photo", progres: progress, signal });
+  sendFile(file, { hubId: null, usage: "venue_photo", progres: progress, signal });
 
 export function photoProblem(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;

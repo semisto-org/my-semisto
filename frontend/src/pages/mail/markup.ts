@@ -74,13 +74,13 @@ export const isBare = (text: string, link: string) => sameAddress(text, link) &&
 
 /** Stars switch bold (two) and italic (one) on and off; those without a match stay stars. */
 export function parseInline(line: string): Run[] {
-  const parts: { text: string; stars: number; marks: number; opens: boolean; closes: boolean; link?: string; picture?: Picture }[] = [];
+  const parts: { text: string; stars: number; marks: number; opens: boolean; closed: boolean; link?: string; picture?: Picture }[] = [];
   const read = (from: number, end: number, link?: string) => {
     for (let i = from; i < end; ) {
       if (line[i] === "*") {
         let stars = 0;
         while (i + stars < end && line[i + stars] === "*") stars++;
-        parts.push({ text: "*".repeat(stars), stars: stars > 3 ? 0 : stars, marks: 0, opens: /^\S/.test(line.slice(i + stars)), closes: /\S$/.test(line.slice(0, i)), link });
+        parts.push({ text: "*".repeat(stars), stars: stars > 3 ? 0 : stars, marks: 0, opens: /^\S/.test(line.slice(i + stars)), closed: /\S$/.test(line.slice(0, i)), link });
         i += stars;
         continue;
       }
@@ -94,7 +94,7 @@ export function parseInline(line: string): Run[] {
       PICTURE.lastIndex = i;
       const shown = link || line[i] !== "!" ? null : PICTURE.exec(line);
       if (shown) {
-        parts.push({ text: "", stars: 0, marks: 0, opens: false, closes: false, picture: { name: shown[1]!.replace(/\\([\\*\-•.)[\]])/g, "$1"), width: shown[2] ? Number(shown[2]) : null } });
+        parts.push({ text: "", stars: 0, marks: 0, opens: false, closed: false, picture: { name: shown[1]!.replace(/\\([\\*\-•.)[\]])/g, "$1"), width: shown[2] ? Number(shown[2]) : null } });
         i += shown[0].length;
         continue;
       }
@@ -103,7 +103,7 @@ export function parseInline(line: string): Run[] {
         if (line[i] === "\\" && ESCAPED.test(line[i + 1] ?? "")) i++;
         text += line[i++];
       } while (i < end && line[i] !== "*" && line[i] !== "[" && line[i] !== "!");
-      parts.push({ text, stars: 0, marks: 0, opens: false, closes: false, link });
+      parts.push({ text, stars: 0, marks: 0, opens: false, closed: false, link });
     }
   };
   read(0, line.length);
@@ -111,7 +111,7 @@ export function parseInline(line: string): Run[] {
     let from: (typeof parts)[number] | null = null;
     for (const part of parts) {
       if (!(part.stars & mark)) continue;
-      if (from && part.closes) {
+      if (from && part.closed) {
         from.marks |= mark;
         part.marks |= mark;
         from = null;

@@ -4,7 +4,7 @@ import { homeQueryKey } from "./home";
 
 // « Pour toi », tous hubs fusionnés (app/models/notifications_personnelles.rb).
 
-export type LigneNotif = {
+export type NotifRow = {
   ids: number[];
   kind: string;
   phrase: string;
@@ -22,28 +22,28 @@ export type LigneNotif = {
   count: number;
 };
 
-export type PourToi = { hubs: { id: number; name: string }[]; a_toi: LigneNotif[]; du_nouveau: LigneNotif[] };
+export type ForYou = { hubs: { id: number; name: string }[]; a_toi: NotifRow[]; du_nouveau: NotifRow[] };
 
 const base = ["my-notifications"] as const;
 
-export function usePourToi(enabled = true) {
-  return useQuery<PourToi>({
+export function useForYou(enabled = true) {
+  return useQuery<ForYou>({
     queryKey: base,
     enabled,
-    queryFn: ({ signal }) => api<{ my_notifications: PourToi }>("/my/notifications", { signal }).then((r) => r.my_notifications),
+    queryFn: ({ signal }) => api<{ my_notifications: ForYou }>("/my/notifications", { signal }).then((r) => r.my_notifications),
   });
 }
 
 // Marquer lu : des lignes précises (`ids`), ou tout « Du nouveau » (sans ids).
 // `keepalive` quand on quitte la page en même temps (ouvrir une ligne).
-export function marquerLu(ids?: number[], keepalive = false) {
+export function markRead(ids?: number[], keepalive = false) {
   return api<{ marked_read: number }>("/my/notifications/read", { method: "POST", body: ids ? { ids } : {}, keepalive });
 }
 
-export function useMarquerLu() {
+export function useMarkRead() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (ids: number[] | undefined) => marquerLu(ids),
+    mutationFn: (ids: number[] | undefined) => markRead(ids),
     onSettled: () =>
       Promise.all([client.invalidateQueries({ queryKey: base }), client.invalidateQueries({ queryKey: homeQueryKey })]),
   });
@@ -56,7 +56,7 @@ export function useMarquerLu() {
 // `indice` : le petit texte sous la ligne (cause d'un échec de transcription, appel
 // aux points, note d'une demande) ; `brief` : le rappel J-5 d'une réunion, avec le
 // lien vers son ordre du jour.
-export type LigneHistorique = LigneNotif & {
+export type HistoryRow = NotifRow & {
   id: number;
   lue: boolean;
   groupe: string;
@@ -64,18 +64,18 @@ export type LigneHistorique = LigneNotif & {
   indice?: string | null;
   brief?: { phrase: string; url: string } | null;
 };
-export type HistoriqueNotifications = { hub: { id: number; name: string }; nouveautes: LigneHistorique[]; precedentes: LigneHistorique[] };
+export type NotificationHistory = { hub: { id: number; name: string }; nouveautes: HistoryRow[]; precedentes: HistoryRow[] };
 
-const HISTORIQUE = ["my-notifications-history"] as const;
+const HISTORY = ["my-notifications-history"] as const;
 
-export function useHistoriqueNotifications() {
-  return useQuery<HistoriqueNotifications>({
-    queryKey: HISTORIQUE,
-    queryFn: ({ signal }) => api<{ notifications_history: HistoriqueNotifications }>("/my/notifications/history", { signal }).then((r) => r.notifications_history),
+export function useNotificationHistory() {
+  return useQuery<NotificationHistory>({
+    queryKey: HISTORY,
+    queryFn: ({ signal }) => api<{ notifications_history: NotificationHistory }>("/my/notifications/history", { signal }).then((r) => r.notifications_history),
   });
 }
 
-export type GesteHistorique =
+export type HistoryAction =
   | { geste: "lue"; id: number }
   | { geste: "non_lue"; id: number }
   | { geste: "tout"; groupe?: string }
@@ -84,10 +84,10 @@ export type GesteHistorique =
 // Les gestes de la v1 : marquer lue / non lue, « Tout marquer lu » (du hub, ou d'un
 // projet), « Arrêter les notifications » d'un fil. Les mêmes routes que l'API
 // des jetons (`/notifications/:id/read`, `/read_all`, `/recordings/:id/subscription`).
-export function useGesteHistorique() {
+export function useHistoryAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (g: GesteHistorique) => {
+    mutationFn: (g: HistoryAction) => {
       switch (g.geste) {
         case "lue":
           return api(`/notifications/${g.id}/read`, { method: "POST", body: {} });
@@ -101,7 +101,7 @@ export function useGesteHistorique() {
     },
     onSettled: () =>
       Promise.all([
-        client.invalidateQueries({ queryKey: HISTORIQUE }),
+        client.invalidateQueries({ queryKey: HISTORY }),
         client.invalidateQueries({ queryKey: base }),
         client.invalidateQueries({ queryKey: homeQueryKey }),
       ]),

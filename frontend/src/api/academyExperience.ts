@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet } from "./academy";
+import type { Tab } from "./academy";
 
 // Semisto Experience dans l'Academy : le calendrier des dates ouvertes aux
 // formateur·rices (GET /my/academy/experience) et la page d'une date
@@ -9,16 +9,16 @@ import type { Onglet } from "./academy";
 // (`/academio/experience_slots`, `/academio/experience_proposals`). Les types
 // suivent les entrées OpenAPI.
 
-export type Choix = { id: number; nom: string };
+export type Choice = { id: number; nom: string };
 
-export type EtatDate = "open" | "deadline_passed" | "past" | "closed" | "assigned";
+export type DateState = "open" | "deadline_passed" | "past" | "closed" | "assigned";
 
-export type DateDuCalendrier = {
+export type CalendarDate = {
   id: number;
   date: string;
   debut: string;
   fin: string;
-  etat: EtatDate;
+  etat: DateState;
   etat_libelle: string;
   theme: string | null;
   lieu: string | null;
@@ -28,21 +28,21 @@ export type DateDuCalendrier = {
   url: string;
 };
 
-export type Calendrier = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
-  volets: Onglet[];
+export type Calendar = {
+  onglets: Tab[];
+  sous_onglets: Tab[];
+  volets: Tab[];
   annee: number;
   annees: number[];
-  types: Choix[];
-  lieux: Choix[];
+  types: Choice[];
+  lieux: Choice[];
   liens: { types: string };
   deuxiemes_samedis: boolean;
   modele: { date: string | null; debut: string; fin: string; type_id: number | null; lieu_id: number | null };
-  dates: DateDuCalendrier[];
+  dates: CalendarDate[];
 };
 
-export type Proposition = {
+export type Proposal = {
   id: number;
   titre: string;
   formateur: string;
@@ -73,7 +73,7 @@ export type PageDate = {
     date: string;
     debut: string;
     fin: string;
-    etat: EtatDate;
+    etat: DateState;
     etat_libelle: string;
     type_id: number;
     lieu_id: number | null;
@@ -83,8 +83,8 @@ export type PageDate = {
     statut: string;
     fermable: boolean;
   };
-  types: Choix[];
-  lieux: Choix[];
+  types: Choice[];
+  lieux: Choice[];
   session: { nom: string; url: string } | null;
   session_retenue: {
     proposition_id: number;
@@ -95,13 +95,13 @@ export type PageDate = {
     minimum: number;
     sous_minimum: boolean;
   } | null;
-  propositions: Proposition[];
+  propositions: Proposal[];
   supprimable: boolean;
   liens: { calendrier: string };
 };
 
 // Ce que le formulaire d'une date écrit (`ExperienceSlot::EDITABLE_ATTRIBUTES`).
-export type DateEcrite = {
+export type WrittenDate = {
   date: string;
   start_time: string;
   end_time: string;
@@ -113,12 +113,12 @@ export type DateEcrite = {
   status?: "open" | "closed";
 };
 
-const CLE = ["academy", "experience"] as const;
+const KEY = ["academy", "experience"] as const;
 
-export function useCalendrier(annee: number | null, enabled = true) {
+export function useCalendar(year: number | null, enabled = true) {
   return useQuery({
-    queryKey: [...CLE, "calendrier", annee],
-    queryFn: () => api<{ academy_experience: Calendrier }>(`/my/academy/experience${annee ? `?year=${annee}` : ""}`).then((r) => r.academy_experience),
+    queryKey: [...KEY, "calendrier", year],
+    queryFn: () => api<{ academy_experience: Calendar }>(`/my/academy/experience${year ? `?year=${year}` : ""}`).then((r) => r.academy_experience),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -126,64 +126,64 @@ export function useCalendrier(annee: number | null, enabled = true) {
 
 export function usePageDate(id: number, enabled = true) {
   return useQuery({
-    queryKey: [...CLE, "date", id],
+    queryKey: [...KEY, "date", id],
     queryFn: () => api<{ academy_experience_date: PageDate }>(`/my/academy/experience/${id}`).then((r) => r.academy_experience_date),
     enabled,
   });
 }
 
-function useEcriture<V, R = unknown>(appel: (v: V) => Promise<R>) {
+function useWriting<V, R = unknown>(call: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: appel,
+    mutationFn: call,
     // Le calendrier, la date, et l'accueil (une session peut naître).
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }
 
-type DateRendue = { experience_slot: { id: number; date: string } };
+type RenderedDate = { experience_slot: { id: number; date: string } };
 
-export const useOuvrirDate = () => useEcriture<DateEcrite, DateRendue>((d) => api("/academio/experience_slots", { method: "POST", body: d }));
+export const useOpenDate = () => useWriting<WrittenDate, RenderedDate>((d) => api("/academio/experience_slots", { method: "POST", body: d }));
 
-export const useDeuxiemesSamedis = () =>
-  useEcriture<{ annee: number; modele: Partial<DateEcrite> }, { experience_slots: { id: number }[] }>(({ annee, modele }) =>
-    api(`/academio/experience_slots/second_saturdays?year=${annee}`, { method: "POST", body: modele }),
+export const useSecondSaturdays = () =>
+  useWriting<{ annee: number; modele: Partial<WrittenDate> }, { experience_slots: { id: number }[] }>(({ annee: year, modele: template }) =>
+    api(`/academio/experience_slots/second_saturdays?year=${year}`, { method: "POST", body: template }),
   );
 
-export const useModifierDate = (id: number) => useEcriture<DateEcrite, DateRendue>((d) => api(`/academio/experience_slots/${id}`, { method: "PATCH", body: d }));
+export const useEditDate = (id: number) => useWriting<WrittenDate, RenderedDate>((d) => api(`/academio/experience_slots/${id}`, { method: "PATCH", body: d }));
 
-export const useSupprimerDate = (id: number) => {
+export const useDeleteDate = (id: number) => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api(`/academio/experience_slots/${id}`, { method: "DELETE" }),
     onSuccess: () => {
-      client.removeQueries({ queryKey: [...CLE, "date", id] });
-      return client.invalidateQueries({ queryKey: [...CLE, "calendrier"] });
+      client.removeQueries({ queryKey: [...KEY, "date", id] });
+      return client.invalidateQueries({ queryKey: [...KEY, "calendrier"] });
     },
   });
 };
 
-export type GesteProposition = "select" | "decline" | "cancel";
+export type ProposalAction = "select" | "decline" | "cancel";
 
-export const useGesteProposition = () =>
-  useEcriture<{ id: number; geste: GesteProposition }>(({ id, geste }) => api(`/academio/experience_proposals/${id}/${geste}`, { method: "POST" }));
+export const useProposalAction = () =>
+  useWriting<{ id: number; geste: ProposalAction }>(({ id, geste: action }) => api(`/academio/experience_proposals/${id}/${action}`, { method: "POST" }));
 
 export const useMinimum = () =>
-  useEcriture<{ id: number; minimum: number }>(({ id, minimum }) =>
+  useWriting<{ id: number; minimum: number }>(({ id, minimum }) =>
     api(`/academio/experience_proposals/${id}`, { method: "PATCH", body: { min_participants: minimum } }),
   );
 
 // « 13 mars 2027 », « samedi 13 mars », « mars 2027 », sans fuseau : des jours calendaires.
-function jour(iso: string): Date {
+function day(iso: string): Date {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
-export const jourSemaine = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(jour(iso));
-export const jourComplet = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(jour(iso));
-export const jourLong = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(jour(iso));
-export const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(jour(iso));
-export const mois = (iso: string) => {
-  const t = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric" }).format(jour(iso));
+export const weekDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(day(iso));
+export const fullDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(day(iso));
+export const longDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(day(iso));
+export const shortDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(day(iso));
+export const month = (iso: string) => {
+  const t = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric" }).format(day(iso));
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 export const euros = (cents: number) =>

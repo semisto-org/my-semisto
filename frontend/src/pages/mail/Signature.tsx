@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useMailSignature, useSaveMailSignature } from "../../api/mail";
 import { Button } from "../../ui/Button";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { parse, serialize } from "./markup";
 import { Sheet } from "./Popover";
 import { TextBox } from "./TextBox";

@@ -5,7 +5,7 @@ import { ApiError, api } from "./client";
 // app/controllers/api/v1/my_membership_controller.rb) : mes adhésions à
 // l'association, leur cotisation, devenir effectif, et les AG de mes périodes.
 
-export type Adhesion = {
+export type Membership = {
   id: number;
   hub: string | null;
   type: "adherent" | "effectif";
@@ -17,9 +17,9 @@ export type Adhesion = {
   effectif_request: { pending: string | null } | null;
 };
 
-export type Assemblee = { id: number; date: string; title: string | null; documents: string | null; url: string };
+export type Assembly = { id: number; date: string; title: string | null; documents: string | null; url: string };
 
-export type MemberMembership = { enrollments: Adhesion[]; assemblies: Assemblee[]; can_request: boolean };
+export type MemberMembership = { enrollments: Membership[]; assemblies: Assembly[]; can_request: boolean };
 
 const MEMBERSHIP = ["my-membership"] as const;
 

@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from "react";
 import { Button, FOCUS } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
+import { TextField } from "../../ui/Fields";
 import { Icon } from "../../ui/Icon";
 import type { BodyHandle } from "./BodyEditor";
 import { linkTo, shownAddress } from "./markup";
@@ -29,7 +29,7 @@ export function LinkButton({ editor, link, asking, keys, className, boxed }: Pro
         width={boxed ? "md:w-[410px]" : "w-[340px]"}
         sheet={boxed ? "always" : "phone"}
         className={`${className} aria-expanded:bg-tuile-lavande ${link ? "bg-tuile-lavande text-encre" : ""}`}
-        trigger={<Icon name="lien" size={17} />}
+        trigger={<Icon name="link" size={17} />}
         opener={asking}
         onLeave={() => editor.current?.focus()}
       >

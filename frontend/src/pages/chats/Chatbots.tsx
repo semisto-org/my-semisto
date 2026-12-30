@@ -1,23 +1,23 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { useAjouterChatbot, useChatbots, useModifierChatbot, useRegenererChatbot, useSupprimerChatbot, type Chatbot } from "../../api/chatbots";
+import { useAddChatbot, useChatbots, useEditChatbot, useRegenerateChatbot, useDeleteChatbot, type Chatbot } from "../../api/chatbots";
 import { ApiError } from "../../api/client";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { Echec, echecInitial } from "../../ui/Echec";
-import { lienAriane, versApp } from "../outils/Sondages";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { button as buttonClass, card as cardClass, focus } from "../academy/AcademyLayout";
+import { useFocusToArrival } from "../project/arrivalAnnouncement";
+import { Failure, initialFailure } from "../../ui/Failure";
+import { arianeLink as arianeLinkClass, toApp } from "../tools/Polls";
 
 // Les chatbots d'un chat, d'après l'écran v1 `campfires/:id/chatbots` (#49) :
 // un chatbot poste dans le chat par une URL de webhook secrète. On en ajoute
 // un (nom, service), on copie son URL, on le renomme, on le met en pause, on
 // régénère son jeton (l'ancienne URL cesse de fonctionner) ou on le supprime.
 
-const champ = `mt-1 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
-const secondaire = `${bouton} border border-encre/20 bg-white text-sm text-encre`;
+const fieldClass = `mt-1 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
+const secondaryClass = `${buttonClass} border border-encre/20 bg-white text-sm text-encre`;
 
-function phraseDe(err: unknown, repli: string) {
+function sentenceOf(err: unknown, fallback: string) {
   if (err instanceof ApiError) {
     const e = err.details.error as { message?: unknown; messages?: unknown } | undefined;
     if (Array.isArray(e?.messages) && e.messages.length) return (e.messages as string[]).join(" ");
@@ -25,28 +25,28 @@ function phraseDe(err: unknown, repli: string) {
     if (err.status === 403) return "Ce chat est en lecture seule : ses chatbots ne se modifient plus.";
     if (err.status === 404) return "Ce chatbot n'existe plus. Recharge la page.";
   }
-  return repli;
+  return fallback;
 }
 
 // Les champs qu'un 422 du serveur nomme (`fields`), parmi ceux de l'écran.
-function champsDe(err: unknown, connus: string[]) {
+function fieldsOf(err: unknown, known: string[]) {
   if (!(err instanceof ApiError) || err.status !== 422) return [];
   const f = (err.details.error as { fields?: unknown } | undefined)?.fields;
-  return Array.isArray(f) ? connus.filter((c) => f.includes(c)) : [];
+  return Array.isArray(f) ? known.filter((c) => f.includes(c)) : [];
 }
 
 export function Chatbots() {
   const { id } = useParams();
-  const requete = useChatbots(id);
-  const titre = useRef<HTMLHeadingElement>(null);
-  const d = requete.data;
-  const echec = echecInitial(requete);
-  const [annonce, annoncer] = useAnnouncer();
-  useFocusALArrivee(d ? `chatbots-${id}` : echec ? "erreur" : null, titre);
+  const query = useChatbots(id);
+  const title = useRef<HTMLHeadingElement>(null);
+  const d = query.data;
+  const failure = initialFailure(query);
+  const [announcement, announce] = useAnnouncer();
+  useFocusToArrival(d ? `chatbots-${id}` : failure ? "erreur" : null, title);
 
   // 404 : le salon n'existe plus pour moi (autre hub, corbeille, outil Chat coupé).
   // Réessayer n'y changerait rien : la page le dit, sans bouton.
-  const inaccessible = requete.error instanceof ApiError && requete.error.status === 404 && !d;
+  const inaccessible = query.error instanceof ApiError && query.error.status === 404 && !d;
 
   const chat = d?.campfire;
   return (
@@ -55,13 +55,13 @@ export function Chatbots() {
         <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             <li>
-              <Link to={versApp(chat.project.href)} className={lienAriane}>
+              <Link to={toApp(chat.project.href)} className={arianeLinkClass}>
                 {chat.project.name}
               </Link>
             </li>
             <li aria-hidden="true">›</li>
             <li>
-              <a href={chat.href} className={lienAriane}>
+              <a href={chat.href} className={arianeLinkClass}>
                 {chat.title}
               </a>
             </li>
@@ -73,7 +73,7 @@ export function Chatbots() {
         </nav>
       )}
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Chatbots
         </h1>
         <p className="m-0 max-w-2xl text-encre-douce">
@@ -85,19 +85,19 @@ export function Chatbots() {
         <p role="alert" className="m-0 text-encre" data-testid="chatbots-inaccessible">
           Ce chat n'est pas accessible.
         </p>
-      ) : echec ? (
-        <Echec quoi="les chatbots" requete={requete} testId="chatbots-echec" />
-      ) : requete.isPending ? (
+      ) : failure ? (
+        <Failure quoi="les chatbots" query={query} testId="chatbots-echec" />
+      ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : d ? (
         <>
-          <Ajouter annoncer={annoncer} />
+          <Add announce={announce} />
           {d.chatbots.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Chatbots de ce chat">
               {d.chatbots.map((bot) => (
-                <Ligne key={bot.id} bot={bot} annoncer={annoncer} titre={titre} />
+                <Row key={bot.id} bot={bot} announce={announce} titre={title} />
               ))}
             </ul>
           ) : (
@@ -106,73 +106,73 @@ export function Chatbots() {
         </>
       ) : null}
       <p role="status" className="sr-only" data-testid="chatbots-annonce">
-        {annonce}
+        {announcement}
       </p>
     </div>
   );
 }
 
-function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
+function Add({ announce }: { announce: (t: string) => void }) {
   const { id } = useParams();
   const uid = useId();
-  const nom = useRef<HTMLInputElement>(null);
+  const name = useRef<HTMLInputElement>(null);
   const service = useRef<HTMLInputElement>(null);
-  const ajouterBouton = useRef<HTMLButtonElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [v, setV] = useState({ name: "", service: "" });
-  const [invalides, setInvalides] = useState<string[]>([]);
-  const [erreur, setErreur, erreurN] = useAlertText();
-  const ajouter = useAjouterChatbot(id);
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const [error, setError, nError] = useAlertText();
+  const add = useAddChatbot(id);
 
-  const envoyer = async (ev: FormEvent) => {
+  const send = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (ajouter.isPending) return;
-    const manque = [!v.name.trim() && "name", !v.service.trim() && "service"].filter(Boolean) as string[];
-    if (manque.length) {
-      setInvalides(manque);
-      setErreur(
-        [manque.includes("name") && "Donne un nom au chatbot.", manque.includes("service") && "Indique le service émetteur."].filter(Boolean).join(" "),
+    if (add.isPending) return;
+    const missing = [!v.name.trim() && "name", !v.service.trim() && "service"].filter(Boolean) as string[];
+    if (missing.length) {
+      setInvalid(missing);
+      setError(
+        [missing.includes("name") && "Donne un nom au chatbot.", missing.includes("service") && "Indique le service émetteur."].filter(Boolean).join(" "),
       );
-      (manque.includes("name") ? nom : service).current?.focus();
+      (missing.includes("name") ? name : service).current?.focus();
       return;
     }
-    setInvalides([]);
-    setErreur(null);
+    setInvalid([]);
+    setError(null);
     try {
-      await ajouter.mutateAsync({ name: v.name.trim(), service: v.service.trim() });
+      await add.mutateAsync({ name: v.name.trim(), service: v.service.trim() });
       setV({ name: "", service: "" });
-      annoncer("Chatbot créé.");
-      nom.current?.focus();
+      announce("Chatbot créé.");
+      name.current?.focus();
     } catch (err) {
-      setErreur(phraseDe(err, "Le chatbot n'est pas créé : réessaie dans un instant."));
-      const fautifs = champsDe(err, ["name", "service"]);
-      setInvalides(fautifs);
-      if (fautifs.length) (fautifs.includes("name") ? nom : service).current?.focus();
-      else ajouterBouton.current?.focus();
+      setError(sentenceOf(err, "Le chatbot n'est pas créé : réessaie dans un instant."));
+      const faulty = fieldsOf(err, ["name", "service"]);
+      setInvalid(faulty);
+      if (faulty.length) (faulty.includes("name") ? name : service).current?.focus();
+      else addButton.current?.focus();
     }
   };
 
-  const decrit = (n: string) => (invalides.includes(n) && erreur ? `${uid}-erreur` : undefined);
+  const described = (n: string) => (invalid.includes(n) && error ? `${uid}-erreur` : undefined);
   return (
-    <section className={`${carte} p-5`} aria-labelledby={`${uid}-titre`} data-testid="chatbot-ajouter">
+    <section className={`${cardClass} p-5`} aria-labelledby={`${uid}-titre`} data-testid="chatbot-ajouter">
       <h2 id={`${uid}-titre`} className="m-0 text-lg font-black text-encre">
         Ajouter un chatbot
       </h2>
-      <form onSubmit={envoyer} noValidate className="mt-3 flex flex-col gap-4">
+      <form onSubmit={send} noValidate className="mt-3 flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor={`${uid}-nom`} className="text-sm font-medium text-encre-douce">
               Nom
             </label>
             <input
-              ref={nom}
+              ref={name}
               id={`${uid}-nom`}
               value={v.name}
               onChange={(e) => setV({ ...v, name: e.target.value })}
               placeholder="ex. GitHub"
               required
-              aria-invalid={invalides.includes("name") || undefined}
-              aria-describedby={decrit("name")}
-              className={champ}
+              aria-invalid={invalid.includes("name") || undefined}
+              aria-describedby={described("name")}
+              className={fieldClass}
             />
           </div>
           <div>
@@ -186,22 +186,22 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
               onChange={(e) => setV({ ...v, service: e.target.value })}
               placeholder="ex. github, sentry, script…"
               required
-              aria-invalid={invalides.includes("service") || undefined}
-              aria-describedby={[`${uid}-aide`, decrit("service")].filter(Boolean).join(" ")}
-              className={champ}
+              aria-invalid={invalid.includes("service") || undefined}
+              aria-describedby={[`${uid}-aide`, described("service")].filter(Boolean).join(" ")}
+              className={fieldClass}
             />
             <p id={`${uid}-aide`} className="m-0 mt-1 text-xs text-texte-discret">
               Le système émetteur, à titre indicatif.
             </p>
           </div>
         </div>
-        {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
-            {erreur}
+        {error && (
+          <p key={nError} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
+            {error}
           </p>
         )}
         <div>
-          <button ref={ajouterBouton} type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white`}>
+          <button ref={addButton} type="submit" aria-disabled={add.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
             Ajouter un chatbot
           </button>
         </div>
@@ -210,88 +210,88 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
   );
 }
 
-function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) => void; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: string) => void; titre: React.RefObject<HTMLHeadingElement | null> }) {
   const { id } = useParams();
   const uid = useId();
-  const [nom, setNom] = useState(bot.name);
-  const [ouvert, setOuvert] = useState<"regenerer" | "supprimer" | null>(null);
-  const [erreur, setErreur, erreurN] = useAlertText();
+  const [name, setName] = useState(bot.name);
+  const [open, setOpen] = useState<"regenerer" | "supprimer" | null>(null);
+  const [error, setError, nError] = useAlertText();
   // Une copie répétée se redit : la région reste montée et l'annonceur la vide puis la remplit.
-  const [copie, annoncerCopie] = useAnnouncer();
-  const [nomInvalide, setNomInvalide] = useState(false);
-  const boutons = { regenerer: useRef<HTMLButtonElement>(null), supprimer: useRef<HTMLButtonElement>(null), activer: useRef<HTMLButtonElement>(null) };
-  const champNom = useRef<HTMLInputElement>(null);
-  const modifier = useModifierChatbot(id);
-  const regenerer = useRegenererChatbot(id);
-  const supprimer = useSupprimerChatbot(id);
+  const [copied, announceCopy] = useAnnouncer();
+  const [invalidName, setInvalidName] = useState(false);
+  const buttons = { regenerate: useRef<HTMLButtonElement>(null), supprimer: useRef<HTMLButtonElement>(null), activer: useRef<HTMLButtonElement>(null) };
+  const nameField = useRef<HTMLInputElement>(null);
+  const edit = useEditChatbot(id);
+  const regenerate = useRegenerateChatbot(id);
+  const remove = useDeleteChatbot(id);
 
-  const geste = async (faire: () => Promise<unknown>, reussi: string, retour: React.RefObject<HTMLElement | null>) => {
-    setErreur(null);
+  const action = async (perform: () => Promise<unknown>, successful: string, back: React.RefObject<HTMLElement | null>) => {
+    setError(null);
     try {
-      await faire();
-      annoncer(reussi);
+      await perform();
+      announce(successful);
       return true;
     } catch (err) {
-      setErreur(phraseDe(err, "Ça n'a pas abouti : réessaie dans un instant."));
-      retour.current?.focus();
+      setError(sentenceOf(err, "Ça n'a pas abouti : réessaie dans un instant."));
+      back.current?.focus();
       return false;
     }
   };
 
-  const renommer = async (ev: FormEvent) => {
+  const rename = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (modifier.isPending || nom.trim() === bot.name) return;
-    if (!nom.trim()) {
-      setNomInvalide(true);
-      setErreur("Donne un nom au chatbot.");
-      champNom.current?.focus();
+    if (edit.isPending || name.trim() === bot.name) return;
+    if (!name.trim()) {
+      setInvalidName(true);
+      setError("Donne un nom au chatbot.");
+      nameField.current?.focus();
       return;
     }
-    setNomInvalide(false);
-    setErreur(null);
+    setInvalidName(false);
+    setError(null);
     try {
-      await modifier.mutateAsync({ bot: bot.id, name: nom.trim() });
-      annoncer("Chatbot renommé.");
+      await edit.mutateAsync({ bot: bot.id, name: name.trim() });
+      announce("Chatbot renommé.");
     } catch (err) {
-      setNomInvalide(champsDe(err, ["name"]).length > 0);
-      setErreur(phraseDe(err, "Ça n'a pas abouti : réessaie dans un instant."));
+      setInvalidName(fieldsOf(err, ["name"]).length > 0);
+      setError(sentenceOf(err, "Ça n'a pas abouti : réessaie dans un instant."));
     }
     // « Renommer » disparaît avec le succès : le focus reste au champ du nom.
-    champNom.current?.focus();
+    nameField.current?.focus();
   };
 
-  const copier = async () => {
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(bot.webhook_url ?? "");
-      annoncerCopie("URL copiée.");
+      announceCopy("URL copiée.");
     } catch {
-      annoncerCopie("La copie n'a pas abouti : sélectionne l'URL pour la copier.");
+      announceCopy("La copie n'a pas abouti : sélectionne l'URL pour la copier.");
     }
   };
 
   return (
-    <li className={`${carte} flex flex-col gap-3 p-4`} data-testid="chatbot-ligne" aria-labelledby={`${uid}-nom-lu`}>
+    <li className={`${cardClass} flex flex-col gap-3 p-4`} data-testid="chatbot-ligne" aria-labelledby={`${uid}-nom-lu`}>
       <span id={`${uid}-nom-lu`} className="sr-only">
         {bot.name}
       </span>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <form onSubmit={renommer} className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+        <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
             <label htmlFor={`${uid}-nom`} className="text-xs font-semibold text-texte-discret">
               Nom
             </label>
             <input
-              ref={champNom}
+              ref={nameField}
               id={`${uid}-nom`}
-              value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              aria-invalid={nomInvalide || undefined}
-              aria-describedby={nomInvalide && erreur ? `${uid}-erreur` : undefined}
-              className={`${champ} max-w-xs font-semibold`}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={invalidName || undefined}
+              aria-describedby={invalidName && error ? `${uid}-erreur` : undefined}
+              className={`${fieldClass} max-w-xs font-semibold`}
             />
           </div>
-          {nom.trim() !== bot.name && (
-            <button type="submit" aria-disabled={modifier.isPending || undefined} className={secondaire}>
+          {name.trim() !== bot.name && (
+            <button type="submit" aria-disabled={edit.isPending || undefined} className={secondaryClass}>
               Renommer
             </button>
           )}
@@ -318,96 +318,96 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
               readOnly
               value={bot.webhook_url}
               onFocus={(e) => e.currentTarget.select()}
-              className={`${champ.replace("bg-white px-3 py-2 text-sm text-encre", "bg-fond-vide px-3 py-2 text-sm text-encre-douce")} mt-0 min-w-0 flex-1`}
+              className={`${fieldClass.replace("bg-white px-3 py-2 text-sm text-encre", "bg-fond-vide px-3 py-2 text-sm text-encre-douce")} mt-0 min-w-0 flex-1`}
               data-testid="chatbot-webhook"
             />
-            <button type="button" onClick={() => void copier()} className={secondaire} aria-label={`Copier l'URL du webhook de ${bot.name}`}>
+            <button type="button" onClick={() => void copy()} className={secondaryClass} aria-label={`Copier l'URL du webhook de ${bot.name}`}>
               Copier
             </button>
           </div>
           <p role="status" className="m-0 mt-1 text-xs text-encre-douce empty:hidden" data-testid="chatbot-copie">
-            {copie}
+            {copied}
           </p>
         </div>
       )}
 
-      {erreur && (
-        <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
-          {erreur}
+      {error && (
+        <p key={nError} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
+          {error}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-encre/7 pt-3">
         <button
-          ref={boutons.activer}
+          ref={buttons.activer}
           type="button"
-          aria-disabled={modifier.isPending || undefined}
+          aria-disabled={edit.isPending || undefined}
           onClick={() => {
-            if (modifier.isPending) return;
-            void geste(() => modifier.mutateAsync({ bot: bot.id, active: !bot.active }), "Chatbot mis à jour.", boutons.activer);
+            if (edit.isPending) return;
+            void action(() => edit.mutateAsync({ bot: bot.id, active: !bot.active }), "Chatbot mis à jour.", buttons.activer);
           }}
-          className={secondaire}
+          className={secondaryClass}
         >
           {bot.active ? "Désactiver" : "Activer"}
         </button>
         <button
-          ref={boutons.regenerer}
+          ref={buttons.regenerate}
           type="button"
-          aria-expanded={ouvert === "regenerer"}
-          onClick={() => setOuvert(ouvert === "regenerer" ? null : "regenerer")}
-          className={secondaire}
+          aria-expanded={open === "regenerer"}
+          onClick={() => setOpen(open === "regenerer" ? null : "regenerer")}
+          className={secondaryClass}
         >
           Régénérer le token
         </button>
         <button
-          ref={boutons.supprimer}
+          ref={buttons.supprimer}
           type="button"
-          aria-expanded={ouvert === "supprimer"}
-          onClick={() => setOuvert(ouvert === "supprimer" ? null : "supprimer")}
-          className={`${bouton} text-sm text-alerte hover:bg-tuile-rose hover:text-ton-erreur`}
+          aria-expanded={open === "supprimer"}
+          onClick={() => setOpen(open === "supprimer" ? null : "supprimer")}
+          className={`${buttonClass} text-sm text-alerte hover:bg-tuile-rose hover:text-ton-erreur`}
         >
           Supprimer
         </button>
       </div>
-      {ouvert === "regenerer" && (
-        <ConfirmationEnLigne
+      {open === "regenerer" && (
+        <ConfirmationOnline
           texte="Régénérer le token ? L'ancienne URL de webhook cessera immédiatement de fonctionner."
           libelle="Régénérer le token"
-          envoi={regenerer.isPending}
-          nommeeParLaQuestion
-          onConfirmer={() =>
-            void geste(() => regenerer.mutateAsync(bot.id), "Nouveau token généré : l'ancienne URL de webhook ne fonctionne plus.", boutons.regenerer).then(
+          envoi={regenerate.isPending}
+          namedByQuestion
+          onConfirm={() =>
+            void action(() => regenerate.mutateAsync(bot.id), "Nouveau token généré : l'ancienne URL de webhook ne fonctionne plus.", buttons.regenerate).then(
               () => {
-                setOuvert(null);
-                boutons.regenerer.current?.focus();
+                setOpen(null);
+                buttons.regenerate.current?.focus();
               },
             )
           }
-          onAnnuler={() => {
-            setOuvert(null);
-            boutons.regenerer.current?.focus();
+          onCancel={() => {
+            setOpen(null);
+            buttons.regenerate.current?.focus();
           }}
           testId="chatbot-confirmer-regenerer"
         />
       )}
-      {ouvert === "supprimer" && (
-        <ConfirmationEnLigne
+      {open === "supprimer" && (
+        <ConfirmationOnline
           texte="Supprimer ce chatbot ? Son URL de webhook cessera de fonctionner."
           libelle="Supprimer"
           danger
-          envoi={supprimer.isPending}
-          nommeeParLaQuestion
-          onConfirmer={() =>
-            void geste(() => supprimer.mutateAsync(bot.id), "Chatbot supprimé.", boutons.supprimer).then((ok) => {
-              setOuvert(null);
+          envoi={remove.isPending}
+          namedByQuestion
+          onConfirm={() =>
+            void action(() => remove.mutateAsync(bot.id), "Chatbot supprimé.", buttons.supprimer).then((ok) => {
+              setOpen(null);
               // La ligne s'en va avec le chatbot : le focus va au titre de la page.
-              if (ok) titre.current?.focus();
-              else boutons.supprimer.current?.focus();
+              if (ok) title.current?.focus();
+              else buttons.supprimer.current?.focus();
             })
           }
-          onAnnuler={() => {
-            setOuvert(null);
-            boutons.supprimer.current?.focus();
+          onCancel={() => {
+            setOpen(null);
+            buttons.supprimer.current?.focus();
           }}
           testId="chatbot-confirmer-supprimer"
         />

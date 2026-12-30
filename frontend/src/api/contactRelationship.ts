@@ -177,7 +177,7 @@ export const useRemoveInteraction = (id: number) =>
     api(`/my/contacts/${id}/interactions/${interaction}`, { method: "DELETE" }),
   );
 
-export const useSetReferent = (id: number) =>
+export const useSetLead = (id: number) =>
   useRelationshipChange(id, (userId: number | null) =>
     api(`/my/contacts/${id}/referent`, {
       method: "PATCH",
@@ -210,7 +210,7 @@ export const useCreateNextAction = (id: number) =>
     }).then((r) => r.task),
   );
 
-export const useTaskPlaces = () =>
+export const useTaskSeats = () =>
   useQuery({
     queryKey: ["contacts", "task-places"],
     queryFn: ({ signal }) =>

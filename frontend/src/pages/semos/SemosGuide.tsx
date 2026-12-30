@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useSemosGuide, useSemosGuideChapter, type GuideChapterLink, type SemosGuideChapter as Chapitre } from "../../api/mySemosGuide";
-import { montant } from "../../lib/semos";
-import { Echec, echecInitial, type RequeteRelancable } from "../../ui/Echec";
+import { useSemosGuide, useSemosGuideChapter, type GuideChapterLink, type SemosGuideChapter as Chapter } from "../../api/mySemosGuide";
+import { amount } from "../../lib/semos";
+import { Failure, initialFailure, type RemindableQuery } from "../../ui/Failure";
 import { Breadcrumb } from "../../ui/Navigation";
-import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { useFocusToArrival } from "../project/arrivalAnnouncement";
 import { Articles } from "./SemosCharter";
 
 // Le guide des Semos v2, d'après l'écran My Semisto
@@ -15,70 +15,70 @@ import { Articles } from "./SemosCharter";
 // chapitres. Tout le texte vient du serveur, avec les valeurs de la règle en
 // vigueur.
 
-const bouton =
+const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
-const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
-const champ =
+const cardClass = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const linkClass = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const fieldClass =
   "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune";
-const titreSection = "m-0 text-xl font-black text-encre";
-const pastilleBientot = "ml-1 inline-flex items-center rounded-full bg-tuile-ble px-2 py-0.5 align-middle text-xs font-bold text-ton-attention";
+const sectionTitleClass = "m-0 text-xl font-black text-encre";
+const soonBadgeClass = "ml-1 inline-flex items-center rounded-full bg-tuile-ble px-2 py-0.5 align-middle text-xs font-bold text-ton-attention";
 
 const QUERY_MAX = 100;
 
 // Un premier chargement refusé ou en échec. Le « Réessayer » est celui de
 // `ui/Echec` : il reste monté pendant le nouvel essai, le focus avec lui.
-function Indisponible({ code, requete, quoi }: { code: string | null; requete: RequeteRelancable; quoi: string }) {
-  if (code === "asbl_members_only") return <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>;
+function Unavailable({ code, query, quoi: what }: { code: string | null; query: RemindableQuery; quoi: string }) {
+  if (code === "asbl_members_only") return <p className={`${cardClass} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>;
   if (code === "not_open")
     return (
-      <section className={`${carte} flex flex-col gap-3`} data-testid="semos-guide-not-open">
+      <section className={`${cardClass} flex flex-col gap-3`} data-testid="semos-guide-not-open">
         <p className="m-0 text-encre-douce">Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.</p>
         <p className="m-0">
-          <Link to="/semos" className={lien}>
+          <Link to="/semos" className={linkClass}>
             Aller à Mes Semos
           </Link>
         </p>
       </section>
     );
-  return <Echec quoi={quoi} requete={requete} testId="semos-guide-echec" />;
+  return <Failure quoi={what} query={query} testId="semos-guide-echec" />;
 }
 
 export function SemosGuide() {
   const [params, setParams] = useSearchParams();
   const q = (params.get("q") ?? "").trim().slice(0, QUERY_MAX);
-  const requete = useSemosGuide(q);
-  const [saisie, setSaisie] = useState(q);
-  const titre = useRef<HTMLHeadingElement>(null);
-  const resultats = useRef<HTMLParagraphElement>(null);
+  const query = useSemosGuide(q);
+  const [input, setInput] = useState(q);
+  const title = useRef<HTMLHeadingElement>(null);
+  const results = useRef<HTMLParagraphElement>(null);
   // L'adresse change (retour arrière, « Revenir au sommaire ») : le champ suit.
-  useEffect(() => setSaisie(q), [q]);
-  const d = requete.data;
-  const code = requete.error instanceof ApiError ? requete.error.code : null;
+  useEffect(() => setInput(q), [q]);
+  const d = query.data;
+  const code = query.error instanceof ApiError ? query.error.code : null;
   // Le focus va au titre à l'arrivée du guide (ou de son échec), et y revient
   // quand « Réessayer » a réussi et que le bouton s'en va.
-  useFocusALArrivee(d ? "guide" : echecInitial(requete) ? "echec" : null, titre);
+  useFocusToArrival(d ? "guide" : initialFailure(query) ? "echec" : null, title);
   // Le compte des résultats prend le focus quand la réponse à CETTE recherche arrive.
-  const attendu = useRef<string | null>(null);
+  const expected = useRef<string | null>(null);
   useEffect(() => {
-    if (attendu.current !== null && d && !requete.isPlaceholderData && d.query === attendu.current) {
-      attendu.current = null;
-      resultats.current?.focus();
+    if (expected.current !== null && d && !query.isPlaceholderData && d.query === expected.current) {
+      expected.current = null;
+      results.current?.focus();
     }
-  }, [d, requete.isPlaceholderData]);
+  }, [d, query.isPlaceholderData]);
 
-  const chercher = (e: FormEvent) => {
+  const search = (e: FormEvent) => {
     e.preventDefault();
-    const texte = saisie.trim().slice(0, QUERY_MAX);
-    attendu.current = texte || null;
-    setParams(texte ? { q: texte } : {});
+    const text = input.trim().slice(0, QUERY_MAX);
+    expected.current = text || null;
+    setParams(text ? { q: text } : {});
   };
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: "Mes Semos", to: "/semos" }, { libelle: "Le guide des Semos" }]} />
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Le guide des Semos
         </h1>
         <p className="m-0 text-encre-douce">
@@ -87,65 +87,65 @@ export function SemosGuide() {
         </p>
       </header>
 
-      <form role="search" onSubmit={chercher} className="flex items-center gap-2">
+      <form role="search" onSubmit={search} className="flex items-center gap-2">
         <label htmlFor="semos-guide-q" className="sr-only">
           Chercher dans le guide
         </label>
         <input
           id="semos-guide-q"
           type="search"
-          value={saisie}
+          value={input}
           maxLength={QUERY_MAX}
           autoComplete="off"
           placeholder="Chercher dans le guide"
-          onChange={(e) => setSaisie(e.target.value)}
-          className={champ}
+          onChange={(e) => setInput(e.target.value)}
+          className={fieldClass}
           data-testid="semos-guide-search"
         />
-        <button type="submit" className={`${bouton} flex-none bg-encre text-white`}>
+        <button type="submit" className={`${buttonClass} flex-none bg-encre text-white`}>
           Chercher
         </button>
       </form>
 
-      {!d && echecInitial(requete) ? (
-        <Indisponible code={code} quoi="le guide" requete={requete} />
+      {!d && initialFailure(query) ? (
+        <Unavailable code={code} quoi="le guide" query={query} />
       ) : !d ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du guide…
         </p>
       ) : d.results && d.query ? (
-        <section aria-labelledby="t-resultats" className={`${carte} flex flex-col gap-1 p-3`} data-testid="semos-guide-results">
+        <section aria-labelledby="t-resultats" className={`${cardClass} flex flex-col gap-1 p-3`} data-testid="semos-guide-results">
           <h2 id="t-resultats" className="sr-only">
             Résultats
           </h2>
-          <p ref={resultats} tabIndex={-1} className="m-0 px-3 pt-2 text-sm text-encre-douce focus:outline-none">
+          <p ref={results} tabIndex={-1} className="m-0 px-3 pt-2 text-sm text-encre-douce focus:outline-none">
             {d.results.length === 0
               ? `Aucun chapitre ne parle de « ${d.query} ».`
               : d.results.length === 1
                 ? `Un chapitre parle de « ${d.query} ».`
                 : `${d.results.length} chapitres parlent de « ${d.query} ».`}
           </p>
-          {d.results.length > 0 && <Sommaire chapitres={d.results} ordonne={false} />}
+          {d.results.length > 0 && <TableOfContents chapitres={d.results} ordered={false} />}
           <p className="m-0 px-3 pb-2 text-sm">
-            <Link to="/semos/guide" className={lien}>
+            <Link to="/semos/guide" className={linkClass}>
               Revenir au sommaire
             </Link>
           </p>
         </section>
       ) : (
-        <section aria-labelledby="t-sommaire" className={`${carte} flex flex-col gap-1 p-3`} data-testid="semos-guide-toc">
-          <h2 id="t-sommaire" className={`${titreSection} px-3 pt-2`}>
+        <section aria-labelledby="t-sommaire" className={`${cardClass} flex flex-col gap-1 p-3`} data-testid="semos-guide-toc">
+          <h2 id="t-sommaire" className={`${sectionTitleClass} px-3 pt-2`}>
             Sommaire
           </h2>
-          <Sommaire chapitres={d.chapters} ordonne />
+          <TableOfContents chapitres={d.chapters} ordered />
         </section>
       )}
     </div>
   );
 }
 
-function Sommaire({ chapitres, ordonne }: { chapitres: GuideChapterLink[]; ordonne: boolean }) {
-  const items = chapitres.map((c) => (
+function TableOfContents({ chapitres: chapters, ordered }: { chapitres: GuideChapterLink[]; ordered: boolean }) {
+  const items = chapters.map((c) => (
     <li key={c.key}>
       <Link
         to={`/semos/guide/${c.key}`}
@@ -168,18 +168,18 @@ function Sommaire({ chapitres, ordonne }: { chapitres: GuideChapterLink[]; ordon
       </Link>
     </li>
   ));
-  return ordonne ? <ol className="m-0 list-none p-0">{items}</ol> : <ul className="m-0 list-none p-0">{items}</ul>;
+  return ordered ? <ol className="m-0 list-none p-0">{items}</ol> : <ul className="m-0 list-none p-0">{items}</ul>;
 }
 
 export function SemosGuideChapter() {
   const { chapter = "" } = useParams();
-  const requete = useSemosGuideChapter(chapter);
-  const titre = useRef<HTMLHeadingElement>(null);
-  const c = requete.data;
-  const code = requete.error instanceof ApiError ? requete.error.code : null;
-  const echec = echecInitial(requete);
+  const query = useSemosGuideChapter(chapter);
+  const title = useRef<HTMLHeadingElement>(null);
+  const c = query.data;
+  const code = query.error instanceof ApiError ? query.error.code : null;
+  const failure = initialFailure(query);
   // Un chapitre ouvert (y compris le suivant ou le précédent) : le focus va à son titre.
-  useFocusALArrivee(c ? `chapitre-${c.key}` : echec ? `echec-${chapter}` : null, titre);
+  useFocusToArrival(c ? `chapitre-${c.key}` : failure ? `echec-${chapter}` : null, title);
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
@@ -190,50 +190,50 @@ export function SemosGuideChapter() {
           { libelle: c?.title ?? (code === "not_found" ? "Chapitre introuvable" : "Chapitre") },
         ]}
       />
-      {!c && !echec ? (
+      {!c && !failure ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du chapitre…
         </p>
       ) : !c && code === "not_found" ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+          <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Chapitre introuvable
           </h1>
           <p className="m-0">
-            <Link to="/semos/guide" className={lien}>
+            <Link to="/semos/guide" className={linkClass}>
               Revenir au sommaire
             </Link>
           </p>
         </>
       ) : !c ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+          <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Le guide des Semos
           </h1>
-          <Indisponible code={code} quoi="ce chapitre" requete={requete} />
+          <Unavailable code={code} quoi="ce chapitre" query={query} />
         </>
       ) : (
         <article className="flex flex-col gap-5" data-testid="semos-guide-chapter">
           <header className="flex flex-col gap-1">
             <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-texte-discret">Chapitre {c.number}</p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
+            <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
               {c.title}
             </h1>
             <p className="m-0 text-encre-douce">{c.summary}</p>
           </header>
-          <PourToi c={c} />
-          <section aria-label={c.title} className={`${carte} flex flex-col gap-4 text-base leading-relaxed text-encre`}>
+          <ForYou c={c} />
+          <section aria-label={c.title} className={`${cardClass} flex flex-col gap-4 text-base leading-relaxed text-encre`}>
             {c.paragraphs.map((p, i) => (
               <p key={i} className="m-0" data-testid="semos-guide-paragraph">
                 {p.text}
-                {p.soon && <span className={pastilleBientot}>Pas encore en service</span>}
+                {p.soon && <span className={soonBadgeClass}>Pas encore en service</span>}
               </p>
             ))}
             <Extra c={c} />
           </section>
           <nav aria-label="Chapitres du guide" className="grid gap-3 sm:grid-cols-2">
             {c.previous ? (
-              <Link to={`/semos/guide/${c.previous.key}`} className={`${carte} flex flex-col p-4 no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-previous">
+              <Link to={`/semos/guide/${c.previous.key}`} className={`${cardClass} flex flex-col p-4 no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-previous">
                 <span className="text-xs text-texte-discret">‹ Chapitre précédent</span>
                 <span className="mt-1 font-bold text-encre">{c.previous.title}</span>
               </Link>
@@ -241,7 +241,7 @@ export function SemosGuideChapter() {
               <span className="hidden sm:block" />
             )}
             {c.next && (
-              <Link to={`/semos/guide/${c.next.key}`} className={`${carte} flex flex-col items-end p-4 text-right no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-next">
+              <Link to={`/semos/guide/${c.next.key}`} className={`${cardClass} flex flex-col items-end p-4 text-right no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-next">
                 <span className="text-xs text-texte-discret">Chapitre suivant ›</span>
                 <span className="mt-1 font-bold text-encre">{c.next.title}</span>
               </Link>
@@ -255,23 +255,23 @@ export function SemosGuideChapter() {
 
 // « Pour toi » : ce que le chapitre veut dire pour le membre. Sans portefeuille,
 // une invitation à l'activer.
-function PourToi({ c }: { c: Chapitre }) {
+function ForYou({ c }: { c: Chapter }) {
   if (c.personal.length === 0 && !c.invite_to_activate) return null;
   return (
     <aside aria-labelledby="t-pour-toi" className="rounded-r-xl border-l-4 border-prune bg-tuile-lavande px-4 py-3 text-sm text-encre" data-testid="semos-guide-personal">
       <h2 id="t-pour-toi" className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
         Pour toi
       </h2>
-      {c.personal.map((ligne, i) => (
+      {c.personal.map((row, i) => (
         <p key={i} className="m-0 mt-1">
-          {ligne}
+          {row}
         </p>
       ))}
       {c.invite_to_activate && (
         <>
           <p className="m-0 mt-1">Ton portefeuille n'est pas encore ouvert.</p>
           <p className="m-0 mt-1">
-            <Link to="/semos/charter" className={lien}>
+            <Link to="/semos/charter" className={linkClass}>
               Activer mon portefeuille
             </Link>
           </p>
@@ -281,11 +281,11 @@ function PourToi({ c }: { c: Chapitre }) {
   );
 }
 
-function Extra({ c }: { c: Chapitre }) {
+function Extra({ c }: { c: Chapter }) {
   if (c.charter)
     return (
       <>
-        <h2 className={`${titreSection} pt-2`}>{c.charter.title}</h2>
+        <h2 className={`${sectionTitleClass} pt-2`}>{c.charter.title}</h2>
         <Articles articles={c.charter.articles} />
       </>
     );
@@ -320,7 +320,7 @@ function Extra({ c }: { c: Chapitre }) {
                 <tr key={o.id} className="border-b border-encre/10" data-testid="semos-guide-outlet">
                   <td className="py-2 pr-3 font-semibold text-encre">{o.title}</td>
                   <td className="py-2 pr-3 text-encre-douce">{o.pole}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-encre">{montant(o.price_cents)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums text-encre">{amount(o.price_cents)}</td>
                   <td className="py-2 text-encre-douce">{o.limits}</td>
                 </tr>
               ))}
@@ -328,7 +328,7 @@ function Extra({ c }: { c: Chapitre }) {
           </table>
         </div>
         <p className="m-0">
-          <Link to="/marketplace?filter=semisto" className={lien}>
+          <Link to="/marketplace?filter=semisto" className={linkClass}>
             Dépenser mes Semos dans la marketplace
           </Link>
         </p>
@@ -346,7 +346,7 @@ function Extra({ c }: { c: Chapitre }) {
               <li key={i} className="border-b border-encre/10 py-3 last:border-b-0" data-testid="semos-guide-journal-entry">
                 <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
                   <time dateTime={e.date}>{e.date_text}</time>
-                  {e.upcoming && <span className={`${pastilleBientot} normal-case tracking-normal`}>à venir</span>}
+                  {e.upcoming && <span className={`${soonBadgeClass} normal-case tracking-normal`}>à venir</span>}
                 </p>
                 {e.lines.map((l, j) => (
                   <p key={j} className="m-0 mt-1">

@@ -1,19 +1,19 @@
-import { ecartEnJours, FUSEAU, heure, jourDe } from "../../lib/dates";
+import { gapInDays, TIMEZONE, hour, dayOf } from "../../lib/dates";
 import type { MailAddress } from "../../api/mail";
 
-const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, ...options }).format(new Date(iso));
-const sameYear = (iso: string, now: Date) => jourDe(iso).slice(0, 4) === jourDe(now).slice(0, 4);
+const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: TIMEZONE, ...options }).format(new Date(iso));
+const sameYear = (iso: string, now: Date) => dayOf(iso).slice(0, 4) === dayOf(now).slice(0, 4);
 
 /** In a list: « 16:42 », « Hier », « 12 déc. », « 12/03/2024 ». */
 export function shortDate(iso: string, now = new Date()): string {
-  const gap = ecartEnJours(jourDe(iso), jourDe(now));
-  if (gap === 0) return heure(iso);
+  const gap = gapInDays(dayOf(iso), dayOf(now));
+  if (gap === 0) return hour(iso);
   if (gap === -1) return "Hier";
   return sameYear(iso, now) ? day(iso, { day: "numeric", month: "short" }) : day(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 /** Among the newsletters: « Aujourd'hui », « Hier », « 21 déc. », « 12/03/2024 ». */
-export const listDay = (iso: string, now = new Date()) => (jourDe(iso) === jourDe(now) ? "Aujourd'hui" : shortDate(iso, now));
+export const listDay = (iso: string, now = new Date()) => (dayOf(iso) === dayOf(now) ? "Aujourd'hui" : shortDate(iso, now));
 
 /** « 24 décembre », « 24 décembre 2025 ». */
 export const longDay = (iso: string, now = new Date()) => day(iso, { day: "numeric", month: "long", ...(sameYear(iso, now) ? {} : { year: "numeric" }) });
@@ -23,9 +23,9 @@ export const sinceMonth = (iso: string, now = new Date()) => day(iso, { month: "
 
 /** On an email: « aujourd'hui, 16:42 », « hier, 16:42 », « 12 décembre, 16:42 ». */
 export function longDate(iso: string, now = new Date()): string {
-  const gap = ecartEnJours(jourDe(iso), jourDe(now));
+  const gap = gapInDays(dayOf(iso), dayOf(now));
   const when = gap === 0 ? "aujourd'hui" : gap === -1 ? "hier" : day(iso, { day: "numeric", month: "long", ...(sameYear(iso, now) ? {} : { year: "numeric" }) });
-  return `${when}, ${heure(iso)}`;
+  return `${when}, ${hour(iso)}`;
 }
 
 /** On a comment: « 16:42 » today, then « hier, 16:42 ». */
@@ -33,17 +33,17 @@ export const commentDate = (iso: string, now = new Date()) => longDate(iso, now)
 
 /** When an email leaves: « aujourd'hui à 18:00 », « demain à 08:00 », « lun. 4 janv. à 08:00 ». */
 export function leavingTime(iso: string, now = new Date()): string {
-  const date = jourDe(iso);
-  const gap = ecartEnJours(date, jourDe(now));
-  return `${gap === 0 ? "aujourd'hui" : gap === 1 ? "demain" : reminderDay(date)} à ${heure(iso)}`;
+  const date = dayOf(iso);
+  const gap = gapInDays(date, dayOf(now));
+  return `${gap === 0 ? "aujourd'hui" : gap === 1 ? "demain" : reminderDay(date)} à ${hour(iso)}`;
 }
 
 /** The same on a row, « 08:00 » today, then the day. */
-export const shortLeaving = (iso: string, now = new Date()) => (jourDe(iso) === jourDe(now) ? heure(iso) : reminderDay(jourDe(iso)));
+export const shortLeaving = (iso: string, now = new Date()) => (dayOf(iso) === dayOf(now) ? hour(iso) : reminderDay(dayOf(iso)));
 
 /** The day `count` days from now, « 2026-12-24 ». */
 export function dayIn(count: number, now = new Date()): string {
-  const [y = 0, m = 1, d = 1] = jourDe(now).split("-").map(Number);
+  const [y = 0, m = 1, d = 1] = dayOf(now).split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + count)).toISOString().slice(0, 10);
 }
 
@@ -52,7 +52,7 @@ export const reminderDay = (date: string) => new Intl.DateTimeFormat("fr-BE", { 
 
 /** The days of a search: « Du 3 au 12 déc. », « Depuis le 19 déc. », « Jusqu'au 12 déc. ». */
 export function daysLabel(since: string | undefined, through: string | undefined, now = new Date()): string | null {
-  const said = (date: string, month = true) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", ...(month ? { month: "short" } : {}), ...(date.slice(0, 4) === jourDe(now).slice(0, 4) || !month ? {} : { year: "numeric" }) }).format(new Date(`${date}T00:00:00Z`));
+  const said = (date: string, month = true) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", ...(month ? { month: "short" } : {}), ...(date.slice(0, 4) === dayOf(now).slice(0, 4) || !month ? {} : { year: "numeric" }) }).format(new Date(`${date}T00:00:00Z`));
   if (since && through) return since === through ? `Le ${said(since)}` : `Du ${said(since, since.slice(0, 7) !== through.slice(0, 7))} au ${said(through)}`;
   return since ? `Depuis le ${said(since)}` : through ? `Jusqu'au ${said(through)}` : null;
 }

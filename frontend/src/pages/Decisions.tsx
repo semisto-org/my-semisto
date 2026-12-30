@@ -2,14 +2,14 @@ import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDecisions, useDismissDecision, useRestoreDecision, useSaveDecision, type Decision, type DecisionRegister } from "../api/decisions";
 import { Avatar } from "../ui/Avatar";
-import { Button, classesBouton, FOCUS } from "../ui/Button";
+import { Button, classesButton, FOCUS } from "../ui/Button";
 import { Chip } from "../ui/Chip";
-import { SearchInput, SegmentedControl, TextField } from "../ui/Champs";
+import { SearchInput, SegmentedControl, TextField } from "../ui/Fields";
 import { PageHeader } from "../ui/PageHeader";
 import { PoleChip, poleFromKey } from "../ui/PoleChip";
-import { EmptyState, ToastProvider, useToast } from "../ui/Retours";
+import { EmptyState, ToastProvider, useToast } from "../ui/Feedback";
 import { SearchSelect } from "../ui/SearchSelect";
-import { Tiroir } from "../ui/Tiroir";
+import { SideDrawer } from "../ui/Drawer";
 import { LoadState, refusal } from "./meetings/Common";
 
 // The collective's register of decisions (Michael, 2026-12-24): what was decided
@@ -98,7 +98,7 @@ function Register() {
         breadcrumb={[{ libelle: "Agenda", to: "/agenda" }, { libelle: "Décisions" }]}
         lead="Ce que nous avons décidé ensemble, réunion après réunion : ce qui est consigné en séance et ce que disent les comptes rendus."
         actions={
-          <Link to="/meetings" className={classesBouton("secondary", true)}>
+          <Link to="/meetings" className={classesButton("secondary", true)}>
             Types de réunions
           </Link>
         }
@@ -160,7 +160,7 @@ function Filter({ label, every, none, items, value, onChange }: { label: string;
       etiquette={label}
       options={[{ valeur: "", libelle: every }, ...items.map((i) => ({ valeur: String(i.id), libelle: i.name })), ...(none ? [{ valeur: "none", libelle: none }] : [])]}
       valeur={value}
-      onChoisir={onChange}
+      onChoose={onChange}
     />
   );
 }
@@ -282,7 +282,7 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
   };
 
   return (
-    <Tiroir titreId={titleId} onFermer={onClose} retour={gone ? back : undefined}>
+    <SideDrawer titleId={titleId} onClose={onClose} retour={gone ? back : undefined}>
       <form onSubmit={submit} noValidate className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <h2 id={titleId} className="m-0 text-h2 font-black text-encre">
@@ -319,33 +319,33 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
           </div>
           <SearchSelect
             etiquette="Portée par"
-            etiquetteVisible={label}
+            visibleLabel={label}
             options={[{ valeur: "", libelle: "Personne en particulier" }, ...register.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
             valeur={owner}
-            onChoisir={setOwner}
+            onChoose={setOwner}
           />
           <SearchSelect
             etiquette="Pôle"
-            etiquetteVisible={label}
+            visibleLabel={label}
             options={[
               { valeur: "", libelle: d.meeting_pole ? `Celui de la réunion (${d.meeting_pole})` : "Aucun" },
               ...register.poles.map((p) => ({ valeur: String(p.id), libelle: p.name })),
             ]}
             valeur={pole}
-            onChoisir={setPole}
+            onChoose={setPole}
           />
           {hidden ? (
             <p className="m-0 text-secondaire text-texte-discret">Remplacée par une décision d'une réunion que tu ne vois pas.</p>
           ) : (
             <SearchSelect
               etiquette="Remplacée par"
-              etiquetteVisible={label}
+              visibleLabel={label}
               options={[
                 { valeur: "", libelle: "Toujours en vigueur" },
                 ...others.map((x) => ({ valeur: x.key, libelle: `${x.subject} · ${day(x.date)}` })),
               ]}
               valeur={replacement}
-              onChoisir={setReplacement}
+              onChoose={setReplacement}
             />
           )}
           {error && !error.field && (
@@ -363,6 +363,6 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
           </button>
         </footer>
       </form>
-    </Tiroir>
+    </SideDrawer>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { MemberCandidate } from "../../api/hubReglages";
-import { champ, etiquette } from "./CadreReglages";
+import type { MemberCandidate } from "../../api/hubSettingsScreens";
+import { field as fieldClass, label as labelClass } from "./SettingsLayout";
 
 // Choosing members of the hub for a role (marketplace moderators, the carnets
 // editorial team): a searchable list of checkboxes, by name or email, accents
@@ -35,7 +35,7 @@ export function MemberChecklist({
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={hint ? `${idPrefix}-hint` : undefined}>
-      <legend className={`${etiquette} mb-1 p-0`}>{legend}</legend>
+      <legend className={`${labelClass} mb-1 p-0`}>{legend}</legend>
       {hint && (
         <p id={`${idPrefix}-hint`} className="m-0 text-sm text-texte-discret">
           {hint}
@@ -48,7 +48,7 @@ export function MemberChecklist({
         <label htmlFor={`${idPrefix}-search`} className="text-sm text-encre-douce">
           Chercher un membre
         </label>
-        <input id={`${idPrefix}-search`} type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={champ} />
+        <input id={`${idPrefix}-search`} type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={fieldClass} />
       </div>
       {/* The filtering is said, only while a search is typed (WCAG 4.1.3). */}
       <p role="status" className="sr-only">

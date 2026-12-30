@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { HubEmails, HubExports, HubTrash } from "../../api/hubData";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 // v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
 
@@ -116,7 +116,7 @@ function stub({ role = "admin", exports = EXPORTS, trash = TRASH }: { role?: str
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(me(role));
-      const summary = repondreSommaireVide(url);
+      const summary = answerEmptyTableOfContents(url);
       if (summary) return summary;
       if (url.endsWith("/my/hub/settings/exports") && method === "POST") return ok({ export: { ...EXPORTS.exports[0], id: 31, status: "pending" } }, 202);
       if (url.endsWith("/download_link")) return ok({ url: "http://localhost/api/v1/my/hub/settings/exports/30/archive?token=abc", expires_in: 300 }, 201);

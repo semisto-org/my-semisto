@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet, SessionAcademy } from "./academy";
+import type { Tab, SessionAcademy } from "./academy";
 
 // Les « Types d'activité » de l'Academy : le catalogue (GET /my/academy/types),
 // la fiche d'un type (GET /my/academy/types/:id) et son workflow en lecture
@@ -9,16 +9,16 @@ import type { Onglet, SessionAcademy } from "./academy";
 // existantes : POST /academio/types, PATCH et DELETE /academio/types/:id. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
-export type PrixBase = { libelle: string; prix_cents: number | null; acompte_cents: number | null };
+export type BasePrice = { libelle: string; prix_cents: number | null; acompte_cents: number | null };
 
-export type TypeDuCatalogue = {
+export type CatalogueType = {
   id: number;
   nom: string;
   couleur: string;
   couleur_nom: string;
   description: string;
   resume: string;
-  prix_base: PrixBase | null;
+  prix_base: BasePrice | null;
   etapes: number;
   a_venir: number;
   url: string;
@@ -27,16 +27,16 @@ export type TypeDuCatalogue = {
 };
 
 export type Catalogue = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+  onglets: Tab[];
+  sous_onglets: Tab[];
   actions: { ajouter_type: string };
-  types: TypeDuCatalogue[];
+  types: CatalogueType[];
 };
 
-export type Tarif = { libelle: string; prix_cents: number | null; acompte_cents: number | null; places: number | null };
+export type Rate = { libelle: string; prix_cents: number | null; acompte_cents: number | null; places: number | null };
 export type Pack = { nom: string; prix_cents: number | null; acompte_cents: number | null };
 
-export type ModeleCouts = {
+export type CostTemplate = {
   renseigne: boolean;
   participants: number | null;
   marge_pourcent: number;
@@ -47,7 +47,7 @@ export type ModeleCouts = {
   seuil_participants: number | null;
 };
 
-export type FicheType = {
+export type TypeRecord = {
   id: number;
   nom: string;
   description: string;
@@ -62,12 +62,12 @@ export type FicheType = {
   experience: boolean;
   couleur: string;
   couleurs: { hex: string; nom: string }[];
-  tarifs: Tarif[];
+  tarifs: Rate[];
   packs: Pack[];
   formateurs: number[];
   formateurs_proposables: { id: number; nom: string }[];
   emails: { cle: string; libelle: string; actif: boolean }[];
-  modele_couts: ModeleCouts;
+  modele_couts: CostTemplate;
   sessions_rattachees: number;
   etapes: number;
   liens: { catalogue: string; workflow: string; activite: string; modele_couts: string };
@@ -75,7 +75,7 @@ export type FicheType = {
 
 // Ce que le formulaire du gabarit lit : la fiche d'un type existant, ou le
 // formulaire vide de « Ajouter un type d'activité » (sans `id`).
-export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "sessions_rattachees" | "etapes"> & {
+export type TemplateType = Omit<TypeRecord, "id" | "liens" | "modele_couts" | "sessions_rattachees" | "etapes"> & {
   id?: number;
   liens?: Record<string, string>;
 };
@@ -83,26 +83,26 @@ export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "ses
 // GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
 // `/academio/types/new` (première couleur libre, formateur·rices proposables).
 // `liens.activite` : la page de l'activité du type (v2), `:id` à remplacer.
-export type NouveauType = Omit<GabaritType, "id" | "liens"> & { liens: { catalogue: string; activite: string } };
+export type NewType = Omit<TemplateType, "id" | "liens"> & { liens: { catalogue: string; activite: string } };
 
 // GET /my/academy/types/:id/sessions : la page d'une activité du catalogue
 // (v1 `/academio/activities/:id`), ses sessions et ses prochaines séances.
-export type ProchaineSeance = { id: number; titre: string; session: string; url: string; debut: string; journee: boolean };
+export type NextClassSession = { id: number; titre: string; session: string; url: string; debut: string; journee: boolean };
 export type PageType = {
-  onglets: Onglet[];
-  sous_onglets: Onglet[];
+  onglets: Tab[];
+  sous_onglets: Tab[];
   type: { id: number; nom: string; couleur: string; description: string; site_web: string | null; notes_html: string | null; etapes: number };
   modele_couts: { prix_cents: number | null };
   liens: { catalogue: string; fiche: string; workflow: string; modele_couts: string; organiser: string };
   a_venir: SessionAcademy[];
   passees: SessionAcademy[];
-  prochaines_seances: ProchaineSeance[];
+  prochaines_seances: NextClassSession[];
 };
 
-export type Genre = "task" | "email" | "event";
+export type Kind = "task" | "email" | "event";
 export type ActionWorkflow = {
   id: number;
-  genre: Genre;
+  genre: Kind;
   genre_libelle: string;
   titre: string;
   role: string | null;
@@ -119,7 +119,7 @@ export type ActionWorkflow = {
   duree_minutes: number | null;
   variables_inconnues: string[];
 };
-export type EtapeType = {
+export type StepType = {
   id: number;
   titre: string;
   phase: string;
@@ -130,24 +130,24 @@ export type EtapeType = {
   moment_phrase: string;
   actions: ActionWorkflow[];
 };
-export type DejaEnPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
-export type PhaseWorkflow = { cle: string; libelle: string; indice: string; etapes: EtapeType[]; deja_en_place: DejaEnPlace[] };
-export type Choix = { cle: string; libelle: string };
+export type AlreadyInPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
+export type PhaseWorkflow = { cle: string; libelle: string; indice: string; etapes: StepType[]; deja_en_place: AlreadyInPlace[] };
+export type Choice = { cle: string; libelle: string };
 
-export type WorkflowDuType = {
+export type WorkflowOfType = {
   type: { id: number; nom: string; couleur: string; url: string; url_activite: string };
   copier_depuis: { id: number; nom: string }[];
   roles: { cle: string; libelle: string; choisi: number | null; vide: string }[];
   personnes: { id: number; nom: string }[];
   options: {
-    phases: Choix[];
-    ancres: Choix[];
+    phases: Choice[];
+    ancres: Choice[];
     ancres_par_phase: Record<string, string>;
-    genres: Choix[];
-    roles: Choix[];
-    destinataires: Choix[];
-    verifications: Choix[];
-    envois: Choix[];
+    genres: Choice[];
+    roles: Choice[];
+    destinataires: Choice[];
+    verifications: Choice[];
+    envois: Choice[];
     variables: string[];
   };
   phases: PhaseWorkflow[];
@@ -155,10 +155,10 @@ export type WorkflowDuType = {
 
 // Une action telle que l'API l'écrit (`id` pour la garder, `_destroy` pour la
 // retirer, sans `id` pour l'ajouter), comme le formulaire v1.
-export type ActionEcrite = {
+export type WrittenAction = {
   id?: number;
   _destroy?: boolean;
-  kind: Genre;
+  kind: Kind;
   position: number;
   title: string;
   assignee_role?: string;
@@ -171,12 +171,12 @@ export type ActionEcrite = {
   catch_up?: boolean;
   duration_minutes?: number | null;
 };
-export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[]; insert_after_id?: number };
+export type WrittenStep = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: WrittenAction[]; insert_after_id?: number };
 
 // Ce que PATCH /academio/types/:id accepte (TrainingType::EDITABLE_ATTRIBUTES).
 // Tarifs et packs voyagent en lignes « libellé | prix | acompte | places »,
 // comme le formulaire v1 : le modèle les relit avec le même analyseur.
-export type ModificationType = {
+export type ChangeType = {
   name: string;
   description: string;
   notes?: string;
@@ -191,39 +191,39 @@ export type ModificationType = {
   email_settings: Record<string, boolean>;
 };
 
-export const cleCatalogue = ["academy", "types"] as const;
-export const cleNouveau = ["academy", "types", "new"] as const;
-export const cleFiche = (id: number) => ["academy", "types", id] as const;
-export const cleWorkflow = (id: number) => ["academy", "types", id, "workflow"] as const;
-export const clePage = (id: number) => ["academy", "types", id, "sessions"] as const;
+export const catalogueKey = ["academy", "types"] as const;
+export const newKey = ["academy", "types", "new"] as const;
+export const recordKey = (id: number) => ["academy", "types", id] as const;
+export const workflowKey = (id: number) => ["academy", "types", id, "workflow"] as const;
+export const pageKey = (id: number) => ["academy", "types", id, "sessions"] as const;
 
 export function useCatalogue(enabled = true) {
   return useQuery({
-    queryKey: cleCatalogue,
+    queryKey: catalogueKey,
     queryFn: ({ signal }) => api<{ academy_types: Catalogue }>("/my/academy/types", { signal }).then((r) => r.academy_types),
     enabled,
   });
 }
 
-export function useNouveauType(enabled = true) {
+export function useNewType(enabled = true) {
   return useQuery({
-    queryKey: cleNouveau,
-    queryFn: ({ signal }) => api<{ academy_type_nouveau: NouveauType }>("/my/academy/types/new", { signal }).then((r) => r.academy_type_nouveau),
+    queryKey: newKey,
+    queryFn: ({ signal }) => api<{ academy_type_nouveau: NewType }>("/my/academy/types/new", { signal }).then((r) => r.academy_type_nouveau),
     enabled,
   });
 }
 
-export function useFicheType(id: number, enabled = true) {
+export function useRecordType(id: number, enabled = true) {
   return useQuery({
-    queryKey: cleFiche(id),
-    queryFn: ({ signal }) => api<{ academy_type: FicheType }>(`/my/academy/types/${id}`, { signal }).then((r) => r.academy_type),
+    queryKey: recordKey(id),
+    queryFn: ({ signal }) => api<{ academy_type: TypeRecord }>(`/my/academy/types/${id}`, { signal }).then((r) => r.academy_type),
     enabled,
   });
 }
 
 export function usePageType(id: number, enabled = true) {
   return useQuery({
-    queryKey: clePage(id),
+    queryKey: pageKey(id),
     queryFn: ({ signal }) => api<{ academy_type_sessions: PageType }>(`/my/academy/types/${id}/sessions`, { signal }).then((r) => r.academy_type_sessions),
     enabled,
   });
@@ -231,35 +231,35 @@ export function usePageType(id: number, enabled = true) {
 
 export function useWorkflowType(id: number, enabled = true) {
   return useQuery({
-    queryKey: cleWorkflow(id),
-    queryFn: ({ signal }) => api<{ academy_workflow: WorkflowDuType }>(`/my/academy/types/${id}/workflow`, { signal }).then((r) => r.academy_workflow),
+    queryKey: workflowKey(id),
+    queryFn: ({ signal }) => api<{ academy_workflow: WorkflowOfType }>(`/my/academy/types/${id}/workflow`, { signal }).then((r) => r.academy_workflow),
     enabled,
   });
 }
 
-export function useModifierType(id: number) {
+export function useEditType(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: ModificationType) => api(`/academio/types/${id}`, { method: "PATCH", body: corps }),
+    mutationFn: (body: ChangeType) => api(`/academio/types/${id}`, { method: "PATCH", body: body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }
 
 // POST /academio/types : mêmes champs que la modification.
-export function useCreerType() {
+export function useCreateType() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: ModificationType) => api<{ type: { id: number } }>("/academio/types", { method: "POST", body: corps }),
+    mutationFn: (body: ChangeType) => api<{ type: { id: number } }>("/academio/types", { method: "POST", body: body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }
 
-export function useSupprimerType(id: number) {
+export function useDeleteType(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api(`/academio/types/${id}`, { method: "DELETE" }),
     onSuccess: () => {
-      client.removeQueries({ queryKey: cleFiche(id) });
+      client.removeQueries({ queryKey: recordKey(id) });
       return client.invalidateQueries({ queryKey: ["academy"] });
     },
   });
@@ -273,59 +273,59 @@ export function euros(cents: number | null | undefined): string | null {
 
 
 // Une cellule de ligne : sans « | » (le séparateur) ni retour à la ligne.
-const cellule = (texte: string) => texte.replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+const cell = (text: string) => text.replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 
-export const lignesTarifs = (tarifs: { libelle: string; prix: string; acompte: string; places: string }[]) =>
-  tarifs
+export const rateRows = (rates: { libelle: string; prix: string; acompte: string; places: string }[]) =>
+  rates
     .filter((t) => t.libelle.trim())
-    .map((t) => [t.libelle, t.prix, t.acompte, t.places].map(cellule).join(" | "))
+    .map((t) => [t.libelle, t.prix, t.acompte, t.places].map(cell).join(" | "))
     .join("\n");
 
-export const lignesPacks = (packs: { nom: string; prix: string; acompte: string }[]) =>
+export const packRows = (packs: { nom: string; prix: string; acompte: string }[]) =>
   packs
     .filter((p) => p.nom.trim())
-    .map((p) => [p.nom, p.prix, p.acompte].map(cellule).join(" | "))
+    .map((p) => [p.nom, p.prix, p.acompte].map(cell).join(" | "))
     .join("\n");
 
 // ── Le workflow, en écriture (routes /academio/types/:id/workflow/…) ────────
 
-function useEcritureWorkflow<V>(appel: (v: V) => Promise<unknown>) {
+function useWorkflowWriting<V>(call: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: appel,
+    mutationFn: call,
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "types"] }),
   });
 }
 
 const base = (typeId: number) => `/academio/types/${typeId}/workflow`;
 
-export const useRemplirWorkflow = (typeId: number) =>
-  useEcritureWorkflow<{ depuis: number | null }>(({ depuis }) =>
-    depuis === null ? api(`${base(typeId)}/seed`, { method: "POST" }) : api(`${base(typeId)}/copy`, { method: "POST", body: { from: depuis } }),
+export const useFillWorkflow = (typeId: number) =>
+  useWorkflowWriting<{ depuis: number | null }>(({ depuis: from }) =>
+    from === null ? api(`${base(typeId)}/seed`, { method: "POST" }) : api(`${base(typeId)}/copy`, { method: "POST", body: { from: from } }),
   );
 
-export function useEnregistrerEtape(typeId: number) {
+export function useSaveStep(typeId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, etape }: { id: number | null; etape: EtapeEcrite }) =>
-      api<{ step: { id: number } }>(id === null ? `${base(typeId)}/steps` : `${base(typeId)}/steps/${id}`, { method: id === null ? "POST" : "PATCH", body: etape }),
+    mutationFn: ({ id, etape: step }: { id: number | null; etape: WrittenStep }) =>
+      api<{ step: { id: number } }>(id === null ? `${base(typeId)}/steps` : `${base(typeId)}/steps/${id}`, { method: id === null ? "POST" : "PATCH", body: step }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "types"] }),
   });
 }
 
-export const useSupprimerEtape = (typeId: number) =>
-  useEcritureWorkflow<number>((id) => api(`${base(typeId)}/steps/${id}`, { method: "DELETE" }));
+export const useDeleteStep = (typeId: number) =>
+  useWorkflowWriting<number>((id) => api(`${base(typeId)}/steps/${id}`, { method: "DELETE" }));
 
-export const useDeplacerEtape = (typeId: number) =>
-  useEcritureWorkflow<{ id: number; sens: "up" | "down" }>(({ id, sens }) =>
-    api(`${base(typeId)}/steps/${id}/move`, { method: "PATCH", body: { direction: sens } }),
+export const useMoveStep = (typeId: number) =>
+  useWorkflowWriting<{ id: number; sens: "up" | "down" }>(({ id, sens: direction }) =>
+    api(`${base(typeId)}/steps/${id}/move`, { method: "PATCH", body: { direction: direction } }),
   );
 
 export const useRolesWorkflow = (typeId: number) =>
-  useEcritureWorkflow<Record<string, number | "">>((roles) => api(`${base(typeId)}/roles`, { method: "PATCH", body: { roles } }));
+  useWorkflowWriting<Record<string, number | "">>((roles) => api(`${base(typeId)}/roles`, { method: "PATCH", body: { roles } }));
 
 // Allumer ou éteindre un email déjà en place : le même réglage que la fiche du type.
-export const useEmailDejaEnPlace = (typeId: number) =>
-  useEcritureWorkflow<{ cle: string; actif: boolean }>(({ cle, actif }) =>
-    api(`/academio/types/${typeId}`, { method: "PATCH", body: { email_settings: { [cle]: actif } } }),
+export const useAlreadyEmailInPlace = (typeId: number) =>
+  useWorkflowWriting<{ cle: string; actif: boolean }>(({ cle: key, actif: active }) =>
+    api(`/academio/types/${typeId}`, { method: "PATCH", body: { email_settings: { [key]: active } } }),
   );

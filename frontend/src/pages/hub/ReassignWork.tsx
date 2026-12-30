@@ -2,9 +2,9 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useApplyReassignment, useReassignment, type ReassignAction, type Reassignment } from "../../api/hubSettings";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, CadreReglages, carte, etiquette, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { SearchableList } from "../../ui/SearchableList";
+import { buttonClass, SettingsFrame, cardClass, label as labelClass, useHubAdmin, useFocusAfter, useRefusal } from "./SettingsLayout";
 import { Announcement, useAnnouncement } from "./SimpleSettings";
 
 // « Réassigner le travail de quelqu'un », après l'écran v1
@@ -15,16 +15,16 @@ import { Announcement, useAnnouncement } from "./SimpleSettings";
 // Admins du hub. `?person_id=` et `?project_id=` (la page v1, qui redirige ici) préchoisissent la personne et le
 // projet : un id qui n'est pas un entier positif tombe, et l'API refuse (404) celui qui n'est pas du hub.
 
-const idDeLAdresse = (v: string | null) => (v && /^\d+$/.test(v) && Number(v) > 0 ? Number(v) : null);
+const addressId = (v: string | null) => (v && /^\d+$/.test(v) && Number(v) > 0 ? Number(v) : null);
 
 export function ReassignWork() {
-  const admin = useAdminDuHub();
-  const [adresse] = useSearchParams();
-  const [personId, setPersonId] = useState<number | null>(() => idDeLAdresse(adresse.get("person_id")));
-  const [projectId, setProjectId] = useState<number | null>(() => idDeLAdresse(adresse.get("project_id")));
+  const admin = useHubAdmin();
+  const [address] = useSearchParams();
+  const [personId, setPersonId] = useState<number | null>(() => addressId(address.get("person_id")));
+  const [projectId, setProjectId] = useState<number | null>(() => addressId(address.get("project_id")));
   const query = useReassignment(personId, projectId, admin === true);
   return (
-    <CadreReglages titre="Réassigner le travail de quelqu'un" ecran="reaffecter" admin={admin} requete={query}>
+    <SettingsFrame titre="Réassigner le travail de quelqu'un" screen="reaffecter" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -35,7 +35,7 @@ export function ReassignWork() {
           {personId && d.person_id === personId && <Step2 key={`${personId}-${projectId ?? "all"}`} d={d} personId={personId} projectId={projectId} loading={query.isFetching} />}
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -53,26 +53,26 @@ function Step1({
   setProjectId: (id: number | null) => void;
 }) {
   return (
-    <section aria-labelledby="reassign-step1" className={`${carte} flex flex-col gap-4 p-5`} data-testid="reassign-step1">
+    <section aria-labelledby="reassign-step1" className={`${cardClass} flex flex-col gap-4 p-5`} data-testid="reassign-step1">
       <h2 id="reassign-step1" className="m-0 text-lg font-black text-encre">
         Étape 1 : de qui, et où
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <ListeCherchable
+        <SearchableList
           etiquette="Le travail de qui ?"
-          etiquetteVisible={etiquette}
+          visibleLabel={labelClass}
           inputId="reassign-person"
           options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
           valeur={personId ? String(personId) : ""}
-          onChoisir={(v) => setPersonId(v ? Number(v) : null)}
+          onChoose={(v) => setPersonId(v ? Number(v) : null)}
         />
-        <ListeCherchable
+        <SearchableList
           etiquette="Seulement dans un projet"
-          etiquetteVisible={etiquette}
+          visibleLabel={labelClass}
           inputId="reassign-project"
           options={[{ valeur: "", libelle: "Tous ses projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.pole ? `${p.name} (${p.pole})` : p.name }))]}
           valeur={projectId ? String(projectId) : ""}
-          onChoisir={(v) => setProjectId(v ? Number(v) : null)}
+          onChoose={(v) => setProjectId(v ? Number(v) : null)}
         />
       </div>
     </section>
@@ -87,8 +87,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
   // Once the gesture is said, the count stays quiet: one status at a time.
   const [done, setDone] = useState(false);
   const [message, announce, alertRef] = useAnnouncement();
-  const refusal = useRefus("reassign-target-error");
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal("reassign-target-error");
+  const focusAfter = useFocusAfter();
   const applyButton = useRef<HTMLButtonElement>(null);
   const hintBase = useId();
   const counts = d.counts;
@@ -98,8 +98,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
     e.preventDefault();
     // While the count reloads, nothing is confirmed against a stale number.
     if (apply.isPending || loading) return;
-    if (needsTarget && !targetId) return refusal.poser("Choisis la personne qui reprend le travail.", "reassign-target");
-    refusal.poser(null);
+    if (needsTarget && !targetId) return refusal.set("Choisis la personne qui reprend le travail.", "reassign-target");
+    refusal.set(null);
     setConfirming(true);
   };
 
@@ -124,7 +124,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
   };
 
   return (
-    <section aria-labelledby="reassign-step2" className={`${carte} flex flex-col gap-4 p-5`} data-testid="reassign-step2">
+    <section aria-labelledby="reassign-step2" className={`${cardClass} flex flex-col gap-4 p-5`} data-testid="reassign-step2">
       <h2 id="reassign-step2" tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
         Étape 2 : ce qu'on en fait
       </h2>
@@ -140,7 +140,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
       ) : (
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-            <legend className={etiquette}>Que faire de ce travail ?</legend>
+            <legend className={labelClass}>Que faire de ce travail ?</legend>
             {d.actions.map((a) => (
               <label key={a.key} className="flex min-h-11 items-start gap-3 py-1 text-[15px] text-encre">
                 <input
@@ -166,15 +166,15 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           </fieldset>
           {needsTarget && (
             <div className="flex max-w-md flex-col gap-1">
-              <ListeCherchable
+              <SearchableList
                 etiquette="Vers qui ?"
-                etiquetteVisible={etiquette}
+                visibleLabel={labelClass}
                 inputId="reassign-target"
                 options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.filter((p) => p.id !== personId).map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
                 valeur={targetId ? String(targetId) : ""}
-                onChoisir={(v) => setTargetId(v ? Number(v) : null)}
-                invalid={refusal.fautif("reassign-target")}
-                describedBy={refusal.fautif("reassign-target") ? "reassign-target-error" : undefined}
+                onChoose={(v) => setTargetId(v ? Number(v) : null)}
+                invalid={refusal.faulty("reassign-target")}
+                describedBy={refusal.faulty("reassign-target") ? "reassign-target-error" : undefined}
               />
               {refusal.message}
             </div>
@@ -185,19 +185,19 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
               type="submit"
               aria-expanded={confirming}
               aria-disabled={apply.isPending || loading || undefined}
-              className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+              className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}
             >
               Appliquer
             </button>
           </p>
           {confirming && counts && (
-            <ConfirmationEnLigne
+            <ConfirmationOnline
               texte={question(action, counts.total, nameOf(d, personId), nameOf(d, targetId), d.projects.find((p) => p.id === projectId)?.name)}
-              nommeeParLaQuestion
+              namedByQuestion
               libelle="Appliquer"
               envoi={apply.isPending}
-              onConfirmer={run}
-              onAnnuler={() => {
+              onConfirm={run}
+              onCancel={() => {
                 setConfirming(false);
                 focusAfter(() => applyButton.current);
               }}

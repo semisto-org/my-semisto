@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
-import { envoyerFichier } from "../../api/envoiDirect";
+import { sendFile } from "../../api/directUpload";
 import { everyMailbox, useAskReview, useCopyMailFiles, useReviewGesture, useSendMail, type MailAddress, type MailConversation, type MailDelivery, type MailDraft, type MailFile, type MailMessage, type MailNovaDraft, type MailOverview, type MailPerson, type MailReview } from "../../api/mail";
 import { useMe } from "../../api/me";
-import { useHauteurClavier } from "../../lib/clavier";
+import { useKeyboardHeight } from "../../lib/keyboard";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { SearchSelect } from "../../ui/SearchSelect";
@@ -118,7 +118,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
   const open = useRef(true);
   const latest = useRef(draft);
   latest.current = draft;
-  const keyboard = useHauteurClavier();
+  const keyboard = useKeyboardHeight();
   const ids = useId();
   const written = kept ? saving.isWritten(draft) : review ? !sameEmail(draft, draftOfReview(review)) : draft.body.trim() !== signature.trim() || (!forward && leaving(draft).length > 0) || (!answer && (draft.to.length > 0 || draft.bcc.length > 0 || (!forward && !!draft.subject)));
   const news = answer?.latest && answer.latest.id !== seen ? answer.latest : null;
@@ -190,7 +190,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         const key = Math.random();
         setUploads((u) => [...u, { key, name: file.name, size: file.size, progress: 0 }]);
         try {
-          const signed_id = await envoyerFichier(file, { hubId: hub, progres: (progress) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress } : x))) });
+          const signed_id = await sendFile(file, { hubId: hub, progres: (progress) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress } : x))) });
           const ready: MailFile = picture ? pictureFile(file, signed_id) : { filename: file.name, byte_size: file.size, signed_id };
           // Closed meanwhile: the file joins the draft that was kept.
           if (open.current) setDraft((d) => ({ ...d, files: [...d.files, ready] }));
@@ -306,7 +306,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         {attachButton("inline-flex h-11 w-11 rounded-full hover:bg-survol-liste @min-[44rem]/mail:hidden")}
         {!reading && <span className="-ml-2 flex-none @min-[44rem]/mail:hidden">{laterButton("bottom", "h-11 w-11 rounded-full hover:bg-survol-liste")}</span>}
         <button type="button" onClick={onClose} aria-label="Fermer" data-hint={written ? "Fermer, le brouillon reste ici" : "Fermer"} className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-prune hover:bg-survol-liste @min-[44rem]/mail:mr-0 @min-[44rem]/mail:h-[29px] @min-[44rem]/mail:w-[29px] ${FOCUS}`}>
-          <Icon name="fermer" size={16} />
+          <Icon name="close" size={16} />
         </button>
       </header>
       <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 ${answer ? "@min-[44rem]/mail:px-3.5" : "@min-[44rem]/mail:px-6"}`}>
@@ -320,7 +320,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
               <div className="flex min-h-11 items-center gap-2 border-b border-encre/8 py-1">
                 <span id={`${ids}-from`} className="w-10 flex-none text-secondaire text-texte-discret">De</span>
                 {forward ? <span className="min-w-0 truncate text-courant text-encre">{forward.conversation.mailbox.email_address}</span> : <div className="min-w-0 flex-1 @min-[44rem]/mail:max-w-sm">
-                  <SearchSelect etiquette="Boîte d'envoi" options={boxes.map((m) => ({ valeur: String(m.id), libelle: `${m.name} (${m.email_address})` }))} valeur={String(draft.mailboxId ?? "")} onChoisir={(id) => id && change({ mailboxId: Number(id) })} />
+                  <SearchSelect etiquette="Boîte d'envoi" options={boxes.map((m) => ({ valeur: String(m.id), libelle: `${m.name} (${m.email_address})` }))} valeur={String(draft.mailboxId ?? "")} onChoose={(id) => id && change({ mailboxId: Number(id) })} />
                 </div>}
               </div>
             )}
@@ -344,7 +344,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         ) : (
           <button type="button" onClick={() => setPeople(true)} data-hint="Changer les destinataires" className={`mt-1.5 flex min-h-9 flex-none items-center gap-1.5 self-start rounded-ligne text-left text-secondaire text-texte-discret hover:text-encre @min-[44rem]/mail:mt-2 @min-[44rem]/mail:min-h-6 ${FOCUS} max-w-full`}>
             <span className="min-w-0 truncate">{who || "Ajouter une adresse"}</span>
-            <Icon name="chevronBas" size={13} />
+            <Icon name="chevronDown" size={13} />
           </button>
         )}
         {answer && !review && !kept && overview.nova && (
@@ -384,7 +384,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
                 <span className="min-w-0 truncate">{f.filename}</span>
                 <span className="flex-none font-normal text-texte-discret">{fileSize(f.byte_size)}</span>
                 <button type="button" aria-label={`Retirer ${f.filename}`} onClick={() => change({ files: draft.files.filter((g) => g !== f) })} className="inline-flex h-full w-9 flex-none items-center justify-center rounded-[10px] text-prune hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune">
-                  <Icon name="fermer" size={13} />
+                  <Icon name="close" size={13} />
                 </button>
               </li>
             ))}
