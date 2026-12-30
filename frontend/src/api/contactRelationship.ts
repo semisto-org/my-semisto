@@ -10,7 +10,13 @@ export type RelationshipPerson = {
   short_name: string;
   handle: string;
 };
-export type InteractionKind = "call" | "meeting" | "email" | "visit" | "note";
+export type InteractionKind =
+  | "call"
+  | "meeting"
+  | "email"
+  | "visit"
+  | "linkedin"
+  | "note";
 
 export type FeedInteraction = {
   id: string;

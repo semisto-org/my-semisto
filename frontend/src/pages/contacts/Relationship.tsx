@@ -67,6 +67,7 @@ export const KINDS: Record<
   meeting: { label: "Rencontre", icon: "rencontre", title: "Rencontre" },
   email: { label: "E-mail", icon: "mail", title: "E-mail" },
   visit: { label: "Visite", icon: "lieu", title: "Visite" },
+  linkedin: { label: "LinkedIn", icon: "linkedin", title: "LinkedIn" },
   note: { label: "Note", icon: "notes", title: "Note" },
 };
 
@@ -78,6 +79,7 @@ const TONES: Record<
   meeting: "bg-tuile-lavande",
   email: "bg-tuile-lavande",
   visit: "bg-tuile-pousse",
+  linkedin: "bg-tuile-ble",
   note: "bg-planche",
   registration: "bg-tuile-rose",
   request: "bg-tuile-pousse",

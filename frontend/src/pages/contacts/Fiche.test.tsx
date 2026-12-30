@@ -392,6 +392,7 @@ describe("Contacts, la fiche et son formulaire", () => {
         ),
       ).toBe(true),
     );
+    expect(screen.getByRole("radio", { name: "LinkedIn" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Visite" }));
     fireEvent.click(screen.getByRole("button", { name: "Noter" }));
     expect(

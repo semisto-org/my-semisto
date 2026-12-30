@@ -6,7 +6,7 @@ class OpenapiGenerator
       WRITE = "Refused in an impersonated session (403 impersonation_refused).".freeze
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
       PERSON = "{id, name, short_name, handle (to call them by « @handle »)}".freeze
-      INTERACTION = "{id, interaction_id, type: interaction, kind (call, meeting, email, visit, note), at, author #{PERSON}, body_html, body_source_html, mine, automatic: false}".freeze
+      INTERACTION = "{id, interaction_id, type: interaction, kind (call, meeting, email, visit, linkedin, note), at, author #{PERSON}, body_html, body_source_html, mine, automatic: false}".freeze
       TASK = "{id, title, done, due_on, url, place (null: a reminder of one's own), assignee #{PERSON}, created_at}".freeze
 
       def self.path_id(name) = ID.merge("name" => name)
@@ -32,7 +32,7 @@ class OpenapiGenerator
             }
           },
           "/my/contacts/{id}/interactions" => { "post" => {
-            "summary" => "Note what was said with them. Body: {kind (call, meeting, email, visit, note), occurred_at (a day, or a time; now by default), body (HTML; « @name » notifies a colleague)}. " \
+            "summary" => "Note what was said with them. Body: {kind (call, meeting, email, visit, linkedin, note), occurred_at (a day, or a time; now by default), body (HTML; « @name » notifies a colleague)}. " \
                          "201 {interaction #{INTERACTION}}. 422 invalid. #{WRITE} #{LENS}",
             "parameters" => [ ID ]
           } },

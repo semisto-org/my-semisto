@@ -57,6 +57,12 @@ class ApiMyContactRelationshipTest < ActionDispatch::IntegrationTest
     assert_includes feed.first["body_html"], "Appel avec la directrice"
   end
 
+  test "a LinkedIn conversation is noted like any exchange (Michael, 2026-12-30)" do
+    note(kind: "linkedin", body: "<p>Échange LinkedIn sur la plantation</p>")
+    assert_response :created
+    assert_equal "linkedin", json.dig("interaction", "kind")
+  end
+
   test "an empty or unknown note is refused" do
     note(body: "<p> </p>")
     assert_equal [ 422, "invalid" ], [ response.status, code ]
