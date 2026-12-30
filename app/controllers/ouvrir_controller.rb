@@ -163,12 +163,12 @@ class OuvrirController < ApplicationController
   # (`Project#writable_by?`). Sans droit d'écrire, on retombe sur la
   # destination ordinaire, le dossier en lecture.
   GESTES_DU_COFFRE = {
-    "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
-    "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
-    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1, ancienne: 1) },
+    "new_document" => ->(h, r) { h.new_vault_document_path(r) },
+    "new_link" => ->(h, r) { h.new_vault_cloud_link_path(r) },
+    "new" => ->(h, r) { h.vault_path(r, nouveau: 1, ancienne: 1) },
     # « Télécharger ce dossier » de l'écran React : le zip se fabrique par la route v1 (`vaults#download`), qui
     # purge l'archive partagée puis la reconstruit. Demander est un geste d'écriture : un lecteur retombe sur le dossier.
-    "telecharger" => ->(h, r) { h.download_vault_path(r) }
+    "download" => ->(h, r) { h.download_vault_path(r) }
   }.freeze
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
@@ -177,7 +177,8 @@ class OuvrirController < ApplicationController
   # paramètre) ; tout type dont l'écran React existe (`LienV2`), cet écran ;
   # le reste, sa page v1 ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
-    geste = GESTES_DU_COFFRE[params[:geste].to_s]
+    # `?intent=`; the former `?geste=` and its French values still work.
+    geste = GESTES_DU_COFFRE[LegacyPathRedirect.current_params(request.query_parameters)["intent"].to_s]
     if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
       geste.call(helpers, recording)
     elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
