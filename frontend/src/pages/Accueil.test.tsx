@@ -495,7 +495,7 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
       {
         id: 41, title: "Conseil d'administration", starts_at: "2026-12-01T09:00:00Z", ends_at: "2026-12-01T11:00:00Z", all_day: false, location: "Les 4 Sources",
         cancelled: false, project: null, project_id: null, archived: false, hub_id: 1, pole: "transversal",
-        organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
+        organizers: ["Julie Collin"], people: ["Julie Collin", "Inès Moreau"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
       },
     ],
     taches: [], conges: [], anniversaires: [], total: 1,
@@ -525,6 +525,8 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
     const event = await within(card).findByRole("link", { name: /Conseil d'administration/ });
     expect(event).toHaveTextContent("10h Conseil d'administration, pôle Transversal");
     expect(event).toHaveAttribute("href", "/open/recording/41");
+    // The faces of those who take part, then how many more.
+    expect(within(event).getAllByRole("img", { name: "Julie Collin, Inès Moreau" })[0]).toHaveTextContent("+3");
     const days = within(card).getAllByText(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) /);
     expect(days).toHaveLength(7);
     expect(event.closest("ol > li")).toHaveTextContent("mardi 1 décembre");

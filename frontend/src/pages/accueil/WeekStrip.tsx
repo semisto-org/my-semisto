@@ -6,8 +6,9 @@ import { useAnnouncer } from "../../lib/announce";
 import { ajouterJours, dateLongue, joursEntre, jourSemaineCourt, lundiDe, numeroDuJour } from "../../lib/dates";
 import { useEcranLarge } from "../../lib/ecranLarge";
 import { classesBouton, FOCUS } from "../../ui/Button";
+import { AvatarStack } from "../../ui/Avatar";
 import { Card } from "../../ui/Card";
-import { poleFromKey } from "../../ui/PoleChip";
+import { poleFromKey, type Pole } from "../../ui/PoleChip";
 import { LienEvenement } from "../agenda/LienEvenement";
 import { FournisseurPanneau, PanneauEvenement } from "../agenda/PanneauEvenement";
 import { enTete, joursDe } from "../agenda/placement";
@@ -19,6 +20,15 @@ import { CardHead, HeadLink, homeCard, plural } from "./parts";
 // the Agenda there.
 
 const PER_DAY = 3;
+
+// The pole's full colour, with the text that reads on it (4.5:1 at least).
+const SOLID: Record<Pole, string> = {
+  design: "bg-pole-design-fort text-encre",
+  academy: "bg-pole-academy-fort text-white",
+  nursery: "bg-pole-nursery-fort text-encre",
+  heroes: "bg-pole-heroes-fort text-white",
+  asso: "bg-pole-asso-fort text-white",
+};
 
 // « 10h », « 9h30 ».
 const shortHour = (iso: string) => {
@@ -107,14 +117,26 @@ function DayColumn({ day, events, today, hubName, poleLabel }: { day: string; ev
         {shown.map((e) => {
           const pole = poleFromKey(e.pole);
           const label = poleLabel(e.pole);
+          const people = e.people ?? e.organizers;
           return (
-            <li key={e.id} style={{ "--teinte": `var(--color-pole-${pole}-teinte)`, "--texte": `var(--color-pole-${pole}-texte)` } as React.CSSProperties}>
-              <LienEvenement e={e} className={`line-clamp-3 rounded-ligne bg-(--teinte) px-[9px] py-[5px] text-secondaire leading-tight text-(--texte) no-underline [overflow-wrap:anywhere] ${FOCUS}`}>
+            <li key={e.id}>
+              <LienEvenement e={e} className={`block rounded-menu p-1.5 leading-tight no-underline transition-[filter] hover:brightness-95 lg:p-2.5 ${e.cancelled ? "bg-encre/7 text-encre-douce" : SOLID[pole]} ${FOCUS}`}>
                 {e.cancelled && <span className="sr-only">Annulé : </span>}
-                {!enTete(e) && <b className="font-bold">{shortHour(e.starts_at)} </b>}
-                <span className={e.cancelled ? "line-through" : ""}>{e.title}</span>
+                {!enTete(e) && <span className="mb-0.5 block text-secondaire font-bold">{shortHour(e.starts_at)} </span>}
+                <span className={`line-clamp-4 text-secondaire font-black leading-tight hyphens-auto [overflow-wrap:anywhere] lg:line-clamp-3 lg:text-corps ${e.cancelled ? "line-through" : ""}`}>{e.title}</span>
                 {label && <span className="sr-only">, pôle {label}</span>}
                 {hubName(e.hub_id) && <span className="sr-only">, {hubName(e.hub_id)}</span>}
+                {people.length > 0 && (
+                  <>
+                    <span className="sr-only">, avec </span>
+                    <span className="mt-2 hidden lg:flex">
+                      <AvatarStack names={people} total={e.people_count} size={26} />
+                    </span>
+                    <span className="mt-2 flex lg:hidden">
+                      <AvatarStack names={people} total={e.people_count} max={1} size={24} />
+                    </span>
+                  </>
+                )}
               </LienEvenement>
             </li>
           );
@@ -147,7 +169,7 @@ function DayDots({ day, events, today }: { day: string; events: Evenement[]; tod
         <span className="text-base font-black leading-snug">{numeroDuJour(day)}</span>
         <span className="mt-1 flex h-1.5 gap-[3px]">
           {kept.slice(0, 3).map((e) => (
-            <span key={e.id} className="size-1.5 rounded-full" style={{ background: isToday ? "var(--color-tuile-ble)" : `var(--color-pole-${poleFromKey(e.pole)}-texte)` }} />
+            <span key={e.id} className="size-1.5 rounded-full" style={{ background: isToday ? "var(--color-tuile-ble)" : `var(--color-pole-${poleFromKey(e.pole)}-fort)` }} />
           ))}
         </span>
       </Link>
