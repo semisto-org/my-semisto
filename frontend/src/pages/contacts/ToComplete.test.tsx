@@ -169,7 +169,7 @@ describe("À compléter", () => {
       }),
     ]);
     open();
-    expect(await screen.findByText(/Toi seul vois cette ligne/)).toBeVisible();
+    expect(await screen.findByText(/Personne d'autre ne voit cette ligne/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Chercher dans ma boîte" }));
     expect(await screen.findByText("1 proposition de ta boîte")).toBeInTheDocument();
     expect(sent[0]!.body).toEqual({ own_mailbox: true });

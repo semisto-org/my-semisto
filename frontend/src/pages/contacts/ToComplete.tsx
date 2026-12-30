@@ -83,7 +83,7 @@ function origin(s: Suggestion) {
   if (s.source === "registration")
     return `Ville de départ, inscription du ${day(s.seen_on!)}`;
   if (s.own)
-    return `Email reçu dans ta boîte, le ${day(s.seen_on!)}. Toi seul vois cette ligne`;
+    return `Email reçu dans ta boîte, le ${day(s.seen_on!)}. Personne d'autre ne voit cette ligne`;
   return `Email reçu dans ${s.evidence}, le ${day(s.seen_on!)}`;
 }
 
@@ -142,7 +142,7 @@ function Page() {
             {d.own_mailbox && (
               <Button
                 icone={<Icon name="mail" size={14} />}
-                title={`Lire aussi ${d.own_mailbox}. Toi seul verras ce qui en vient, jusqu'à ce que tu l'ajoutes`}
+                title={`Lire aussi ${d.own_mailbox}. Personne d'autre ne verra ce qui en vient avant que tu l'ajoutes`}
                 aria-disabled={refresh.isPending || undefined}
                 onClick={() => search(true)}
               >
