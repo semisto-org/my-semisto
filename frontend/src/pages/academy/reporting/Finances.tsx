@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { useFinancesAcademy, type BilanActivite, type BilanType, type FinancesAcademy, type LigneReste } from "../../../api/academyReporting";
+import { useSearchParams } from "react-router";
+import { useFinancesAcademy, type BilanActivite, type FinancesAcademy, type LigneReste, type Season } from "../../../api/academyReporting";
 import { ChromeReporting, Lien, Pastille, Tuile, carte, euros, focus, pluriel, teinteMontant, teinteSolde } from "./Commun";
 
-// Reporting › Finances (ex-« Argent »), d'après l'écran v1 `/academio/finances` et
-// la maquette AcademyArgent : en tête, encaissé · attendu · en retard ; puis
-// recettes, dépenses et solde ; le pot commun ; le reste à encaisser par session ;
-// et les bilans par type et par activité, seulement si de l'argent a circulé.
-// Lecture seule : chaque montant est celui du service v1 (Academio::FinancialReport).
+// Reporting › Finances. First, what the Academy could pay a coordinator, season by
+// season (Academio::CoordinationEnvelope): finished activities only, after their
+// costs and the common pot. Then the activities behind that figure, and last what
+// participants have paid and still owe. Read only: no amount is computed here.
 
 export function Finances() {
   return (
@@ -20,12 +20,27 @@ const titreSection = "m-0 text-xl font-black text-encre";
 
 function Contenu({ f }: { f: FinancesAcademy }) {
   const { statut, totaux, pot_commun: pot } = f;
+  const [params, setParams] = useSearchParams();
+  const season = f.seasons.find((s) => seasonKey(s) === params.get("season")) ?? f.seasons.find((s) => s.default);
+  const select = (s: Season) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set("season", seasonKey(s));
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
   const enRetard = statut.en_retard_cents > 0;
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <section aria-labelledby="argent-etat">
-        <h2 id="argent-etat" className="sr-only">
-          Où en est l'argent
+      {season && <Coordination seasons={f.seasons} season={season} onSelect={select} />}
+      {season && <ByActivity season={season} rows={f.par_activite.filter((r) => r.season === season.year)} />}
+      {season && season.by_type.length > 1 && <ByType groups={season.by_type} />}
+
+      <section aria-labelledby="argent-etat" className="flex flex-col gap-3">
+        <h2 id="argent-etat" className={titreSection}>
+          Paiements des participant·es, toutes saisons
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
           <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" aide="Payé par les participant·es, TVA comprise." />
@@ -41,17 +56,6 @@ function Contenu({ f }: { f: FinancesAcademy }) {
                 : "Rien en retard."
             }
           />
-        </dl>
-      </section>
-
-      <section aria-labelledby="argent-bilan">
-        <h2 id="argent-bilan" className="sr-only">
-          Bilan du hub
-        </h2>
-        <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="totaux">
-          <Tuile libelle="Recettes, hors TVA" valeur={euros(totaux.recettes_cents)} teinte="text-encre" />
-          <Tuile libelle="Dépenses, hors TVA" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
-          <Tuile libelle="Solde net, hors TVA" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
         </dl>
       </section>
 
@@ -89,8 +93,6 @@ function Contenu({ f }: { f: FinancesAcademy }) {
         </div>
       )}
 
-      {f.argent_a_circule && f.par_type.length > 0 && <ParType groupes={f.par_type} />}
-      {f.argent_a_circule && f.par_activite.length > 0 && <ParActivite lignes={f.par_activite} />}
     </div>
   );
 }
@@ -165,37 +167,117 @@ function EnTetes({ premiere, autres }: { premiere: string; autres: string[] }) {
   );
 }
 
-function ParType({ groupes }: { groupes: BilanType[] }) {
+const seasonKey = (s: Season) => (s.year === null ? "undated" : String(s.year));
+const seasonLabel = (s: Season) => s.label ?? "Sans date";
+
+function Coordination({ seasons, season, onSelect }: { seasons: Season[]; season: Season; onSelect: (s: Season) => void }) {
+  const e = season.finished;
+  const next = season.upcoming;
+  return (
+    <section aria-labelledby="coordination" className="flex flex-col gap-3" data-testid="coordination">
+      <div>
+        <h2 id="coordination" className={titreSection}>
+          De quoi rémunérer la coordination
+        </h2>
+        <p className="m-0 mt-1 max-w-[68ch] text-[15px] text-encre-douce">
+          Ce que laissent les activités terminées, une fois leurs dépenses et le pot commun déduits. Une saison va de septembre à août.
+        </p>
+      </div>
+      <div role="group" aria-label="Saison" className="flex flex-wrap gap-2">
+        {seasons.map((s) => {
+          const on = s === season;
+          return (
+            <button
+              key={seasonKey(s)}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onSelect(s)}
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-[15px] font-bold tabular-nums md:min-h-[38px] ${focus} ${
+                on ? "border-encre bg-encre text-white" : "border-encre/15 bg-white text-encre hover:bg-survol-liste"
+              }`}
+            >
+              {seasonLabel(s)}
+            </button>
+          );
+        })}
+      </div>
+      <div className={`${carte} grid overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]`}>
+        <div className="flex flex-col justify-center gap-1 bg-tuile-lavande p-6" data-testid="available">
+          <p className="m-0 text-sm font-bold text-encre-douce">{season.over ? "Disponible pour la saison" : "Disponible à ce jour"}</p>
+          <p className={`m-0 text-[clamp(2rem,7vw,2.9rem)] font-black leading-tight tabular-nums ${teinteSolde(e.available_cents)}`}>{euros(e.available_cents)}</p>
+          {season.over && e.available_cents > 0 && (
+            <p className="m-0 text-[15px] text-encre-douce">soit {euros(e.available_cents / 12)} par mois sur un an, hors TVA</p>
+          )}
+        </div>
+        <dl className="m-0 flex flex-col justify-center p-6 text-[15px]">
+          <Step label="Recettes" cents={e.revenue_cents} />
+          <Step label="Dépenses des activités" cents={-e.expenses_cents} />
+          <Step label="Pot commun et partages" cents={-e.shared_cents} />
+        </dl>
+      </div>
+      {next.activities > 0 && (
+        <p className="m-0 text-[15px] text-encre-douce" data-testid="upcoming">
+          {next.activities} {pluriel(next.activities, "activité en cours ou à venir n'est pas comptée", "activités en cours ou à venir ne sont pas comptées")} : <span className="whitespace-nowrap">{euros(next.revenue_cents)}</span> de recettes et{" "}
+          <span className="whitespace-nowrap">{euros(next.expenses_cents)}</span> de dépenses à ce jour.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Step({ label, cents }: { label: string; cents: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-encre/10 py-2.5 last:border-0">
+      <dt className="text-encre-douce">{label}</dt>
+      <dd className={`m-0 whitespace-nowrap font-bold tabular-nums ${teinteMontant(cents, "text-encre")}`}>{euros(cents)}</dd>
+    </div>
+  );
+}
+
+const amountHeads = ["Recettes", "Dépenses", "Pot commun", "Disponible"];
+
+function Amounts({ e }: { e: { revenue_cents: number; expenses_cents: number; shared_cents: number; available_cents: number } }) {
+  return (
+    <>
+      <Montant libelle="Recettes" className={teinteMontant(e.revenue_cents, "text-encre")}>
+        {euros(e.revenue_cents)}
+      </Montant>
+      <Montant libelle="Dépenses" className={teinteMontant(e.expenses_cents, "text-encre")}>
+        {euros(e.expenses_cents)}
+      </Montant>
+      <Montant libelle="Pot commun" className={teinteMontant(e.shared_cents, "text-encre")}>
+        {euros(e.shared_cents)}
+      </Montant>
+      <Montant libelle="Disponible" className={`font-black ${teinteSolde(e.available_cents)}`}>
+        {euros(e.available_cents)}
+      </Montant>
+    </>
+  );
+}
+
+function ByType({ groups }: { groups: Season["by_type"] }) {
   return (
     <section aria-labelledby="argent-par-type" className="flex flex-col gap-3">
       <h2 id="argent-par-type" className={titreSection}>
         Par type d'activité
       </h2>
       <div className={`${carte} overflow-hidden`}>
-        <EnTetes premiere="Type" autres={["Activités", "Recettes", "Dépenses", "Solde net"]} />
+        <EnTetes premiere="Type" autres={amountHeads} />
         <ul className="m-0 list-none p-0">
-          {groupes.map((g) => (
+          {groups.map((g) => (
             <li key={g.type?.id ?? "sans-type"} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-type">
               <dl className={`m-0 ${colonnes}`}>
-                <div className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
+                <div className="col-span-2 min-w-0 md:col-span-1">
                   <dt className="sr-only">Type</dt>
                   <dd className="m-0 flex min-w-0 items-center gap-2 font-bold text-encre">
                     <Pastille couleur={g.type?.couleur ?? null} />
                     <span className={`[overflow-wrap:anywhere] ${g.type ? "" : "text-texte-discret"}`}>{g.type?.nom ?? "Sans type"}</span>
+                    <span className="flex-none text-sm font-normal text-texte-discret">
+                      {g.activities} {pluriel(g.activities, "activité", "activités")}
+                    </span>
                   </dd>
                 </div>
-                <Montant libelle="Activités" className="text-encre-douce">
-                  {g.activites}
-                </Montant>
-                <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-encre")}>
-                  {euros(g.recettes_cents)}
-                </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-encre")}>
-                  {euros(g.depenses_cents)}
-                </Montant>
-                <Montant libelle="Solde net" className={`font-black ${teinteSolde(g.solde_cents)}`}>
-                  {euros(g.solde_cents)}
-                </Montant>
+                <Amounts e={g} />
               </dl>
             </li>
           ))}
@@ -205,59 +287,43 @@ function ParType({ groupes }: { groupes: BilanType[] }) {
   );
 }
 
-function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
+// Finished activities first (they make the figure above), then the others, named
+// as not counted. An activity where no money moved has nothing to say here.
+function ByActivity({ season, rows }: { season: Season; rows: BilanActivite[] }) {
+  const moved = rows.filter((r) => r.inscriptions_cents || r.autres_recettes_cents || r.depenses_cents);
+  const ordered = [...moved.filter((r) => r.finished), ...moved.filter((r) => !r.finished)];
   return (
     <section aria-labelledby="argent-par-activite" className="flex flex-col gap-3">
       <h2 id="argent-par-activite" className={titreSection}>
-        Par activité
+        Activités {season.label ? `de la saison ${season.label}` : "sans date"}
       </h2>
       <div className={`${carte} overflow-hidden`}>
-        <EnTetes premiere="Activité" autres={["Inscriptions", "Autres recettes", "Dépenses", "Solde net"]} />
+        <EnTetes premiere="Activité" autres={amountHeads} />
         <ul className="m-0 list-none p-0">
-          {lignes.map((r) => (
+          {ordered.map((r) => (
             <li key={r.id} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-activite">
               <dl className={`m-0 ${colonnes}`}>
                 <div className="col-span-2 min-w-0 md:col-span-1">
                   <dt className="sr-only">Activité</dt>
                   <dd className="m-0">
-                    <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focus}`}>
+                    <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline [overflow-wrap:anywhere] md:min-h-0 ${focus}`}>
                       {r.nom}
                     </Lien>
-                    {r.type && <span className="block text-sm text-texte-discret">{r.type}</span>}
+                    <span className="block text-sm text-texte-discret">
+                      {[r.type, r.finished ? null : "pas encore comptée"].filter(Boolean).join(" · ")}
+                    </span>
                   </dd>
                 </div>
-                <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-encre")}>
-                  {euros(r.inscriptions_cents)}
-                  {r.en_attente_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(r.en_attente_cents)} TVAC en attente</span>}
-                </Montant>
-                <Montant libelle="Autres recettes" className={teinteMontant(r.autres_recettes_cents, "text-encre")}>
-                  {euros(r.autres_recettes_cents)}
-                </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(r.depenses_cents, "text-encre")}>
-                  {euros(r.depenses_cents)}
-                </Montant>
-                <Montant libelle="Solde net" className={`font-black ${teinteSolde(r.solde_cents)}`}>
-                  {euros(r.solde_cents)}
-                  {r.pot_commun && (
-                    <span className="block text-sm font-normal text-texte-discret" data-testid="pot-commun-activite">
-                      {r.pot_commun.cloture ? (
-                        `Pot commun ${euros(r.pot_commun.cents)}`
-                      ) : (
-                        <>
-                          Pot commun <span aria-hidden="true">≈</span>
-                          <span className="sr-only">environ</span> {euros(r.pot_commun.cents)}
-                        </>
-                      )}
-                    </span>
-                  )}
-                </Montant>
+                <Amounts
+                  e={{ revenue_cents: r.inscriptions_cents + r.autres_recettes_cents, expenses_cents: r.depenses_cents, shared_cents: r.shared_cents, available_cents: r.available_cents }}
+                />
               </dl>
             </li>
           ))}
         </ul>
       </div>
       <p className="m-0 text-sm text-texte-discret">
-        Recettes = inscriptions encaissées + recettes de l'Administratif rattachées à l'activité. Dépenses = dépenses de l'Administratif rattachées. Tous ces montants sont hors TVA.
+        Montants hors TVA. Les dépenses du pôle qui ne sont liées à aucune activité, comme la rémunération de la coordination, ne sont pas déduites.
       </p>
     </section>
   );

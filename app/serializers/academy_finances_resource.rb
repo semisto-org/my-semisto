@@ -43,6 +43,19 @@ class AcademyFinancesResource
       estime_cents: c[:open_cents], bilans_ouverts: c[:open_count] }
   end
 
+  # What each season (September to August) leaves to pay a coordinator: finished
+  # activities only, excl. VAT, after the common pot. `upcoming` is cashed but not
+  # earned yet. `year` is null for activities without a date.
+  attribute :seasons do |r|
+    default = r.coordination_envelope.default_season
+    r.coordination_envelope.seasons.map do |s|
+      { year: s.year, label: s.label, over: s.over, default: s.equal?(default),
+        finished: AcademyFinancesResource.envelope(s.finished),
+        upcoming: AcademyFinancesResource.envelope(s.upcoming),
+        by_type: AcademyFinancesResource.envelope_by_type(s.finished) }
+    end
+  end
+
   # Reste à encaisser par activité, celles en retard en tête (ordre de la v1).
   attribute :reste_a_encaisser do |r|
     r.outstanding_rows.map do |row|
@@ -77,6 +90,7 @@ class AcademyFinancesResource
 
     r.rows.map do |row|
       c = row[:contribution]
+      e = r.coordination_envelope.row_for(row[:activity])
       AcademyFinancesResource.activite(row[:activity]).merge(
         type: row[:activity].training_type&.name,
         inscriptions_cents: row[:inscriptions_excl_vat_cents],
@@ -84,12 +98,25 @@ class AcademyFinancesResource
         autres_recettes_cents: row[:other_revenue_excl_vat_cents],
         depenses_cents: row[:expenses_cents],
         solde_cents: row[:net_cents],
-        pot_commun: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil)
+        pot_commun: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil),
+        season: e.season, finished: e.finished,
+        shared_cents: e.shared_cents, available_cents: e.available_cents
       )
     end
   end
 
   attribute(:liens) { |_| { administratif_depenses: Academio::LiensReact.depenses } }
+
+  def self.envelope(rows)
+    { activities: rows.size, revenue_cents: rows.sum(&:revenue_cents), expenses_cents: rows.sum(&:expenses_cents),
+      shared_cents: rows.sum(&:shared_cents), available_cents: rows.sum(&:available_cents) }
+  end
+
+  def self.envelope_by_type(rows)
+    rows.group_by { |row| row.report.activity.training_type }.sort_by { |type, _| [ type ? 0 : 1, type&.name.to_s ] }.map do |type, rs|
+      { type: type && { id: type.id, nom: type.name, couleur: type.color.presence } }.merge(envelope(rs))
+    end
+  end
 
   def self.activite(projet)
     { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet) }

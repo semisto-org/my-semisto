@@ -40,6 +40,9 @@ module Academio
       end
     end
 
+    # What each season leaves to pay a coordinator (2026-12-30).
+    def coordination_envelope = @coordination_envelope ||= CoordinationEnvelope.new(reports)
+
     # LA CONTRIBUTION AU POT COMMUN des activités sous règle (2026-10-07) : ce
     # que les bilans clôturés ont versé, ce que les bilans ouverts promettent.
     def contribution_summary

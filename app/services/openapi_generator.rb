@@ -4461,8 +4461,11 @@ class OpenapiGenerator
                      "reste_a_encaisser [{id, nom, url, attendu_cents, encaisse_cents, reste_cents, en_retard_cents, en_retard_personnes}] (late first); " \
                      "argent_a_circule (governs both tables), vide (nothing paid, spent nor due); " \
                      "par_type [{type {id, nom, couleur} or null, activites, recettes_cents, depenses_cents, solde_cents}] and " \
-                     "par_activite [{id, nom, url, type, inscriptions_cents, en_attente_cents, autres_recettes_cents, depenses_cents, solde_cents, pot_commun {cents, cloture} or null}] " \
-                     "(both empty while no money moved); liens {administratif_depenses}."
+                     "par_activite [{id, nom, url, type, inscriptions_cents, en_attente_cents, autres_recettes_cents, depenses_cents, solde_cents, pot_commun {cents, cloture} or null, " \
+                     "season, finished, shared_cents, available_cents}] (both empty while no money moved); " \
+                     "seasons [{year (null: no date), label, over, default, finished and upcoming {activities, revenue_cents, expenses_cents, shared_cents, available_cents}, " \
+                     "by_type [{type, ...same amounts}]}]: what each season (September to August, by first day) leaves to pay a coordinator, excl. VAT, " \
+                     "after the common pot; costs of the pole attached to no activity (the coordinator's own pay) are left out; liens {administratif_depenses}."
       } },
       "/my/academy/reporting/occupancy" => { "get" => {
         "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::Remplissage): " \
