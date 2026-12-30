@@ -1,7 +1,7 @@
 # The people who write to us, and their cards in the hub's contacts (Michael,
 # 2026-12-23). The cards open to whoever has the Contacts lens, as everywhere.
 class MailContacts
-  AUTOMATIC = /\A(no-?reply|ne-?pas-?repondre|do-?not-?reply|mailer-daemon|postmaster|notifications?)\b/i
+  AUTOMATIC = /\A(no-?reply|ne-?pas-?repondre|do-?not-?reply|mailer-daemon|postmaster|notifications?)\b|no-?reply|ne-?pas-?repondre/i
   SENDERS = 10
   LIKELY = 3
 
@@ -17,8 +17,11 @@ class MailContacts
   # Those who wrote here and have no card. The team needs none, nor do machines.
   def strangers(messages)
     messages.reject(&:outgoing).filter_map { |m| m.from_email&.downcase }.uniq.last(SENDERS)
-            .reject { |email| email.match?(AUTOMATIC) || team?(email) || known(email) }
+            .select { |email| outsider?(email) }
   end
+
+  # Neither a machine, nor the team, nor somebody who has their card.
+  def outsider?(email) = !(email.match?(AUTOMATIC) || team?(email) || known(email))
 
   # What the email says of its author, to begin a card, and those it looks like.
   def draft(message)
@@ -60,15 +63,15 @@ class MailContacts
     contact
   end
 
-  private
-
-  def team?(email)
-    @hub.mailboxes.exists?(email_address: email) || User.find_by_any_email(email)&.then { |u| u.memberships.exists?(hub: @hub) }
-  end
-
   def organisation_named(name)
     wanted = ContactDoublons.raison_normalisee(name) or return
     @hub.contacts.organisations.where("unaccent(lower(organisation_name)) LIKE ?", "%#{Contact.sanitize_sql_like(wanted.split.max_by(&:length))}%")
         .find { |c| ContactDoublons.raison_normalisee(c.organisation_name) == wanted }
+  end
+
+  private
+
+  def team?(email)
+    @hub.mailboxes.exists?(email_address: email) || User.find_by_any_email(email)&.then { |u| u.memberships.exists?(hub: @hub) }
   end
 end

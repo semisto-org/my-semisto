@@ -8,12 +8,25 @@ module Mailboxes
     TOWN = /(?<!\w)(?:[BFL]\s?-\s?)?\d{4,5}\s+(\p{Lu}[\p{L}'’ -]{1,40})/
     WEB = %r{@|https?:|www\.|\.(?:be|org|com|eu|fr|net)\b}i
     GROUP = /\b(asbl|vzw|aisbl|srl|sprl|sa|scrl|fondation|association|asso|école|ecole|collège|college|lycée|institut|athénée|université|haute école|commune|ville|province|région|cpas|service|centre|ferme|pépinière|jardins?|collectif|coopérative|réseau|maison|parc|musée|bibliothèque|crèche|hôpital|club|comité|groupe|bureau|atelier|agence|syndicat|mairie|paroisse|scouts|la|le|les)\b/i
+    # What makes a line the name of an organisation, not a sentence with « le ».
+    NAMED_GROUP = Regexp.new(GROUP.source.delete_suffix("|la|le|les)\\b") + ")\\b", GROUP.options)
+    SENTENCE = /[.!?:;,…]\z|\A(objet|sujet|subject|absente?|non disponible)\b|\.(pdf|docx?|xlsx?|jpe?g|png)\b/i
+    # The history Outlook leaves under an answer: « De : … Envoyé : … ».
+    QUOTED_FROM = /\A\W*(de|from|van|von)\W{0,4}:/i
+    QUOTED_SENT = /\A\W*(envoyé|date|sent|verzonden|gesendet)\W{0,4}:/i
+    MONTHS = /\A(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/i
+    # « Paul Durand - Ferme du Verger », « Paul Durand | Beauval ».
+    BESIDE = /\s+[-–|]\s+/
     # « La Ferme des Tilleuls » is a place, « Lisa Ferme » is somebody.
     LEADING_GROUP = /\A(?:#{GROUP.source})/i
 
     def initialize(name:, text:)
-      @name = name.to_s.squish
-      @lines = text.to_s.lines.map(&:squish).compact_blank.last(LINES)
+      @name, @beside = name.to_s.squish.split(BESIDE, 2)
+      @name = name.to_s.squish if @name.to_s.split.size < 2
+      @beside = nil if @name == name.to_s.squish
+      lines = text.to_s.lines.map(&:squish).compact_blank
+      quoted = lines.each_index.find { |i| lines[i].match?(QUOTED_FROM) && lines[i + 1, 3].to_a.any? { _1.match?(QUOTED_SENT) } }
+      @lines = lines.first(quoted || lines.size).last(LINES)
     end
 
     def to_h
@@ -61,12 +74,19 @@ module Mailboxes
 
     def organisation
       return @name if group?
+      return @beside if @beside
 
       beside = block.first.to_s.split(/\s*[,|·]\s*|\s+[-–]\s+/).drop(1) if person && block.first && named?(block.first)
-      [ *beside, *block.drop(1) ].find { |l| l.length.between?(3, 60) && l.match?(GROUP) && l.match?(/\A\p{Lu}/) && !l.match?(WEB) && !l.match?(/\d{4}/) && !l.match?(CLOSING) }
+      [ *beside, *block.drop(1) ].find { |l| l.length.between?(3, 60) && l.split.many? && l.match?(NAMED_GROUP) && !l.match?(SENTENCE) && l.match?(/\A\p{Lu}/) && !l.match?(WEB) && !l.match?(/\d{4}/) && !l.match?(CLOSING) }
     end
 
-    def phone = block.filter_map { |l| l[PHONE] }.find { |p| p.gsub(/\D/, "").length.between?(9, 13) }
-    def city = block.filter_map { |l| l.gsub(PHONE, " ")[TOWN, 1] }.first&.squish
+    def phone = block.filter_map { |l| l[PHONE] }.find { |p| p.gsub(/\D/, "").length.between?(9, 13) && !enterprise_number?(p) }
+    def city = block.filter_map { |l| l.gsub(PHONE, " ")[TOWN, 1] }.find { |c| !c.match?(MONTHS) }&.squish
+
+    # « 0123.456.749 »: ten digits like a mobile phone, the last two check the others.
+    def enterprise_number?(text)
+      digits = text.gsub(/\D/, "")
+      text.match?(/\A[01]\d{3}\D\d{3}\D\d{3}\z/) && 97 - (digits.first(8).to_i % 97) == digits.last(2).to_i
+    end
   end
 end

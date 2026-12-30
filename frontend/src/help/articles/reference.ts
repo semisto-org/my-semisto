@@ -124,6 +124,37 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "contacts-to-complete",
+    title: "Les fiches à compléter",
+    matches: [contacts("\\/to-complete")],
+    intro:
+      "Ce que My Semisto sait déjà de nos contacts et qui manque sur leur fiche : leur organisation d'abord, puis leur nom, leur téléphone et leur commune. La liste est refaite chaque nuit.",
+    sections: [
+      section(
+        "D'où ça vient",
+        "Du domaine de leur adresse, de leurs inscriptions, et des signatures des emails reçus dans les boîtes partagées. Une boîte personnelle n'est jamais lue.",
+      ),
+      section(
+        "Trois gestes",
+        "« Ajouter » l'écrit sur la fiche, sans jamais remplacer ce qui s'y trouve.",
+        "Le crayon corrige avant d'ajouter.",
+        "« Ignorer » l'écarte pour de bon.",
+      ),
+    ],
+    tour: [
+      step(
+        ['[aria-label="Où en sont les fiches"]'],
+        "Où on en est",
+        "La part des personnes dont on connaît l'organisation, l'email, le téléphone et la commune.",
+      ),
+      step(
+        ['[aria-label="Filtrer"][role="group"]'],
+        "Un genre à la fois",
+        "Choisis un genre pour tout ajouter d'un coup, une fois la liste relue.",
+      ),
+    ],
+  },
+  {
     id: "contact-dashboard",
     title: "Le tableau de bord des demandes",
     matches: [contacts("\\/dashboard")],
