@@ -311,7 +311,7 @@ module Api
       # les mots (accents et casse ignorés), « De : » parmi ceux qui ont écrit
       # ici, les 50 plus récents.
       def chercher_salon
-        render json: vue.recherche(salon_demande.recordable.lines, mots: params[:q], de: params[:de])
+        render json: vue.recherche(salon_demande.recordable.lines, mots: params[:q], de: params[:author])
       end
 
       # « Voir tous les fichiers » (`PingsController#files`, ISC-70) : les
@@ -321,7 +321,7 @@ module Api
       end
 
       def chercher_ping
-        render json: vue.recherche(conversation_demandee.ping_messages, mots: params[:q], de: params[:de])
+        render json: vue.recherche(conversation_demandee.ping_messages, mots: params[:q], de: params[:author])
       end
 
       private

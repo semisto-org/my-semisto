@@ -68,7 +68,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes
     [
       [ "academio/home#index", academio_root_path, "/app/academy" ],
-      [ "academio/activities#index", academio_activities_path(debut: "2027-03"), "/app/academy?debut=2027-03" ],
+      [ "academio/activities#index", academio_activities_path(debut: "2027-03"), "/app/academy?start=2027-03" ],
       [ "academio/activities#show", academio_activity_path(@type), "/app/academy/types/#{@type.id}/sessions" ],
       [ "academio/activities#new", new_academio_activity_path(training_type_id: @type.id), "/app/academy/sessions/new?type=#{@type.id}" ],
       [ "academio/reporting#show", academio_reporting_path, "/app/academy/reporting/occupancy" ],
@@ -78,7 +78,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/types#index", academio_types_path, "/app/academy/types" ],
       [ "academio/types#new", new_academio_type_path, "/app/academy/types/new" ],
       [ "academio/types#edit", edit_academio_type_path(@type), "/app/academy/types/#{@type.id}" ],
-      [ "academio/tasks#index", academio_tasks_path(filtre: "miennes"), "/app/academy/tasks?filtre=miennes" ],
+      [ "academio/tasks#index", academio_tasks_path(filtre: "miennes"), "/app/academy/tasks?filter=miennes" ],
       [ "academio/promo_codes#index", academio_promo_codes_path, "/app/academy/settings/promo-codes" ],
       [ "academio/promo_codes#edit", edit_academio_promo_code_path(@code_promo), "/app/academy/settings/promo-codes/#{@code_promo.id}" ],
       [ "academio/ideas#edit", edit_academio_idea_path(@idee), "/app/academy/ideas/#{@idee.id}" ],
@@ -101,124 +101,124 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/venues#index", academio_venues_path, "/app/academy/directory/venues" ],
       [ "contacto/home#index", contacto_root_path, "/app/contacts" ],
       [ "contacto/contacts#index", contacto_contacts_path(q: "lea", type: "organisation", tag_id: 4, portal: "on", sort: "nom", dir: "desc", page: 2),
-        "/app/contacts?acces=on&page=2&q=lea&sens=desc&tag_id=4&tri=nom&type=organisation" ],
+        "/app/contacts?access=on&direction=desc&page=2&q=lea&sort=nom&tag_id=4&type=organisation" ],
       [ "contacto/contacts#show", contacto_contact_path(@contact), "/app/contacts/#{@contact.id}" ],
       [ "contacto/contacts#new", new_contacto_contact_path(kind: "organisation"), "/app/contacts/new?kind=organisation" ],
       [ "contacto/merges#new", new_contacto_merge_path(contact_id: @contact.id, q: "lea"), "/app/contacts/merge?contact_id=#{@contact.id}&q=lea" ],
       [ "contacto/doublons#index", contacto_doublons_path, "/app/contacts/duplicates" ],
       [ "administratio/budgets#show", administratio_budget_path(structure_id: @structure.id, year: Date.current.year),
-        "/app/administration/budget?annee=#{Date.current.year}&structure_id=#{@structure.id}" ],
+        "/app/administration/budget?structure_id=#{@structure.id}&year=#{Date.current.year}" ],
       [ "administratio/coda_imports#index", administratio_coda_imports_path, "/app/administration/coda" ],
       [ "administratio/coda_imports#show", administratio_coda_import_path(@import), "/app/administration/coda?import=#{@import.id}" ],
-      [ "administratio/volunteers#index", administratio_volunteers_path(exercice: 2025), "/app/administration/volunteers?exercice=2025" ],
+      [ "administratio/volunteers#index", administratio_volunteers_path(exercice: 2025), "/app/administration/volunteers?fiscal_year=2025" ],
       [ "administratio/structures#index", administratio_structures_path, "/app/administration/structures" ],
       [ "administratio/finance_categories#index", administratio_finance_categories_path, "/app/administration/categories" ],
       [ "administratio/expenses#index", administratio_expenses_path(status: "paid", q: "terreau", quarter: "2026-T4", pole_id: "aucun", exercice: 2026,
                                                                       project_id: 3, justificatif: "manquant", montant_min: "10", montant_max: "50", page: 2),
-        "/app/administration/expenses?exercice=2026&justificatif=manquant&montant_max=50&montant_min=10&pole_id=aucun&project_id=3&q=terreau&quarter=2026-T4&status=paid" ],
-      [ "administratio/expenses#show", administratio_expense_path(@depense), "/app/administration/expenses?piece=#{@depense.id}" ],
+        "/app/administration/expenses?amount_max=50&amount_min=10&fiscal_year=2026&pole_id=aucun&project_id=3&q=terreau&quarter=2026-T4&receipt=manquant&status=paid" ],
+      [ "administratio/expenses#show", administratio_expense_path(@depense), "/app/administration/expenses?record=#{@depense.id}" ],
       [ "administratio/revenues#index", administratio_revenues_path(status: "received", q: "formation", filtres: "aucun"),
-        "/app/administration/revenues?filtres=aucun&q=formation&status=received" ],
-      [ "administratio/revenues#show", administratio_revenue_path(@recette), "/app/administration/revenues?piece=#{@recette.id}" ],
+        "/app/administration/revenues?filters=aucun&q=formation&status=received" ],
+      [ "administratio/revenues#show", administratio_revenue_path(@recette), "/app/administration/revenues?record=#{@recette.id}" ],
       [ "administratio/membership_fee_rates#index", administratio_membership_fee_rates_path, "/app/administration/members/fee-scale" ],
       [ "administratio/general_assemblies#index", administratio_general_assemblies_path(structure_id: @structure.id, exercice: 2025),
-        "/app/administration/assemblies?exercice=2025&structure_id=#{@structure.id}" ],
+        "/app/administration/assemblies?fiscal_year=2025&structure_id=#{@structure.id}" ],
       [ "administratio/general_assemblies#new", new_administratio_general_assembly_path(structure_id: @structure.id),
-        "/app/administration/assemblies?piece=nouvelle&structure_id=#{@structure.id}" ],
+        "/app/administration/assemblies?record=new&structure_id=#{@structure.id}" ],
       [ "administratio/invoice_email_templates#index", administratio_invoice_emails_path, "/app/administration/invoice-templates" ],
       [ "administratio/invoice_email_templates#edit", administratio_edit_invoice_email_path(@structure, @pole),
         "/app/administration/invoice-templates?pole=#{@pole.id}&structure=#{@structure.id}" ],
       [ "administratio/peppol_invoices#index", administratio_peppol_invoices_path(facture: @facture_peppol.id),
-        "/app/administration/peppol?facture=#{@facture_peppol.id}" ],
-      [ "administratio/products#index", administratio_products_path(piece: @produit.id), "/app/administration/products?piece=#{@produit.id}" ],
+        "/app/administration/peppol?invoice=#{@facture_peppol.id}" ],
+      [ "administratio/products#index", administratio_products_path(piece: @produit.id), "/app/administration/products?record=#{@produit.id}" ],
       [ "administratio/sales#index", administratio_sales_path(exercice: "tous", piece: @vente.id),
-        "/app/administration/sales?exercice=tous&piece=#{@vente.id}" ],
-      [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administration/sales?piece=#{@vente.id}" ],
+        "/app/administration/sales?fiscal_year=tous&record=#{@vente.id}" ],
+      [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administration/sales?record=#{@vente.id}" ],
       # La page d'un fournisseur : le tiroir de l'écran Fournisseurs. `annee` devient `exercice` ; vide (« toutes les années »),
       # `exercice=tous` ; absent, l'exercice retenu en session (testé à part, car il dépend des lignes qui précèdent).
       [ "administratio/suppliers#show", administratio_fournisseur_path(@fournisseur, annee: Date.current.year),
-        "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=#{Date.current.year}" ],
+        "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=#{Date.current.year}" ],
       [ "administratio/suppliers#par_nom", par_nom_administratio_fournisseurs_path(nom: " Papeterie  Exemple ", annee: 2025, structure_id: @structure.id),
-        "/app/administration/suppliers?exercice=2025&nom=Papeterie+Exemple&structure_id=#{@structure.id}" ],
+        "/app/administration/suppliers?fiscal_year=2025&name=Papeterie+Exemple&structure_id=#{@structure.id}" ],
       # La liste des Fournisseurs : `annee` devient `exercice`, `piece` devient `contact`, les rôles se croisent avec ceux du répertoire
       # (`inconnu` tombe), le tri inconnu et la page (qui n'existe plus) ne s'emportent pas.
       [ "administratio/suppliers#index", administratio_fournisseurs_path(annee: 2025, q: "pepiniere", roles: %w[client les_deux inconnu], tri: "depenses", sens: "asc",
                                                                          structure_id: @structure.id, piece: @fournisseur.id, page: 2),
-        "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=2025&q=pepiniere&sens=asc&structure_id=#{@structure.id}&tri=depenses&roles%5B%5D=client&roles%5B%5D=les_deux" ],
+        "/app/administration/suppliers?contact=#{@fournisseur.id}&direction=asc&fiscal_year=2025&q=pepiniere&sort=depenses&structure_id=#{@structure.id}&roles%5B%5D=client&roles%5B%5D=les_deux" ],
       # La caisse : la structure et l'exercice sont ceux que la garde retient.
       [ "administratio/caisse#show", administratio_caisse_path(exercice: 2026, structure_id: @structure.id),
-        "/app/administration/cash?exercice=2026&structure_id=#{@structure.id}" ],
+        "/app/administration/cash?fiscal_year=2026&structure_id=#{@structure.id}" ],
       # La liste des Membres : filtres de la v1 et membre ouvert (`piece`) ; `page` n'existe plus (plus de pagination).
       [ "administratio/members#index", administratio_members_path(membership_type: "effectif", fee_status: "pending", structure_id: @structure.id,
                                                                   piece: member_enrollments(:one_wallonie).id, page: 2),
-        "/app/administration/members?fee_status=pending&membership_type=effectif&piece=#{member_enrollments(:one_wallonie).id}&structure_id=#{@structure.id}" ],
-      [ "administratio/members#new", new_administratio_member_path, "/app/administration/members?piece=nouveau" ],
+        "/app/administration/members?fee_status=pending&membership_type=effectif&record=#{member_enrollments(:one_wallonie).id}&structure_id=#{@structure.id}" ],
+      [ "administratio/members#new", new_administratio_member_path, "/app/administration/members?record=new" ],
       # Les gestes d'un membre sont ceux de son tiroir ; la promotion de contacts est une page React ; le comptoir (vente,
       # produit), l'AG et le barème ouvrent le tiroir ou le formulaire de leur liste.
-      [ "administratio/members#edit_type", edit_type_administratio_member_path(@adhesion), "/app/administration/members?geste=type&piece=#{@adhesion.id}" ],
-      [ "administratio/members#edit_fee", edit_fee_administratio_member_path(@adhesion), "/app/administration/members?geste=payer&piece=#{@adhesion.id}" ],
-      [ "administratio/members#edit_registry", edit_registry_administratio_member_path(@adhesion), "/app/administration/members?geste=registre&piece=#{@adhesion.id}" ],
-      [ "administratio/members#edit_emails", edit_emails_administratio_member_path(@adhesion), "/app/administration/members?geste=adresses&piece=#{@adhesion.id}" ],
+      [ "administratio/members#edit_type", edit_type_administratio_member_path(@adhesion), "/app/administration/members?intent=type&record=#{@adhesion.id}" ],
+      [ "administratio/members#edit_fee", edit_fee_administratio_member_path(@adhesion), "/app/administration/members?intent=payer&record=#{@adhesion.id}" ],
+      [ "administratio/members#edit_registry", edit_registry_administratio_member_path(@adhesion), "/app/administration/members?intent=registre&record=#{@adhesion.id}" ],
+      [ "administratio/members#edit_emails", edit_emails_administratio_member_path(@adhesion), "/app/administration/members?intent=adresses&record=#{@adhesion.id}" ],
       [ "administratio/members#from_contacts", from_contacts_administratio_members_path, "/app/administration/members/promote" ],
-      [ "administratio/membership_fee_rates#new", new_administratio_membership_fee_rate_path, "/app/administration/members/fee-scale?nouvelle=1" ],
-      [ "administratio/sales#new", new_administratio_sale_path, "/app/administration/sales?piece=nouvelle" ],
-      [ "administratio/sales#edit", edit_administratio_sale_path(@vente), "/app/administration/sales?mode=modifier&piece=#{@vente.id}" ],
-      [ "administratio/products#new", new_administratio_product_path, "/app/administration/products?piece=nouveau" ],
-      [ "administratio/products#edit", edit_administratio_product_path(@produit), "/app/administration/products?piece=#{@produit.id}" ],
+      [ "administratio/membership_fee_rates#new", new_administratio_membership_fee_rate_path, "/app/administration/members/fee-scale?new=1" ],
+      [ "administratio/sales#new", new_administratio_sale_path, "/app/administration/sales?record=new" ],
+      [ "administratio/sales#edit", edit_administratio_sale_path(@vente), "/app/administration/sales?mode=edit&record=#{@vente.id}" ],
+      [ "administratio/products#new", new_administratio_product_path, "/app/administration/products?record=new" ],
+      [ "administratio/products#edit", edit_administratio_product_path(@produit), "/app/administration/products?record=#{@produit.id}" ],
       [ "administratio/general_assemblies#edit", edit_administratio_general_assembly_path(@assemblee),
-        "/app/administration/assemblies?piece=#{@assemblee.id}&structure_id=#{@structure.id}" ],
+        "/app/administration/assemblies?record=#{@assemblee.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#show", administratio_fiscal_year_path(@exercice),
-        "/app/administration/fiscal-years?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
+        "/app/administration/fiscal-years?record=#{@exercice.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@exercice),
-        "/app/administration/fiscal-years?fiche=#{@exercice.id}&mode=annexe&structure_id=#{@structure.id}" ],
+        "/app/administration/fiscal-years?mode=annex&record=#{@exercice.id}&structure_id=#{@structure.id}" ],
       # Le reste d'Administratif : Exercices (la liste), Échéancier, Subsides, Factures de vente, Frais km. La structure est celle que
       # la garde retient, l'exercice celui de la session ; la pièce ouverte une pièce du hub.
       [ "administratio/fiscal_years#index", administratio_fiscal_years_path(structure_id: @structure.id),
         "/app/administration/fiscal-years?structure_id=#{@structure.id}" ],
       [ "administratio/deadlines#index", administratio_deadlines_path(structure_id: @structure.id, year: @an),
-        "/app/administration/deadlines?exercice=#{@an}&structure_id=#{@structure.id}" ],
+        "/app/administration/deadlines?fiscal_year=#{@an}&structure_id=#{@structure.id}" ],
       [ "administratio/subsidies#index", administratio_subsidies_path(piece: @subside.id),
-        "/app/administration/subsidies?piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+        "/app/administration/subsidies?record=#{@subside.id}&structure_id=#{@structure.id}" ],
       [ "administratio/subsidies#show", administratio_subsidy_path(@subside),
-        "/app/administration/subsidies?piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+        "/app/administration/subsidies?record=#{@subside.id}&structure_id=#{@structure.id}" ],
       [ "administratio/subsidies#new", new_administratio_subsidy_path(structure_id: @structure.id),
-        "/app/administration/subsidies?piece=nouveau&structure_id=#{@structure.id}" ],
+        "/app/administration/subsidies?record=new&structure_id=#{@structure.id}" ],
       [ "administratio/subsidies#edit", edit_administratio_subsidy_path(@subside),
-        "/app/administration/subsidies?mode=modifier&piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+        "/app/administration/subsidies?mode=edit&record=#{@subside.id}&structure_id=#{@structure.id}" ],
       [ "administratio/sales_invoices#index", administratio_sales_invoices_path(status: "draft", q: "taille", piece: @facture.id),
-        "/app/administration/invoices?piece=#{@facture.id}&q=taille&status=draft" ],
-      [ "administratio/sales_invoices#show", administratio_sales_invoice_path(@facture), "/app/administration/invoices?piece=#{@facture.id}" ],
+        "/app/administration/invoices?q=taille&record=#{@facture.id}&status=draft" ],
+      [ "administratio/sales_invoices#show", administratio_sales_invoice_path(@facture), "/app/administration/invoices?record=#{@facture.id}" ],
       [ "administratio/sales_invoices#new", new_administratio_sales_invoice_path(revenue_id: @recette.id),
-        "/app/administration/invoices?piece=nouvelle&recette=#{@recette.id}" ],
+        "/app/administration/invoices?record=new&revenue=#{@recette.id}" ],
       [ "administratio/sales_invoices#edit", edit_administratio_sales_invoice_path(@facture),
-        "/app/administration/invoices?mode=modifier&piece=#{@facture.id}" ],
+        "/app/administration/invoices?mode=edit&record=#{@facture.id}" ],
       [ "administratio/mileage_claims#index", administratio_mileage_claims_path(status: "approved", exercice: @an, piece: @note_km_approuvee.id),
-        "/app/administration/mileage?exercice=#{@an}&piece=#{@note_km_approuvee.id}&status=approved" ],
-      [ "administratio/mileage_claims#show", administratio_mileage_claim_path(@note_km), "/app/administration/mileage?piece=#{@note_km.id}" ],
+        "/app/administration/mileage?fiscal_year=#{@an}&record=#{@note_km_approuvee.id}&status=approved" ],
+      [ "administratio/mileage_claims#show", administratio_mileage_claim_path(@note_km), "/app/administration/mileage?record=#{@note_km.id}" ],
       [ "administratio/mileage_claims#edit", edit_administratio_mileage_claim_path(@note_km),
-        "/app/administration/mileage?geste=corriger&piece=#{@note_km.id}" ],
+        "/app/administration/mileage?intent=corriger&record=#{@note_km.id}" ],
       [ "administratio/mileage_claims#pay", pay_administratio_mileage_claim_path(@note_km_approuvee),
-        "/app/administration/mileage?geste=payer&piece=#{@note_km_approuvee.id}" ],
+        "/app/administration/mileage?intent=payer&record=#{@note_km_approuvee.id}" ],
       # La page TVA d'un trimestre : structure, exercice et trimestre sont ceux que la garde retient ; l'onglet des pièces et le filtre
       # « À corriger » sont ceux de la v1.
       [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, onglet: "recettes", a_corriger: "1"),
-        "/app/administration/vat?a_corriger=1&exercice=2026&onglet=recettes&quarter=2026-T3&structure_id=#{@structure.id}" ],
+        "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}&tab=recettes&to_fix=1" ],
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
-        "/app/administration/vat/listing?annee=2025&structure_id=#{@structure.id}" ],
+        "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025" ],
       # Rapprochement, Mouvements et formulaires des pièces : compte, mouvement et exercice sont ceux que la garde retient.
       [ "administratio/reconciliation#show", administratio_reconciliation_path(vue: "ecartes", q: "loxam", account: @caisse.id, direction: "out", month: "2026-03", page: 2, tx: @mouvement.id, exercice: @annee),
-        "/app/administration/reconciliation?compte=#{@caisse.id}&exercice=#{@annee}&mois=2026-03&page=2&piece=#{@mouvement.id}&q=loxam&sens=out&status=ecartes" ],
+        "/app/administration/reconciliation?account=#{@caisse.id}&direction=out&fiscal_year=#{@annee}&month=2026-03&page=2&q=loxam&record=#{@mouvement.id}&status=ecartes" ],
       [ "administratio/transactions#index", administratio_transactions_path(status: "ignored", q: "loxam", cash_account_id: @caisse.id, piece: @mouvement.id),
-        "/app/administration/transactions?cash_account_id=#{@caisse.id}&exercice=#{@annee}&piece=#{@mouvement.id}&q=loxam&status=ignored" ],
-      [ "administratio/transactions#show", administratio_transaction_path(@mouvement), "/app/administration/transactions?piece=#{@mouvement.id}" ],
-      [ "administratio/transactions#new", new_administratio_transaction_path, "/app/administration/transactions?piece=nouveau" ],
-      [ "administratio/transactions#edit", edit_administratio_transaction_path(@mouvement), "/app/administration/transactions?piece=#{@mouvement.id}" ],
+        "/app/administration/transactions?cash_account_id=#{@caisse.id}&fiscal_year=#{@annee}&q=loxam&record=#{@mouvement.id}&status=ignored" ],
+      [ "administratio/transactions#show", administratio_transaction_path(@mouvement), "/app/administration/transactions?record=#{@mouvement.id}" ],
+      [ "administratio/transactions#new", new_administratio_transaction_path, "/app/administration/transactions?record=new" ],
+      [ "administratio/transactions#edit", edit_administratio_transaction_path(@mouvement), "/app/administration/transactions?record=#{@mouvement.id}" ],
       [ "administratio/expenses#new", new_administratio_expense_path(dupliquer: @depense.id, from_transaction: @mouvement.id,
                                                                      return_to: "/administratio/reconciliation?q=loxam&suivant=#{@mouvement.id}"),
-        "/app/administration/expenses?depuis=#{@mouvement.id}&dupliquer=#{@depense.id}&piece=nouvelle&retour=%2Fadministration%2Freconciliation%3Fpiece%3D#{@mouvement.id}%26q%3Dloxam" ],
-      [ "administratio/expenses#edit", edit_administratio_expense_path(@depense), "/app/administration/expenses?mode=modifier&piece=#{@depense.id}" ],
-      [ "administratio/revenues#new", new_administratio_revenue_path(dupliquer: @recette.id), "/app/administration/revenues?dupliquer=#{@recette.id}&piece=nouvelle" ],
-      [ "administratio/revenues#edit", edit_administratio_revenue_path(@recette), "/app/administration/revenues?mode=modifier&piece=#{@recette.id}" ],
+        "/app/administration/expenses?duplicate=#{@depense.id}&from=#{@mouvement.id}&record=new&return_to=%2Fadministration%2Freconciliation%3Fq%3Dloxam%26record%3D#{@mouvement.id}" ],
+      [ "administratio/expenses#edit", edit_administratio_expense_path(@depense), "/app/administration/expenses?mode=edit&record=#{@depense.id}" ],
+      [ "administratio/revenues#new", new_administratio_revenue_path(dupliquer: @recette.id), "/app/administration/revenues?duplicate=#{@recette.id}&record=new" ],
+      [ "administratio/revenues#edit", edit_administratio_revenue_path(@recette), "/app/administration/revenues?mode=edit&record=#{@recette.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -255,10 +255,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hub_settings/nova_skills#index", hub_settings_nova_skills_path, "/app/hub/settings/nova" ],
       [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path, "/app/hub/settings/nova" ],
       [ "hub_settings/semos_outlets#index", hub_settings_semos_outlets_path, "/app/hub/settings/semos-outlets" ],
-      # Personnes et rôles : la liste, et l'étape « dans quels projets ? » (`?affecter=`, les membres du hub seulement).
+      # Personnes et rôles : la liste, et l'étape « dans quels projets ? » (`?assign=`, les membres du hub seulement).
       [ "hub_settings/people#index", hub_settings_people_path, "/app/hub/settings/people" ],
       [ "hub_settings/invitation_assignments#new", new_hub_settings_invitation_assignment_path(user_ids: [ users(:two).id ]),
-        "/app/hub/settings/people?affecter=#{users(:two).id}" ],
+        "/app/hub/settings/people?assign=#{users(:two).id}" ],
       # Gestes isolés : la bibliothèque des modèles de liste.
       [ "hub_settings/todolist_templates#index", hub_settings_todolist_templates_path, "/app/hub/settings/list-templates" ],
       [ "hub_settings/todolist_templates#show", hub_settings_todolist_template_path(@modele_liste), "/app/hub/settings/list-templates" ]
@@ -272,7 +272,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "folders#show", folder_path(@dossier), "/app/projects/folders/#{@dossier.id}?hub=#{@hub.id}" ],
       # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde. L'annuaire est la vue « Tous les projets ».
       [ "projects#new", new_project_path(kind: "design"), "/app/projects/new?hub=#{@hub.id}&type=design" ],
-      [ "projects#directory", projects_directory_path, "/app/projects?vue=tous" ],
+      [ "projects#directory", projects_directory_path, "/app/projects?view=tous" ],
       # L'accueil des projets : `/projects`. La racine (même action) ouvre l'accueil de l'app, voir le test dédié.
       [ "projects#index", projects_path, "/app/projects" ]
     ]
@@ -323,14 +323,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/hub/settings/people"
 
     get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, etranger.id, 0 ])
-    assert_redirected_to "/app/hub/settings/people?affecter=#{local.id}"
+    assert_redirected_to "/app/hub/settings/people?assign=#{local.id}"
 
     # Des noms distincts : sans eux, `par_nom` ne départage pas deux personnes sans nom (ordre indéterminé).
     @user.update_columns(first_name: "Anne", last_name: "Dubois")
     local.update_columns(first_name: "Luc", last_name: "Martin")
     get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, @user.id ])
     dans_l_ordre = User.where(id: [ @user.id, local.id ]).par_nom.map(&:id).join(",") # l'ordre de l'étape v1 : par nom
-    assert_redirected_to "/app/hub/settings/people?#{{ affecter: dans_l_ordre }.to_query}"
+    assert_redirected_to "/app/hub/settings/people?#{{ assign: dans_l_ordre }.to_query}"
 
     get new_hub_settings_invitation_assignment_path
     assert_redirected_to hub_settings_people_path
@@ -576,11 +576,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hill_charts#settings", hill_chart_settings_path(@todoset), "#{base}/tasks/hill-chart#colline-reglages" ],
       [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "#{base}/tasks/templates" ],
       [ "hill_charts#history", hill_chart_history_path(@todoset), "#{base}/tasks/hill-chart#colline-historique" ],
-      [ "cloud_links#new", new_vault_cloud_link_path(@coffre), "#{base}/documents/links/new?dossier=#{@coffre.id}" ],
+      [ "cloud_links#new", new_vault_cloud_link_path(@coffre), "#{base}/documents/links/new?folder=#{@coffre.id}" ],
       [ "messages#show", message_path(@message), "#{base}/messages/#{@message.id}" ],
-      [ "messages#new", new_message_board_message_path(@tableau), "#{base}/messages/new?tableau=#{@tableau.id}" ],
+      [ "messages#new", new_message_board_message_path(@tableau), "#{base}/messages/new?board=#{@tableau.id}" ],
       [ "documents#show", document_path(@document), "#{base}/documents/document/#{@document.id}" ],
-      [ "documents#new", new_vault_document_path(@coffre), "#{base}/documents/new?dossier=#{@coffre.id}" ],
+      [ "documents#new", new_vault_document_path(@coffre), "#{base}/documents/new?folder=#{@coffre.id}" ],
       [ "uploads#show", upload_path(@fichier), "#{base}/documents/file/#{@fichier.id}" ],
       [ "card_columns#show", card_column_path(@colonne), "#{base}/columns/#{@colonne.id}" ],
       [ "cards#show", card_path(@carte), "#{base}/cards/#{@carte.id}" ],
@@ -599,13 +599,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "todos#show", todo_path(@tache), "#{base}/todos/#{@tache.id}" ],
       [ "card_tables#show", card_table_path(@cartes), "#{base}/card-tables/#{@cartes.id}" ],
       [ "card_columns#new", new_card_table_card_column_path(@cartes), "#{base}/card-tables/#{@cartes.id}" ],
-      [ "cards#new", new_card_column_card_path(@colonne), "#{base}/card-tables/#{@cartes.id}/cards/new?colonne=#{@colonne.id}" ],
+      [ "cards#new", new_card_column_card_path(@colonne), "#{base}/card-tables/#{@cartes.id}/cards/new?column=#{@colonne.id}" ],
       [ "inboxes#show", inbox_path(@boite), "#{base}/inboxes/#{@boite.id}" ],
       [ "retrospective_boards#show", retrospective_board_path(@retros), "#{base}/retrospectives?board=#{@retros.id}" ],
       [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/tasks/hill-chart" ],
       # Racines d'outil, 1/3 : Messages. `tableau` est celui de la page, jamais un autre.
-      [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?tableau=#{@tableau.id}" ],
-      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ],
+      [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?board=#{@tableau.id}" ],
+      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?board=#{@tableau.id}" ],
       # Racines d'outil, 2/3 : Tâches. Le premier outil Tâches du projet est celui que lit l'écran React.
       [ "todosets#show", todoset_path(@todoset), "#{base}/tasks" ],
       # Racines d'outil, 3/3 : Docs. La racine du coffre et ses dossiers.
@@ -637,7 +637,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_evenements
     [
       [ "schedule_entries#new", new_schedule_schedule_entry_path(@calendrier, date: "2027-03-15"),
-        "/app/events/new?date=2027-03-15&hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}" ],
+        "/app/events/new?date=2027-03-15&hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}" ],
       [ "schedule_entries#edit", edit_schedule_entry_path(@evenement), "/app/events/#{@evenement.id}/edit" ]
     ]
   end
@@ -714,7 +714,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get new_todoset_template_copy_path(@todoset, projet: autre.id)
     assert_redirected_to "/app/projects/#{@projet.id}/tasks/templates"
     get new_vault_cloud_link_path(@coffre, projet: autre.id)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/links/new?dossier=#{@coffre.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/links/new?folder=#{@coffre.id}"
     get card_path(@carte, projet: autre.id)
     assert_redirected_to "/app/projects/#{@projet.id}/cards/#{@carte.id}"
     get message_path(@message, projet: autre.id)
@@ -722,11 +722,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get document_path(@document, projet: autre.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/document/#{@document.id}"
     get new_vault_document_path(@coffre, projet: autre.id)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?dossier=#{@coffre.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?folder=#{@coffre.id}"
     get upload_path(@fichier, projet: autre.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/file/#{@fichier.id}"
     get new_message_board_message_path(@tableau, projet: autre.id)
-    assert_redirected_to "/app/projects/#{@projet.id}/messages/new?tableau=#{@tableau.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages/new?board=#{@tableau.id}"
     get retrospective_path(@retro, projet: autre.id, board: 0)
     assert_redirected_to "/app/projects/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
   end
@@ -818,7 +818,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get document_path(dans_dossier)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/document/#{dans_dossier.id}"
     get new_vault_document_path(sous)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?dossier=#{sous.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?folder=#{sous.id}"
 
     # La page d'un événement n'est sous aucun coffre : l'écran React répondrait 404.
     get document_path(page)
@@ -842,12 +842,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success, "dans un dossier à la corbeille : « Modifier » reste en v1"
   end
 
-  test "Projets : le composeur de lien ouvert depuis la lentille Academio (?retour=academio) garde sa page v1" do
+  test "Projets : le composeur de lien ouvert depuis la lentille Academio (?return_to=academio) garde sa page v1" do
     decor_projets
     get new_vault_cloud_link_path(@coffre, retour: "academio")
     assert_response :success, "le formulaire ouvert depuis la lentille Academio y revient : React ne connaît pas `retour`"
     get new_vault_cloud_link_path(@coffre)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/links/new?dossier=#{@coffre.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/links/new?folder=#{@coffre.id}"
   end
 
   test "Outils : les pages d'outil, de projet et de mes heures redirigent vers leur écran React, avec l'adresse exacte" do
@@ -868,7 +868,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get card_table_path(@cartes, filter: [ "x" ])
     assert_redirected_to "#{base}/card-tables/#{@cartes.id}"
     get new_card_column_card_path(@colonne, tableau: 0, projet: autre.id)
-    assert_redirected_to "#{base}/card-tables/#{@cartes.id}/cards/new?colonne=#{@colonne.id}"
+    assert_redirected_to "#{base}/card-tables/#{@cartes.id}/cards/new?column=#{@colonne.id}"
     get todolist_path(@liste, projet: autre.id)
     assert_redirected_to "#{base}/todolists/#{@liste.id}"
     get todo_path(@tache, projet: autre.id)
@@ -964,7 +964,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["Location"]
 
     get edit_timesheet_path(@pointage, retour: @evenement.id)
-    assert_redirected_to "/app/timesheets/#{@pointage.id}/edit?retour=#{@evenement.id}"
+    assert_redirected_to "/app/timesheets/#{@pointage.id}/edit?return_to=#{@evenement.id}"
     # Un retour illisible, ou d'un autre projet que je ne vois pas, ne voyage pas : jamais la valeur de la requête.
     get edit_timesheet_path(@pointage, retour: "n'importe-quoi")
     assert_redirected_to "/app/timesheets/#{@pointage.id}/edit"
@@ -1197,15 +1197,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Événements : sans date, la redirection n'en invente pas ; une date mal formée n'est pas emportée" do
     decor_evenements
     get new_schedule_schedule_entry_path(@calendrier)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
     get new_schedule_schedule_entry_path(@calendrier, date: "demain")
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : le retour d'« Annuler » est posé par la garde, un `retour` de la requête tombe" do
     decor_evenements
     get new_schedule_schedule_entry_path(@calendrier, retour: "https://exemple.org/hameconnage")
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : le calendrier cible est celui de l'adresse, jamais celui de la requête" do
@@ -1213,7 +1213,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
     autre.project_memberships.create!(user: @user)
     get new_schedule_schedule_entry_path(@calendrier, target_project_id: autre.id)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : une séance d'une activité Academy redirige aussi (l'écran React porte sa logistique)" do
@@ -1224,7 +1224,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     seance = Recording.compose!(bucket: activite, creator: @user, parent: calendrier,
                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Jour 1")
     get new_schedule_schedule_entry_path(calendrier)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(activite)}&target_project_id=#{activite.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(activite)}&target_project_id=#{activite.id}"
     get edit_schedule_entry_path(seance)
     assert_redirected_to "/app/events/#{seance.id}/edit"
   end
@@ -1411,8 +1411,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   # Mes tâches et « Ce que j'ai confié » : leur écran React (`/app/my/tasks`) est à parité depuis la PR « Mes tâches ».
   def lignes_taches
     [
-      [ "my_tasks#index", my_tasks_path, "/app/my/tasks?groupe=projet&vue=toutes" ],
-      [ "my_tasks#assigned", my_assigned_tasks_path, "/app/my/tasks?vue=confiees" ]
+      [ "my_tasks#index", my_tasks_path, "/app/my/tasks?group=projet&view=toutes" ],
+      [ "my_tasks#assigned", my_assigned_tasks_path, "/app/my/tasks?view=confiees" ]
     ]
   end
 
@@ -1422,9 +1422,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       assert_redirected_to react, "#{cle} (#{v1})"
     end
     get my_tasks_path(completed: "1", q: "  greffons  ")
-    assert_redirected_to "/app/my/tasks?q=greffons&vue=terminees"
+    assert_redirected_to "/app/my/tasks?q=greffons&view=terminees"
     get my_assigned_tasks_path(completed: "1", q: "greffons")
-    assert_redirected_to "/app/my/tasks?fait=1&q=greffons&vue=confiees"
+    assert_redirected_to "/app/my/tasks?done=1&q=greffons&view=confiees"
   end
 
   test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
@@ -1664,7 +1664,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     base = "/app/search?hub=#{@hub.id}"
     get search_path(q: "  pommiers  ", tool: "chats", sort: "most_recent", range: "all_time", person_id: @collegue.id,
                     hide_chats: "1", archived: "1", project_ids: [ @projet_transverse.id, @projet_transverse.id + 1 ])
-    assert_redirected_to "/app/search?archives=1&hub=#{@hub.id}&outil=chats&periode=all_time&personne=#{@collegue.id}&projets=#{@projet_transverse.id}%2C#{@projet_transverse.id + 1}&q=pommiers&sans_chats=1&tri=most_recent"
+    assert_redirected_to "/app/search?archived=1&hub=#{@hub.id}&period=all_time&person=#{@collegue.id}&projects=#{@projet_transverse.id}%2C#{@projet_transverse.id + 1}&q=pommiers&sort=most_recent&tool=chats&without_chats=1"
 
     # Les valeurs par défaut ne voyagent pas ; une valeur forgée ou hors liste tombe.
     get search_path(q: "pommiers", tool: "tout-voir", sort: "best_match", range: "last_12_months", hide_chats: "0", archived: "oui",
@@ -1677,11 +1677,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get search_path(q: "p" * 500, project_ids: (1..30).to_a)
     cible = Rack::Utils.parse_nested_query(URI(response.location).query)
     assert_equal 200, cible["q"].size
-    assert_equal (1..20).map(&:to_s), cible["projets"].split(",")
+    assert_equal (1..20).map(&:to_s), cible["projects"].split(",")
 
     # Le projet courant (Maj+Entrée) est la puce de ce projet et remplace les puces ; sans id valide il tombe.
     get search_path(q: "pommiers", scope: "current", project_id: @projet_transverse.id, project_ids: [ 999 ])
-    assert_redirected_to "#{base}&projets=#{@projet_transverse.id}&q=pommiers"
+    assert_redirected_to "#{base}&projects=#{@projet_transverse.id}&q=pommiers"
     get search_path(q: "pommiers", scope: "current", project_id: "abc")
     assert_redirected_to "#{base}&q=pommiers"
   end
@@ -1694,7 +1694,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_in_as seul
     post switch_hub_path(@hub)
     get search_path(q: "pommiers", person_id: @etranger.id)
-    assert_redirected_to "/app/search?personne=#{@etranger.id}&q=pommiers"
+    assert_redirected_to "/app/search?person=#{@etranger.id}&q=pommiers"
   end
 
   test "Recherche : le panneau de saut (mode=jump) et le cadre Turbo restent servis, sans redirection" do
@@ -1790,7 +1790,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [
       [ "calendar#index", calendar_path, "/app/agenda" ],
       [ "calendar#new_event", new_calendar_event_path(date: "2026-12-03"), "/app/events/new?date=2026-12-03&hub=#{@hub.id}" ],
-      [ "schedules#show", schedule_path(@calendrier_agenda, start: "2026-07-14"), "/app/agenda?date=2026-07-14&projets=#{@projet_agenda.id}" ]
+      [ "schedules#show", schedule_path(@calendrier_agenda, start: "2026-07-14"), "/app/agenda?date=2026-07-14&projects=#{@projet_agenda.id}" ]
     ]
   end
 
@@ -1805,10 +1805,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_calendrier
     get calendar_path(month: "2026-11", scope: "mine", q: "  Taille  ", show: "events_tasks", project_ids: [ @projet_agenda.id ],
                       poles: [ @pole_agenda.id, @pole_propre.id, "none" ])
-    assert_redirected_to "/app/agenda?date=2026-11-01&poles=academy%2Cpole-#{@pole_propre.id}%2Ctransversal&projets=#{@projet_agenda.id}&q=Taille&scope=moi&show=events_tasks&vue=mois"
+    assert_redirected_to "/app/agenda?date=2026-11-01&poles=academy%2Cpole-#{@pole_propre.id}%2Ctransversal&projects=#{@projet_agenda.id}&q=Taille&scope=moi&show=events_tasks&view=mois"
 
     get calendar_path(person_id: @collegue_agenda.id, scope: "mine", starred: "1", view: "agenda")
-    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi"
+    assert_redirected_to "/app/agenda?favorites=1&person=#{@collegue_agenda.id}&scope=moi"
   end
 
   test "Calendrier : une personne, des projets et des pôles d'un autre hub ne sont jamais emportés (de vrais enregistrements)" do
@@ -1823,9 +1823,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/agenda"
     # Un projet d'ailleurs ne s'emporte pas, et le filtre ne devient pas « tous les projets » : il ne retient rien.
     get calendar_path(project_ids: [ @projet_etranger_agenda.id ])
-    assert_redirected_to "/app/agenda?projets=0"
+    assert_redirected_to "/app/agenda?projects=0"
     get calendar_path(project_ids: [ @projet_etranger_agenda.id, @projet_agenda.id ])
-    assert_redirected_to "/app/agenda?projets=#{@projet_agenda.id}"
+    assert_redirected_to "/app/agenda?projects=#{@projet_agenda.id}"
   end
 
   test "Calendrier : les paramètres sont bornés (mois, recherche, affichage, valeurs forgées)" do
@@ -1833,12 +1833,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get calendar_path(q: "x" * 400, show: "n_importe_quoi", scope: "tout")
     assert_redirected_to "/app/agenda?q=#{'x' * 100}"
     get calendar_path(view: "calendar")
-    assert_redirected_to "/app/agenda?vue=mois"
+    assert_redirected_to "/app/agenda?view=mois"
     get calendar_path(month: "pas-un-mois")
-    assert_redirected_to(%r{/app/agenda\?date=\d{4}-\d{2}-01&vue=mois\z})
+    assert_redirected_to(%r{/app/agenda\?date=\d{4}-\d{2}-01&view=mois\z})
     # Un tableau ou un hash là où l'on attend une valeur simple ne casse rien et ne s'emporte pas.
     get calendar_path(person_id: [ @collegue_agenda.id ], q: [ "a" ], starred: "1", project_ids: { a: 1 }, poles: { a: 1 })
-    assert_redirected_to "/app/agenda?projets=0"
+    assert_redirected_to "/app/agenda?projects=0"
   end
 
   test "Calendrier : le calendrier d'un projet d'un autre hub reste un 404 sans Location, jamais une redirection" do
@@ -1908,7 +1908,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     post calendar_events_path, params: params
     assert_redirected_to calendar_path(month: "2026-11")
     follow_redirect!
-    assert_redirected_to "/app/agenda?date=2026-11-01&vue=mois"
+    assert_redirected_to "/app/agenda?date=2026-11-01&view=mois"
     post calendar_events_path(ancienne: 1), params: params
     assert_redirected_to calendar_path(month: "2026-11", ancienne: 1)
   end
@@ -2269,7 +2269,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get administratio_general_assemblies_path(structure_id: ailleurs.id)
     assert_redirected_to "/app/administration/assemblies"
     get new_administratio_general_assembly_path(structure_id: ailleurs.id)
-    assert_redirected_to "/app/administration/assemblies?piece=nouvelle"
+    assert_redirected_to "/app/administration/assemblies?record=new"
     get administratio_peppol_invoices_path(facture: facture_ailleurs.id)
     assert_redirected_to "/app/administration/peppol"
     get administratio_products_path(piece: produit_ailleurs.id)
@@ -2285,7 +2285,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Administratio, partie 2 : la vue « traitées » de Peppol et la facture déjà traitée" do
     get administratio_peppol_invoices_path(vue: "traitees")
-    assert_redirected_to "/app/administration/peppol?vue=traitees"
+    assert_redirected_to "/app/administration/peppol?view=traitees"
     get administratio_peppol_invoices_path(vue: "autre")
     assert_redirected_to "/app/administration/peppol"
   end
@@ -2338,17 +2338,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     adhesion_ailleurs = member_enrollments(:one_catalunya)
     # L'AG est ouverte avec SA structure, pas celle de la requête.
     get edit_administratio_general_assembly_path(@assemblee, structure_id: ailleurs.id)
-    assert_redirected_to "/app/administration/assemblies?piece=#{@assemblee.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/assemblies?record=#{@assemblee.id}&structure_id=#{@structure.id}"
     # Le membre ouvert est celui de l'adresse, le geste celui de la page : ni `piece` ni `geste` de la requête.
     get edit_type_administratio_member_path(@adhesion, piece: adhesion_ailleurs.id, geste: "payer")
-    assert_redirected_to "/app/administration/members?geste=type&piece=#{@adhesion.id}"
+    assert_redirected_to "/app/administration/members?intent=type&record=#{@adhesion.id}"
     # « Nouvelle vente », « Nouveau produit » et « Nouvelle période » n'emportent rien de la requête.
     get new_administratio_sale_path(piece: @vente.id, mode: "modifier", exercice: 2020)
-    assert_redirected_to "/app/administration/sales?piece=nouvelle"
+    assert_redirected_to "/app/administration/sales?record=new"
     get new_administratio_product_path(piece: @produit.id)
-    assert_redirected_to "/app/administration/products?piece=nouveau"
+    assert_redirected_to "/app/administration/products?record=new"
     get new_administratio_membership_fee_rate_path(structure_id: ailleurs.id)
-    assert_redirected_to "/app/administration/members/fee-scale?nouvelle=1"
+    assert_redirected_to "/app/administration/members/fee-scale?new=1"
   end
 
   test "Promotion de contacts, barème et adresses d'un membre : sans être admin du hub, le refus reste un refus (jamais l'écran React)" do
@@ -2364,7 +2364,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert flash[:alert].present?
     # Le changement de type, la cotisation et le registre restent ouverts à la lentille : ils vont au tiroir.
     get edit_type_administratio_member_path(@adhesion)
-    assert_redirected_to "/app/administration/members?geste=type&piece=#{@adhesion.id}"
+    assert_redirected_to "/app/administration/members?intent=type&record=#{@adhesion.id}"
   end
 
   test "Rapprochement, Mouvements et pièces : les panneaux (Turbo Frame) restent servis, jamais de boucle" do
@@ -2385,20 +2385,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ailleurs = CashAccount.caisse_for(@other_hub)
     tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
     get administratio_reconciliation_path(account: ailleurs.id, tx: tx_ailleurs.id, suivant: tx_ailleurs.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
-    assert_redirected_to "/app/administration/reconciliation?exercice=#{@annee}"
+    assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     get "/administratio/reconciliation?account[]=#{@caisse.id}&tx[x]=#{@mouvement.id}&q[]=a&month[]=2026-03"
-    assert_redirected_to "/app/administration/reconciliation?exercice=#{@annee}"
+    assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     # Un mouvement déjà traité cède la place au suivant, comme la page v1.
     traite = @caisse.transactions.create!(date: Date.current, amount_euros: "11", direction: "out", status: "ignored")
     get administratio_reconciliation_path(tx: traite.id, suivant: @mouvement.id)
-    assert_redirected_to "/app/administration/reconciliation?exercice=#{@annee}&piece=#{@mouvement.id}"
+    assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}&record=#{@mouvement.id}"
   end
 
   test "Mouvements : compte, mouvement et onglet d'un autre hub ou hors liste ne s'emportent pas, un mouvement d'ailleurs est un 404" do
     ailleurs = CashAccount.caisse_for(@other_hub)
     tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
     get administratio_transactions_path(cash_account_id: ailleurs.id, piece: tx_ailleurs.id, status: "inconnu")
-    assert_redirected_to "/app/administration/transactions?exercice=#{@annee}"
+    assert_redirected_to "/app/administration/transactions?fiscal_year=#{@annee}"
     [ administratio_transaction_path(tx_ailleurs), edit_administratio_transaction_path(tx_ailleurs) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
@@ -2411,11 +2411,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     depense_ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned", payment_type: "bank_transfer")
     recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
     get new_administratio_expense_path(from_transaction: tx_ailleurs.id, return_to: "//evil.example")
-    assert_redirected_to "/app/administration/expenses?piece=nouvelle"
+    assert_redirected_to "/app/administration/expenses?record=new"
     get new_administratio_revenue_path(reconcile_transaction_id: tx_ailleurs.id, return_to: "/administratio/vat?quarter=2026-T1")
-    assert_redirected_to "/app/administration/revenues?piece=nouvelle"
+    assert_redirected_to "/app/administration/revenues?record=new"
     get new_administratio_expense_path(reconcile_transaction_id: @mouvement.id, return_to: "/administratio/reconciliation?account=#{ailleurs.id}&month=2026-03")
-    assert_redirected_to "/app/administration/expenses?depuis=#{@mouvement.id}&piece=nouvelle&retour=%2Fadministration%2Freconciliation%3Fmois%3D2026-03"
+    assert_redirected_to "/app/administration/expenses?from=#{@mouvement.id}&record=new&return_to=%2Fadministration%2Freconciliation%3Fmonth%3D2026-03"
     get new_administratio_expense_path(dupliquer: depense_ailleurs.id)
     assert_response :not_found
     get new_administratio_revenue_path(dupliquer: recette_ailleurs.id)
@@ -2468,9 +2468,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get administratio_fiscal_years_path(structure_id: ailleurs.id)
     assert_redirected_to "/app/administration/fiscal-years?structure_id=#{@structure.id}"
     get administratio_deadlines_path(structure_id: ailleurs.id, year: @an)
-    assert_redirected_to "/app/administration/deadlines?exercice=#{@an}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/deadlines?fiscal_year=#{@an}&structure_id=#{@structure.id}"
     get new_administratio_subsidy_path(structure_id: ailleurs.id)
-    assert_redirected_to "/app/administration/subsidies?piece=nouveau&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/subsidies?record=new&structure_id=#{@structure.id}"
 
     # Une facture d'ailleurs ne s'ouvre pas ; un onglet inconnu tombe ; une recherche vide aussi.
     get administratio_sales_invoices_path(piece: facture_ailleurs.id, status: "paid")
@@ -2480,7 +2480,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
     # Une note d'ailleurs ne s'ouvre pas, un onglet inconnu tombe, l'exercice « tous » voyage.
     get administratio_mileage_claims_path(piece: note_ailleurs.id, status: "inconnu", exercice: "tous")
-    assert_redirected_to "/app/administration/mileage?exercice=tous"
+    assert_redirected_to "/app/administration/mileage?fiscal_year=tous"
   end
 
   test "Administratio, le reste : « Marquer payée » d'une note qui n'est pas approuvée revient à la note, jamais au geste" do
@@ -2507,9 +2507,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                         lines_attributes: [ { description: "X", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
     emise.update_columns(status: "issued", number: 5, issue_date: Date.current)
     get new_administratio_sales_invoice_path(duplicate: emise.id)
-    assert_redirected_to "/app/administration/invoices?dupliquer=#{emise.id}&piece=nouvelle"
+    assert_redirected_to "/app/administration/invoices?duplicate=#{emise.id}&record=new"
     get new_administratio_sales_invoice_path(duplicate: emise.id, revenue_id: @recette.id)
-    assert_redirected_to "/app/administration/invoices?dupliquer=#{emise.id}&piece=nouvelle"
+    assert_redirected_to "/app/administration/invoices?duplicate=#{emise.id}&record=new"
     # Une note de crédit ne se duplique pas : 404, comme avant.
     note = emise.build_credit_note(@user)
     note.save!
@@ -2545,7 +2545,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal "Vergers", nouveau.title
     assert_redirected_to administratio_subsidy_path(nouveau)
     get administratio_subsidy_path(nouveau)
-    assert_redirected_to "/app/administration/subsidies?piece=#{nouveau.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/subsidies?record=#{nouveau.id}&structure_id=#{@structure.id}"
     assert flash[:notice].present?, "le message du geste survit à la redirection vers l'écran React"
   end
 
@@ -2562,13 +2562,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Academy : le gabarit d'un type et ses tâches mènent à React, `retour`, la session et le filtre s'emportent" do
     get edit_academio_type_path(@type, retour: "activite")
-    assert_redirected_to "/app/academy/types/#{@type.id}?retour=activite"
+    assert_redirected_to "/app/academy/types/#{@type.id}?return_to=activite"
     get edit_academio_type_path(@type, retour: "ailleurs")
     assert_redirected_to "/app/academy/types/#{@type.id}", "seul `retour=activite` s'emporte"
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", creator: @user, starts_on: 10.days.from_now.to_date)
     session.project_memberships.create!(user: @user)
     get academio_tasks_path(session_id: session.id, filtre: "miennes")
-    assert_redirected_to "/app/academy/tasks?filtre=miennes&session_id=#{session.id}"
+    assert_redirected_to "/app/academy/tasks?filter=miennes&session_id=#{session.id}"
     get academio_tasks_path(filtre: "autre")
     assert_redirected_to "/app/academy/tasks", "seul `filtre=miennes` s'emporte"
   end
@@ -2616,14 +2616,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "une structure d'un autre hub ne s'emporte pas dans la redirection" do
     ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
     get administratio_budget_path(structure_id: ailleurs.id, year: Date.current.year)
-    assert_redirected_to "/app/administration/budget?annee=#{Date.current.year}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/budget?structure_id=#{@structure.id}&year=#{Date.current.year}"
     get administratio_volunteers_path(structure_id: ailleurs.id, exercice: 2025)
-    assert_redirected_to "/app/administration/volunteers?exercice=2025"
+    assert_redirected_to "/app/administration/volunteers?fiscal_year=2025"
     get administratio_expenses_path(structure_id: ailleurs.id, q: "terreau")
     assert_redirected_to "/app/administration/expenses?q=terreau"
     # Le listing de TVA retient la structure par défaut du hub, jamais celle d'un autre hub.
     get listing_administratio_tva_path(structure_id: ailleurs.id, year: 2025)
-    assert_redirected_to "/app/administration/vat/listing?annee=2025&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025"
     get administratio_revenues_path(structure_id: @structure.id)
     assert_redirected_to "/app/administration/revenues?structure_id=#{@structure.id}"
   end
@@ -2634,17 +2634,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get administratio_expenses_path(piece: ailleurs.id)
     assert_redirected_to "/app/administration/expenses"
     get administratio_expenses_path(piece: @depense.id)
-    assert_redirected_to "/app/administration/expenses?piece=#{@depense.id}"
+    assert_redirected_to "/app/administration/expenses?record=#{@depense.id}"
   end
 
   test "Administratio : la page d'un fournisseur garde l'exercice et la structure du hub, son panneau (Turbo Frame) reste servi" do
     get administratio_fournisseur_path(@fournisseur, annee: "")
-    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=tous"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=tous"
     get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: @structure.id)
-    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=2024&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=2024&structure_id=#{@structure.id}"
     ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
     get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: ailleurs.id)
-    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=2024"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=2024"
     # Un nom qui désigne UN contact du hub mène à son tiroir ; un autre nom reste un nom tapé.
     get par_nom_administratio_fournisseurs_path(nom: "pépinière exemple")
     assert_redirected_to administratio_fournisseur_path(@fournisseur)
@@ -2666,12 +2666,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
     contact_ailleurs = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
     get administratio_fournisseurs_path(annee: "", structure_id: ailleurs.id, piece: contact_ailleurs.id, tri: "inconnu", sens: "asc", roles: %w[inconnu])
-    assert_redirected_to "/app/administration/suppliers?exercice=tous"
+    assert_redirected_to "/app/administration/suppliers?fiscal_year=tous"
     get administratio_fournisseurs_path(annee: 2024, piece: @fournisseur.id, tri: "recettes")
-    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&exercice=2024&sens=desc&tri=recettes"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&direction=desc&fiscal_year=2024&sort=recettes"
     # Sans `annee`, l'exercice choisi dans la barre (`exercice=` de la requête).
     get administratio_fournisseurs_path(exercice: 2023)
-    assert_redirected_to "/app/administration/suppliers?exercice=2023"
+    assert_redirected_to "/app/administration/suppliers?fiscal_year=2023"
     # Le nom vide d'une page « par nom » revient à la liste, qui mène à l'écran React.
     get par_nom_administratio_fournisseurs_path(nom: " ")
     assert_redirected_to administratio_fournisseurs_path
@@ -2682,10 +2682,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Administratio : la caisse retient la structure par défaut et l'exercice du hub, jamais ceux de la requête" do
     ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
     get administratio_caisse_path(structure_id: ailleurs.id, exercice: "tous")
-    assert_redirected_to "/app/administration/cash?exercice=tous&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/cash?fiscal_year=tous&structure_id=#{@structure.id}"
     autre = @hub.structures.create!(name: "Seconde ASBL", vat_regime: "franchise", position: 5)
     get administratio_caisse_path(structure_id: autre.id, exercice: 2024)
-    assert_redirected_to "/app/administration/cash?exercice=2024&structure_id=#{autre.id}"
+    assert_redirected_to "/app/administration/cash?fiscal_year=2024&structure_id=#{autre.id}"
   end
 
   test "Administratio : la liste des Membres ne s'emporte que ce que le hub connaît ; ses panneaux, promotion et gestes restent servis" do
@@ -2724,13 +2724,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get edit_administratio_revenue_path(@recette), headers: frame
     assert_response :success
     get new_administratio_expense_path
-    assert_redirected_to "/app/administration/expenses?piece=nouvelle"
+    assert_redirected_to "/app/administration/expenses?record=new"
     get new_administratio_revenue_path
-    assert_redirected_to "/app/administration/revenues?piece=nouvelle"
+    assert_redirected_to "/app/administration/revenues?record=new"
     get edit_administratio_expense_path(@depense)
-    assert_redirected_to "/app/administration/expenses?mode=modifier&piece=#{@depense.id}"
+    assert_redirected_to "/app/administration/expenses?mode=edit&record=#{@depense.id}"
     get edit_administratio_revenue_path(@recette)
-    assert_redirected_to "/app/administration/revenues?mode=modifier&piece=#{@recette.id}"
+    assert_redirected_to "/app/administration/revenues?mode=edit&record=#{@recette.id}"
   end
 
   test "Administratio : ce que l'écran React n'offre pas encore reste servi (export, geste de dépôt)" do
@@ -2796,11 +2796,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # Une structure d'un autre hub ne s'emporte pas (la structure par défaut du hub, jamais un 404 qui dirait qu'elle existe) ;
     # un onglet ou un filtre inconnu non plus.
     get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: ailleurs.id, onglet: "inconnu", a_corriger: "oui")
-    assert_redirected_to "/app/administration/vat?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
     get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, onglet: "shop")
-    assert_match %r{\A/app/administration/vat\?exercice=2026&onglet=shop&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
+    assert_match %r{\A/app/administration/vat\?fiscal_year=2026&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}&tab=shop\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
     get administratio_tva_path(quarter: "2026-T3", exercice: "tous")
-    assert_redirected_to "/app/administration/vat?exercice=tous&quarter=2026-T3&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat?fiscal_year=tous&quarter=2026-T3&structure_id=#{@structure.id}"
 
     # Un geste sur un élément d'un autre hub : 404, jamais une redirection ni un effet (une régularisation d'ailleurs).
     regularisation = @other_hub.vat_adjustments.create!(structure: ailleurs, year: 2026, quarter: 3, grid: "61", amount_cents: 100, reason: "Ailleurs")
@@ -2816,7 +2816,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     refus = flash[:alert]
     assert_predicate refus, :present?
     follow_redirect!
-    assert_redirected_to "/app/administration/vat?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
     follow_redirect!
     assert_response :success
     assert_equal refus, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')&.[]("content")
@@ -2868,29 +2868,29 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     annonce = MessageCategory.where(bucket: @projet).ordered.first
     base = "/app/projects/#{@projet.id}/messages"
     get message_board_path(@tableau, sort: "latest_comment", q: "météo", category: annonce.id)
-    assert_redirected_to "#{base}?#{{ categorie: annonce.id, q: "météo", tableau: @tableau.id, tri: "latest_comment" }.to_query}"
+    assert_redirected_to "#{base}?#{{ category: annonce.id, q: "météo", board: @tableau.id, sort: "latest_comment" }.to_query}"
     get message_board_path(@tableau, sort: "alpha")
-    assert_redirected_to "#{base}?#{{ tableau: @tableau.id, tri: "alpha" }.to_query}"
+    assert_redirected_to "#{base}?#{{ board: @tableau.id, sort: "alpha" }.to_query}"
     # Le tri par défaut, un tri inconnu, un filtre vide : rien ne voyage.
     [ { sort: "newest" }, { sort: "n-importe-quoi" }, { q: "   " } ].each do |params|
       get message_board_path(@tableau, **params)
-      assert_redirected_to "#{base}?tableau=#{@tableau.id}", params.inspect
+      assert_redirected_to "#{base}?board=#{@tableau.id}", params.inspect
     end
     # Une catégorie d'un AUTRE projet n'est pas celle de ce tableau : elle ne voyage pas (le tableau React ne la connaît pas).
     autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
     autre.project_memberships.create!(user: @user)
     MessageCategory.seed_defaults!(autre)
     get message_board_path(@tableau, category: MessageCategory.where(bucket: autre).first.id, projet: autre.id)
-    assert_redirected_to "#{base}?tableau=#{@tableau.id}"
+    assert_redirected_to "#{base}?board=#{@tableau.id}"
   end
 
   test "Racines : un second tableau de messages est lu par l'écran React (`tableau`), l'écran des catégories est celui du tableau" do
     decor_projets
     second = @projet.install_tool!(kind: "message_board", name: "Annonces bis", creator: @user).root_recording
     get message_board_path(second)
-    assert_redirected_to "/app/projects/#{@projet.id}/messages?tableau=#{second.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages?board=#{second.id}"
     get message_board_categories_path(second)
-    assert_redirected_to "/app/projects/#{@projet.id}/messages/categories?tableau=#{second.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages/categories?board=#{second.id}"
   end
 
   test "Racines : le formulaire v1 des catégories finit sur l'écran React, avec son message" do
@@ -2901,7 +2901,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to message_board_categories_path(@tableau)
     assert_equal I18n.t("flash.message_categories.created"), flash[:notice]
     follow_redirect!
-    assert_redirected_to "/app/projects/#{@projet.id}/messages/categories?tableau=#{@tableau.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages/categories?board=#{@tableau.id}"
     follow_redirect!
     assert_response :success
     assert_equal I18n.t("flash.message_categories.created"), Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
@@ -3036,11 +3036,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     base = "/app/projects/#{@projet.id}/documents/#{@coffre.id}"
     get vault_path(@coffre, sort: "manual", type: "uploads", file_type: "PDF")
-    assert_redirected_to "#{base}?#{{ fichier: "pdf", tri: "manuel", type: "fichiers" }.to_query}"
+    assert_redirected_to "#{base}?#{{ extension: "pdf", sort: "manuel", type: "fichiers" }.to_query}"
     get vault_path(@coffre, sort: "name", type: "folders")
-    assert_redirected_to "#{base}?#{{ tri: "nom", type: "dossiers" }.to_query}"
+    assert_redirected_to "#{base}?#{{ sort: "nom", type: "dossiers" }.to_query}"
     get vault_path(@coffre, sort: "recent", type: "cloud_links")
-    assert_redirected_to "#{base}?#{{ tri: "recents", type: "liens" }.to_query}"
+    assert_redirected_to "#{base}?#{{ sort: "recents", type: "liens" }.to_query}"
     get vault_path(@coffre, type: "documents")
     assert_redirected_to "#{base}?type=documents"
     # Le tri par défaut, un tri ou un type inconnu, une extension qui n'en est pas, un tableau forgé : rien ne voyage.

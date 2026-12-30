@@ -82,4 +82,40 @@ class LegacyPathRedirectTest < ActiveSupport::TestCase
     assert_equal 200, call("https://app.semisto.org/projects/3").first
     assert_equal 200, call("https://design.semisto.org/avis/tok").first
   end
+
+  # The query parameters (config/legacy_query_params.json), Michael 2026-12-30.
+  test "a screen opened with its former parameters moves to the current ones" do
+    status, headers, = call("/app/administration/expenses?piece=nouvelle&dupliquer=4&q=a%20b")
+    assert_equal 301, status
+    assert_equal "/app/administration/expenses?record=new&duplicate=4&q=a%20b", headers["location"]
+
+    _, headers, = call("/app/administratif/depenses?piece=3&mode=modifier")
+    assert_equal "/app/administration/expenses?record=3&mode=edit", headers["location"], "path and query move together"
+  end
+
+  test "an API call made with former parameters is answered at once, in the current ones" do
+    seen = nil
+    app = LegacyPathRedirect.new(->(env) { seen = env["QUERY_STRING"]; [ 200, {}, [] ] })
+    app.call(Rack::MockRequest.env_for("/api/v1/my/search?outil=todos&projets[]=1&projets%5B%5D=2"))
+    assert_equal "tool=todos&projects[]=1&projects%5B%5D=2", seen
+  end
+
+  test "a current parameter wins over its former name, and v1 pages keep their own" do
+    assert_equal "record=4", LegacyPathRedirect.current_query("piece=3&record=4")
+    assert_equal({ "record" => "new", "sort" => "x" }, LegacyPathRedirect.current_params("piece" => "nouvelle", "sort" => "x"))
+    status, = call("/administratio/cash?exercice=2026")
+    assert_equal 200, status
+    status, = call("/app/administration/expenses?record=3", method: "GET")
+    assert_equal 200, status
+  end
+
+  test "no documented query parameter still has a former name" do
+    names = LegacyPathRedirect::QUERY["names"]
+    old = OpenapiGenerator.call.deep_stringify_keys["paths"].flat_map do |path, operations|
+      (operations["get"]&.fetch("parameters", nil) || []).filter_map do |parameter|
+        "#{path} #{parameter["name"]}" if parameter["in"] == "query" && names.key?(parameter["name"].delete_suffix("[]"))
+      end
+    end
+    assert_empty old
+  end
 end

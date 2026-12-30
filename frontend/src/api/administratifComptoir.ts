@@ -14,7 +14,7 @@ type Coquille = Pick<AccueilAdministratif, "contexte" | "barre">;
 // l'adresse (tiroir, mode) reste à l'écran.
 function cadre(base: string, params: URLSearchParams) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }

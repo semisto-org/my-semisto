@@ -187,7 +187,7 @@ function Contenu({ donnees }: { donnees: Donnees }) {
               Demander l'accès
             </a>
           )}
-          <Link to="/projects?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
+          <Link to="/projects?view=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
             Tous les projets
           </Link>
         </div>
@@ -282,7 +282,7 @@ function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible 
   if (o.kind === "reporting") return { to: `${base}/reporting` };
   if (o.racine !== null) {
     if (o.kind === "participant_list" && o.chemin) return { to: o.chemin };
-    if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
+    if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?board=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
     if (o.kind === "todoset" && premier) return { to: `${base}/tasks` };
     if (o.kind === "card_table") return { to: `${base}/card-tables/${o.racine}` };
@@ -387,7 +387,7 @@ const rowLink =
 function createGesture(o: OutilAccueil, projetId: number, premier: boolean): { to: string; label: string } | null {
   if (o.racine === null) return null;
   const base = `/projects/${projetId}`;
-  if (o.kind === "message_board") return { to: `${base}/messages/new${premier ? "" : `?tableau=${o.racine}`}`, label: "Nouveau message" };
+  if (o.kind === "message_board") return { to: `${base}/messages/new${premier ? "" : `?board=${o.racine}`}`, label: "Nouveau message" };
   if (o.kind === "todoset" && premier) return { to: `${base}/tasks`, label: "Nouvelle tâche" };
   if (o.kind === "vault") return { to: lienNouveauDocument(projetId, o.racine), label: "Nouveau document" };
   return null;

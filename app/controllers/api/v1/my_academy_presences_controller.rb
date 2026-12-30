@@ -20,7 +20,7 @@ module Api
       end
 
       def jour_j
-        page = ::Academio::PagePresences.new(liste!, scope: visible_recordings, seance: params[:seance])
+        page = ::Academio::PagePresences.new(liste!, scope: visible_recordings, seance: params[:class])
         render json: AcademyJourJResource.new(page, params: { lecture: lecture? }).serialize
       end
 

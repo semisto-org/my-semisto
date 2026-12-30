@@ -28,9 +28,9 @@ module Api
         render_error("category_reserved", :forbidden)
       end
 
-      # GET /my/hub_messages?q=&archives=1
+      # GET /my/hub_messages?q=&archived=1
       def index
-        vue = MessagesDuCollectif.new(Current.user, library, q: params[:q], archives: params[:archives].present?)
+        vue = MessagesDuCollectif.new(Current.user, library, q: params[:q], archives: params[:archived].present?)
         render json: { hub_messages: vue.as_json }
       end
 

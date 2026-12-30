@@ -90,9 +90,9 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     expense!
     FiscalYear.ensure_for(@structure)
     get administratio_fiscal_year_path(y2025)
-    assert_redirected_to "/app/administration/fiscal-years?fiche=#{y2025.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?record=#{y2025.id}&structure_id=#{@structure.id}"
     get annexe_administratio_fiscal_year_path(y2025)
-    assert_redirected_to "/app/administration/fiscal-years?fiche=#{y2025.id}&mode=annexe&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/fiscal-years?mode=annex&record=#{y2025.id}&structure_id=#{@structure.id}"
   end
 
   # ── Priorité 3 — comptes annuels ─────────────────────────────────────

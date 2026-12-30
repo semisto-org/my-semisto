@@ -25,7 +25,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     hq = @hub.hq_project
     assert_equal hq, Recording.find_by!(title: "Atelier taille").bucket
     follow_redirect!
-    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{hq.id}"
+    assert_redirected_to "/app/agenda?date=2026-07-01&projects=#{hq.id}"
     # L'événement est bien sur le calendrier du hub (page v1, gardée sur `?ancienne=1`).
     get calendar_path(month: "2026-07", ancienne: 1)
     assert_match "Atelier taille", response.body

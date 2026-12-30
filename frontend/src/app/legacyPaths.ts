@@ -1,4 +1,5 @@
 import { generatePath, matchPath } from "react-router";
+import query from "../../../config/legacy_query_params.json";
 import table from "../../../config/legacy_screen_paths.json";
 
 // The French addresses the screens had until 2026-12-30, and where they moved.
@@ -16,9 +17,30 @@ export function currentPathFor(pathname: string): string | null {
   return null;
 }
 
-// The same for a whole address, its query and anchor kept.
+const NAMES = query.names as Record<string, string>;
+const VALUES = query.values as Record<string, Record<string, string>>;
+
+// The former names of the query parameters (`?piece=nouvelle`), and some of their
+// values. A current name already there wins over its former one. An address with
+// nothing old in it comes back untouched, encoding included.
+export function currentSearchFor(search: string): string {
+  const before = new URLSearchParams(search);
+  const after = new URLSearchParams();
+  let moved = false;
+  for (const [name, value] of before) {
+    const renamed = Object.hasOwn(NAMES, name) ? NAMES[name]! : name;
+    if (renamed !== name) moved = true;
+    if (renamed !== name && before.has(renamed)) continue;
+    const translated = (Object.hasOwn(VALUES, renamed) && VALUES[renamed]![value]) || value;
+    if (translated !== value) moved = true;
+    after.append(renamed, translated);
+  }
+  const kept = after.toString();
+  return moved ? (kept ? `?${kept}` : "") : search;
+}
+
+// The same for a whole address, its anchor kept.
 export function currentAddressFor(address: string): string {
-  const pathname = address.split(/[?#]/)[0]!;
-  const moved = currentPathFor(pathname);
-  return moved ? moved + address.slice(pathname.length) : address;
+  const [, pathname, search, hash] = /^([^?#]*)(\?[^#]*)?(#.*)?$/s.exec(address)!;
+  return (currentPathFor(pathname!) ?? pathname!) + currentSearchFor(search ?? "") + (hash ?? "");
 }

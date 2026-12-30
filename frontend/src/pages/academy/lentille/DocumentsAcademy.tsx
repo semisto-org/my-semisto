@@ -10,7 +10,7 @@ import { bouton, carte, ChromeLentille, Lien } from "./Chrome";
 // (mêmes dossiers, tris, filtre, « + Nouveau » v1), ses dossiers restant dans
 // la lentille (`/academy/documents/:dossierId`), et les gestes qui quittent la
 // liste (nouveau document, fichiers, lien cloud, dossier) y reviennent
-// (`?retour=academy`). Sans projet, sans coffre ou sans accès, la page dit
+// (`?return_to=academy`). Sans projet, sans coffre ou sans accès, la page dit
 // lequel, comme la v1. Comme la v1, quelqu'un qui peut écrire dans le projet
 // fait naître le dossier « Espace formateur » en ouvrant l'onglet : le coffre
 // ne s'affiche qu'une fois ce dossier là (un échec ne le retient pas).

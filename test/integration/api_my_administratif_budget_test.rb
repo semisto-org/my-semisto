@@ -31,7 +31,7 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, annee: @annee }.merge(params)
+    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @annee }.merge(params)
     assert_response :success
     JSON.parse(response.body)["administratif_budget"]
   end
@@ -58,7 +58,7 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
 
   test "l'échéancier ouvre le budget de l'année dans l'écran v2 ; l'API lit aussi `year`" do
     connecter
-    get "/api/v1/my/administration/deadlines", params: { structure_id: @structure.id, exercice: @annee }
+    get "/api/v1/my/administration/deadlines", params: { structure_id: @structure.id, fiscal_year: @annee }
     assert_response :success
     liens = response.body.scan(%r{"lien":"(/app/administration/budget\?[^"]*)"}).flatten
     assert liens.any?, "un lien d'échéance vers le budget v2"
@@ -205,7 +205,7 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
     sign_out rescue nil
 
     connecter
-    post "/api/v1/my/administration/budget", params: { structure_id: @structure.id, annee: @annee }, as: :json
+    post "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @annee }, as: :json
     assert_response :forbidden
     assert_nil @hub.budgets.find_by(structure: @structure, year: @annee)
   end

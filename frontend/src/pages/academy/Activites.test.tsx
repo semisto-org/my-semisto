@@ -243,15 +243,15 @@ describe("Academy, Activités", () => {
     expect(within(screen.getByTestId("frise-conges")).getByText(/Carnaval/)).toBeInTheDocument();
   });
 
-  it("Précédent et Suivant changent la période de trois mois (?debut=)", async () => {
+  it("Précédent et Suivant changent la période de trois mois (?start=)", async () => {
     const appels = stub();
-    const router = renderPage("/academy?debut=2027-01");
+    const router = renderPage("/academy?start=2027-01");
     await screen.findByTestId("frise");
-    expect(appels.some((u) => u.endsWith("/my/academy/activities?debut=2027-01"))).toBe(true);
-    expect(screen.getByRole("link", { name: /Suivant/ })).toHaveAttribute("href", "/academy?debut=2027-04");
-    expect(screen.getByRole("link", { name: /Précédent/ })).toHaveAttribute("href", "/academy?debut=2026-10");
-    await act(() => router.navigate("/academy?debut=2027-04"));
-    await waitFor(() => expect(appels.some((u) => u.endsWith("?debut=2027-04"))).toBe(true));
+    expect(appels.some((u) => u.endsWith("/my/academy/activities?start=2027-01"))).toBe(true);
+    expect(screen.getByRole("link", { name: /Suivant/ })).toHaveAttribute("href", "/academy?start=2027-04");
+    expect(screen.getByRole("link", { name: /Précédent/ })).toHaveAttribute("href", "/academy?start=2026-10");
+    await act(() => router.navigate("/academy?start=2027-04"));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("?start=2027-04"))).toBe(true));
   });
 
   it("aucune session : le dit, et propose d'en ajouter une", async () => {

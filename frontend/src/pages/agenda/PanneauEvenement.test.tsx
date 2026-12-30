@@ -72,7 +72,7 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
   );
 }
 
-function renderPage(entree = "/agenda?vue=semaine&date=2026-12-02") {
+function renderPage(entree = "/agenda?view=semaine&date=2026-12-02") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -411,12 +411,12 @@ describe("Agenda, panneau d'un événement", () => {
 
   it("la vue Mois ouvre le même panneau", async () => {
     stub();
-    const router = renderPage("/agenda?vue=mois&date=2026-12-02");
+    const router = renderPage("/agenda?view=mois&date=2026-12-02");
     const grille = await screen.findByTestId("agenda-grille");
     fireEvent.click(within(grille).getByRole("link", { name: /Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
     expect(router.state.location.pathname).toBe("/agenda");
-    expect(router.state.location.search).toContain("vue=mois");
+    expect(router.state.location.search).toContain("view=mois");
     await within(panneau).findByText("Les 4 Sources");
     expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
     const detail = within(panneau).getByRole("link", { name: "Voir le détail" });

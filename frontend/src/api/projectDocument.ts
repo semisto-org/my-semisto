@@ -36,24 +36,24 @@ export type ComposeurDocument = {
   vault: { id: number; title: string };
   subscribers: { id: number; name: string }[];
   people: { id: number; name: string }[];
-  // Mon brouillon rouvert (`?brouillon=`), absent sinon.
+  // Mon brouillon rouvert (`?draft=`), absent sinon.
   draft?: BrouillonRepris;
 };
 
 // Les adresses des écrans v2 d'un coffre.
 export const lienDuDocument = (projetId: number, documentId: number) => `/projects/${projetId}/documents/document/${documentId}`;
 export const lienDuDossier = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/${dossierId}`;
-export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/new?dossier=${dossierId}`;
+export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/new?folder=${dossierId}`;
 // Les Documents d'Academy montent le coffre du projet du pôle dans la lentille (`/academy/documents`) : les gestes qui
-// quittent la liste (nouveau document, fichiers, lien cloud, dossier) y reviennent par `?retour=academy`, comme le
-// `retour=academio` de la v1. Le paramètre ne choisit qu'une page de l'app, jamais une adresse libre.
+// quittent la liste (nouveau document, fichiers, lien cloud, dossier) y reviennent par `?return_to=academy`, comme le
+// `retour=academio` of v1. Le paramètre ne choisit qu'une page de l'app, jamais une adresse libre.
 export const RETOUR_ACADEMY = "academy";
-export const avecRetourAcademy = (lien: string, actif: boolean) => (actif ? `${lien}${lien.includes("?") ? "&" : "?"}retour=${RETOUR_ACADEMY}` : lien);
+export const avecRetourAcademy = (lien: string, actif: boolean) => (actif ? `${lien}${lien.includes("?") ? "&" : "?"}return_to=${RETOUR_ACADEMY}` : lien);
 export const lienDuDossierOuDeLaLentille = (projetId: number, dossierId: number, params: URLSearchParams) =>
-  params.get("retour") === RETOUR_ACADEMY ? `/academy/documents/${dossierId}` : lienDuDossier(projetId, dossierId);
+  params.get("return_to") === RETOUR_ACADEMY ? `/academy/documents/${dossierId}` : lienDuDossier(projetId, dossierId);
 // Reprendre mon brouillon de ce dossier dans le composeur.
 export const lienBrouillonDocument = (projetId: number, dossierId: number, brouillonId: number) =>
-  `${lienNouveauDocument(projetId, dossierId)}&brouillon=${brouillonId}`;
+  `${lienNouveauDocument(projetId, dossierId)}&draft=${brouillonId}`;
 
 export const projectDocumentKey = (projetId: number, documentId: number) => ["project-document", projetId, documentId] as const;
 // Les listes à recharger après un geste : l'onglet Documents (tous ses dossiers)

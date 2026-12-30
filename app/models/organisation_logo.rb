@@ -25,6 +25,9 @@ module OrganisationLogo
   ].freeze
 
   class << self
+    # `LinkPreview.fetcher` is only set by the tests; production has none.
+    def fetcher = LinkPreview.fetcher || LinkPreview::Fetcher.new
+
     # Where to look: the website, else the domain of the organisation's e-mail.
     def site_for(contact)
       return unless contact.organisation?
@@ -40,17 +43,18 @@ module OrganisationLogo
     # A site that does not answer leaves the current logo in place.
     def search!(contact)
       site = site_for(contact)
+      before = choice(contact)
       bytes = site && Finder.new.call(site)
-      store!(contact, bytes, source: "website") if bytes
+      found = bytes.present? && store!(contact, bytes, source: "website", unless_chosen_since: before)
       contact.update_columns(logo_checked_at: Time.current)
-      bytes.present?
+      found
     end
 
     # A picture chosen by someone: cleaned like the others (margins, size).
     def choose!(contact, bytes) = store!(contact, Picture.new(bytes).to_png, source: "manual")
 
     def choose_from_url!(contact, url)
-      reply = LinkPreview.fetcher.get(url, accepte: ->(type) { Finder.picture?(type) }, max_octets: Finder::MAX_PICTURE_BYTES)
+      reply = fetcher.get(url, accepte: ->(type) { Finder.picture?(type) }, max_octets: Finder::MAX_PICTURE_BYTES)
       choose!(contact, reply.corps)
     rescue LinkPreview::Fetcher::Refus => e
       raise Unreadable, e.message
@@ -70,14 +74,21 @@ module OrganisationLogo
 
     private
 
+    def choice(contact) = [ contact.logo_source, contact.logo.attachment&.blob_id ]
+
     # `no_touching`: finding a logo is not news about the contact, the « Mise à
-    # jour » order of the list must not move.
-    def store!(contact, png, source:)
-      Contact.no_touching do
-        blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "logo.png", content_type: "image/png")
-        contact.logo.attach(blob)
+    # jour » order of the list must not move. A search can last half a minute: when
+    # someone chose or removed the logo in the meantime, their choice stands (false).
+    def store!(contact, png, source:, unless_chosen_since: nil)
+      contact.with_lock do
+        next false if unless_chosen_since && locked?(contact) && choice(contact) != unless_chosen_since
+
+        Contact.no_touching do
+          blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "logo.png", content_type: "image/png")
+          contact.logo.attach(blob)
+        end
+        contact.update_columns(logo_source: source)
       end
-      contact.update_columns(logo_source: source)
     end
   end
 end

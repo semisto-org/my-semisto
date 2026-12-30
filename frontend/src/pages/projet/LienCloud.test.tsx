@@ -315,7 +315,7 @@ describe("La page d'un lien cloud", () => {
 describe("Ajouter un lien cloud", () => {
   it("dans le dossier, avec qui prévenir, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/links/new?dossier=101");
+    const router = renderPage("/projects/7/documents/links/new?folder=101");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Lien cloud" });
     await waitFor(() => expect(h1).toHaveFocus());
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter le lien" }));
@@ -333,7 +333,7 @@ describe("Ajouter un lien cloud", () => {
 
   it("une adresse refusée par le serveur garde la saisie et marque le champ", async () => {
     stub({ refus: { "POST /my/projects/7/cloud_links": { status: 422, code: "url_invalid" } } });
-    const router = renderPage("/projects/7/documents/links/new?dossier=101");
+    const router = renderPage("/projects/7/documents/links/new?folder=101");
     const adresse = await screen.findByRole("textbox", { name: "Adresse du lien" });
     fireEvent.change(adresse, { target: { value: "pas une adresse" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le lien" }));

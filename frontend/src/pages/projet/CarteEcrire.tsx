@@ -46,7 +46,7 @@ export function CarteEcrire() {
         <p className="m-0 text-encre-douce">Ce tableau est introuvable, ou tu n'y as pas accès.</p>
       ) : donnees ? (
         donnees.projet.writable ? (
-          <Formulaire key={tableId} projetId={id} tableId={tableId} donnees={donnees} colonneInitiale={Number(params.get("colonne"))} annoncer={annoncer} />
+          <Formulaire key={tableId} projetId={id} tableId={tableId} donnees={donnees} colonneInitiale={Number(params.get("column"))} annoncer={annoncer} />
         ) : (
           <p className="m-0 text-encre-douce">Tu lis ce projet sans pouvoir y écrire.</p>
         )

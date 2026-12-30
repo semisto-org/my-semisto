@@ -32,7 +32,7 @@ class ApiMyAdministratifTvaListingTest < ActionDispatch::IntegrationTest
 
   test "sans la lentille administratio : 403, et rien n'est lu" do
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
-    get URL, params: { structure_id: @structure.id, annee: 2025 }
+    get URL, params: { structure_id: @structure.id, year: 2025 }
     assert_response :forbidden
     assert_equal "insufficient_scope", response.parsed_body.dig("error", "code")
   end

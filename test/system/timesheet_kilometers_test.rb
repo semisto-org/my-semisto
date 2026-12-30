@@ -39,7 +39,7 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
 
     # 3. La note générée, lisible avec son trajet.
     # (La page v1 de la note mène au tiroir de l'écran React.)
-    visit "/app/administration/mileage?piece=#{note.id}"
+    visit "/app/administration/mileage?record=#{note.id}"
     assert_text note.reference
     assert_text "120"
     screenshot_fullpage("749-note-generee")

@@ -45,9 +45,9 @@ class CanonicalHostRedirectTest < ActiveSupport::TestCase
       status, = build_app.call(Rack::MockRequest.env_for("https://my.semisto.org/projects"))
       assert_equal 200, status
 
-      status, headers, _ = build_app.call(Rack::MockRequest.env_for("https://app.semisto.org/projects/12?onglet=1"))
+      status, headers, _ = build_app.call(Rack::MockRequest.env_for("https://app.semisto.org/projects/12?tab=1"))
       assert_equal 301, status
-      assert_equal "https://my.semisto.org/projects/12?onglet=1", headers["Location"]
+      assert_equal "https://my.semisto.org/projects/12?tab=1", headers["Location"]
     end
   end
 

@@ -72,7 +72,7 @@ const CAISSE: Caisse = {
           {
             cle: "caisse",
             libelle: "Caisse",
-            url: "/app/administration/cash?exercice=2026",
+            url: "/app/administration/cash?fiscal_year=2026",
             badge: null,
           },
         ],
@@ -109,7 +109,7 @@ const CAISSE: Caisse = {
         type: "Expense",
         id: 41,
         name: "Facture papeterie",
-        url: "/app/administration/expenses?piece=41",
+        url: "/app/administration/expenses?record=41",
       },
       frozen: "reconciled",
     }),
@@ -203,7 +203,7 @@ describe("Administratif, Caisse", () => {
       within(ancienne!).getByRole("link", {
         name: "Rapproché · Facture papeterie",
       }),
-    ).toHaveAttribute("href", "/administration/expenses?piece=41");
+    ).toHaveAttribute("href", "/administration/expenses?record=41");
     expect(screen.getByRole("link", { name: "Voir dans le grand livre" })).toHaveAttribute("href", "/administration/transactions?cash_account_id=7");
     // La structure est requise : pas de « Toutes les structures ».
     expect(screen.queryByRole("option", { name: /Toutes/ })).toBeNull();
@@ -330,7 +330,7 @@ describe("Administratif, Caisse", () => {
 
   it("le tiroir d'un mouvement verrouillé : il le dit, ne propose ni la suppression ni le montant", async () => {
     stub();
-    renderPage("/administration/cash?mouvement=3");
+    renderPage("/administration/cash?transaction=3");
     const f = await screen.findByTestId("fiche-mouvement");
     expect(screen.getByRole("dialog", { name: "Tiers 3" })).toBeInTheDocument();
     expect(within(f).getByText(/exercice clôturé : seul son libellé se modifie encore/)).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe("Administratif, Caisse", () => {
 
   it("modifier : seuls les champs changés partent ; un montant garde son sens", async () => {
     const appels = stub();
-    renderPage("/administration/cash?mouvement=1");
+    renderPage("/administration/cash?transaction=1");
     const f = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(f).getByRole("button", { name: "Modifier" }));
     const form = within(f).getByRole("form", { name: "Modifier le mouvement" });
@@ -368,7 +368,7 @@ describe("Administratif, Caisse", () => {
 
   it("supprimer : le motif est exigé, puis le focus va à la rangée voisine et c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/administration/cash?mouvement=1");
+    renderPage("/administration/cash?transaction=1");
     const f = await screen.findByTestId("fiche-mouvement");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
     const form = within(f).getByRole("form", {
@@ -402,7 +402,7 @@ describe("Administratif, Caisse", () => {
         messages: ["Ce mouvement ne se supprime pas."],
       },
     });
-    renderPage("/administration/cash?mouvement=1");
+    renderPage("/administration/cash?transaction=1");
     const f = await screen.findByTestId("fiche-mouvement");
     const modifier = within(f).getByRole("button", { name: "Modifier" });
     fireEvent.click(modifier);

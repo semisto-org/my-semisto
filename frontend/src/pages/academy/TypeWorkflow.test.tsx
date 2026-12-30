@@ -391,7 +391,7 @@ describe("Academy, workflow d'un type vu par rôle", () => {
     const router = renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Par rôle" }));
     expect(screen.getByRole("button", { name: "Par rôle" })).toHaveAttribute("aria-pressed", "true");
-    expect(router.state.location.search).toBe("?vue=roles");
+    expect(router.state.location.search).toBe("?view=roles");
     // L'éditeur se retire : on ne modifie qu'en « Par phase ».
     expect(screen.queryByRole("heading", { name: "Qui fait quoi" })).not.toBeInTheDocument();
 
@@ -401,7 +401,7 @@ describe("Academy, workflow d'un type vu par rôle", () => {
     expect(lignes()).toEqual(["J-14 · 9hReçoit « Infos »"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Coordination" }));
-    expect(router.state.location.search).toBe("?vue=roles&role=coordination");
+    expect(router.state.location.search).toBe("?view=roles&role=coordination");
     expect(parcours()).toHaveTextContent("Coordination · Qui a créé la session");
     expect(lignes()).toEqual(["J-14 · 9hVérifier le covoiturage"]);
 
@@ -422,7 +422,7 @@ describe("Academy, workflow d'un type vu par rôle", () => {
       action({ id: 72, genre: "event", titre: "Préparation logistique", duree_minutes: 60 }),
     ]);
     stub([equipe, tot]);
-    renderPage("/academy/types/4/workflow?vue=roles&role=trainers");
+    renderPage("/academy/types/4/workflow?view=roles&role=trainers");
     expect(await screen.findByRole("button", { name: "Animation" })).toHaveAttribute("aria-pressed", "true");
     expect(parcours()).toHaveTextContent("1 tâche, 1 email et 1 rendez-vous.");
     expect(parcours()).toHaveTextContent("Personne n'est choisi pour ce rôle : ses tâches vont à la coordination.");

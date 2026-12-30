@@ -57,7 +57,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     p = @projet.id
     attendus = {
       "Message" => "/app/projects/#{p}/messages/#{@elements['Message'].id}",
-      "MessageBoard" => "/app/projects/#{p}/messages?tableau=#{@elements['MessageBoard'].id}",
+      "MessageBoard" => "/app/projects/#{p}/messages?board=#{@elements['MessageBoard'].id}",
       "Document" => "/app/projects/#{p}/documents/document/#{@elements['Document'].id}",
       "Vault" => "/app/projects/#{p}/documents/#{@elements['Vault'].id}",
       "Todo" => "/app/projects/#{p}/todos/#{@elements['Todo'].id}",
@@ -92,7 +92,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     get "/open/recording/#{agenda.id}"
     assert_redirected_to "/schedules/#{agenda.id}"
     follow_redirect!
-    assert_redirected_to "/app/agenda?projets=#{@projet.id}"
+    assert_redirected_to "/app/agenda?projects=#{@projet.id}"
   end
 
   test "le chat d'un projet mène à son canal de la Messagerie" do
@@ -163,7 +163,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "deux tableaux de messages : le lien nomme le tableau, le message le retrouve seul" do
     second = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording }
     get "/open/recording/#{second.id}"
-    assert_redirected_to "/app/projects/#{@projet.id}/messages?tableau=#{second.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages?board=#{second.id}"
   end
 
   # Les pages React ne lisent que `TachesDuProjet#todoset` : le premier outil
@@ -220,6 +220,6 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     get administratio_overview_path
     assert_redirected_to "/app/administration"
     get administratio_overview_path(structure_id: 3, exercice: 2026, period: "2026-T4")
-    assert_redirected_to "/app/administration?exercice=2026&periode=2026-T4&structure_id=3"
+    assert_redirected_to "/app/administration?fiscal_year=2026&period=2026-T4&structure_id=3"
   end
 end

@@ -23,6 +23,14 @@ class OrganisationLogoTest < ActiveSupport::TestCase
 
   teardown { LinkPreview.fetcher = @before }
 
+  test "without a fetcher set, as in production, the search uses the real one" do
+    LinkPreview.fetcher = nil
+    assert_kind_of LinkPreview::Fetcher, OrganisationLogo.fetcher
+    # A private address: refused before anything leaves the machine.
+    assert_nil OrganisationLogo::Finder.new.call("http://127.0.0.1")
+    assert_raises(OrganisationLogo::Unreadable) { OrganisationLogo.choose_from_url!(organisation!, "http://127.0.0.1/logo.png") }
+  end
+
   # A drawing of `width` × `height` in the middle of see-through margins.
   def png(width, height, colour: [ 40, 120, 60 ], margin: 0)
     Vips::Image.black(width, height, bands: 4).new_from_image([ *colour, 255 ])
@@ -119,6 +127,29 @@ class OrganisationLogoTest < ActiveSupport::TestCase
     OrganisationLogoJob.perform_now(contact.reload)
     assert_empty @asked
     assert_not contact.reload.logo.attached?
+  end
+
+  test "a picture chosen while the search is still running is kept ; a search asked for again replaces it" do
+    site!('<header><img class="logo" src="/l.png"></header>')
+    @pages["https://atelier.exemple.org/l.png"] = [ "image/png", two_tones(100, 60) ]
+    contact = organisation!(website_url: "https://atelier.exemple.org")
+    chosen = two_tones(80, 80)
+    slow = Object.new
+    slow.define_singleton_method(:call) do |site|
+      OrganisationLogo.choose!(Contact.find(contact.id), chosen)
+      OrganisationLogo::Finder.allocate.tap { |f| f.send(:initialize) }.call(site)
+    end
+    real = OrganisationLogo::Finder.method(:new)
+    OrganisationLogo::Finder.define_singleton_method(:new) { |*| slow }
+    begin
+      assert_not OrganisationLogo.search!(contact)
+    ensure
+      OrganisationLogo::Finder.define_singleton_method(:new, real)
+    end
+    assert_equal [ "manual", [ 80, 80 ] ], [ contact.reload.logo_source, size(contact) ]
+
+    assert OrganisationLogo.search!(contact)
+    assert_equal [ "website", [ 100, 60 ] ], [ contact.reload.logo_source, size(contact) ]
   end
 
   test "changing the website drops the logo found on the former one ; a silent site changes nothing" do

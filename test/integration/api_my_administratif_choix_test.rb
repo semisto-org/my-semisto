@@ -87,9 +87,9 @@ class ApiMyAdministratifChoixTest < ActionDispatch::IntegrationTest
     depense = @hub.expenses.create!(name: "Plants", supplier: "Pépinière Exemple", amount_excl_vat_euros: "12", vat_rate: "exempt",
                                     status: "planned", payment_type: "bank_transfer", invoice_date: Date.current, structure: Structure.default_for(@hub))
     depense.update!(allocations_attributes: [ { project_id: ecole.id, amount_euros: "12" } ])
-    get PROJETS, params: { ventiles: "depenses" }
+    get PROJETS, params: { allocated: "depenses" }
     assert_equal [ ecole.id.to_s ], response.parsed_body["groupes"].flat_map { |g| g["options"].map { _1["cle"] } }
-    get PROJETS, params: { ventiles: "recettes" }
+    get PROJETS, params: { allocated: "recettes" }
     assert_equal [], response.parsed_body["groupes"]
   end
 end

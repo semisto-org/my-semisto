@@ -46,7 +46,7 @@ function Contenu({ listing: l }: { listing: ListingClients }) {
   const retour = `/administration/vat${l.structure_id ? `?structure_id=${l.structure_id}` : ""}`;
   const changerAnnee = (annee: string) => {
     const p = new URLSearchParams(params);
-    p.set("annee", annee);
+    p.set("year", annee);
     naviguer(`/administration/vat/listing?${p}`, { replace: true });
   };
 

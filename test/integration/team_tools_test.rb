@@ -34,7 +34,7 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
     get "/team-tools/polls/new"
     assert_redirected_to "/app/tools/polls/new"
     get "/team-tools/polls/new?kind=questions"
-    assert_redirected_to "/app/tools/polls/new?sorte=questions"
+    assert_redirected_to "/app/tools/polls/new?kind=questions"
     get "/team-tools/polls/42"
     assert_redirected_to "/app/tools/polls/42"
     get "/team-tools/polls/42/edit"

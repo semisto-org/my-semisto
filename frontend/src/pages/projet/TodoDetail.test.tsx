@@ -442,14 +442,14 @@ describe("Page d'une tâche", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeNull();
   });
 
-  it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil, la liste, la sous-tâche et la corbeille gardent l'origine", async () => {
+  it("ouverte depuis Academy › Tâches (?from=academy) : le fil, la liste, la sous-tâche et la corbeille gardent l'origine", async () => {
     const appels = stub({ ...DONNEES, parent_todo: { id: 90, title: "Préparer le terrain" } });
-    const router = renderPage("/projects/7/todos/101?depuis=academy");
+    const router = renderPage("/projects/7/todos/101?from=academy");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/tasks");
-    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projects/7/todolists/71?depuis=academy");
-    expect(screen.getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projects/7/todos/90?depuis=academy");
+    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projects/7/todolists/71?from=academy");
+    expect(screen.getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projects/7/todos/90?from=academy");
     const { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" }));
     fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
@@ -459,7 +459,7 @@ describe("Page d'une tâche", () => {
 
   it("une valeur de `depuis` autre que « academy » est ignorée : le fil reste celui du projet", async () => {
     stub();
-    renderPage("/projects/7/todos/101?depuis=//exemple.org");
+    renderPage("/projects/7/todos/101?from=//exemple.org");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projects/7/tasks");

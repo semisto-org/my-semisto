@@ -20,7 +20,7 @@ import { GestesDeLOutil } from "./GestesDeLOutil";
 // (`MessageEcrire.tsx`), où un brouillon se rouvre aussi.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
-// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation. Le
+// `?category=` à l'arrivée) : changer de filtre n'est pas une navigation. Le
 // filtre « Filtrer… » (titre et corps, épinglés compris) vit dans l'adresse
 // (`?q=`, remplacée sans empiler d'historique) et se fait au serveur, comme
 // en v1. Le tri serveur reste le défaut « message le plus récent » (pas de
@@ -47,7 +47,7 @@ export function Messages() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params, setParams] = useSearchParams();
-  const tableauDemande = params.get("tableau");
+  const tableauDemande = params.get("board");
   const q = (params.get("q") ?? "").trim();
   // Default server sort: most recent message (no UI control).
   const requete = useMessagesDuProjet(projetId, tableauDemande, { q });
@@ -90,7 +90,7 @@ export function Messages() {
       else suite.add(mid);
       return suite;
     });
-  const [choisie, setChoisie] = useState<string | null>(() => params.get("categorie"));
+  const [choisie, setChoisie] = useState<string | null>(() => params.get("category"));
   // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
   const [aChoisi, setAChoisi] = useState(false);
   const [focusTous, setFocusTous] = useState(false);
@@ -187,7 +187,7 @@ export function Messages() {
       ) : (
         <>
           {donnees.brouillons.length > 0 && (
-            <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projects/${projetId}/messages/new?tableau=${donnees.tableau!.id}&brouillon=${b}`} />
+            <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projects/${projetId}/messages/new?board=${donnees.tableau!.id}&draft=${b}`} />
           )}
 
           <div role="search" className="flex flex-wrap items-center gap-2">
@@ -254,7 +254,7 @@ export function Messages() {
               ))}
               {donnees.projet.writable && (
                 <Link
-                  to={`/projects/${projetId}/messages/categories${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`}
+                  to={`/projects/${projetId}/messages/categories${tableauDemande ? `?board=${encodeURIComponent(tableauDemande)}` : ""}`}
                   className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-encre-douce no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
                 >
                   Modifier les catégories…
@@ -312,7 +312,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
   const base = donnees ? `/projects/${donnees.projet.id}/messages` : "";
   // Un seul tableau : l'onglet s'appelle « Messages ». Plusieurs : un onglet
   // par tableau, à son nom.
-  const onglets = tableaux.length > 1 ? tableaux.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?tableau=${t.id}` })) : [{ id: tableau?.id ?? 0, title: "Messages", to: base }];
+  const onglets = tableaux.length > 1 ? tableaux.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?board=${t.id}` })) : [{ id: tableau?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
       <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projects/${donnees.projet.id}` }] : [])]} />
@@ -323,7 +323,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         {ecrire && (
           <Link
             data-help="page-actions"
-            to={`${base}/new${tableaux[0]?.id === tableau.id ? "" : `?tableau=${tableau.id}`}`}
+            to={`${base}/new${tableaux[0]?.id === tableau.id ? "" : `?board=${tableau.id}`}`}
             className={`${bouton} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}
           >
             <span aria-hidden="true">+</span>Nouveau message

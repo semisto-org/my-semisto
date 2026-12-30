@@ -95,7 +95,7 @@ function CategoriesDuCollectif() {
 
 function CategoriesDuProjet({ id }: { id: string }) {
   const [params] = useSearchParams();
-  const tableauDemande = params.get("tableau");
+  const tableauDemande = params.get("board");
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const messages = useMessagesDuProjet(projetId, tableauDemande);
@@ -114,7 +114,7 @@ function CategoriesDuProjet({ id }: { id: string }) {
     titre.current?.focus();
   }, [pret]);
 
-  const retour = `/projects/${id}/messages${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`;
+  const retour = `/projects/${id}/messages${tableauDemande ? `?board=${encodeURIComponent(tableauDemande)}` : ""}`;
   const ecrire = donnees?.projet.writable === true;
 
   return (

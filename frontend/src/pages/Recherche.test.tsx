@@ -261,14 +261,14 @@ describe("Recherche, en spotlight", () => {
 
   it("aucun résultat propose toute la période, et les filtres de l'adresse partent dans l'appel", async () => {
     const urls = stub([{ ...REPONSE, resultats: [] }]);
-    const router = renderPage("/search?q=pommiers&outil=todos&archives=1");
+    const router = renderPage("/search?q=pommiers&tool=todos&archived=1");
     expect(await screen.findByText(/Aucun résultat pour «\s*pommiers\s*» avec ces filtres/)).toBeInTheDocument();
-    expect(urls.find((u) => u.includes("/my/search"))).toContain("outil=todos");
-    expect(urls.find((u) => u.includes("/my/search"))).toContain("archives=1");
+    expect(urls.find((u) => u.includes("/my/search"))).toContain("tool=todos");
+    expect(urls.find((u) => u.includes("/my/search"))).toContain("archived=1");
     expect(screen.getByText(/Filtres de l'adresse appliqués/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Chercher sur toute la période" }));
-    await waitFor(() => expect(router.state.location.search).toContain("periode=all_time"));
-    expect(router.state.location.search).toContain("outil=todos");
+    await waitFor(() => expect(router.state.location.search).toContain("period=all_time"));
+    expect(router.state.location.search).toContain("tool=todos");
     fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
     await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers"));
   });

@@ -40,7 +40,7 @@ class AdministratioTableauFournisseursTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=fournisseur-tiroir-modifier]", 0
 
     get administratio_fournisseur_path(@brico, annee: "")
-    assert_redirected_to "/app/administration/suppliers?contact=#{@brico.id}&exercice=tous"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@brico.id}&fiscal_year=tous"
   end
 
   test "la fiche de facturation se modifie dans le panneau, la ligne suit" do

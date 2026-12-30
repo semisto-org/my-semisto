@@ -44,7 +44,7 @@ export const hubMessageKey = (id: number) => ["hub-message", id] as const;
 export function useMessagesDuCollectif({ q = "", archives = false }: { q?: string; archives?: boolean } = {}) {
   const requete = new URLSearchParams();
   if (q.trim()) requete.set("q", q.trim());
-  if (archives) requete.set("archives", "1");
+  if (archives) requete.set("archived", "1");
   const suite = requete.toString() ? `?${requete.toString()}` : "";
   return useQuery<MessagesDuCollectif>({
     queryKey: [...hubMessagesKey, q.trim(), archives],

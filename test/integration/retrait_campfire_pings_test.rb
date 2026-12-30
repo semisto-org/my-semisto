@@ -34,7 +34,7 @@ class RetraitCampfirePingsTest < ActionDispatch::IntegrationTest
   end
 
   test "une query forgée n'entre pas dans l'adresse de redirection" do
-    get "/campfires/42", params: { autour: "7\r\nX: y", hub: "<script>" }
+    get "/campfires/42", params: { around: "7\r\nX: y", hub: "<script>" }
     assert_redirected_to "/app/messaging/channel/42"
   end
 

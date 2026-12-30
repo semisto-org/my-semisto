@@ -43,7 +43,7 @@ export function NouveauProjet() {
         Nouveau projet
       </h1>
       {f ? (
-        <Formulaire f={f} typeDemande={params.get("type")} modeleDemande={entierPositif(params.get("modele"))} />
+        <Formulaire f={f} typeDemande={params.get("type")} modeleDemande={entierPositif(params.get("template"))} />
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>

@@ -49,9 +49,9 @@ import { Empty } from "../../ui/Empty";
 // de statut comptés dans les autres filtres, les filtres de la v1 (mêmes
 // paramètres d'adresse), le tableau aux colonnes choisies par la personne et
 // aux cellules qui se modifient sur place, ses totaux sur tout le filtre, et le
-// tiroir (`?piece=`, un lien qui se partage) : la fiche d'une pièce, son
-// journal et sa suppression ; Modifier (`&mode=modifier`), Dupliquer
-// (`?piece=nouvelle&dupliquer=`) et Nouvelle dépense (`?piece=nouvelle`).
+// tiroir (`?record=`, un lien qui se partage) : la fiche d'une pièce, son
+// journal et sa suppression ; Modifier (`&mode=edit`), Dupliquer
+// (`?record=new&duplicate=`) et Nouvelle dépense (`?record=new`).
 
 const ECRAN: Ecran = {
   base: "/administration/expenses",
@@ -78,12 +78,12 @@ export function Depenses() {
   const lentille = useLentilleAdministratif();
   const pret = useFiltresMemorises("expenses", lentille === true);
   const requete = useDepenses(params, lentille === true && pret);
-  const nouvelle = params.get("piece") === "nouvelle";
-  const piece = nouvelle ? null : Number(params.get("piece")) || null;
-  const modifier = params.get("mode") === "modifier";
-  const dupliquer = Number(params.get("dupliquer")) || null;
-  // Le mouvement du Rapprochement dont on crée la dépense (`?piece=nouvelle&depuis=`).
-  const depuis = nouvelle ? Number(params.get("depuis")) || null : null;
+  const nouvelle = params.get("record") === "new";
+  const piece = nouvelle ? null : Number(params.get("record")) || null;
+  const modifier = params.get("mode") === "edit";
+  const dupliquer = Number(params.get("duplicate")) || null;
+  // Le mouvement du Rapprochement dont on crée la dépense (`?record=new&from=`).
+  const depuis = nouvelle ? Number(params.get("from")) || null : null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "depenses", cleFiche: "depense", enregistrerChamp });
   const formulaire = useFormulaireDepense({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneDepense, OptionsDepense> = { ...t.cellule, options: formulaire.data?.options ?? null };
@@ -113,7 +113,7 @@ export function Depenses() {
           <a href={l.liens.peppol} className={`${bouton} border border-encre/15 bg-white text-encre hover:bg-canevas`}>
             {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
           </a>
-          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <Link to={avec(params, { record: "new", mode: null, duplicate: null, from: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouvelle dépense
           </Link>
         </>
@@ -147,8 +147,8 @@ export function Depenses() {
                 courante={piece}
                 piedLibelle={`Total · ${l.total === 1 ? "1 dépense" : `${l.total.toLocaleString("fr-BE")} dépenses`}`}
                 onColonnes={t.poserColonnes}
-                onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id), mode: null, dupliquer: null }))}
-                ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id), mode: null, dupliquer: null })} nom={d.name} />}
+                onOuvrir={(d) => naviguer(avec(params, { record: String(d.id), mode: null, duplicate: null }))}
+                ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id), mode: null, duplicate: null })} nom={d.name} />}
               />
             </>
           )}
@@ -159,7 +159,7 @@ export function Depenses() {
               dupliquer={nouvelle ? dupliquer : null}
               depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
-              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
+              aller={(changements) => naviguer(avec(params, { mode: null, duplicate: null, from: null, ...changements }), { replace: true })}
               versRapprochement={(annonce) => naviguer(retourRapprochement(params), { replace: true, state: { annonce } })}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
@@ -179,7 +179,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
   const o = cellule.options;
   const editable = editables<LigneDepense>(liste.colonnes.libelles, cellule);
   const plusieursTaux = (d: LigneDepense) => (d.multi_taux ? "plusieurs taux : se modifie depuis la fiche" : null);
-  const ouvrir = (d: LigneDepense) => <LibelleOuvrant to={avec(params, { piece: String(d.id), mode: null, dupliquer: null })} nom={d.name} />;
+  const ouvrir = (d: LigneDepense) => <LibelleOuvrant to={avec(params, { record: String(d.id), mode: null, duplicate: null })} nom={d.name} />;
   const fournisseur = (d: LigneDepense) =>
     d.supplier || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
@@ -245,7 +245,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     status: { rendu: editable("status", "status", statut, (d) => d.valeurs.status, o && { type: "choix", options: o.statuts }) },
     payment_date: { rendu: editable("payment_date", "payment_date", (d) => jour(d.payment_date), (d) => d.valeurs.payment_date ?? "", { type: "date" }) },
     payment_type: { rendu: editable("payment_type", "payment_type", (d) => d.payment_type, (d) => d.valeurs.payment_type, o && { type: "choix", options: o.paiements }) },
-    piece: { rendu: (d) => <Justificatif ligne={d} lienFiche={avec(params, { piece: String(d.id), mode: null, dupliquer: null })} /> },
+    piece: { rendu: (d) => <Justificatif ligne={d} lienFiche={avec(params, { record: String(d.id), mode: null, duplicate: null })} /> },
     total_incl_vat: {
       droite: true,
       rendu: editable(
@@ -307,7 +307,7 @@ function TiroirDepense({
           ? `Dépense « ${nom} » créée.`
           : "Dépense enregistrée.",
     );
-    aller({ piece: String(fiche.id) });
+    aller({ record: String(fiche.id) });
   };
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
@@ -319,7 +319,7 @@ function TiroirDepense({
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
-          onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
+          onAnnuler={() => (id === null ? onFermer() : aller({ record: String(id) }))}
         />
       ) : requete.data ? (
         <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
@@ -371,10 +371,10 @@ function Fiche({
           HT {euros(fiche.ht_cents)} · TVA {euros(fiche.tva_cents)} ({fiche.taux})
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
+          <button type="button" onClick={() => aller({ record: String(fiche.id), mode: "edit" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
             Modifier
           </button>
-          <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-encre/10 bg-white text-encre`}>
+          <button type="button" onClick={() => aller({ record: "new", duplicate: String(fiche.id) })} className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Dupliquer
           </button>
         </div>

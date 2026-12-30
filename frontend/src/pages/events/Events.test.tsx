@@ -178,7 +178,7 @@ function renderAt(url: string) {
   return router;
 }
 
-async function renderComposer(url = "/agenda?nouveau=1&date=2026-12-10") {
+async function renderComposer(url = "/agenda?new=1&date=2026-12-10") {
   const router = renderAt(url);
   await screen.findByTestId("panneau-nouvel-evenement");
   return router;
@@ -289,7 +289,7 @@ describe("Ajouter l'événement", () => {
 
   it("« Planifier la prochaine » fills the type, the title and the people from the edition, and leaves the date empty", async () => {
     serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Réunion d'équipe", meeting_type_id: 5, organizer_ids: [1], participant_ids: [1, 2] } } });
-    await renderComposer("/agenda?nouveau=1&hub=1&target_project_id=11&next_from=40");
+    await renderComposer("/agenda?new=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByLabelText("Titre")).toHaveValue("Réunion d'équipe");
     expect(screen.getByLabelText("Date de début")).toHaveValue("");
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
@@ -299,7 +299,7 @@ describe("Ajouter l'événement", () => {
 
   it("« Planifier la prochaine » keeps the all-day choice of the previous edition", async () => {
     serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
-    await renderComposer("/agenda?nouveau=1&hub=1&target_project_id=11&next_from=40");
+    await renderComposer("/agenda?new=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByTestId("event-all-day")).toBeChecked();
   });
 
@@ -426,7 +426,7 @@ describe("Ajouter l'événement", () => {
 describe("Annuler après une redirection depuis le calendrier d'un projet", () => {
   it("revient au calendrier du projet quand le retour est une adresse interne", async () => {
     serve();
-    await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
+    await renderComposer("/agenda?new=1&date=2026-12-10&return_to=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
     const panneau = screen.getByTestId("panneau-nouvel-evenement");
     await within(panneau).findByLabelText("Titre");
     expect(within(panneau).getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
@@ -434,7 +434,7 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
 
   it("un retour dans l'app React reste dans le routeur", async () => {
     serve();
-    const router = await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=%2Fapp%2Fprojects%2F11");
+    const router = await renderComposer("/agenda?new=1&date=2026-12-10&return_to=%2Fapp%2Fprojects%2F11");
     const panneau = screen.getByTestId("panneau-nouvel-evenement");
     await within(panneau).findByLabelText("Titre");
     press(within(panneau).getByRole("button", { name: "Annuler" }));
@@ -443,7 +443,7 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
 
   it("un retour externe ou forgé est ignoré : Annuler referme le panneau", async () => {
     serve();
-    await renderComposer("/agenda?nouveau=1&date=2026-12-10&retour=https%3A%2F%2Fexemple.org%2F");
+    await renderComposer("/agenda?new=1&date=2026-12-10&return_to=https%3A%2F%2Fexemple.org%2F");
     const panneau = screen.getByTestId("panneau-nouvel-evenement");
     await within(panneau).findByLabelText("Titre");
     press(within(panneau).getByRole("button", { name: "Annuler" }));
@@ -493,7 +493,7 @@ describe("Logistique d'une activité Academy", () => {
 
   it("an event of the hub agenda sends no logistics at all (the v1 form does not render them there)", async () => {
     const calls = serve();
-    await renderComposer("/agenda?nouveau=1&target_project_id=11");
+    await renderComposer("/agenda?new=1&target_project_id=11");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
     await waitFor(() => expect(calls).toHaveLength(1));

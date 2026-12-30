@@ -156,13 +156,13 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     assert_equal premier.id, corps.dig("tableau", "id")
     assert_equal [ "Sur le premier" ], corps["messages"].map { _1["title"] }
 
-    get "/api/v1/my/projects/#{p.id}/messages", params: { tableau: second.id }
+    get "/api/v1/my/projects/#{p.id}/messages", params: { board: second.id }
     corps = JSON.parse(response.body)["project_messages"]
     assert_equal second.id, corps.dig("tableau", "id")
     assert_equal [ "Sur le second" ], corps["messages"].map { _1["title"] }
 
     autre = projet("Ailleurs")
-    get "/api/v1/my/projects/#{p.id}/messages", params: { tableau: Recording.find_by!(bucket: autre, recordable_type: "MessageBoard").id }
+    get "/api/v1/my/projects/#{p.id}/messages", params: { board: Recording.find_by!(bucket: autre, recordable_type: "MessageBoard").id }
     assert_response :not_found
   end
 

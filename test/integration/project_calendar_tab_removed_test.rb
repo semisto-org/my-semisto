@@ -45,10 +45,10 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
 
   test "sans `ancienne`, elle mène à l'Agenda React, filtré sur le projet et à la semaine du jour visé" do
     get schedule_path(@calendar.root_recording)
-    assert_redirected_to "/app/agenda?projets=#{@project.id}"
+    assert_redirected_to "/app/agenda?projects=#{@project.id}"
 
     get schedule_path(@calendar.root_recording, start: "2026-07-14")
-    assert_redirected_to "/app/agenda?date=2026-07-14&projets=#{@project.id}"
+    assert_redirected_to "/app/agenda?date=2026-07-14&projects=#{@project.id}"
   end
 
   test "calendrier unique : composé depuis le projet, l'événement vit dans l'Agenda du hub" do

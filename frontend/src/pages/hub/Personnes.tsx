@@ -25,7 +25,7 @@ import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, use
 const PROJECTS_ACCESS_LABELS: Record<ProjectsAccess, string> = { own: "Ses projets", all: "Tous les projets" };
 
 // « Personnes et rôles » des Réglages du hub, d'après l'écran v1
-// `/hub_settings/people` (qui redirige ici, comme l'étape `invitation_assignments/new` vers `?affecter=`) : la liste des personnes du hub (nom, adresse de
+// `/hub_settings/people` (qui redirige ici, comme l'étape `invitation_assignments/new` vers `?assign=`) : la liste des personnes du hub (nom, adresse de
 // connexion, dernière visite), leur rôle, leurs lentilles, et par personne le
 // lien de connexion, l'avatar et le retrait du hub. Puis l'invitation de
 // plusieurs personnes avec un mot d'accompagnement, suivie de l'étape « Et
@@ -112,7 +112,7 @@ export function Personnes() {
                       setRetiree((r) => ({ id: p.membership_id, index, n: (r?.n ?? 0) + 1 }));
                     }}
                     roleRetire={() => h1.current?.focus()}
-                    affecter={() => setParams({ affecter: String(p.user_id) })}
+                    affecter={() => setParams({ assign: String(p.user_id) })}
                   />
                 ))}
               </ul>
@@ -575,13 +575,13 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
   // part dans un effet, après le rendu qui pose aria-invalid et le message.
   const [erreur, poserErreur] = useState<{ cle: number | null; message: string; n: number } | null>(null);
   const setErreur = (e: { cle: number | null; message: string } | null) => poserErreur((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
-  // `?affecter=12` (le geste « Mettre dans des projets » du menu d'une personne)
+  // `?assign=12` (le geste « Mettre dans des projets » du menu d'une personne)
   // rouvre l'étape « dans quels projets ? » pour une personne DÉJÀ du hub, comme
   // la v1 `invitation_assignments/new` : les identifiants hors hub sont ignorés
   // (le serveur borne aussi au hub).
   const [params, setParams] = useSearchParams();
   const [apresInvitation, setEtape] = useState<{ ids: number[]; noms: string[]; resume: string } | null>(null);
-  const ciblees = (params.get("affecter") ?? "").split(",").map(Number).filter(Number.isInteger);
+  const ciblees = (params.get("assign") ?? "").split(",").map(Number).filter(Number.isInteger);
   const vues = personnes.filter((p) => ciblees.includes(p.user_id));
   const depuisAdresse = vues.length === 0 ? null : { ids: vues.map((p) => p.user_id), noms: vues.map((p) => p.nom), resume: vues.length === 1 ? "1 personne du hub." : `${vues.length} personnes du hub.` };
   const etape = apresInvitation ?? depuisAdresse;
@@ -674,9 +674,9 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
         projets={projets}
         fin={(texte) => {
           setEtape(null);
-          if (params.has("affecter")) {
+          if (params.has("assign")) {
             const reste = new URLSearchParams(params);
-            reste.delete("affecter");
+            reste.delete("assign");
             setParams(reste, { replace: true });
           }
           annoncer(texte);

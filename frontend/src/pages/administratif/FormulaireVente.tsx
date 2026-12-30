@@ -55,7 +55,7 @@ export function FormulaireVente({
           <div className="flex flex-col gap-3 px-6 py-5" data-testid="aucun-produit">
             <h3 className="m-0 text-base font-black text-encre">Aucun produit actif</h3>
             <p className="m-0 text-encre-douce">Crée d'abord un produit pour pouvoir saisir une vente.</p>
-            <Link to="/administration/products?piece=nouveau" className={`${secondaire} self-start`}>
+            <Link to="/administration/products?record=new" className={`${secondaire} self-start`}>
               Nouveau produit
             </Link>
           </div>

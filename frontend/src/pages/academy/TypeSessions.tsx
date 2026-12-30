@@ -105,7 +105,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           </li>
         )}
         <li>
-          <Lien url={`${page.liens.fiche}?retour=activite`} className={lien}>
+          <Lien url={`${page.liens.fiche}?return_to=activite`} className={lien}>
             Modifier la fiche
           </Lien>
         </li>

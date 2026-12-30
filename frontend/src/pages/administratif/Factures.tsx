@@ -47,7 +47,7 @@ function aujourdhuiLocal(): string {
 // v2 : les factures de vente d'Administratif (v1 `administratio/invoices`) : un
 // tableau « façon Airtable » (colonnes choisies et ordonnées, objet et échéance
 // d'un brouillon corrigés sur place, totaux en pied, sans pagination) ; la
-// facture s'ouvre dans le tiroir (`?piece=`), où le brouillon se modifie, et d'où
+// facture s'ouvre dans le tiroir (`?record=`), où le brouillon se modifie, et d'où
 // partent les gestes d'argent. Une facture émise est immuable (numéro légal) :
 // seule une note de crédit la corrige. Envoi par Peppol (Recommand) ou par
 // courriel pour un particulier, ou « Marquer comme envoyée » hors My Semisto.
@@ -80,9 +80,9 @@ export function Factures() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useFactures(params, lentille === true);
-  const nouvelle = params.get("piece") === "nouvelle";
-  const piece = nouvelle ? null : Number(params.get("piece")) || null;
-  const modifier = params.get("mode") === "modifier";
+  const nouvelle = params.get("record") === "new";
+  const piece = nouvelle ? null : Number(params.get("record")) || null;
+  const modifier = params.get("mode") === "edit";
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "factures", cleFiche: "facture", enregistrerChamp: enregistrerChampFacture, nom: (l) => l.title });
 
   return (
@@ -98,7 +98,7 @@ export function Factures() {
           <Link to="/administration/invoice-templates" className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Message des factures
           </Link>
-          <Link to={avec(params, { piece: "nouvelle", mode: null, recette: null, dupliquer: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <Link to={avec(params, { record: "new", mode: null, revenue: null, duplicate: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouvelle facture
           </Link>
         </>
@@ -137,8 +137,8 @@ export function Factures() {
                   courante={piece}
                   piedLibelle={`Total · ${compte(l.total)}`}
                   onColonnes={t.poserColonnes}
-                  onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id), mode: null }))}
-                  ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id), mode: null })} nom={d.title} />}
+                  onOuvrir={(d) => naviguer(avec(params, { record: String(d.id), mode: null }))}
+                  ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id), mode: null })} nom={d.title} />}
                 />
               </>
             )}
@@ -146,10 +146,10 @@ export function Factures() {
               <TiroirFacture
                 id={piece}
                 modifier={modifier}
-                recette={params.get("recette")}
-                dupliquer={params.get("dupliquer")}
+                recette={params.get("revenue")}
+                dupliquer={params.get("duplicate")}
                 titre={l.lignes.find((d) => d.id === piece)?.label ?? null}
-                aller={(changements) => naviguer(avec(params, { mode: null, recette: null, dupliquer: null, ...changements }), { replace: true })}
+                aller={(changements) => naviguer(avec(params, { mode: null, revenue: null, duplicate: null, ...changements }), { replace: true })}
                 annoncer={t.setAnnonce}
                 onFermer={t.fermerTiroir}
                 onSupprimee={t.supprimee}
@@ -173,7 +173,7 @@ function Recherche({ valeur, emis }: { valeur: string; emis: number }) {
   useEffect(() => setQ(valeur), [valeur]);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    naviguer(avec(params, { q: q.trim() || null, piece: null }));
+    naviguer(avec(params, { q: q.trim() || null, record: null }));
   };
   return (
     <form role="search" aria-label="Rechercher une facture" onSubmit={envoyer} className="flex flex-wrap items-end gap-2">
@@ -192,7 +192,7 @@ function Recherche({ valeur, emis }: { valeur: string; emis: number }) {
         Rechercher
       </button>
       {valeur && (
-        <Link to={avec(params, { q: null, piece: null })} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
+        <Link to={avec(params, { q: null, record: null })} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
           Effacer la recherche
         </Link>
       )}
@@ -209,7 +209,7 @@ const FIGEE = "facture émise : elle ne se corrige que par une note de crédit";
 
 function definitions(liste: ListeFactures, params: URLSearchParams, cellule: Cellules<LigneFacture, null>): Record<string, DefinitionColonne<LigneFacture>> {
   const editable = editables<LigneFacture>(liste.colonnes.libelles, cellule);
-  const fiche = (d: LigneFacture) => avec(params, { piece: String(d.id), mode: null });
+  const fiche = (d: LigneFacture) => avec(params, { record: String(d.id), mode: null });
   const figee = (d: LigneFacture) => (d.status === "draft" ? null : FIGEE);
   const objet = (d: LigneFacture) => (
     <span className="flex min-w-0 max-w-[28rem] items-center gap-2">
@@ -288,9 +288,9 @@ function TiroirFacture({
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={(nouvelle, creee) => {
             annoncer(creee ? "Brouillon de facture enregistré." : "Brouillon enregistré.");
-            aller({ piece: String(nouvelle) });
+            aller({ record: String(nouvelle) });
           }}
-          onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
+          onAnnuler={() => (id === null ? onFermer() : aller({ record: String(id) }))}
         />
       ) : requete.data ? (
         <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
@@ -400,12 +400,12 @@ function Fiche({
             Voir le PDF<span className="sr-only"> (nouvel onglet)</span>
           </a>
           {a.update && (
-            <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={principal}>
+            <button type="button" onClick={() => aller({ record: String(fiche.id), mode: "edit" })} className={principal}>
               Modifier le brouillon
             </button>
           )}
           {a.duplicate && (
-            <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={secondaire}>
+            <button type="button" onClick={() => aller({ record: "new", duplicate: String(fiche.id) })} className={secondaire}>
               Dupliquer
             </button>
           )}
@@ -428,7 +428,7 @@ function Fiche({
               ))}
             </ul>
             {fiche.contact && !fiche.acheteur?.adresse_complete && (
-              <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
+              <button type="button" onClick={() => aller({ record: String(fiche.id), mode: "edit" })} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
                 Compléter la fiche du client
               </button>
             )}
@@ -462,7 +462,7 @@ function Fiche({
                 texte="Créer un brouillon de note de crédit pour cette facture ? Il reprend toutes ses lignes ; tu pourras les ajuster avant de l'émettre."
                 libelle="Créer la note de crédit"
                 envoi={envoi}
-                onConfirmer={() => faire("credit-note", "Brouillon de note de crédit créé.", undefined, (n) => aller({ piece: String(n.id), mode: "modifier" }))}
+                onConfirmer={() => faire("credit-note", "Brouillon de note de crédit créé.", undefined, (n) => aller({ record: String(n.id), mode: "edit" }))}
                 onAnnuler={annuler}
                 testId="confirmer-note"
               />
@@ -582,7 +582,7 @@ function Fiche({
             {fiche.credited_invoice && (
               <p className="m-0">
                 Annule la facture :{" "}
-                <Link to={`/administration/invoices?piece=${fiche.credited_invoice.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/invoices?record=${fiche.credited_invoice.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {fiche.credited_invoice.label}
                 </Link>
               </p>
@@ -593,7 +593,7 @@ function Fiche({
                 <ul className="m-0 flex list-none flex-col p-0">
                   {fiche.credit_notes.map((n) => (
                     <li key={n.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <Link to={`/administration/invoices?piece=${n.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                      <Link to={`/administration/invoices?record=${n.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                         {n.label}
                       </Link>
                       <span className="tabular-nums text-encre-douce">{n.status === "draft" ? "Brouillon" : euros(-n.total_incl_vat_cents)}</span>
@@ -605,7 +605,7 @@ function Fiche({
             {fiche.revenue && (
               <p className="m-0">
                 Recette :{" "}
-                <Link to={`/administration/revenues?piece=${fiche.revenue.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/revenues?record=${fiche.revenue.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {fiche.revenue.name}
                 </Link>
                 {fiche.revenue.received && <span className={`${pastille} ml-2 bg-tuile-pousse text-ton-succes ring-ton-succes/20`}>Encaissée</span>}

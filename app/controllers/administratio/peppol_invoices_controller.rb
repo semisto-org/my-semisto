@@ -20,7 +20,7 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
   def index
     vue = params[:vue].presence_in(VUES)
     facture = current_hub.billit_invoices.cost.pending.find_by(id: params[:facture])&.id unless vue == "traitees"
-    redirige_vers_react(vue: (vue if vue == "traitees"), facture: facture)
+    redirige_vers_react(view: (vue if vue == "traitees"), invoice: facture)
   end
 
   # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant

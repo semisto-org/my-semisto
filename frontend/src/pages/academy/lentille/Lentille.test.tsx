@@ -188,14 +188,14 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/tasks");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
-    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projects/5/todolists/52?depuis=academy");
-    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projects/5/todos/62?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projects/5/todolists/52?from=academy");
+    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projects/5/todos/62?from=academy");
     // Déplacer / ordre / groupe : menu ··· de la liste (plus de liens à plat).
     fireEvent.click(within(equipe).getByRole("button", { name: "Actions de la liste Communication" }));
     const menu = within(equipe).getByRole("menu", { name: "Actions de la liste Communication" });
     expect(within(menu).getByRole("menuitem", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute(
       "href",
-      "/projects/5/todolists/52?depuis=academy#gestes-de-l-element",
+      "/projects/5/todolists/52?from=academy#gestes-de-l-element",
     );
     expect(within(menu).getByRole("menuitem", { name: "Monter la liste Communication" })).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: /Ajouter un groupe à la liste Communication/ })).toBeInTheDocument();
@@ -230,9 +230,9 @@ describe("Academy › Tâches", () => {
 
   it("« Les miennes » lit le filtre de l'URL", async () => {
     const appels = stub({ taches: { ...TACHES, filtre: { miennes: true, session_id: 7 } } });
-    renderPage("/academy/tasks?filtre=miennes&session_id=7");
+    renderPage("/academy/tasks?filter=miennes&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
-    expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filtre=miennes"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filter=miennes"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("Taille des fruitiers");
   });
 
@@ -382,14 +382,14 @@ describe("Academy › Documents", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
   });
 
-  it("les gestes qui quittent la liste y reviennent (retour=academy)", async () => {
+  it("les gestes qui quittent la liste y reviennent (return_to=academy)", async () => {
     stub({ documents: DOCUMENTS });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projects/5/documents/new?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projects/5/documents/files/new?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projects/5/documents/links/new?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projects/5/documents/folders/new?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projects/5/documents/new?folder=100&return_to=academy");
+    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projects/5/documents/files/new?folder=100&return_to=academy");
+    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projects/5/documents/links/new?folder=100&return_to=academy");
+    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projects/5/documents/folders/new?folder=100&return_to=academy");
   });
 
   it("sans coffre : la phrase de la v1", async () => {

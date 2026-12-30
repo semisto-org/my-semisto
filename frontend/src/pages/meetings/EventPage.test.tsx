@@ -199,7 +199,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(lignes[0]).toHaveTextContent("Léa Martin");
     expect(lignes[1]).toHaveTextContent("12 km");
     expect(within(section).getAllByTestId("event-timesheet-edit")).toHaveLength(1);
-    expect(within(lignes[0]!).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/timesheets/1/edit?retour=40");
+    expect(within(lignes[0]!).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/timesheets/1/edit?return_to=40");
     const presumees = screen.getByTestId("event-timesheets-presumed");
     expect(presumees).toHaveTextContent("Une présomption, pas un lien");
     expect(within(presumees).getAllByTestId("event-timesheet-presumed-row")).toHaveLength(1);
@@ -238,7 +238,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(gens[0]).toHaveTextContent("2 h");
     expect(gens[0]).toHaveTextContent("bénévole");
     expect(gens[0]).not.toHaveTextContent("12 déc. 2026");
-    expect(within(gens[0]!).getByRole("link", { name: "Modifier ces heures (2 h, bénévole)" })).toHaveAttribute("href", "/timesheets/5/edit?retour=40");
+    expect(within(gens[0]!).getByRole("link", { name: "Modifier ces heures (2 h, bénévole)" })).toHaveAttribute("href", "/timesheets/5/edit?return_to=40");
     expect(gens[1]).toHaveTextContent("Aussi là");
     expect(within(gens[1]!).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées");
     expect(screen.queryByTestId("event-timesheets-section")).toBeNull();

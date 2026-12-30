@@ -29,13 +29,13 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administration/volunteers", params: { exercice: @annee }.merge(params)
+    get "/api/v1/my/administration/volunteers", params: { fiscal_year: @annee }.merge(params)
     assert_response :success
     JSON.parse(response.body)["administratif_volontaires"]
   end
 
   def personne(cle)
-    get "/api/v1/my/administration/volunteers/person", params: { cle: cle, exercice: @annee }
+    get "/api/v1/my/administration/volunteers/person", params: { key: cle, fiscal_year: @annee }
     JSON.parse(response.body)
   end
 

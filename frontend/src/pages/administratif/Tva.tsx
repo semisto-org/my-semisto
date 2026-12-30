@@ -100,7 +100,7 @@ export function Tva() {
   // Les pièces que la dernière correction a rendues : une pièce corrigée qui
   // quitte le filtre « À corriger » reste ouverte dans le tiroir.
   const [retenues, setRetenues] = useState<Record<string, Piece>>({});
-  const ouverte = params.get("piece");
+  const ouverte = params.get("record");
 
   const enregistrer = async (piece: Piece, champ: string, valeur: string | string[]) => {
     setAnnonce("Enregistrement…");
@@ -172,7 +172,7 @@ export function Tva() {
               </Lien>
             </nav>
             {ouverte && (
-              <TiroirPiece piece={piece} ctx={ctx} onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })} />
+              <TiroirPiece piece={piece} ctx={ctx} onFermer={() => naviguer(avec(params, { record: null }), { replace: true })} />
             )}
           </div>
         );
@@ -194,7 +194,7 @@ function Trimestres({ tva }: { tva: DonneesTva }) {
           return (
             <li key={q.cle} className="flex-none">
               <Link
-                to={avec(params, { quarter: q.cle, piece: null })}
+                to={avec(params, { quarter: q.cle, record: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] no-underline ${focus} ${
                   courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -300,7 +300,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
   const naviguer = useNavigate();
   const client = useQueryClient();
   const p = tva.pieces;
-  const ouverte = params.get("piece");
+  const ouverte = params.get("record");
   const chemin = requeteTva(params);
   const poserColonnes = (c: Colonnes) =>
     client.setQueryData<DonneesTva>(["administratif", "tva", chemin], (d) => (d ? { ...d, pieces: { ...d.pieces, colonnes: c } } : d));
@@ -320,7 +320,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
               return (
                 <li key={o.cle} className="flex-none">
                   <Link
-                    to={avec(params, { onglet: o.cle === "depenses" ? null : o.cle, piece: null })}
+                    to={avec(params, { tab: o.cle === "depenses" ? null : o.cle, record: null })}
                     aria-current={courant ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                       courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -340,7 +340,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
           </ul>
         </nav>
         <Link
-          to={avec(params, { a_corriger: p.a_corriger ? null : "1", piece: null })}
+          to={avec(params, { to_fix: p.a_corriger ? null : "1", record: null })}
           aria-current={p.a_corriger ? "true" : undefined}
           className={`${bouton} border ${p.a_corriger ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
@@ -369,7 +369,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
           courante={ouverte && p.lignes.some((l) => clePiece(l) === ouverte) ? Number(ouverte.split("-")[1]) : null}
           piedLibelle={`Total des pièces affichées (${p.lignes.length.toLocaleString("fr-BE")})`}
           onColonnes={poserColonnes}
-          onOuvrir={(l) => naviguer(avec(params, { piece: clePiece(l) }))}
+          onOuvrir={(l) => naviguer(avec(params, { record: clePiece(l) }))}
         />
       )}
       {/* Les listes que proposent les champs texte (une fois pour la page). */}
@@ -399,7 +399,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
       name: {
         rendu: (l) => (
           <Link
-            to={avec(params, { piece: clePiece(l) })}
+            to={avec(params, { record: clePiece(l) })}
             data-ouvre-tiroir=""
             className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
@@ -622,7 +622,7 @@ function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Cont
 
   if (champ === "vat_rate" && piece.taux.multi)
     return (
-      <Lien url={`${piece.url}&mode=modifier`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-encre underline ${focus}`}>
+      <Lien url={`${piece.url}&mode=edit`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-encre underline ${focus}`}>
         {piece.taux.libelle}
         <span className="rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Plusieurs taux</span>
       </Lien>

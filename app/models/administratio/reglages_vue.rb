@@ -18,10 +18,10 @@ module Administratio::ReglagesVue
   # Les pièces que le journal connaît, l'association du hub qui les lit et
   # l'écran v2 qui les ouvre (nil : pas d'écran à ouvrir).
   PIECES = {
-    "Expense" => [ :expenses, "/app/administration/expenses?piece=%d" ],
-    "Revenue" => [ :revenues, "/app/administration/revenues?piece=%d" ],
-    "Transaction" => [ :transactions, "/app/administration/transactions?piece=%d" ],
-    "MileageClaim" => [ :mileage_claims, "/app/administration/mileage?piece=%d" ],
+    "Expense" => [ :expenses, "/app/administration/expenses?record=%d" ],
+    "Revenue" => [ :revenues, "/app/administration/revenues?record=%d" ],
+    "Transaction" => [ :transactions, "/app/administration/transactions?record=%d" ],
+    "MileageClaim" => [ :mileage_claims, "/app/administration/mileage?record=%d" ],
     "FiscalYear" => [ :fiscal_years, nil ],
     "VatDeclaration" => [ :vat_declarations, "/app/administration/vat" ]
   }.freeze
@@ -180,8 +180,8 @@ module Administratio::ReglagesVue
   def filtres_journal(params)
     jour = ->(v) { v.present? ? (Date.iso8601(v.to_s) rescue nil) : nil }
     { type: (params[:type] if TYPES_PIECE.key?(params[:type].to_s)),
-      geste: (params[:geste] if FinanceAuditEvent::ACTIONS.include?(params[:geste].to_s)),
-      du: jour.(params[:du]), au: jour.(params[:au]) }
+      geste: (params[:intent] if FinanceAuditEvent::ACTIONS.include?(params[:intent].to_s)),
+      du: jour.(params[:since]), au: jour.(params[:until]) }
   end
 
   # Les pièces encore là (une pièce supprimée garde ses lignes, sans lien).

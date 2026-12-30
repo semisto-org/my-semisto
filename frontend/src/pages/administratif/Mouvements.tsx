@@ -48,8 +48,8 @@ import { Tiroir } from "../../ui/Tiroir";
 // l'entrée et la sortie en deux colonnes avec leurs totaux, sept cellules qui
 // se modifient sur place. Un mouvement venu de la banque, né d'une pièce payée
 // en espèces ou rapproché garde sa date, son compte et son montant. Le tiroir
-// (`?piece=`) est sa fiche ET son formulaire, comme en v1, avec Écarter ou
-// Remettre dans la file, le journal et la suppression ; `?piece=nouveau` saisit
+// (`?record=`) est sa fiche ET son formulaire, comme en v1, avec Écarter ou
+// Remettre dans la file, le journal et la suppression ; `?record=new` saisit
 // un mouvement à la main.
 
 const ECRAN: Ecran = {
@@ -87,8 +87,8 @@ export function Mouvements() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useMouvements(params, lentille === true);
-  const nouveau = params.get("piece") === "nouveau";
-  const piece = nouveau ? null : Number(params.get("piece")) || null;
+  const nouveau = params.get("record") === "new";
+  const piece = nouveau ? null : Number(params.get("record")) || null;
   const t = useTableauPieces<LigneMouvement>({
     ecran: ECRAN,
     liste: requete.data,
@@ -109,12 +109,12 @@ export function Mouvements() {
       actions={() => (
         <>
           <Link
-            to={avecBase("/administration/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), exercice: params.get("exercice") })}
+            to={avecBase("/administration/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), fiscal_year: params.get("fiscal_year") })}
             className={`${bouton} border border-encre/10 bg-white text-encre`}
           >
             Importer un extrait
           </Link>
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <Link to={avec(params, { record: "new" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau mouvement
           </Link>
         </>
@@ -148,8 +148,8 @@ export function Mouvements() {
                 courante={piece}
                 piedLibelle={`Total · ${l.totaux.count === 1 ? "1 mouvement" : `${l.totaux.count.toLocaleString("fr-BE")} mouvements`}`}
                 onColonnes={t.poserColonnes}
-                onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id) }))}
-                ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id) })} nom={nomDe(d)} />}
+                onOuvrir={(d) => naviguer(avec(params, { record: String(d.id) }))}
+                ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id) })} nom={nomDe(d)} />}
               />
             </>
           )}
@@ -195,7 +195,7 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
   }, [f.actifs]);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    naviguer(avec(params, { ...v, piece: null }));
+    naviguer(avec(params, { ...v, record: null }));
   };
   const solde = liste.totaux.credit_cents - liste.totaux.debit_cents;
   return (
@@ -224,7 +224,7 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
           Filtrer
         </button>
         {f.actifs && (
-          <Link to={avec(params, { q: null, cash_account_id: null, piece: null })} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
+          <Link to={avec(params, { q: null, cash_account_id: null, record: null })} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -304,7 +304,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         "counterpart",
         (d) => (
           <Link
-            to={avec(params, { piece: String(d.id) })}
+            to={avec(params, { record: String(d.id) })}
             className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
             {d.counterpart || "Sans tiers"}
@@ -522,7 +522,7 @@ function Nouveau({ liste, titreId, aller, annoncer, onFermer }: { liste: ListeMo
       (tx) => {
         client.invalidateQueries({ queryKey: ["administratif", "mouvements"] });
         annoncer(`Mouvement « ${v.counterpart || v.memo || "Sans tiers"} » créé.`);
-        aller({ piece: String(tx.id) });
+        aller({ record: String(tx.id) });
       },
       (err) => {
         setEnvoi(false);

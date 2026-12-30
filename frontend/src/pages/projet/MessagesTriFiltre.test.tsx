@@ -61,7 +61,7 @@ describe("Messages d'un projet : filtre, catégories", () => {
     vi.unstubAllGlobals();
   });
 
-  it("pas de « Trier par » : le défaut (message le plus récent) part sans ?tri=", async () => {
+  it("pas de « Trier par » : le défaut (message le plus récent) part sans ?sort=", async () => {
     const appels = stub();
     renderPage("/projects/7/messages");
     expect(await screen.findByRole("searchbox", { name: "Filtrer les messages" })).toBeInTheDocument();
@@ -69,21 +69,21 @@ describe("Messages d'un projet : filtre, catégories", () => {
     expect(screen.queryByText("Trier par")).toBeNull();
     expect(screen.queryByRole("option", { name: "Message le plus récent" })).toBeNull();
     await waitFor(() => expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/messages"))).toBe(true));
-    expect(appels.some((u) => u.includes("tri="))).toBe(false);
+    expect(appels.some((u) => u.includes("sort="))).toBe(false);
   });
 
   it("Filtrer… : la frappe pose ?q= (remplacé), le serveur filtre, l'état vide propose d'effacer", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/messages?tableau=72");
+    const router = renderPage("/projects/7/messages?board=72");
     const champ = await screen.findByRole("searchbox", { name: "Filtrer les messages" });
     fireEvent.change(champ, { target: { value: "introuvable" } });
-    await waitFor(() => expect(router.state.location.search).toBe("?tableau=72&q=introuvable"));
+    await waitFor(() => expect(router.state.location.search).toBe("?board=72&q=introuvable"));
     await waitFor(() => expect(appels.some((u) => u.includes("q=introuvable"))).toBe(true));
     expect(await screen.findByText("Aucun message ne correspond à « introuvable ».")).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector('p.sr-only[role="status"]')?.textContent).toBe("Aucun message pour « introuvable »."));
 
     fireEvent.click(screen.getByRole("button", { name: "Effacer le filtre" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?tableau=72"));
+    await waitFor(() => expect(router.state.location.search).toBe("?board=72"));
     expect((champ as HTMLInputElement).value).toBe("");
     await waitFor(() => expect(champ).toHaveFocus());
     expect(await screen.findByRole("link", { name: "Plantation samedi" })).toBeInTheDocument();
@@ -91,9 +91,9 @@ describe("Messages d'un projet : filtre, catégories", () => {
 
   it("« Modifier les catégories… » mène à l'écran des catégories du tableau, offert à qui écrit", async () => {
     stub();
-    renderPage("/projects/7/messages?tableau=72");
+    renderPage("/projects/7/messages?board=72");
     const lien = await screen.findByRole("link", { name: "Modifier les catégories…" });
-    expect(lien).toHaveAttribute("href", "/projects/7/messages/categories?tableau=72");
+    expect(lien).toHaveAttribute("href", "/projects/7/messages/categories?board=72");
     cleanup();
     stub(base({ writable: false }));
     renderPage("/projects/7/messages");

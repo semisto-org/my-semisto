@@ -176,7 +176,7 @@ class ApiMyMessagingCanauxTest < ActionDispatch::IntegrationTest
     assert_equal "Autre Exemple", json["resultats"].first.dig("auteur", "name")
     assert_equal [ @moi.id, @autre.id ].sort, json["auteurs"].map { _1["id"] }.sort
 
-    get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "pommes", de: @moi.id }
+    get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "pommes", author: @moi.id }
     assert_equal [ "Pommes et poires au marché" ], json["resultats"].map { _1["extrait"] }
     get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "" }
     assert_empty json["resultats"]

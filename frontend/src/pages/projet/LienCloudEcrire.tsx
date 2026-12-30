@@ -155,7 +155,7 @@ export function NouveauLienCloud() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
-  const requete = useComposeurLienCloud(projetId, params.get("dossier"));
+  const requete = useComposeurLienCloud(projetId, params.get("folder"));
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;

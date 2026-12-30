@@ -75,7 +75,7 @@ function stub(reponses: { me?: typeof ME; miens?: MesProjets | null; tous?: MesP
         for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.starred = init.method === "PATCH";
         return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
       }
-      const donnees = url.includes("vue=tous") ? tous : miens;
+      const donnees = url.includes("view=tous") ? tous : miens;
       if (!donnees) return Promise.resolve(new Response("{}", { status: 500 }));
       return Promise.resolve(new Response(JSON.stringify({ my_projects: donnees }), { status: 200 }));
     }),
@@ -102,7 +102,7 @@ describe("Projets", () => {
     const appels = stub();
     renderPage("/projects");
     const epingles = await screen.findByRole("region", { name: "Épinglés" });
-    expect(appels.some((a) => a.url.endsWith("/my/projects?vue=miens"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/projects?view=miens"))).toBe(true);
     expect(within(epingles).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/1");
     expect(within(epingles).getByText("Academy")).toBeInTheDocument();
     const autres = screen.getByRole("region", { name: "Les autres" });
@@ -147,9 +147,9 @@ describe("Projets", () => {
 
   it("tous les projets : la vue part dans la requête, lecture seule marquée, pas d'épingle hors de mes projets", async () => {
     const appels = stub();
-    renderPage("/projects?vue=tous");
+    renderPage("/projects?view=tous");
     const carte = (await screen.findByRole("link", { name: "Pépinière-école" })).closest("li")!;
-    expect(appels.some((a) => a.url.endsWith("/my/projects?vue=tous"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/projects?view=tous"))).toBe(true);
     expect(within(carte).getByText("Lecture seule")).toBeInTheDocument();
     const mien = screen.getByRole("link", { name: "Forêt comestible d'Erpent" }).closest("li")!;
     expect(within(mien).getByText("Membre")).toBeInTheDocument();
@@ -298,7 +298,7 @@ describe("Projets", () => {
 
   it("pas de « Ranger dans… » sur un projet archivé, en lecture seule, ou sans dossier dans son hub", async () => {
     stub({ dossiers: [DOSSIERS[1]!] });
-    renderPage("/projects?vue=tous");
+    renderPage("/projects?view=tous");
     await screen.findByRole("link", { name: "Pépinière-école" });
     expect(screen.queryByRole("button", { name: /Ranger Pépinière-école/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Ranger Ancien chantier/ })).toBeNull();
@@ -388,8 +388,8 @@ describe("Projets", () => {
     expect(within(autres).queryByRole("link", { name: "QG Semisto" })).not.toBeInTheDocument();
     expect(within(autres).queryByRole("link", { name: "Academy" })).not.toBeInTheDocument();
     const modeles = screen.getByRole("region", { name: "Créer à partir d'un modèle" });
-    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle verger »/ })).toHaveAttribute("href", "/projects/new?hub=1&modele=30");
-    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projects/new?hub=2&modele=31");
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle verger »/ })).toHaveAttribute("href", "/projects/new?hub=1&template=30");
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projects/new?hub=2&template=31");
   });
 
   it("l'accueil : le filtre de hub retire aussi les bandeaux de ce hub", async () => {
@@ -425,7 +425,7 @@ describe("Projets", () => {
       ],
     };
     stub({ tous });
-    renderPage("/projects?vue=tous");
+    renderPage("/projects?view=tous");
     const groupe = await screen.findByRole("region", { name: /Vergers/ });
     const liens = within(groupe).getAllByRole("link").map((a) => a.textContent);
     expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Allée des noyers"));
@@ -451,7 +451,7 @@ describe("Projets", () => {
       ],
     };
     stub({ tous });
-    renderPage("/projects?vue=tous");
+    renderPage("/projects?view=tous");
     await screen.findByRole("link", { name: "Pépinière-école" });
     const groupes = screen.getAllByTestId("annuaire-groupe");
     // Europe before Vergers (alpha fr), regardless of API order; empty folder omitted.

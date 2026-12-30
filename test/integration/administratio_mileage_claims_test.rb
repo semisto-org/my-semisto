@@ -47,7 +47,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
   test "la liste v1 mène à l'écran React, exercice et onglet emportés" do
     enter(@member)
     get administratio_mileage_claims_path(status: "approved", exercice: "tous")
-    assert_redirected_to "/app/administration/mileage?exercice=tous&status=approved"
+    assert_redirected_to "/app/administration/mileage?fiscal_year=tous&status=approved"
     get administratio_mileage_claims_path(status: "n'importe quoi")
     assert_response :redirect
     assert_no_match(/status=/, response.location)
@@ -58,9 +58,9 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     mine = claim_for(@member)
     enter(@member)
     get administratio_mileage_claims_path(piece: others.id)
-    assert_no_match(/piece=/, response.location, "la note d'un autre membre n'est pas portée")
+    assert_no_match(/record=/, response.location, "la note d'un autre membre n'est pas portée")
     get administratio_mileage_claims_path(piece: mine.id)
-    assert_match(/piece=#{mine.id}\b/, response.location)
+    assert_match(/record=#{mine.id}\b/, response.location)
   end
 
   test "la note d'un autre membre est INTROUVABLE (404), pas juste masquée" do
@@ -143,7 +143,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     claim = claim_for(@member)
     enter(@admin)
     get edit_administratio_mileage_claim_path(claim)
-    assert_redirected_to "/app/administration/mileage?geste=corriger&piece=#{claim.id}"
+    assert_redirected_to "/app/administration/mileage?intent=corriger&record=#{claim.id}"
 
     patch administratio_mileage_claim_path(claim),
           params: { mileage_claim: { kilometers: "95,5", rate_euros: "0,40", period: "Mars 2026", journey: "Yvoir → Namur" } }

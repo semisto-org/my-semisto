@@ -34,7 +34,7 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
   end
 
   test "la coquille : barre (Mouvements vers la v2), exercice, colonnes de la personne" do
-    get URL, params: { exercice: "2026" }
+    get URL, params: { fiscal_year: "2026" }
     assert_response :success
     corps = response.parsed_body["administratif_mouvements"]
     assert_equal 2026, corps.dig("contexte", "exercice")

@@ -75,7 +75,7 @@ type Ecran = {
   niveau: 2 | 3;
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
   versTache: (id: number) => string;
-  // Le chemin de la page d'une liste (avec `?depuis=academy` quand l'outil est monté sous Academy › Tâches).
+  // Le chemin de la page d'une liste (avec `?from=academy` quand l'outil est monté sous Academy › Tâches).
   versListe: (id: number) => string;
   enReact: boolean;
   deplacerLOutil: boolean;
@@ -276,7 +276,7 @@ export function OutilTaches({
   // « Déplacer les listes » (tout l'outil vers un autre projet) : l'onglet Tâches d'un projet l'offre, l'écran
   // Tâches de l'Academy, qui empile les outils de plusieurs projets, non (la v1 ne l'y offrait pas).
   deplacerLOutil?: boolean;
-  // Monté sous Academy › Tâches : les pages d'une liste et d'une tâche portent `?depuis=academy`, pour y revenir.
+  // Monté sous Academy › Tâches : les pages d'une liste et d'une tâche portent `?from=academy`, pour y revenir.
   depuisAcademy?: boolean;
 }) {
   const cocher = useCocherTache(projetId);

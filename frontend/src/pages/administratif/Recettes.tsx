@@ -50,7 +50,7 @@ import { Empty } from "../../ui/Empty";
 // v2 : les Recettes d'Administratif (v1 `administratio/revenues`), sur le
 // patron des Dépenses : onglets À encaisser, Brouillons, Encaissées ; les
 // filtres de la v1 ; le tableau aux colonnes choisies et aux cellules qui se
-// modifient sur place ; le tiroir (`?piece=`) avec la fiche (client, facture
+// modifient sur place ; le tiroir (`?record=`) avec la fiche (client, facture
 // de vente et son envoi Peppol, contribution au fonctionnement, origine
 // interne), Modifier, Dupliquer (ou Dupliquer la facture) et Nouvelle recette.
 
@@ -79,12 +79,12 @@ export function Recettes() {
   const lentille = useLentilleAdministratif();
   const pret = useFiltresMemorises("revenues", lentille === true);
   const requete = useRecettes(params, lentille === true && pret);
-  const nouvelle = params.get("piece") === "nouvelle";
-  const piece = nouvelle ? null : Number(params.get("piece")) || null;
-  const modifier = params.get("mode") === "modifier";
-  const dupliquer = Number(params.get("dupliquer")) || null;
-  // Le mouvement du Rapprochement dont on crée la recette (`?piece=nouvelle&depuis=`).
-  const depuis = nouvelle ? Number(params.get("depuis")) || null : null;
+  const nouvelle = params.get("record") === "new";
+  const piece = nouvelle ? null : Number(params.get("record")) || null;
+  const modifier = params.get("mode") === "edit";
+  const dupliquer = Number(params.get("duplicate")) || null;
+  // Le mouvement du Rapprochement dont on crée la recette (`?record=new&from=`).
+  const depuis = nouvelle ? Number(params.get("from")) || null : null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "recettes", cleFiche: "recette", enregistrerChamp: enregistrerChampRecette });
   const formulaire = useFormulaireRecette({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneRecette, OptionsRecette> = { ...t.cellule, options: formulaire.data?.options ?? null };
@@ -97,7 +97,7 @@ export function Recettes() {
       requete={requete}
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+        <Link to={avec(params, { record: "new", mode: null, duplicate: null, from: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouvelle recette
         </Link>
       )}
@@ -130,8 +130,8 @@ export function Recettes() {
                 courante={piece}
                 piedLibelle={`Total · ${l.total === 1 ? "1 recette" : `${l.total.toLocaleString("fr-BE")} recettes`}`}
                 onColonnes={t.poserColonnes}
-                onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id), mode: null, dupliquer: null }))}
-                ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id), mode: null, dupliquer: null })} nom={d.name} />}
+                onOuvrir={(d) => naviguer(avec(params, { record: String(d.id), mode: null, duplicate: null }))}
+                ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id), mode: null, duplicate: null })} nom={d.name} />}
               />
             </>
           )}
@@ -142,7 +142,7 @@ export function Recettes() {
               dupliquer={nouvelle ? dupliquer : null}
               depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
-              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
+              aller={(changements) => naviguer(avec(params, { mode: null, duplicate: null, from: null, ...changements }), { replace: true })}
               versRapprochement={(annonce) => naviguer(retourRapprochement(params), { replace: true, state: { annonce } })}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
@@ -162,7 +162,7 @@ function definitions(liste: ListeRecettes, params: URLSearchParams, cellule: Cel
   const o = cellule.options;
   const editable = editables<LigneRecette>(liste.colonnes.libelles, cellule);
   const plusieursTaux = (d: LigneRecette) => (d.multi_taux ? "plusieurs taux : se modifie depuis la fiche" : null);
-  const fiche = (d: LigneRecette) => avec(params, { piece: String(d.id), mode: null, dupliquer: null });
+  const fiche = (d: LigneRecette) => avec(params, { record: String(d.id), mode: null, duplicate: null });
   const client = (d: LigneRecette) =>
     d.client || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
@@ -285,7 +285,7 @@ function TiroirRecette({
           ? `Recette « ${nom} » créée.`
           : "Recette enregistrée.",
     );
-    aller({ piece: String(fiche.id) });
+    aller({ record: String(fiche.id) });
   };
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
@@ -297,7 +297,7 @@ function TiroirRecette({
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
-          onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
+          onAnnuler={() => (id === null ? onFermer() : aller({ record: String(id) }))}
         />
       ) : requete.data ? (
         <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
@@ -373,7 +373,7 @@ function Fiche({
           {fiche.peppol && <span className="rounded-md bg-fond-vide px-1.5 text-xs font-bold text-encre-douce">Reprise de Billit (Peppol)</span>}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
+          <button type="button" onClick={() => aller({ record: String(fiche.id), mode: "edit" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
             Modifier
           </button>
           {/* v1 : une recette facturée se duplique par sa facture (un brouillon neuf). */}
@@ -382,7 +382,7 @@ function Fiche({
               Dupliquer la facture
             </Lien>
           ) : (
-            <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={secondaire}>
+            <button type="button" onClick={() => aller({ record: "new", duplicate: String(fiche.id) })} className={secondaire}>
               Dupliquer
             </button>
           )}

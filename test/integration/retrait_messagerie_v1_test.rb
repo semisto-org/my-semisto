@@ -25,15 +25,15 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
     "/messaging/threads" => "/app/messaging/threads",
     "/messaging/threads?hub=3" => "/app/messaging/threads?hub=3",
     "/messaging/saved" => "/app/messaging/saved",
-    "/messaging/saved?status=completed" => "/app/messaging/saved?statut=traites",
+    "/messaging/saved?status=completed" => "/app/messaging/saved?status=traites",
     "/messaging/channels/42" => "/app/messaging/channel/42",
-    "/messaging/channels/42?autour=7&hub=3&reply_to=9" => "/app/messaging/channel/42?hub=3&message=7",
+    "/messaging/channels/42?around=7&hub=3&reply_to=9" => "/app/messaging/channel/42?hub=3&message=7",
     "/messaging/channels/42?message=7" => "/app/messaging/channel/42?message=7",
     "/messaging/channels/42/search" => "/app/messaging/channel/42",
     "/messaging/channels/42/older" => "/app/messaging/channel/42",
     "/messaging/channels/42/threads/9" => "/app/messaging/channel/42/thread/9",
     "/messaging/pings/17" => "/app/messaging/direct/17",
-    "/messaging/pings/17?autour=5" => "/app/messaging/direct/17?message=5",
+    "/messaging/pings/17?around=5" => "/app/messaging/direct/17?message=5",
     "/messaging/pings/17/search" => "/app/messaging/direct/17",
     "/messaging/pings/17/older" => "/app/messaging/direct/17",
     "/messaging/pings/17/threads/9" => "/app/messaging/direct/17/thread/9"
@@ -47,7 +47,7 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
   end
 
   test "une query forgée n'entre pas dans l'adresse de redirection" do
-    get "/messaging/channels/42", params: { autour: "7\r\nX: y", hub: "<script>" }
+    get "/messaging/channels/42", params: { around: "7\r\nX: y", hub: "<script>" }
     assert_redirected_to "/app/messaging/channel/42"
   end
 

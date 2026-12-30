@@ -35,13 +35,13 @@ module Api
         )
       end
 
-      # GET /my/academy/contacts/vat?numero=… : `VatLookupsController#show`, ce
+      # GET /my/academy/contacts/vat?number=… : `VatLookupsController#show`, ce
       # qu'un n° de TVA dit d'une entreprise (VIES : nom et adresse du siège ;
       # Recommand : Peppol), pour remplir la fiche pendant la saisie. Données
       # publiques, en lecture seule, mises en cache une journée (`VatLookup`).
       # Un numéro mal formé est un 422 `invalid_vat_number`, comme en v1.
       def tva
-        data = VatLookup.call(params[:numero])
+        data = VatLookup.call(params[:number])
         return render_error("invalid_vat_number", :unprocessable_content) unless data
 
         render json: { vat_lookup: data }

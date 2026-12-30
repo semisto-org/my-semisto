@@ -33,7 +33,7 @@ module RedirigeVersReact
     # éteint (ou masqué par le hub) : la page v1 reste alors servie.
     return false unless LienV2.outil_affiche?(recording)
 
-    redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
+    redirige_vers_react(id: recording.id, project: recording.bucket_id, **retenus)
   end
 
   # Un élément hors projet (messages, tâches et dossiers du collectif, seau `Library`) : ni outil ni

@@ -29,9 +29,9 @@ module LienV2
   # premier tableau, d'où le tableau dans le chemin.
   CHEMINS = {
     "Message"            => ->(r) { "/projects/#{r.bucket_id}/messages/#{r.id}" if outil_affiche?(r) },
-    # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
+    # Le tableau voulu : l'onglet Messages lit `?board=` (le premier sinon).
     # Un message, lui, trouve son tableau tout seul.
-    "MessageBoard"       => ->(r) { "/projects/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
+    "MessageBoard"       => ->(r) { "/projects/#{r.bucket_id}/messages?board=#{r.id}" if outil_affiche?(r) },
     "Document"           => ->(r) { "/projects/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
     "Upload"             => ->(r) { "/projects/#{r.bucket_id}/documents/file/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
     "CloudLink"          => ->(r) { "/projects/#{r.bucket_id}/documents/link/#{r.id}" if outil_affiche?(r) },
@@ -133,12 +133,12 @@ module LienV2
     "/projects/#{projet.id}/participants/#{racine.id}"
   end
 
-  # La fiche d'un contact range ses commentaires dans un onglet (`?onglet=commentaires`) : sans lui,
+  # La fiche d'un contact range ses commentaires dans un onglet (`?tab=commentaires`) : sans lui,
   # l'ancre viserait un onglet qui ne les montre pas.
   def self.ancrer_commentaire(chemin, commentaire)
     return nil if chemin.nil? || chemin.include?("#")
 
-    chemin = "#{chemin}?onglet=commentaires" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
+    chemin = "#{chemin}?tab=commentaires" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
     "#{chemin}#comment-#{commentaire.id}"
   end
 

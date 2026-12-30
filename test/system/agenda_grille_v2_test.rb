@@ -23,7 +23,7 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
     evenement("Taille des fruitiers", debut: 10, fin: 12, location: "Les 4 Sources")
     evenement("Atelier greffe", debut: 11, fin: 13)
     sign_in_as @moi
-    visit "/app/agenda?vue=semaine&date=#{@mercredi.iso8601}"
+    visit "/app/agenda?view=semaine&date=#{@mercredi.iso8601}"
 
     within("[data-testid=agenda-grille-semaine]") do
       taille = find("a[aria-label^='Taille des fruitiers, ']")
@@ -41,7 +41,7 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
     evenement("Taille des fruitiers", debut: 10, fin: 12)
     sign_in_as @moi
     en_mobile do
-      visit "/app/agenda?vue=semaine&date=#{@mercredi.iso8601}"
+      visit "/app/agenda?view=semaine&date=#{@mercredi.iso8601}"
       assert_selector "section[aria-label]", text: "Taille des fruitiers"
       assert_no_selector "[data-testid=agenda-grille-semaine]"
     end
@@ -50,7 +50,7 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
   test "un clic ouvre le panneau de l'événement sans quitter la semaine, Échap le referme" do
     evenement("Taille des fruitiers", debut: 10, fin: 12, location: "Les 4 Sources")
     sign_in_as @moi
-    visit "/app/agenda?vue=semaine&date=#{@mercredi.iso8601}"
+    visit "/app/agenda?view=semaine&date=#{@mercredi.iso8601}"
 
     find("a[aria-label^='Taille des fruitiers, ']").click
     within("dialog[open]") do

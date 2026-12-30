@@ -27,16 +27,16 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   # l'écran React : les pages v1 y mènent. Le PDF, lui, reste servi par Rails (jamais redirigé).
   test "écrire un brouillon, le voir, l'émettre" do
     get new_administratio_sales_invoice_path
-    assert_redirected_to "/app/administration/invoices?piece=nouvelle"
+    assert_redirected_to "/app/administration/invoices?record=new"
 
     invoice = create_draft
     assert_redirected_to administratio_sales_invoice_path(invoice)
     assert_equal 36_300, invoice.total_incl_vat_cents
 
     get administratio_sales_invoice_path(invoice)
-    assert_redirected_to "/app/administration/invoices?piece=#{invoice.id}"
+    assert_redirected_to "/app/administration/invoices?record=#{invoice.id}"
     get edit_administratio_sales_invoice_path(invoice)
-    assert_redirected_to "/app/administration/invoices?mode=modifier&piece=#{invoice.id}"
+    assert_redirected_to "/app/administration/invoices?mode=edit&record=#{invoice.id}"
 
     get pdf_administratio_sales_invoice_path(invoice)
     assert_equal "application/pdf", response.media_type
@@ -105,7 +105,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
                                     date: Date.new(2026, 10, 6), status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
     # Le formulaire pré-rempli (140,50) est l'écran React, qui lit l'API (« le formulaire ») : la page v1 y mène.
     get new_administratio_sales_invoice_path(revenue_id: revenue.id)
-    assert_redirected_to "/app/administration/invoices?piece=nouvelle&recette=#{revenue.id}"
+    assert_redirected_to "/app/administration/invoices?record=new&revenue=#{revenue.id}"
     assert_equal 14_050, @hub.sales_invoices.new.prefill_from(revenue).lines.first.unit_price_cents
   end
 
@@ -343,7 +343,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert note.credit_note?
     assert_redirected_to edit_administratio_sales_invoice_path(note)
     get edit_administratio_sales_invoice_path(note)
-    assert_redirected_to "/app/administration/invoices?mode=modifier&piece=#{note.id}"
+    assert_redirected_to "/app/administration/invoices?mode=edit&record=#{note.id}"
     assert_match(/Facture 39/, note.credited_invoice.label)
 
     post issue_administratio_sales_invoice_path(note)
@@ -375,7 +375,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     # Le bouton « Dupliquer » et le formulaire repris sont l'écran React (`?dupliquer=`), qui lit l'API
     # (« le formulaire » : titre, client et lignes repris) ; la page v1 y mène.
     get new_administratio_sales_invoice_path(duplicate: invoice.id)
-    assert_redirected_to "/app/administration/invoices?dupliquer=#{invoice.id}&piece=nouvelle"
+    assert_redirected_to "/app/administration/invoices?duplicate=#{invoice.id}&record=new"
 
     post administratio_sales_invoices_path, params: { sales_invoice: {
       title: "Formation taille fruitière (2e session)", structure_id: @structure.id, contact_id: @client.id,

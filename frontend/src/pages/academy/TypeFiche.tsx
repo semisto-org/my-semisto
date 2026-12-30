@@ -59,10 +59,10 @@ export function TypeFiche() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const fiche = useFicheType(id, lentille === true && Number.isInteger(id));
   const titre = useRef<HTMLHeadingElement>(null);
-  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?retour=activite`) : le fil, « Annuler »
+  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?return_to=activite`) : le fil, « Annuler »
   // et l'enregistrement y ramènent ; sinon, comme la v1, au catalogue.
   const [recherche] = useSearchParams();
-  const depuisActivite = recherche.get("retour") === "activite";
+  const depuisActivite = recherche.get("return_to") === "activite";
   const retour = depuisActivite ? `/academy/types/${id}/sessions` : "/academy/types";
 
   const refuse = lentille === false || (fiche.error instanceof ApiError && fiche.error.status === 403);

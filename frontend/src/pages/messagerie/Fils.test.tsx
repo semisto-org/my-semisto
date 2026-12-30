@@ -304,7 +304,7 @@ describe("Messagerie : gardés de côté", () => {
 
   it("l'onglet Traités : remettre à traiter, ne plus garder de côté ; vide, il le dit", async () => {
     const { appels } = stub({ gardes: [garde(5, { completed: true, completed_at: "2026-12-01T12:00:00Z" }), garde(8, { completed: true, completed_at: "2026-12-01T12:00:00Z", personal_reminder_id: 4 })] });
-    renderPage("/messaging/saved?statut=traites");
+    renderPage("/messaging/saved?status=traites");
     expect(await screen.findByText(/Traité le 1 décembre/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Traités", current: "page" })).toBeInTheDocument();
     expect(screen.getByText("Devenu une tâche dans Mes tâches")).toBeInTheDocument();
