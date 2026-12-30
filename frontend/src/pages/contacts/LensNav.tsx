@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { LIST_COLORS, useContactLists } from "../../api/contactLists";
 import { useRequests } from "../../api/contactRequests";
+import { useSuggestions } from "../../api/contactSuggestions";
 import { useMe } from "../../api/me";
 import { FOCUS } from "../../ui/Button";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -28,6 +29,7 @@ export function ContactsLens({ children }: { children: ReactNode }) {
   const lens = !!me.data?.grants.includes("contacto");
   const requests = useRequests(ALL, lens);
   const lists = useContactLists(lens);
+  const suggestions = useSuggestions(lens);
   const d = requests.data;
   const network = lists.data?.lists ?? [];
   const places: Place[] = [
@@ -36,6 +38,12 @@ export function ContactsLens({ children }: { children: ReactNode }) {
       label: "Tous les contacts",
       icon: "contacts",
       end: true,
+    },
+    {
+      to: "/contacts/to-complete",
+      label: "À compléter",
+      icon: "crayon",
+      count: suggestions.data?.rows.length,
     },
     {
       to: "/contacts/requests",
@@ -95,12 +103,13 @@ export function ContactsLens({ children }: { children: ReactNode }) {
         {network.length > 0 && <MobileLists lists={network} />}
         <div className="hidden flex-col gap-1 lg:flex">
           <Item p={places[0]!} />
+          <Item p={places[1]!} />
           <p className="m-0 mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-texte-discret">
             Suivi
           </p>
-          <Item p={places[1]!} />
           <Item p={places[2]!} />
           <Item p={places[3]!} />
+          <Item p={places[4]!} />
           {network.length > 0 && (
             <>
               <p className="m-0 mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-texte-discret">

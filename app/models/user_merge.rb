@@ -119,6 +119,7 @@ class UserMerge
     # written from the app all follow the surviving account.
     # The CRM (2026-12-24): who noted an exchange, fixed a next action, follows a contact.
     "contact_interactions.author_id"        => {},
+    "contact_suggestions.decided_by_id"     => {},
     "contact_tasks.author_id"               => {},
     "contacts.referent_id"                  => {},
     "contact_requests.owner_id"             => {},
