@@ -22,6 +22,7 @@ class ContactCompletion
         when "name" then write(@details.slice("first_name", "last_name"))
         when "phone" then write(@details.slice("phone"), unless_filled: %w[phone])
         when "place" then write(@details.slice("postal_code", "city", "country"), unless_filled: %w[city postal_code])
+        when "email" then add_email
         when "new_contact" then create_contact
         end
         @suggestion.update!(status: "accepted", details: @details, contact: @contact, decided_by: @by, decided_at: Time.current)
@@ -39,6 +40,12 @@ class ContactCompletion
 
       ContactLink.create!(person: @contact, organisation: group)
       @contact.recording_for_spine&.record_event!(actor: @by, action: "updated", details: { "fields" => [ "organisations" ], "source" => "completion" })
+    end
+
+    def add_email
+      email = @details["email"].downcase
+      contacts = MailContacts.new(@suggestion.hub)
+      contacts.add_email!(@contact, email) unless contacts.known(email)
     end
 
     def create_contact

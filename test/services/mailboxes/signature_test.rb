@@ -42,4 +42,21 @@ class Mailboxes::SignatureTest < ActiveSupport::TestCase
     assert_equal({ first_name: "Paul", last_name: "Durand" }, read("Paul Durand", "Mon école est à 5000 Namur, appelle le 0470 12 34 56."))
     assert_equal({ first_name: "Paul", last_name: "Durand" }, read("Paul Durand", "Merci,\nPaul Durand\nResponsable\nBE 0123.456"))
   end
+
+  test "the history Outlook leaves underneath is somebody else's signature" do
+    text = "Belle journée,\n\nDe : Équipe Exemple <equipe@exemple.org>\nEnvoyé : jeudi 10 décembre 2026 12:46\nÀ : Paul Durand\nObjet : Bonjour\n\nCordialement,\nFerme Exemple\n+32 470 00 00 00"
+    assert_equal({ first_name: "Paul", last_name: "Durand" }, read("Paul Durand", text))
+  end
+
+  test "a sentence, a file or an enterprise number is not a signature" do
+    [ "Je vous partage la page web dès que possible.", "Visitez mon site pour voir tous les services possibles", "Objet : Re: formations, collectif",
+      "Non disponible le mercredi", "Groupe 1 - 13 Juin.pdf", "Bureau", "0123.456.749", "Le 7 5000 Mars 2026" ].each do |line|
+      assert_equal({ first_name: "Paul", last_name: "Durand" }, read("Paul Durand", "Merci,\nPaul Durand\n#{line}"), line)
+    end
+  end
+
+  test "the name may carry the organisation" do
+    assert_equal({ first_name: "Paul", last_name: "Durand", organisation: "Ferme du Verger" }, read("Paul Durand - Ferme du Verger", ""))
+    assert_equal({ first_name: "Paul", last_name: "Durand", organisation: "Beauval" }, read("Paul Durand | Beauval", ""))
+  end
 end
