@@ -13,6 +13,19 @@ export type HomeTask = {
   project_id: number | null;
   hub_id: number;
   prioritaire: boolean;
+  // A card has no box to tick. Absent on older payloads: a to-do.
+  completable?: boolean;
+};
+
+// « On t'attend »: `id` is the notification's, its door marks it read.
+export type HomeWaiting = {
+  id: number;
+  kind: "mention" | "task" | "event" | "email" | "mail_review";
+  actor: string;
+  actor_short: string;
+  title: string | null;
+  created_at: string;
+  hub_id: number;
 };
 
 export type HomeMention = {
@@ -43,6 +56,12 @@ export type HomeEvent = {
   duration_minutes: number | null;
   // Registered through the event's form.
   registered: boolean;
+  // Marked over before its planned end.
+  ended?: boolean;
+  has_agenda?: boolean;
+  // First names of the others, organizers first (three at most), and how many more.
+  people?: string[];
+  people_others?: number;
 };
 
 // What moved in a project in the last 7 days, by others: at most two items.
@@ -99,6 +118,8 @@ export type Home = {
     autres_taches: number;
     mentions: HomeMention[];
     mentions_non_lues: number;
+    waiting: HomeWaiting[];
+    waiting_others: number;
   } | null;
   semaine: HomeEvent[] | null;
   projets: { a_bouge: HomeProject[]; total: number } | null;

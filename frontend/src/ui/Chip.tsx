@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 
 // Les pastilles disent un état ou une catégorie, jamais une action (DESIGN.md, « Chips »).
 
-export type TonPastille = "neutral" | "success" | "warning" | "danger";
+export type TonPastille = "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONS: Record<TonPastille, string> = {
   neutral: "bg-encre/7 text-encre-douce",
   success: "bg-tuile-pousse text-ton-succes",
   warning: "bg-tuile-ble text-ton-attention",
   danger: "bg-tuile-rose text-ton-erreur",
+  info: "bg-tuile-lavande text-encre-douce",
 };
 
 export function Chip({ tone = "neutral", children, className = "" }: { tone?: TonPastille; children: ReactNode; className?: string }) {

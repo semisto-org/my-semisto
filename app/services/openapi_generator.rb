@@ -876,10 +876,12 @@ class OpenapiGenerator
                                               "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
-                                           "tasks, unread mentions), semaine (events I take part in or registered to through their form, " \
+                                           "tasks, unread mentions, and waiting: the three latest unread requests a person made of me, " \
+                                           "[{id (notification), kind mention|task|event|email|mail_review, actor, actor_short, title, created_at, hub_id}], with waiting_others counting the rest), semaine (events I take part in or registered to through their form, " \
                                            "in the next 7 days; each with video_url (the agenda's rule: the first link of the location, or of " \
                                            "the notes with projecto; null for a cancelled event or a meeting marked over; the screen decides " \
-                                           "when to offer « Rejoindre »), duration_minutes (null all day or without an end) and registered), " \
+                                           "when to offer « Rejoindre »), duration_minutes (null all day or without an end), registered, ended (marked over before its time), " \
+                                           "has_agenda, people (at most three first names, organizers first, without me) and people_others), " \
                                            "projets (own projects others touched in the last 7 days; each with detail, at most two of " \
                                            "{kind messages|todos|documents, count, by (documents: who last edited)}, among recordings I can read), " \
                                            "hub {news (latest « Nouvelles du mois », projecto), welcome (at most 3 directory newcomers of my hubs, projecto: " \

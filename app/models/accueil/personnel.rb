@@ -56,6 +56,13 @@ module Accueil
     # Une tâche sans échéance ni priorité n'apparaît jamais ici.
     TACHES_MAX = 5
     MENTIONS_MAX = 3
+    # « On t'attend » (2026-12-30): what someone asks of me and I have not opened.
+    WAITING_KINDS = %w[mention assignment mail_review].freeze
+    WAITING_MAX = 3
+    WAITING_READ = 40
+    # An assignment is also in « Mes tâches »: past this, it is no news.
+    ASSIGNMENT_FRESHNESS = 14.days
+    PEOPLE_MAX = 3
     EVENEMENTS_MAX = 6
     PROJETS_MAX = 4
     HORIZON = 7.days
@@ -121,6 +128,7 @@ module Accueil
       prioritaires = taches_prioritaires.reject { |t| du_jour.any? { |d| d[:id] == t[:id] } }
       montrees = (du_jour + prioritaires).first(TACHES_MAX)
       mentions = mentions_non_lues
+      waiting = waiting_on_me(shown: montrees.map { _1[:id] })
 
       bloc = {
         messages_non_lus: messages,
@@ -131,9 +139,11 @@ module Accueil
         taches_ouvertes: taches.size,
         autres_taches: (taches.map { _1[:id] } - montrees.map { _1[:id] }).size,
         mentions: mentions,
-        mentions_non_lues: mentions_a_lire.count
+        mentions_non_lues: mentions_a_lire.count,
+        waiting: waiting.first(WAITING_MAX),
+        waiting_others: [ waiting.size - WAITING_MAX, 0 ].max
       }
-      vide = messages.zero? && montrees.empty? && mentions.empty? && taches.empty?
+      vide = messages.zero? && montrees.empty? && mentions.empty? && waiting.empty? && taches.empty?
       vide ? nil : bloc
     end
 
@@ -155,7 +165,7 @@ module Accueil
                  .not_in_cancelled_activity
                  .without_series_rules
                  .where(recordable_type: "ScheduleEntry", recordable_id: ids)
-                 .preload(:recordable, :bucket)
+                 .preload(:bucket, recordable: %i[agenda_items organizers participants])
                  .select { |r| r.recordable.starts_at&.between?(debut, fin) }
                  .map { |r| evenement(r, hub) }
       end
@@ -261,6 +271,45 @@ module Accueil
                   .with_mail_of(user, mail: @token.respond_to?(:carries?) && @token.carries?(:mail))
     end
 
+    # Unread notifications where a person asks something of me: a mention, a
+    # task, an event or an email entrusted, an email to proofread. Never twice
+    # the same thing, never a task already shown today, done or trashed.
+    def waiting_on_me(shown:)
+      notifications = Notification.where(recipient: user, read_at: nil, kind: WAITING_KINDS, hub_id: hubs.map(&:id)).outside_messaging
+                                  .with_mail_of(user, mail: @token.respond_to?(:carries?) && @token.carries?(:mail))
+                                  .where.not(actor_id: [ nil, user.id ])
+                                  .where("notifications.kind <> 'assignment' OR notifications.created_at >= ?", now - ASSIGNMENT_FRESHNESS)
+                                  .order(created_at: :desc, id: :desc).limit(WAITING_READ)
+                                  .preload(:actor, :mail_conversation, :mail_review, recording: :recordable)
+      notifications.select { |n| still_waiting?(n, shown) }
+                   .uniq { |n| [ n.recording_id, n.mail_conversation_id, n.mail_review_id ] }
+                   .map do |n|
+        { id: n.id, kind: waiting_kind(n), actor: n.actor.full_name, actor_short: n.actor.display_name,
+          title: n.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
+      end
+    end
+
+    def still_waiting?(notification, shown)
+      recording = notification.recording
+      return notification.email? if recording.nil?
+      return false unless recording.status == "active"
+      return true unless notification.kind == "assignment"
+
+      target = recording.recordable
+      return false if shown.include?(recording.id) || target.try(:completed)
+      return true unless target.is_a?(ScheduleEntry)
+
+      !target.cancelled? && (target.ends_at || target.starts_at) >= now
+    end
+
+    # What an « assignment » entrusts: a task, an event or an email.
+    def waiting_kind(notification)
+      return notification.kind unless notification.kind == "assignment"
+      return "email" if notification.email?
+
+      notification.recording&.recordable_type == "ScheduleEntry" ? "event" : "task"
+    end
+
     def mentions_non_lues
       mentions_a_lire.order(created_at: :desc).limit(MENTIONS_MAX)
                   .preload(:actor, :recording, :mail_conversation, :mail_review)
@@ -307,7 +356,14 @@ module Accueil
         all_day: e.all_day, cancelled: e.cancelled?, location: e.location.presence, project: recording.bucket&.name,
         project_id: recording.bucket_id, hub_id: recording.bucket&.hub_id,
         video_url: video_link(hub).lien_visio(e), duration_minutes: minutes&.positive? ? minutes : nil,
-        registered: registered_entry_ids.include?(e.id) }
+        registered: registered_entry_ids.include?(e.id), ended: e.meeting_ended?, has_agenda: e.agenda_items.any? }
+        .merge(event_people(e))
+    end
+
+    # Who else is there, organizers first: a few first names, and how many more.
+    def event_people(entry)
+      others = (entry.organizers.to_a | entry.participants.to_a).reject { _1.id == user.id }
+      { people: others.first(PEOPLE_MAX).map(&:display_name), people_others: [ others.size - PEOPLE_MAX, 0 ].max }
     end
 
     # The agenda's rule for the video link, per hub (notes only with projecto).

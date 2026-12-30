@@ -49,6 +49,11 @@ const PLEIN: Home = {
     autres_taches: 37,
     mentions: [{ id: 7, actor: "Romane Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
     mentions_non_lues: 1,
+    waiting: [
+      { id: 7, kind: "mention", actor: "Romane Collin", actor_short: "Romane", title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 },
+      { id: 8, kind: "task", actor: "Lou Fictif", actor_short: "Lou", title: "Choisir les photos", created_at: "2026-11-30T08:00:00Z", hub_id: 1 },
+    ],
+    waiting_others: 2,
   },
   semaine: [
     { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: null, registered: false },
@@ -133,31 +138,27 @@ describe("Accueil", () => {
     expect(router.state.location.state).toBeNull();
   });
 
-  it("salue par le prénom, sans la date du jour", async () => {
+  it("salue par le prénom, avec la date du jour", async () => {
     stub(VIDE);
     renderAccueil();
     expect(await screen.findByRole("heading", { level: 1, name: "Bonjour Léa" })).toBeInTheDocument();
-    expect(screen.queryByText("lundi 30 novembre")).not.toBeInTheDocument();
+    expect(screen.getByText("lundi 30 novembre")).toBeInTheDocument();
   });
 
   it("n'affiche pas un bloc vide, et dit « rien d'urgent » quand il n'y a rien à faire", async () => {
     stub(VIDE);
     renderAccueil();
     expect(await screen.findByText(/Rien d'urgent/)).toBeInTheDocument();
-    for (const titre of ["Agenda", "Ce qui a bougé", "La vie du hub", "Ton espace"]) {
+    for (const titre of ["À faire aujourd'hui", "On t'attend", "Ce qui a bougé", "La vie du hub", "Ton espace"]) {
       expect(screen.queryByRole("heading", { name: titre })).not.toBeInTheDocument();
     }
   });
 
-  it("montre les blocs dans l'ordre agir, semaine, hub", async () => {
+  it("montre les blocs dans l'ordre : tâches, on t'attend, semaine, hub", async () => {
     stub(PLEIN);
     renderAccueil();
-    const agir = await screen.findByRole("region", { name: "Ce qui t'attend" });
-    expect(within(agir).queryByRole("heading")).not.toBeInTheDocument();
-    const titres = screen.getAllByRole("heading", { level: 2 });
-    expect(titres.map((h) => h.textContent)).toEqual(["Agenda", "La vie du hub"]);
-    expect(agir.compareDocumentPosition(titres[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "1 · Ta semaine")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "À faire aujourd'hui" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["À faire aujourd'hui", "On t'attend", "La semaine chez Semisto", "La vie du hub"]);
     expect(screen.queryByRole("heading", { name: "Ce qui a bougé" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Ton espace" })).not.toBeInTheDocument();
     expect(screen.getByTestId("accueil-semos")).toBeInTheDocument();
@@ -170,7 +171,7 @@ describe("Accueil", () => {
     const actifs = await screen.findByTestId("home-active-people");
     expect(actifs).toHaveTextContent("14 personnes actives ces dernières 24 h (Semisto Wallonie)");
     const titre = screen.getByRole("heading", { level: 1, name: "Bonjour Léa" });
-    const agir = screen.getByRole("region", { name: "Ce qui t'attend" });
+    const agir = screen.getByRole("region", { name: "À faire aujourd'hui" });
     expect(titre.compareDocumentPosition(actifs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(actifs.compareDocumentPosition(agir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -178,58 +179,104 @@ describe("Accueil", () => {
   it("ne montre pas les personnes actives quand personne n'a bougé", async () => {
     stub(PLEIN, []);
     renderAccueil();
-    await screen.findByRole("region", { name: "Ce qui t'attend" });
+    await screen.findByRole("region", { name: "À faire aujourd'hui" });
     expect(screen.queryByTestId("home-active-people")).not.toBeInTheDocument();
   });
 
-  it("sans la semaine, aucun sourcil numéroté, et pas la carte projets", async () => {
-    stub({ ...PLEIN, semaine: null });
-    renderAccueil();
-    await screen.findByRole("region", { name: "Ce qui t'attend" });
-    expect(screen.queryByRole("heading", { name: "Ce qui t'attend" })).not.toBeInTheDocument();
-    // Mes Semos / Carnets are sibling cards without a numbered surtitre.
-    expect(screen.queryByRole("heading", { name: "Ce qui a bougé" })).not.toBeInTheDocument();
-    expect(screen.queryByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").includes("Tes projets"))).not.toBeInTheDocument();
-    expect(screen.queryByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").includes("Toi chez Semisto"))).not.toBeInTheDocument();
-    expect(screen.queryByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").includes("· Agir"))).not.toBeInTheDocument();
-    expect(screen.queryByText(/· Ta semaine/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/· S'informer/)).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "La vie du hub" })).toBeInTheDocument();
-  });
-
-  it("ta journée : tuiles, tâches avec échéance, et le reste compté vers Mes tâches", async () => {
+  it("à faire aujourd'hui : l'échéance en pastille, et le reste compté vers Mes tâches", async () => {
     stub(PLEIN);
     renderAccueil();
-    const agir = await screen.findByRole("region", { name: "Ce qui t'attend" });
-    expect(within(agir).getByRole("link", { name: /3 messages non lus dont 1 message direct/ })).toHaveAttribute("href", "/messaging");
-    expect(within(agir).getByRole("link", { name: /2 tâches pour aujourd'hui 1 en retard/ })).toHaveAttribute("href", "/my/tasks");
-    const tache = within(agir).getByRole("link", { name: /Confirmer les outils/ });
-    expect(tache).toHaveAttribute("href", "/open/recording/11");
-    expect(tache).toHaveTextContent("En retard : Hier");
-    expect(within(agir).getByRole("link", { name: /Appeler la pépinière/ })).toHaveTextContent("À suivre");
-    expect(within(agir).getByText(/Et 37 autres tâches ouvertes/)).toBeInTheDocument();
+    const card = await screen.findByRole("region", { name: "À faire aujourd'hui" });
+    const [late, today, followed] = within(card).getAllByRole("listitem");
+    expect(within(late!).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/open/recording/11");
+    expect(late).toHaveTextContent("En retard : Hier");
+    expect(today).toHaveTextContent("Aujourd'hui");
+    expect(followed).toHaveTextContent("Suivie");
+    expect(within(card).getByText(/Et 37 autres tâches ouvertes/)).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/my/tasks");
+  });
+
+  it("coche une tâche sur place, la garde barrée, puis la rouvre", async () => {
+    const calls: [string, unknown][] = [];
+    let open = PLEIN;
+    stub(PLEIN);
+    const read = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body));
+          calls.push([url, body]);
+          // Once done, the server no longer lists it.
+          open = body.completed ? { ...PLEIN, agir: { ...PLEIN.agir!, taches_du_jour: PLEIN.agir!.taches_du_jour.slice(1) } } : PLEIN;
+          return Promise.resolve(new Response("{}", { status: 200 }));
+        }
+        if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: open }), { status: 200 }));
+        return read(url, init);
+      }),
+    );
+    renderAccueil();
+    const card = await screen.findByRole("region", { name: "À faire aujourd'hui" });
+    const box = within(card).getByRole("checkbox", { name: "« Confirmer les outils » est faite" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    expect(await within(card).findByText("« Confirmer les outils » est terminée.")).toBeInTheDocument();
+    expect(within(card).getAllByRole("listitem")[0]).toHaveTextContent("Fait");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(3);
+
+    fireEvent.click(within(card).getByRole("checkbox", { name: "« Confirmer les outils » est faite" }));
+    expect(await within(card).findByText("« Confirmer les outils » est rouverte.")).toBeInTheDocument();
+    expect(within(card).getAllByRole("listitem")[0]).toHaveTextContent("Hier");
+    expect(calls.map(([, body]) => body)).toEqual([{ completed: true }, { completed: false }]);
+    expect(calls[0]![0]).toContain("/recordings/11");
+  });
+
+  it("une coche refusée revient en arrière et le dit", async () => {
+    stub(PLEIN);
+    const read = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string, init?: RequestInit) => (init?.method === "PATCH" ? Promise.resolve(new Response("{}", { status: 422 })) : read(url, init))));
+    renderAccueil();
+    const box = await screen.findByRole("checkbox", { name: "« Confirmer les outils » est faite" });
+    fireEvent.click(box);
+    expect(await screen.findByText(/n'a pas pu être cochée/)).toHaveAttribute("role", "alert");
+    expect(screen.getByRole("checkbox", { name: "« Confirmer les outils » est faite" })).not.toBeChecked();
+  });
+
+  it("une carte n'a pas de case à cocher", async () => {
+    stub({ ...PLEIN, agir: { ...PLEIN.agir!, taches_du_jour: [{ ...PLEIN.agir!.taches_du_jour[0]!, type: "Card", completable: false }] } });
+    renderAccueil();
+    await screen.findByRole("link", { name: "Confirmer les outils" });
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("on t'attend : qui demande quoi, et ce qui n'est pas montré", async () => {
+    stub(PLEIN);
+    renderAccueil();
+    const card = await screen.findByRole("region", { name: "On t'attend" });
+    expect(within(card).getByRole("link", { name: /Romane t'a mentionné·e.*Remorque.*Ouvrir/ })).toHaveAttribute("href", "/open/notification/7");
+    expect(within(card).getByRole("link", { name: /Lou t'a confié une tâche.*Choisir les photos.*Voir/ })).toHaveAttribute("href", "/open/notification/8");
+    expect(card).toHaveTextContent("Et 2 autres.");
   });
 
   it("plusieurs hubs : chaque ligne nomme le sien", async () => {
     stub(PLEIN);
     renderAccueil();
-    const ligne = await screen.findByRole("link", { name: /Relire l'article/ });
+    const ligne = (await screen.findByRole("link", { name: /Relire l'article/ })).closest("li");
     expect(ligne).toHaveTextContent("Semisto Catalunya");
   });
 
   it("un seul hub : aucune étiquette de hub", async () => {
     stub({ ...PLEIN, hubs: [{ id: 1, name: "Semisto Wallonie" }] });
     renderAccueil();
-    const ligne = await screen.findByRole("link", { name: /Relire l'article/ });
+    const ligne = (await screen.findByRole("link", { name: /Relire l'article/ })).closest("li");
     expect(ligne).not.toHaveTextContent("Semisto");
   });
 
   it("les liens vers la v1 passent par la porte qui pose le bon hub", async () => {
     stub(PLEIN);
     renderAccueil();
-    expect(await screen.findByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/open/recording/21");
-    expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
-    expect(screen.getByRole("link", { name: /Romane Collin t'a mentionné/ })).toHaveAttribute("href", "/open/notification/7");
+    expect(await screen.findByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
     expect(screen.getByRole("link", { name: /Mon herbier.*3 activités vécues/ })).toHaveAttribute("href", "/member/herbarium");
     expect(screen.getByRole("link", { name: "Découvre les missions bénévoles" })).toHaveAttribute("href", "/member/missions");
   });
@@ -256,12 +303,6 @@ describe("Accueil", () => {
     expect(await screen.findByTestId("directory-invite")).toBeInTheDocument();
   });
 
-  it("un événement annulé reste visible, barré et nommé annulé", async () => {
-    stub({ ...PLEIN, semaine: [{ ...PLEIN.semaine![0]!, cancelled: true }] });
-    renderAccueil();
-    expect(await screen.findByRole("link", { name: /Annulé : Réunion des bénévoles/ })).toBeInTheDocument();
-  });
-
   it("dit quand l'accueil ne charge pas", async () => {
     vi.stubGlobal(
       "fetch",
@@ -273,27 +314,27 @@ describe("Accueil", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger ton accueil");
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
-  it("ta semaine : « Visio · 45 min », « Rejoindre » within the hour, « tu es inscrit·e »", async () => {
+
+  it("prochaine réunion : dans combien de temps, avec qui, « Rejoindre » dans l'heure", async () => {
     figerLHeure(NOW);
-    stub({ ...PLEIN, semaine: VISIO });
+    stub({ ...PLEIN, semaine: [{ ...VISIO![0]!, people: ["Inès", "Bastien", "Lou"], people_others: 2, has_agenda: true }, ...VISIO!.slice(1)] });
     renderAccueil();
-    const semaine = (await screen.findByRole("heading", { name: "Agenda" })).closest("section")!;
-    expect(within(semaine).getByRole("link", { name: /^Auj.*Les midis de Semisto/ })).toHaveTextContent("Visio · 45 min");
-    const rejoindre = within(semaine).getByRole("link", { name: "Rejoindre la visio « Les midis de Semisto »" });
-    expect(rejoindre).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
-    expect(rejoindre).toHaveAttribute("target", "_blank");
-    expect(within(semaine).getByRole("link", { name: /^(?!Rejoindre).*Chantier participatif/ })).toHaveTextContent("Beauvechain · tu es inscrit·e");
-    // Another day: the video link waits for its day.
-    expect(within(semaine).getByRole("link", { name: /^(?!Rejoindre).*Visio de jeudi/ })).toHaveTextContent("Visio");
-    expect(within(semaine).queryByRole("link", { name: /Rejoindre la visio « Visio de jeudi »/ })).not.toBeInTheDocument();
+    const meeting = await screen.findByRole("region", { name: "Prochaine réunion" });
+    expect(meeting).toHaveTextContent("Dans 15 min");
+    expect(meeting).toHaveTextContent("12h30 à 13h15, en ligne, avec Inès, Bastien, Lou et 2 autres");
+    const join = within(meeting).getByRole("link", { name: "Rejoindre la visio « Les midis de Semisto »" });
+    expect(join).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    expect(join).toHaveAttribute("target", "_blank");
+    expect(within(meeting).getByRole("link", { name: "Voir l'ordre du jour" })).toHaveAttribute("href", "/open/recording/31");
   });
 
-  it("ta semaine : no « Rejoindre » more than an hour before", async () => {
+  it("prochaine réunion : pas de « Rejoindre » plus d'une heure avant", async () => {
     figerLHeure(new Date("2026-11-30T08:00:00Z"));
     stub({ ...PLEIN, semaine: VISIO });
     renderAccueil();
-    await screen.findByRole("heading", { name: "Agenda" });
-    expect(screen.queryByRole("link", { name: /Rejoindre la visio/ })).not.toBeInTheDocument();
+    const meeting = await screen.findByRole("region", { name: "Prochaine réunion" });
+    expect(within(meeting).queryByRole("link", { name: /Rejoindre/ })).not.toBeInTheDocument();
+    expect(within(meeting).getByRole("link", { name: "Voir la réunion" })).toBeInTheDocument();
   });
 
   it("maintenant : the event under way opens the page, with « Rejoindre »", async () => {
@@ -301,16 +342,16 @@ describe("Accueil", () => {
     stub({ ...PLEIN, semaine: VISIO });
     renderAccueil();
     const maintenant = await screen.findByRole("region", { name: "Maintenant" });
-    expect(maintenant).toHaveTextContent(/Maintenant · jusqu'à 13:15/);
+    expect(maintenant).toHaveTextContent("En ce moment, jusqu'à 13h15");
     expect(within(maintenant).getByRole("link", { name: "Rejoindre la visio « Les midis de Semisto »" })).toBeInTheDocument();
   });
 
-  it("maintenant : absent when nothing is under way", async () => {
-    figerLHeure(NOW);
-    stub({ ...PLEIN, semaine: VISIO });
+  it("prochaine réunion : rien quand celles du jour sont finies, annulées ou un autre jour", async () => {
+    figerLHeure(new Date("2026-11-30T14:00:00Z"));
+    stub({ ...PLEIN, semaine: [...VISIO!, { ...VISIO![0]!, id: 40, starts_at: "2026-11-30T15:00:00Z", ends_at: null, cancelled: true }] });
     renderAccueil();
-    await screen.findByRole("heading", { name: "Agenda" });
-    expect(screen.queryByRole("region", { name: "Maintenant" })).not.toBeInTheDocument();
+    await screen.findByRole("heading", { name: "À faire aujourd'hui" });
+    expect(screen.queryByTestId("home-next-meeting")).not.toBeInTheDocument();
   });
 
   it("la vie du hub : nouveaux membres (comme la page hub) et merci", async () => {
@@ -440,12 +481,12 @@ describe("Accueil", () => {
   it("écris-nous : absent without a recipient", async () => {
     stub(PLEIN);
     renderAccueil();
-    await screen.findByRole("region", { name: "Ce qui t'attend" });
+    await screen.findByRole("region", { name: "À faire aujourd'hui" });
     expect(screen.queryByRole("button", { name: "Écris-nous." })).not.toBeInTheDocument();
   });
 });
 
-describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à partir de md)", () => {
+describe("Accueil : « La semaine chez Semisto » en une bande", () => {
   const AGENDA = {
     debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
@@ -454,16 +495,16 @@ describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à parti
       {
         id: 41, title: "Conseil d'administration", starts_at: "2026-12-01T09:00:00Z", ends_at: "2026-12-01T11:00:00Z", all_day: false, location: "Les 4 Sources",
         cancelled: false, project: null, project_id: null, archived: false, hub_id: 1, pole: "transversal",
-        organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
+        organizers: ["Julie Collin"], people: ["Julie Collin", "Inès Moreau"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
       },
     ],
     taches: [], conges: [], anniversaires: [], total: 1,
     a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [],
   };
 
-  function stubLarge() {
+  function stubLarge(wide: boolean) {
     const urls: string[] = [];
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), media: q, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: wide && q.includes("min-width"), media: q, addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) => {
@@ -477,36 +518,29 @@ describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à parti
     return urls;
   }
 
-  it("montre la semaine du collectif en grille et avance d'une semaine", async () => {
-    const urls = stubLarge();
+  it("large : sept colonnes, tout le collectif, l'événement à son jour", async () => {
+    const urls = stubLarge(true);
     renderAccueil();
-    const carte = await screen.findByTestId("accueil-calendrier-semaine");
-    const agir = screen.getByRole("region", { name: "Ce qui t'attend" });
-    expect(carte.compareDocumentPosition(agir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(carte).getByText((_, el) => el?.tagName === "P" && el.textContent === "Cette semaine chez Semisto")).toBeInTheDocument();
-    expect(carte).toHaveAccessibleName("Cette semaine chez Semisto");
-    expect(within(carte).queryByRole("heading", { name: "Agenda" })).not.toBeInTheDocument();
-    expect(within(carte).queryByRole("checkbox", { name: "Seulement tes événements" })).not.toBeInTheDocument();
-    expect(await within(carte).findByText("Conseil d'administration")).toBeInTheDocument();
-    expect(within(carte).getByText("30 novembre au 6 décembre 2026")).toBeInTheDocument();
-    // La liste « Ta semaine » ne double pas la grille.
-    expect(screen.queryByText("Réunion des bénévoles")).toBeNull();
+    const card = await screen.findByTestId("home-week");
+    const event = await within(card).findByRole("link", { name: /Conseil d'administration/ });
+    expect(event).toHaveTextContent("10h Conseil d'administration, pôle Transversal");
+    expect(event).toHaveAttribute("href", "/open/recording/41");
+    // The faces of those who take part, then how many more.
+    expect(within(event).getAllByRole("img", { name: "Julie Collin, Inès Moreau" })[0]).toHaveTextContent("+3");
+    const days = within(card).getAllByText(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) /);
+    expect(days).toHaveLength(7);
+    expect(event.closest("ol > li")).toHaveTextContent("mardi 1 décembre");
     expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
-    expect(urls.some((u) => u.includes("scope=moi"))).toBe(false);
+    expect(within(card).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda");
+  });
 
-    const precedente = within(carte).getByRole("button", { name: "Semaine précédente" });
-    const suivante = within(carte).getByRole("button", { name: "Semaine suivante" });
-    expect(precedente.querySelector("svg")).toBeInTheDocument();
-    expect(suivante.querySelector("svg")).toBeInTheDocument();
-    expect(precedente).not.toHaveTextContent("‹");
-    expect(suivante).not.toHaveTextContent("›");
-
-    fireEvent.click(suivante);
-    expect(await within(carte).findByText("7 au 13 décembre 2026")).toBeInTheDocument();
-    expect(urls.some((u) => u.includes("debut=2026-12-07&fin=2026-12-13&scope=tout"))).toBe(true);
-    expect(urls.some((u) => u.includes("scope=moi"))).toBe(false);
-    expect(within(carte).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda?date=2026-12-07");
-    expect(screen.queryByRole("heading", { name: "Ce qui a bougé" })).not.toBeInTheDocument();
+  it("téléphone : sept jours, chacun ouvre l'agenda à sa date", async () => {
+    stubLarge(false);
+    renderAccueil();
+    const card = await screen.findByTestId("home-week");
+    expect(await within(card).findByRole("link", { name: "mardi 1 décembre, 1 événement" })).toHaveAttribute("href", "/agenda?date=2026-12-01");
+    expect(within(card).getByRole("link", { name: "lundi 30 novembre, rien de prévu" })).toHaveAttribute("aria-current", "date");
+    expect(within(card).queryByText(/Conseil/)).not.toBeInTheDocument();
   });
 });
 
@@ -550,7 +584,7 @@ describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", (
   it("sans lentille, aucun bloc ni requête", async () => {
     stub(PLEIN);
     renderAccueil();
-    await screen.findByRole("heading", { name: "Agenda" });
+    await screen.findByRole("heading", { name: "À faire aujourd'hui" });
     expect(screen.queryByRole("heading", { name: "Sessions Academy à venir" })).not.toBeInTheDocument();
     const appels = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => String(c[0]));
     expect(appels.some((u) => u.includes("/my/academy"))).toBe(false);
