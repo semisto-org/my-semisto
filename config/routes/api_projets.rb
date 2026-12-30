@@ -96,6 +96,7 @@ patch "timesheets/:id",  to: "timesheet_entries#update"
 scope "contacto", module: "contacto", as: "contacto" do
   get    "contacts",                   to: "contacts#index"
   get    "contacts/duplicates",        to: "contacts#doublons"
+  post   "contacts/logos",             to: "contacts#logos"
   get    "contacts/:id",               to: "contacts#show"
   post   "contacts",                   to: "contacts#create"
   patch  "contacts/:id",               to: "contacts#update"

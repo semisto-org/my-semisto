@@ -1,7 +1,10 @@
 # What is missing on the cards of a hub and that My Semisto already knows
 # (Michael, 2026-12-30: « que les personnes soient bien liées à leur organisation
 # dans le CRM »): the domain of an address, the registrations, and the signatures
-# of the emails received in the SHARED mailboxes. A personal mailbox is never read.
+# of the emails received in the SHARED mailboxes.
+#
+# With `own_mailbox`, it reads that personal mailbox instead, because its owner
+# asked: what it finds is shown to them alone, and the nightly job never does it.
 #
 # It writes nothing on a card: it proposes (`ContactSuggestion`), a person decides.
 class ContactCompletion
@@ -17,25 +20,30 @@ class ContactCompletion
   COUNTRIES = { "belgique" => "BE", "belgie" => "BE", "belgium" => "BE", "france" => "FR", "luxembourg" => "LU", "suisse" => "CH", "pays-bas" => "NL", "allemagne" => "DE" }.freeze
   MESSAGES = 3 # the last emails read per person
   NEWCOMERS = 300
+  OWN_NEWCOMERS = 1000
 
   def self.domain_of(email)
     domain = email.to_s.downcase[/@([^@\s]+)\z/, 1]
     domain unless domain.nil? || PUBLIC_DOMAINS.include?(domain) || domain.match?(PROVIDERS)
   end
 
-  def initialize(hub) = @hub = hub
+  def initialize(hub, own_mailbox: nil)
+    @hub = hub
+    @own_mailbox = own_mailbox
+  end
 
   # Reads everything again. What was decided stays decided; what is no longer
   # missing leaves the list.
   def refresh!
     found = (organisations + names + phones + places + newcomers).index_by { _1[:key] }
+    found = beyond_the_shared(found) if @own_mailbox
     ContactSuggestion.transaction do
       # One reading at a time: the nightly one and a click may meet.
       @hub.lock!
-      known = @hub.contact_suggestions.index_by(&:key)
-      @hub.contact_suggestions.pending.where.not(key: found.keys).delete_all
+      known = suggestions.index_by(&:key)
+      suggestions.pending.where.not(key: found.keys).delete_all
       found.each do |key, row|
-        suggestion = known[key] || @hub.contact_suggestions.new
+        suggestion = known[key] || suggestions.new
         next unless suggestion.status == "pending"
 
         suggestion.update!(row)
@@ -58,6 +66,15 @@ class ContactCompletion
 
   private
 
+  # Those of this reading: the hub's, or the owner's own.
+  def suggestions = @hub.contact_suggestions.where(mailbox: @own_mailbox)
+
+  # Only what the emails of that mailbox say, and that the hub has not found itself.
+  def beyond_the_shared(found)
+    said = @hub.contact_suggestions.shared.pluck(:key).to_set
+    found.select { |key, row| row[:source] == "mail" && !said.include?(key) }
+  end
+
   def cards = @hub.contacts.hors_demo
 
   def people = @people ||= cards.people.includes(:other_emails, :linked_organisations).to_a
@@ -68,7 +85,7 @@ class ContactCompletion
   def domains(contact) = addresses(contact).filter_map { self.class.domain_of(_1) }.uniq - own_domains
 
   # The team's own: it is not an organisation to find, nor somebody to add.
-  def own_domains = @own_domains ||= @hub.mailboxes.confirmed.pluck(:email_address).filter_map { self.class.domain_of(_1) }.uniq
+  def own_domains = @own_domains ||= [ *@hub.mailboxes.confirmed.pluck(:email_address), *@own_mailbox&.email_address ].filter_map { self.class.domain_of(_1) }.uniq
   def ours?(name) = own_domains.any? { |d| ContactDoublons.mots_de(name).include?(d.split(".").first) }
 
   # Domain → the only organisation that has it: on its own card, else on the
@@ -171,9 +188,9 @@ class ContactCompletion
   # Those to whom the team ANSWERED, and who have no card. A machine, a
   # newsletter or a mailbox of the team is nobody to add.
   def newcomers
-    threads = MailConversation.visible.where(mailbox_id: shared_mailboxes.select(:id), mail_newsletter_id: nil, bin: nil)
+    threads = MailConversation.visible.where(mailbox_id: read_mailboxes.select(:id), mail_newsletter_id: nil, bin: nil)
                               .where.not(last_inbound_at: nil).where.not(last_outbound_at: nil).where.not(correspondent_email: [ nil, "" ])
-    emails = threads.group("LOWER(correspondent_email)").order(Arel.sql("MAX(last_message_at) DESC")).limit(NEWCOMERS).pluck(Arel.sql("LOWER(correspondent_email)"))
+    emails = threads.group("LOWER(correspondent_email)").order(Arel.sql("MAX(last_message_at) DESC")).limit(@own_mailbox ? OWN_NEWCOMERS : NEWCOMERS).pluck(Arel.sql("LOWER(correspondent_email)"))
     emails -= (people + groups).flat_map { addresses(_1) }
     emails.reject! { |email| own_domains.include?(self.class.domain_of(email)) || !mail_contacts.outsider?(email) }
     signatures = read_signatures(emails)
@@ -193,7 +210,8 @@ class ContactCompletion
     end
   end
 
-  def shared_mailboxes = @hub.mailboxes.confirmed
+  # The shared ones, or the only one its owner asked for.
+  def read_mailboxes = @own_mailbox ? Mailbox.where(id: @own_mailbox.id) : @hub.mailboxes.confirmed
 
   # The best of the last emails somebody wrote to us.
   def signature_of(contact)
@@ -204,12 +222,12 @@ class ContactCompletion
   def read_signatures(emails)
     return {} if emails.empty?
 
-    written = MailMessage.visible.where(mailbox_id: shared_mailboxes.select(:id), outgoing: false, from_email: emails)
+    written = MailMessage.visible.where(mailbox_id: read_mailboxes.select(:id), outgoing: false, from_email: emails)
                          .where(mail_conversation_id: MailConversation.visible.where(bin: nil).select(:id))
     ranked = written.select("mail_messages.id, ROW_NUMBER() OVER (PARTITION BY from_email ORDER BY sent_at DESC, id DESC) AS rank")
     messages = MailMessage.where("mail_messages.id IN (SELECT id FROM (#{ranked.to_sql}) ranked WHERE rank <= #{MESSAGES})")
                           .select(:id, :mailbox_id, :from_email, :from_name, :body_text, :sent_at).order(sent_at: :desc)
-    boxes = shared_mailboxes.to_h { [ _1.id, _1.name ] }
+    boxes = read_mailboxes.to_h { [ _1.id, _1.name ] }
     messages.group_by { _1.from_email.downcase }.transform_values do |list|
       list.map { |m| Mailboxes::Signature.new(name: m.from_name, text: Mailboxes::TextBody.new(m.body_text).text).to_h.compact_blank }
           .each { |found| found.delete(:organisation) if ours?(found[:organisation]) }

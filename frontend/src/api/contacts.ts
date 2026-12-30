@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import { envoyerFichier } from "./envoiDirect";
 import type { CommentaireContact, FicheContact, FormulaireContact, NouveauContact } from "./academyContact";
 
 // La liste de la lentille Contacts (GET /my/contacts), réservée à la lentille
@@ -22,6 +23,11 @@ export type LigneContact = {
   derniere_visite: string | null;
   jamais_venu: boolean;
   mis_a_jour: string;
+  // Of an organisation (null for a person, `logo_url` until one is found).
+  logo_url: string | null;
+  site: string | null;
+  ville: string | null;
+  personnes: number | null;
 };
 
 export type ListeContacts = {
@@ -85,12 +91,16 @@ export type FicheContactCrm = {
     telephone: string | null;
     tva: string | null;
     linkedin: string | null;
+    // Of an organisation: its website, its logo, and whether there is a place to look for one.
+    site: string | null;
+    logo_url: string | null;
+    logo_cherchable: boolean;
     region: string | null;
     derniere_visite: { le: string | null; libelle: string } | null;
     stage: string | null;
     adhesion_declinee: string | null;
     etiquettes: string[];
-    liees: { titre: string; contacts: { id: number; nom: string; url: string }[] };
+    liees: { titre: string; contacts: { id: number; nom: string; url: string; logo_url: string | null }[] };
     notes_html: string | null;
   };
   liens: { modifier: string; fusion: string };
@@ -164,6 +174,25 @@ export function useSupprimerContactCrm(id: number) {
       client.removeQueries({ queryKey: ficheCrmKey(id) });
       client.removeQueries({ queryKey: ["contacts", "formulaire"] });
       return client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+    },
+  });
+}
+
+// The logo of an organisation: searched on its website now, a picture sent, or removed.
+export type LogoGesture = { gesture: "search" } | { gesture: "remove" } | { gesture: "send"; file: File };
+
+export function useOrganisationLogo(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (g: LogoGesture) => {
+      const path = `/my/contacts/${id}/logo`;
+      if (g.gesture === "search") return api<{ logo_url: string | null }>(`${path}/search`, { method: "POST" });
+      if (g.gesture === "remove") return api<{ logo_url: string | null }>(path, { method: "DELETE" });
+      return api<{ logo_url: string | null }>(path, { method: "PUT", body: { signed_id: await envoyerFichier(g.file, { hubId: null }) } });
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+      return client.invalidateQueries({ queryKey: ficheCrmKey(id) });
     },
   });
 }
